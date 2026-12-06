@@ -210,8 +210,8 @@ Une séance par fil, sur sa branche, fusionnée dans `main` à la fin. À partir
 | --- | --- | --- |
 | 0 | Analyse Anki, dépôt, squelette | Fait |
 | 1 | Hub, import Anki, cartes au clavier, FSRS | Fait |
-| 2 | **Refonte de l'interface** (cinq espaces, téléphone et PC, sceau, nouveau Aujourd'hui) et **kata** : catalogue de départ, carte des kata, paliers 1 et 2 au clavier, 稽古 du jour | Rien |
-| 3 | **Le micro** : tout à l'oral, kuromoji, temps de réaction, échauffement oral, son et vibrations | Un essai sur téléphone et PC |
+| 2 | **Refonte de l'interface** (cinq espaces, téléphone et PC, sceau, nouveau Aujourd'hui) et **kata** : catalogue de départ, carte des kata, paliers 1 et 2 au clavier, 稽古 du jour | Fait |
+| 3 | **Le micro** : tout à l'oral, kuromoji, temps de réaction, diagnostic des jointures, son et vibrations ; interface simplifiée (trois espaces tant que 聞 et 話 sont vides, clavier par défaut) | Fait |
 | 4 | **Le Worker et l'IA** : clé, plafond, synchro téléphone et PC ; palier 3 Construire jugé par l'IA ; carnet de fautes | Comptes Cloudflare et Anthropic, 5 à 10 € de crédit |
 | 5 | Palier 4 Répondre (questions entendues), catalogue étendu à tout N3, placement initial | Rien |
 | 6 | Kit Japon | Rien |
