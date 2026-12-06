@@ -1,223 +1,229 @@
 # 稽古 Keiko : document de conception
 
-Version 1, 6 décembre 2026. Issu du bilan annuel de la méthode de japonais d'Arsène et du brainstorm qui a suivi.
+Version 2, 6 décembre 2026. La version 1 venait du bilan annuel de la méthode de japonais d'Arsène. La version 2 vient de son test de la séance 1 : des cartes Trou et Inverse sur ses phrases Anki, c'est un écho d'Anki, sans intérêt après 45 minutes d'Anki. Keiko devient l'appli ultime pour combler ses trous, pas un deuxième Anki.
 
-稽古, c'est la pratique répétée du dojo ou du théâtre : on refait le même geste jusqu'à ce qu'il sorte tout seul. C'est exactement le but de l'appli.
+稽古, c'est la pratique répétée du dojo : on refait le geste jusqu'à ce qu'il sorte tout seul. 型 (kata), ce sont les formes qu'on y répète. Dans Keiko, les kata sont les structures de la langue.
 
 ## 1. Pourquoi cette appli
 
-### Le bilan après un an de méthode
+### Le bilan
 
-Ce qui marche et ne bouge pas :
-- **Anki**, le pilier, environ 3 500 cartes, 40 à 45 minutes par jour, révisées à l'oral (lecture du mot cible en kanji).
-- **La Saga**, tous les jours, environ 2 700 caractères, qui nourrit Anki.
-- **Seidoku**, analyse de texte le mercredi et le dimanche (et le mardi ou le samedi quand il a le temps).
-- **Riho**, cours de conversation toutes les deux semaines, le samedi.
-- Niveau estimé N3+/N2−, plus de 1 000 heures, objectif JLPT N2 et voyage au Japon.
+Ce qui marche et ne bouge pas : **Anki** (environ 3 800 cartes, 40 à 45 min par jour, à l'oral), **la Saga** (tous les jours), **Seidoku** (mercredi et dimanche), **Riho** (cours de conversation un samedi sur deux). Niveau N3+/N2−, plus de 1 000 heures, objectif JLPT N2 et voyage au Japon.
 
-Les creux :
-1. **La production**, orale et écrite. Arsène comprend presque au niveau N2 mais n'improvise pas les structures compliquées. Les premiers automatismes viennent vite, les structures complexes ne sortent pas.
-2. **L'écoute sans sous-titres.** Les vidéos du lundi et du jeudi se regardent avec les sous-titres japonais, en passif.
-3. **Les jours creux** : le mardi et le samedi sans cours n'ont qu'Anki et la Saga.
-4. **Les cours avec Riho** : depuis plusieurs cours, il ne sent pas de progrès à l'oral.
+Les creux, dans l'ordre :
+1. **Produire les structures complexes**, à l'oral et à l'écrit. Il comprend presque tout au niveau N2 mais n'improvise pas ～ばよかった, ～わけではない, ～ようにする. Les phrases simples sortent, les structures ne sortent pas.
+2. **L'écoute sans sous-titres.**
+3. **Les jours creux** (mardi, samedi sans cours).
+4. **Les cours avec Riho**, où il ne sent pas de progrès à l'oral.
 
-### Pourquoi pas Kotodama
+### La leçon de la séance 1
 
-Kotodama est beau mais Arsène n'y joue pas : trop d'efforts pour lancer, rien qui appelle à revenir, un micro qui refuse des phrases justes écrites avec d'autres kanji. Le monde a été construit avant la boucle courte. Keiko fait l'inverse : la boucle de quelques secondes d'abord, le reste autour. Kotodama est en pause ; on reprend son micro, son diagnostic des fautes et son suivi FSRS.
+Reconnaître ou retrouver un mot de ses cartes, Anki le fait déjà. Ce qu'aucun outil ne lui fait faire, c'est **construire** : prendre une idée et la mettre en japonais avec la bonne structure, vite, puis la dire. Keiko est donc construit autour des structures (kata) et de la production libre, jugée avec justesse. Ses phrases Anki restent le matériau (son vocabulaire, ses contextes), plus l'exercice.
 
-### Pourquoi pas une appli du commerce
+### Pourquoi pas Kotodama, pourquoi pas une appli du commerce
 
-Clozemaster a déclenché l'idée : les cartes à trou sont agréables, comme un Anki ailleurs qu'Anki. Mais l'ambiance néon n'est pas accueillante, le contenu n'est pas le sien, et l'abonnement coûte environ 70 € par an. Keiko est sur mesure et coûte quelques euros par mois d'API au plus.
+Kotodama : trop d'efforts pour lancer, rien qui appelle, un micro qui refusait des phrases justes. Clozemaster : agréable mais néon, générique et 70 € par an. Keiko est sur mesure, sobre, et coûte quelques euros d'API par mois.
 
 ## 2. Ce que dit la recherche, et ce qu'on en fait
 
 | Constat | Ce qu'on en fait |
 | --- | --- |
-| L'automatisation est propre à la compétence pratiquée : lire ne rend pas fluide à l'oral (DeKeyser). | La production s'entraîne pour elle-même, sur les phrases qu'il comprend déjà. |
-| Redire la même chose plusieurs fois sous une contrainte de temps (4/3/2) améliore nettement la fluidité ; la correction différée y ajoute la justesse (Tran et Saito, 2021). Effet mesuré aussi chez des apprenants japonais. | Raconter l'article de Riho trois fois en 2 min, 1 min 30, 1 min, puis correction de l'IA. Corrections toujours données après, jamais en coupant la parole. |
-| Les blocs tout faits accélèrent la parole et réduisent les pauses. | Kit Japon : blocs de situation travaillés jusqu'à l'automatisme, chronométrés. |
-| Produire le mot (rappel) entraîne la production mieux que le reconnaître ; une récupération réussie avec effort apprend plus qu'un échec. | Cartes de production avec indices progressifs avant la réponse. Une carte ratée revient plus loin dans la séance, puis selon son FSRS. |
-| Les dialogues avec une machine améliorent l'oral (méta-analyse, effet moyen g = 0,61), surtout quand l'échange a un but. | Conversations à mission (réserver, commander, placer une structure), à l'oral. |
-| Le shadowing a des preuves plus fragiles qu'on ne le dit. | Rôle secondaire : seulement en fin de passage d'écoute. |
+| L'automatisation est propre à la compétence pratiquée : comprendre ne rend pas fluide (DeKeyser). | On entraîne la production pour elle-même, structure par structure. |
+| Les exercices de transformation et de construction sous contrainte de temps rendent une règle disponible sans réfléchir (pratique procédurale). | Le kata : transformer, construire, répondre, chronométré, jusqu'à démarrer en moins de 3 s. |
+| Redire la même chose sous contrainte de temps (4/3/2) améliore la fluidité ; la correction différée y ajoute la justesse (Tran et Saito, 2021). | Raconter l'article de Riho en 2 min, 1 min 30, 1 min, puis correction. Jamais de correction qui coupe la parole. |
+| Les blocs tout faits accélèrent la parole. | Kit Japon chronométré. |
+| Une récupération réussie avec effort apprend plus qu'un échec ou qu'une relecture. | Indices progressifs avant la réponse. Une faute revient plus loin, puis suit son FSRS. |
+| Les dialogues avec une machine améliorent l'oral (g = 0,61), surtout avec un but. | Conversations à mission, à l'oral. |
+| Le retour sur ses fautes récurrentes, ciblé, vaut mieux qu'une correction générale. | Le carnet de fautes : chaque faute est classée et redevient un exercice. |
+| Le shadowing a des preuves fragiles. | Rôle secondaire, en fin d'écoute. |
 
 ## 3. Les règles
 
-1. **Zéro friction.** Un tap pour lancer. Une séance commence en moins de 5 secondes, sur téléphone comme sur PC.
-2. **Partout.** Au lancement : « je peux parler » ou « je ne peux pas ». Sans voix, tout se fait au clavier japonais (12 touches sur Android), ce qui entraîne aussi l'écrit.
-3. **Le contenu vient de sa vie de japonais** : son Anki, sa Saga, l'article de Riho, ses vidéos. On ne cherche jamais quoi dire.
-4. **La machine juge, avec justesse.** Comparaison en kana, pas en kanji : un homophone écrit autrement n'est pas une faute ; une jointure fausse en est une.
-5. **Valoriser la continuité, ne jamais punir.** Pas de série qui casse. Rater un jour ne fait perdre que ce jour.
-6. **Pas d'artifice.** Pas de gacha, pas de monnaie à dépenser pour rien. Ce qu'on accumule, c'est son propre japonais.
-7. **Anki reste le pilier.** Keiko travaille à côté, avec le même matériau, et peut lui renvoyer des cartes. Il ne le remplace jamais.
-8. **Un petit quotidien, pas de plafond.** 5 à 10 minutes suffisent ; s'il est motivé, il peut y passer des heures.
+1. **Construire, pas reconnaître.** Chaque exercice lui fait produire quelque chose qu'Anki ne lui fait pas produire. Si un exercice ressemble à une carte Anki, il n'a rien à faire là.
+2. **Zéro friction.** Un tap pour lancer, la séance commence en moins de 5 secondes, sur téléphone comme sur PC.
+3. **Partout.** « Je peux parler » ou « je ne peux pas » : tout se fait aussi au clavier japonais, ce qui entraîne l'écrit.
+4. **Le contenu vient de sa vie de japonais** : son vocabulaire Anki, la Saga, l'article de Riho, ses vidéos, ses propres fautes.
+5. **La machine juge avec justesse.** En kana, pas en kanji ; les variantes justes acceptées ; une IA tranche les réponses libres et explique.
+6. **Le progrès se voit.** Temps de réaction, paliers des structures, minutes parlées : il doit voir d'une semaine à l'autre qu'il avance.
+7. **Valoriser la continuité, ne jamais punir.** Pas de série qui casse. Pas de gacha, pas de monnaie.
+8. **Anki reste le pilier.** Keiko ne le remplace pas et ne le recopie pas.
+9. **Un petit quotidien, pas de plafond.** 10 minutes suffisent ; motivé, il peut y passer des heures.
+10. **Une vraie appli**, installée sur le téléphone et le PC, belle, rapide, qui marche hors ligne pour tout ce qui n'a pas besoin de l'IA.
 
-## 4. Le hub
+## 4. Les cinq espaces
 
-L'écran d'accueil. Il répond à une question : qu'est-ce que j'ai à faire aujourd'hui ?
+L'appli a cinq espaces, en barre du bas sur téléphone, en colonne à gauche sur PC.
 
-**L'anneau du jour.** Il se remplit avec Anki (coché d'un tap), la Saga (coché d'un tap) et le minimum de Keiko. Journée complète : l'anneau se ferme avec un son. Anki et la Saga ne rapportent rien de plus : c'est un suivi, pas un jeu en plus.
+| Espace | Ce qu'on y fait |
+| --- | --- |
+| **今日 Aujourd'hui** | Le bouton qui lance le 稽古 du jour, l'anneau, la semaine, les missions. |
+| **型 Kata** | La carte des structures et leurs paliers, l'entraînement d'une structure au choix. |
+| **聞 Écoute** | Vidéos découpées, dictées, mode trajet. |
+| **話 Parole** | Conversations à mission, kit Japon, cycle Riho, journal parlé. |
+| **記 Carnet** | Compteurs, courbes, carnet de fautes, bilans, fiche pour Riho, réglages et import. |
 
-**La semaine type, intégrée.** Le hub connaît le planning :
+## 5. Aujourd'hui
 
-| Jour | Habituel | Ce que Keiko propose en plus |
+Il répond à une question : qu'est-ce que je fais maintenant ?
+
+**Le 稽古 du jour.** Un seul gros bouton. Il lance une séance d'environ 10 minutes composée par l'appli, comme un entraînement : un échauffement de kata déjà vus, une ou deux structures qui montent de palier, un exercice d'écoute ou de parole selon le jour (article de Riho le lundi, vidéo le jeudi). Après, « encore » relance sans plafond.
+
+**L'anneau** : Anki (coché d'un tap), Saga (coché d'un tap), le 稽古 du jour. Il se ferme avec un son et un sceau.
+
+**La semaine type** est intégrée et modifiable en un geste :
+
+| Jour | Habituel | Ce que Keiko met dans le 稽古 |
 | --- | --- | --- |
 | Lundi | Anki, Saga, vidéo | Article de Riho (semaine de cours), écoute de la vidéo |
-| Mardi | Anki, Saga (creux) | Séance longue : structures ou kit Japon |
-| Mercredi | Anki, Saga, Seidoku | Quotidien |
+| Mardi | Anki, Saga (creux) | Séance longue proposée : kata, kit Japon, conversation |
+| Mercredi | Anki, Saga, Seidoku | Kata |
 | Jeudi | Anki, Saga, vidéo | Écoute de la vidéo |
-| Vendredi | Anki (et Saga si l'énergie) | Quotidien court ; simulation du cours en semaine de cours |
-| Samedi | Cours ou creux | Après le cours : débrief dicté. Sinon séance longue |
-| Dimanche | Anki, Saga, Seidoku | Quotidien |
+| Vendredi | Anki, Saga si l'énergie | Court ; simulation du cours en semaine de cours |
+| Samedi | Cours ou creux | Débrief dicté après le cours, sinon séance longue |
+| Dimanche | Anki, Saga, Seidoku | Kata, bilan de la semaine |
 
-Les jours restent modifiables en un geste (fatigue, congés).
+**Les missions du jour** (trois, elles ne s'accumulent pas) et **le défi de la semaine** (un 4/3/2 complet, une conversation sans aide, battre son temps de réaction).
 
-**Les missions du jour.** Trois missions tirées de ce qui est utile aujourd'hui (« 20 phrases à l'oral », « 3 structures au palier 2 », « une vidéo à l'aveugle »). Elles changent chaque jour et ne s'accumulent pas.
+## 6. Les kata (le cœur)
 
-**Le défi de la semaine.** Une épreuve plus grosse, comme un boss hebdo : un 4/3/2 complet, une conversation à mission sans aide, battre son temps de réaction moyen de la semaine passée.
+Une structure, c'est un kata. L'appli connaît son niveau sur chacune.
 
-**Les compteurs qui ne redescendent jamais.**
-- 読める · 言える · 書ける : ses cartes Anki, celles qu'il sait dire, celles qu'il sait écrire. Le chiffre central de l'appli.
-- Jours de pratique (cumul, jamais remis à zéro), objectif de 5 jours sur 7 par semaine.
-- Minutes parlées, phrases dites, caractères tapés, à vie.
+### Les paliers
 
-**La saison = le cycle Riho.** Deux semaines, d'un cours au suivant. Bilan à la fin de chaque cycle (section 11).
+| Palier | Nom | L'exercice |
+| --- | --- | --- |
+| 1 | 写 Reconnaître en production | La structure en contexte : une phrase où elle manque, le sens en français, il la remet avec la bonne jointure. Phrases du catalogue et de son Anki qui la contiennent. |
+| 2 | 変 Transformer | Une phrase simple et une consigne (« tu regrettes de ne pas l'avoir fait »). Il dit ou tape la phrase transformée. |
+| 3 | 組 Construire | Une idée en français, sans la phrase japonaise. Il construit la phrase avec la structure, avec son vocabulaire. Réponse libre, jugée par l'IA (ou par une liste de réponses acceptées hors ligne). |
+| 4 | 答 Répondre | Une question entendue (voix) qui appelle la structure. Il répond à l'oral, chronométré. |
+| 5 | 使 Placer | En conversation libre, mission « place ～ばよかった deux fois ». L'IA amène la conversation là où elle sert. |
 
-## 5. Les cartes de production (le cœur)
+Un palier se valide par une série réussie vite et sans indice, sur plusieurs jours. Chaque exercice a son FSRS, mais l'unité qu'il voit, c'est la structure et son palier.
 
-Anki fait reconnaître, Keiko fait produire, avec les mêmes phrases.
+### Le catalogue
 
-**Ce qui entre.** Les cartes d'Anki qu'il connaît déjà bien en lecture (seuil de stabilité Anki à fixer en session 0 avec les données réelles). Chaque carte de Keiko a sa propre maîtrise de production, de 0 à 100 %, et son propre FSRS, séparé d'Anki. Une carte apparaît deux fois : à l'oral (言える) et à l'écrit (書ける).
+Écrit à la main (par Claude), dans le dépôt, sans rien de personnel : pour chaque structure, son sens, ses jointures (V辞書形 + かもしれない…), un exemple, et une dizaine d'exercices des paliers 1 à 3 avec la lecture en kana et les variantes acceptées. Départ : une vingtaine de structures choisies sur ses manques (structures rares de son Anki : はず, まま, ことにする, かどうか, ばよかった, わけ, ように…), puis tout N3 et N2 (environ 150), groupées par familles : supposer, regretter et souhaiter, cause et but, condition, concession, changement, donner et recevoir, rapporter, registre, nuance.
 
-**Les formes.**
-- **穴 Trou** : la phrase avec le mot cible masqué, le français en dessous. Il dit la phrase entière, ou tape le mot.
-- **逆 Inverse** : le français seul. Il dit ou tape la phrase japonaise. Jugée sur la structure et le mot cible ; les variantes justes sont acceptées (une IA vérifie les cas douteux, une fois, et le résultat est gardé).
-- **変 Transforme** : la phrase et une consigne (passé, négatif, と思う, ～たら, poli → familier). Il dit la phrase transformée.
+Ses phrases Anki sont étiquetées avec les structures qu'elles contiennent (repérage local, puis l'IA pour les cas douteux) : elles servent au palier 1 et donnent le vocabulaire des paliers 3 à 5.
 
-La forme dépend de la maîtrise : Trou d'abord, puis Inverse, puis Transforme.
+### Le jugement
 
-**Les indices progressifs.** Avant de montrer la réponse : la première more, puis le nombre de mores, puis la lecture en kana sans le mot cible. Chaque indice baisse un peu la note mais permet une récupération réussie.
+- Au clavier et au micro, en kana : chaque bloc de kanji accepté en kanji ou en kana, un homophone écrit autrement accepté (kuromoji, séance 3).
+- Les fautes de jointure sont nommées (« il manque の avant はず »), comme dans Kotodama.
+- Réponse libre (palier 3 et plus) : d'abord la liste des réponses acceptées ; sinon l'IA tranche (juste, juste mais peu naturel, faux), explique en une ligne, et la réponse est gardée pour la prochaine fois.
 
-**Un raté** revient trois à cinq cartes plus loin dans la même séance, puis suit son FSRS. Un raté ne compte qu'une fois par jour (comme dans Kotodama).
+### Le carnet de fautes
 
-**Le score d'une carte** : justesse, temps avant de commencer à parler (moins de 3 s, c'est un automatisme), indices utilisés. Un combo monte avec les cartes justes sans indice.
+Chaque faute est classée (jointure, particule, conjugaison, registre, vocabulaire, ordre) et rattachée à sa structure. Les fautes récurrentes deviennent des exercices du 稽古 du jour. La fiche pour Riho en tire ce qui bloque encore.
 
-**Le retour vers Anki.** Les cartes qu'il ne parvient pas à produire après plusieurs jours peuvent recevoir une étiquette (`keiko::dur`) à retrouver dans Anki. Optionnel.
+## 7. Les phrases Anki dans Keiko
 
-## 6. L'échelle des structures
+Plus de cartes Trou ou Inverse sur le mot cible : c'est le travail d'Anki. Ses phrases servent à :
+- donner les exemples réels des kata (palier 1) ;
+- fournir le vocabulaire des phrases générées et des conversations ;
+- **l'échauffement oral** (séance 3) : dire la phrase entière à voix haute à partir du français, chronométré. C'est de la production orale qu'Anki ne fait pas ; elle reste courte et optionnelle.
 
-Son blocage : improviser les structures complexes. Chaque structure a son échelle et l'appli sait où il en est sur chacune.
+Le compteur 読める (phrases importées) reste ; 言える et 書ける comptent désormais les structures et phrases produites.
 
-1. **Produire** la structure dans des phrases de son Anki qui la contiennent.
-2. **Varier** : la même structure avec d'autres mots, dans d'autres situations (phrases générées à son niveau, à partir de son vocabulaire Anki).
-3. **Répondre** à une question qui l'appelle naturellement.
-4. **Placer** en conversation libre : mission « utilise ～ばよかった deux fois », l'IA amène la conversation là où elle sert.
+## 8. Le kit Japon
 
-Catalogue de départ : les quatre fins de Kotodama (と思う, かもしれない, そうだ, んだ), puis ses points faibles connus (paires 自他動詞, はずの, に過ぎない, ～ていく / ～てくる), puis la courbe de Kotodama chapitre par chapitre (cause, condition, donner et recevoir, rapporter et supposer, registre, nuance). À l'import, chaque phrase Anki est étiquetée avec ses structures (IA, une fois).
+Konbini, restaurant et izakaya, hôtel, gare, chemin, magasin, pharmacie, problème, petite conversation. Une dizaine de blocs par situation, chronométrés (démarrer en moins de 2 s), puis une conversation à mission où l'IA joue l'employé.
 
-## 7. Le kit Japon
-
-Pour le voyage : des blocs de situation à sortir sans réfléchir.
-
-- Situations : konbini, restaurant et izakaya, hôtel, gare et billets, demander son chemin, magasin, pharmacie, problème (perdu, chambre, commande fausse), petite conversation (d'où tu viens, ce que tu fais).
-- Pour chaque situation, une dizaine de blocs, puis des variantes.
-- Entraînement chronométré : l'objectif est de démarrer en moins de 2 secondes.
-- Dernier palier : une conversation à mission dans la situation, à l'oral, avec une IA qui joue l'employé.
-
-## 8. Le cycle Riho
-
-Riho envoie un article sur son site le lundi de la semaine de cours ; le cours a lieu le samedi, toutes les deux semaines. Il doit pouvoir lire l'article de façon fluide avec elle et en parler.
+## 9. Le cycle Riho
 
 | Jour | Ce que fait Keiko |
 | --- | --- |
-| Lundi | Il colle le lien. L'appli récupère l'article (repli : coller le texte), en tire mots, phrases clés et questions probables. Une voix le lit, puis lui le lit à voix haute ; l'appli suit sa lecture et marque les hésitations. |
-| Mardi à jeudi | Phrases clés en production, questions probables à l'oral, et le 4/3/2 : raconter l'article en 2 min, 1 min 30, 1 min, correction de l'IA à la fin. Relecture à voix haute chronométrée. |
-| Vendredi | Simulation du cours : une IA dans le rôle d'une professeure qui pose des questions sur l'article et bifurque, comme Riho. Correction à la fin. |
-| Samedi, après le cours | Débrief dicté (en français ou en japonais) : ce qui a bloqué, les mots qui manquaient, ce qu'elle a corrigé. Ça devient des cartes et des structures à travailler. |
+| Lundi | Il colle le lien de l'article. L'appli en tire mots, phrases clés, structures et questions probables. Une voix le lit, puis lui le lit à voix haute ; l'appli suit et marque les hésitations. |
+| Mardi à jeudi | Phrases clés et structures de l'article en kata ; questions probables à l'oral ; le 4/3/2 corrigé à la fin. |
+| Vendredi | Simulation du cours : une IA professeure pose des questions sur l'article et bifurque, comme Riho. Correction à la fin. |
+| Samedi, après | Débrief dicté : ce qui a bloqué, les mots qui manquaient, ce qu'elle a corrigé. Ça devient des kata et des fautes à travailler. |
 
-La semaine sans cours : structures, kit Japon, écoute.
+Mesure d'un cours à l'autre : vitesse de lecture, temps parlé et pauses au 4/3/2, blocages au débrief.
 
-**Mesure du progrès d'un cours à l'autre** : vitesse de lecture de l'article, temps parlé et pauses au 4/3/2, nombre de blocages notés au débrief. Si rien ne bouge après trois cycles, on change la préparation.
+## 10. Le journal parlé
 
-## 9. La Saga en relais
+Le soir, une minute : il raconte sa journée à voix haute (ou au clavier). L'IA corrige, propose la version naturelle, et les fautes vont au carnet. C'est la production libre la plus proche de la vraie vie.
 
-La Saga reste dans son chat et continue de nourrir Anki. Après la séance, il colle le texte du jour dans Keiko ; l'IA en tire cinq phrases à produire (avec lecture et traduction) qui entrent dans le quotidien du jour. Zéro effort de plus.
+## 11. L'écoute
 
-## 10. L'écoute
+- **Ses vidéos** (lundi et jeudi) : il colle le lien, l'appli découpe avec les sous-titres. Écouter sans rien voir (ralenti possible), dire ou taper ce qu'il a compris, voir le texte, la lecture, la traduction, éventuellement répéter. Les phrases ratées deviennent des exercices. Repli : coller la transcription.
+- **Dictées** sur des phrases construites avec son vocabulaire et ses structures.
+- **Le mode trajet** : mains libres, écouteurs. Une voix pose des questions ou dit une phrase, il répond à l'oral, l'appli juge et enchaîne. Pour le train entre Rouen et Le Havre.
 
-**Les vidéos du lundi et du jeudi** (YouTube, sous-titres japonais activables, très précis). Il colle le lien. Keiko lit la vidéo dans l'appli et utilise les sous-titres pour la découper en phrases :
-1. Écouter la phrase sans rien voir (réécoutable, ralentie).
-2. Dire si c'est compris, ou taper ce qu'il a entendu.
-3. Voir le texte, la lecture, la traduction.
-4. Optionnel : répéter la phrase (shadowing).
+## 12. La Saga en relais
 
-Les phrases mal comprises peuvent devenir des cartes. Récupérer les sous-titres passe par le petit serveur (section 13) et peut casser si YouTube change ; repli : copier la transcription de YouTube et la coller.
+Il colle le texte du jour ; l'IA en tire les structures intéressantes et cinq phrases à construire, qui entrent dans le 稽古 du jour.
 
-**L'écoute de ses phrases.** Sur ses phrases Anki connues : il entend, il dit ou tape ce qu'il a entendu. Puis des phrases nouvelles construites avec son vocabulaire.
+## 13. Les bilans
 
-**Plus tard, le mode radio** : une suite de phrases à écouter en marchant.
+**La semaine** (dimanche ou lundi) : jours, minutes parlées, kata montés d'un palier, temps de réaction moyen et sa courbe, fautes en baisse. **Le cycle Riho** : progrès sur l'article, blocages, et une **fiche pour Riho** à lui montrer en début de cours.
 
-## 11. Les conversations avec l'IA
+## 14. L'interface
 
-Ce qui la rend sur mesure : elle connaît son vocabulaire (Anki), l'article de la semaine, ses fautes récurrentes et les structures à placer. Elle parle à son niveau, un peu au-dessus.
+### Le langage visuel
 
-- **À l'oral** : reconnaissance vocale et voix de Chrome, gratuites. L'IA ne reçoit que du texte.
-- **Toujours une mission** : une situation (kit Japon), un sujet (article de Riho), des structures à placer.
-- **Pas d'interruption** : il parle, elle répond. Les corrections arrivent à la fin, triées : ce qui gêne la compréhension d'abord, puis les jointures, puis le naturel.
-- Les fautes deviennent des cartes et alimentent l'échelle des structures.
+- **Le jour, le carnet de dojo** : papier washi chaud (fond crème, grain très léger), encre sumi brun-noir, traits fins.
+- **Le soir, la lanterne** : brun profond, lumière ambrée en halo, encre claire.
+- **Le vermillon 朱, seulement pour la réussite** : un sceau (判子) qui se pose quand un kata monte de palier, quand l'anneau se ferme, quand une série est parfaite. Rien d'autre n'est en couleur.
+- **Typographie** : Noto Serif JP grande pour le japonais (les phrases sont l'héroïne de l'écran), Noto Sans JP pour l'interface. Chiffres en serif.
+- **Mouvement** : court (150 à 300 ms), un trait de pinceau pour les barres de progression, un sceau qui se pose pour la réussite. Jamais bloquant, réduit si le système demande moins d'animations.
+- **Son** : bois et clochette, doux. Vibration courte sur Android.
 
-## 12. Les bilans
+### La mise en page
 
-**La semaine** (ouvert le lundi) : jours de pratique, minutes parlées, cartes passées en 言える et 書ける, structures montées d'un palier, temps de réaction moyen et sa tendance.
+- **Téléphone** : une colonne, barre de cinq espaces en bas, pouce d'abord : les boutons d'action dans le tiers bas de l'écran.
+- **PC** : colonne des espaces à gauche, contenu au centre, panneau de contexte à droite (structure en cours, jointures, compteurs). Raccourcis clavier partout (Entrée, Échap, 1 à 3 pour les indices).
+- **Pendant un exercice** : plein écran, la barre disparaît, seule la phrase compte.
 
-**Le cycle Riho** (après chaque cours) : progrès sur l'article, blocages, et une **fiche pour Riho** à lui montrer en début de cours (ce qu'il a travaillé, ce qui bloque encore).
+### L'écran d'un kata
 
-## 13. Technique
+En haut, la structure (grande, avec son sceau de palier). Au centre, la consigne et la phrase. En bas, la saisie ou le micro. Après la réponse : la bonne phrase, la différence sur sa réponse, la jointure en une ligne, et « suivante » sous le pouce.
 
-- **Une appli web installable** (PWA) : Vite, TypeScript, Preact. La même sur Android (Chrome, ajoutée à l'écran d'accueil) et sur PC. Fonctionne hors ligne pour les cartes ; l'IA et la synchro demandent du réseau.
-- **Hébergement** : GitHub Pages, dépôt `keiko` sur le compte `arsenesistel-del`, mise en ligne à chaque push par GitHub Actions, comme Kotodama.
-- **Le petit serveur** : un Cloudflare Worker (offre gratuite). Il garde la clé d'API secrète, plafonne la dépense, récupère l'article de Riho et les sous-titres YouTube, et stocke la synchro.
-- **Synchro** entre téléphone et PC : base de données du Worker (D1), un seul utilisateur, accès par une phrase secrète saisie une fois par appareil.
-- **Données privées** : son Anki, ses textes et ses enregistrements ne vont jamais dans le dépôt public, seulement sur l'appareil et dans la base du Worker.
-- **Micro** : Web Speech API de Chrome en japonais, une écoute continue (code de `src/mic.js` de Kotodama). Comparaison en kana : la transcription passe par un découpeur japonais (kuromoji) et est comparée à la lecture en kana de la phrase (la ligne kana de ses cartes, sinon générée). Diagnostic des fautes de jointure repris de Kotodama.
-- **Clavier** : saisie japonaise du système (Gboard 12 touches sur Android, IME sur PC), comparée de la même façon en kana.
-- **Voix** : synthèse vocale de Chrome (voix japonaise Google sur Android). Voix plus belles possibles plus tard si ça vaut le coût.
-- **Anki** : import d'un export `.apkg` (option de compatibilité avec les anciennes versions cochée, planification incluse), lu dans le navigateur. Sur PC, lien direct optionnel avec l'extension AnkiConnect pour récupérer les nouvelles cartes quand Anki est ouvert.
-- **Répétition espacée** : FSRS (bibliothèque `ts-fsrs`), une carte par phrase et par canal (oral, écrit), une carte par structure.
-- **IA** : API Anthropic. Haiku pour les tâches courantes (extraire les phrases de la Saga, préparer l'article, vérifier une variante), Sonnet pour les corrections, la simulation du vendredi et les conversations longues. Estimation : 1 à 3 € par mois. Plafond mensuel dans le Worker et limite de dépense dans la console Anthropic.
-- **Son et vibrations** : sons doux (bois, clochette), vibration courte sur une réussite (Android).
+### La carte des kata
 
-## 14. L'ambiance
+Une grille par familles. Chaque structure est une case avec son nom en japonais et un sceau qui se remplit en cinq traits, un par palier. On voit d'un coup d'œil ce qu'il sait produire et ce qui reste.
 
-Accueillant, jamais néon. Un mélange :
-- **le jour**, papier et encre chaude, comme un carnet ;
-- **le soir**, lumière de lanterne, tons sombres et chauds (bascule automatique selon l'heure) ;
-- **la couleur** ne vient qu'avec la réussite : combo, journée complète, carte qui passe en 言える.
+## 15. Technique
 
-Typographie japonaise lisible et grande (Noto Serif JP pour les phrases, une sans-serif pour l'interface). Animations courtes, jamais bloquantes.
+- **Appli web installable** (PWA) : Vite, TypeScript, Preact. Installée sur Android (Chrome, icône sur l'écran d'accueil, plein écran, sans barre d'adresse) et sur PC (Chrome ou Edge, fenêtre à part, dans le menu Démarrer). Hors ligne pour tout sauf l'IA. Si la PWA bride quelque chose (notifications, micro), emballage APK (Trusted Web Activity) et application de bureau en plus.
+- **Hébergement** : GitHub Pages, dépôt `arsenesistel-del/keiko`, mise en ligne à chaque push sur `main`.
+- **Le Worker** (Cloudflare, offre gratuite) : garde la clé d'API, plafonne la dépense, récupère l'article de Riho et les sous-titres, stocke la synchro (D1). Un seul utilisateur, phrase secrète par appareil.
+- **Données privées** : Anki, textes, enregistrements jamais dans le dépôt, seulement sur l'appareil et dans la base du Worker. Le catalogue des kata, générique, est dans le dépôt.
+- **Micro** : Web Speech API de Chrome (une écoute continue, code de Kotodama), comparaison en kana via kuromoji, diagnostic des jointures repris de Kotodama.
+- **Voix** : synthèse de Chrome d'abord ; voix neuronales par le Worker plus tard si ça vaut le coût.
+- **Répétition espacée** : FSRS (`ts-fsrs`), une carte par exercice et par canal (oral, écrit).
+- **IA** : API Anthropic. Haiku pour le courant (juger une variante, extraire, préparer), Sonnet pour les corrections longues, la simulation et les conversations. 1 à 3 € par mois estimés, plafond dans le Worker et dans la console.
 
-## 15. L'espagnol, plus tard
+## 16. L'espagnol
 
-Même moteur, langue en paramètre, progression séparée. La reconnaissance vocale espagnole est plus fiable. Départ : les bases qu'il reprend avec Duolingo, puis du contenu sur mesure. On s'y met une fois le japonais solide dans l'appli.
+Même moteur, langue en paramètre, catalogue de kata espagnols (ser/estar, subjonctif, pretérito/imperfecto…), reconnaissance vocale plus fiable. Une fois le japonais solide.
 
-## 16. Exclu, ou plus tard
+## 17. Exclu
 
-- Exclu : gacha, monnaie, série qui casse, notifications culpabilisantes, contenu générique sans lien avec son japonais.
-- Plus tard : mode radio, voix de synthèse payantes, nombres et compteurs (si la reconnaissance suit), lien avec Kanban (katakana) dans le hub, espagnol.
+Gacha, monnaie, série qui casse, notifications culpabilisantes, contenu générique sans lien avec son japonais, exercices qui recopient Anki.
 
-## 17. Plan des séances
+## 18. Plan des séances
 
-Chaque séance se fait dans un nouveau chat du projet, part de `PASSATION.md` et le met à jour à la fin.
+Une séance par fil, sur sa branche, fusionnée dans `main` à la fin. À partir de la séance 3, ses retours passent avant le plan, et une séance sur trois commence par eux.
 
 | Séance | Contenu | Ce qu'Arsène fournit |
 | --- | --- | --- |
-| 0 | Analyse de son export Anki (champs, nombre, cartes mûres, structures présentes), choix du seuil d'entrée, création du dépôt et de la mise en ligne, squelette de l'appli | L'export `.apkg`, la création du dépôt |
-| 1 | Hub, import Anki, cartes de production au clavier (Trou, Inverse), FSRS, ambiance jour et soir | Rien |
-| 2 | Le micro : écoute, comparaison en kana, indices, temps de réaction, combo, son et vibrations. **Première version à utiliser chaque jour.** | Un essai sur son téléphone et son PC |
-| 3 | Le Worker : synchro, clé d'API, plafond, Saga en relais | Comptes Cloudflare et Anthropic, crédit de 5 à 10 € |
-| 4 | Échelle des structures et kit Japon, forme Transforme | Rien |
-| 5 | Cycle Riho : article, lecture suivie, 4/3/2 corrigé, débrief | Un lien d'article réel |
-| 6 | Conversations à mission, simulation du vendredi | Une semaine de cours pour tester |
-| 7 | Écoute des vidéos YouTube | Un lien de vidéo |
-| 8 | Bilans, fiche pour Riho, missions, défi de la semaine, finitions | Ses retours après deux semaines d'usage |
-
-Après la séance 2, il l'utilise chaque jour et ses retours passent avant le plan.
+| 0 | Analyse Anki, dépôt, squelette | Fait |
+| 1 | Hub, import Anki, cartes au clavier, FSRS | Fait |
+| 2 | **Refonte de l'interface** (cinq espaces, téléphone et PC, sceau, nouveau Aujourd'hui) et **kata** : catalogue de départ, carte des kata, paliers 1 et 2 au clavier, 稽古 du jour | Rien |
+| 3 | **Le micro** : tout à l'oral, kuromoji, temps de réaction, échauffement oral, son et vibrations | Un essai sur téléphone et PC |
+| 4 | **Le Worker et l'IA** : clé, plafond, synchro téléphone et PC ; palier 3 Construire jugé par l'IA ; carnet de fautes | Comptes Cloudflare et Anthropic, 5 à 10 € de crédit |
+| 5 | Palier 4 Répondre (questions entendues), catalogue étendu à tout N3, placement initial | Rien |
+| 6 | Kit Japon | Rien |
+| 7 | Conversations à mission (palier 5) et journal parlé | Rien |
+| 8 | Cycle Riho 1 : article, lecture suivie, phrases clés, 4/3/2 | Un lien d'article |
+| 9 | Cycle Riho 2 : simulation du vendredi, débrief, fiche pour Riho | Une semaine de cours |
+| 10 | Écoute des vidéos YouTube | Un lien de vidéo |
+| 11 | Dictées et mode trajet | Rien |
+| 12 | Saga en relais, passerelle vers Anki (étiquettes, AnkiConnect sur PC) | Un texte de la Saga |
+| 13 | Bilans, courbes, missions, défi de la semaine | Deux semaines d'usage |
+| 14 | Vraie appli : installation soignée, raccourcis, notifications douces, hors ligne complet, APK si utile | Un essai d'installation |
+| 15 | Catalogue N2 complet, voix de qualité | Rien |
+| 16 | Revue générale après un mois d'usage | Ses retours |
+| 17 à 20 | Espagnol : moteur multilingue, kata espagnols, conversations | Son niveau actuel |
+| 21 et plus | Ce que l'usage demande | |
