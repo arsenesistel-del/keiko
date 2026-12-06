@@ -1,5 +1,10 @@
-import { useEffect, useState } from 'preact/hooks';
-import { ambianceA, dateAffichee, type Ambiance } from './temps';
+import { useCallback, useEffect, useState } from 'preact/hooks';
+import { Hub } from './ecrans/hub';
+import { Import } from './ecrans/import';
+import { Seance } from './ecrans/seance';
+import { journeeVide, type Journee } from './journal';
+import { charger, sauverJournee, type Donnees } from './stockage';
+import { ambianceA, cleJour, type Ambiance } from './temps';
 
 // ?ambiance=jour ou ?ambiance=soir force l'ambiance (utile pour les captures).
 function ambianceForcee(): Ambiance | null {
@@ -7,11 +12,24 @@ function ambianceForcee(): Ambiance | null {
   return v === 'jour' || v === 'soir' ? v : null;
 }
 
+export type Ecran = 'hub' | 'seance' | 'import';
+
 export function App() {
   const [maintenant, setMaintenant] = useState(() => new Date());
+  const [donnees, setDonnees] = useState<Donnees | null>(null);
+  const [ecran, setEcranBrut] = useState<Ecran>('hub');
+  // Au-delà des nouvelles du jour, s'il veut continuer : pas de plafond.
+  const [sansLimite, setSansLimite] = useState(false);
+  const setEcran = (e: Ecran, libre = false) => {
+    setSansLimite(libre);
+    setEcranBrut(e);
+  };
 
   useEffect(() => {
     const id = setInterval(() => setMaintenant(new Date()), 60_000);
+    charger().then(setDonnees, () =>
+      setDonnees({ phrases: [], cartes: {}, journal: {}, ecrites: [] }),
+    );
     return () => clearInterval(id);
   }, []);
 
@@ -22,36 +40,42 @@ export function App() {
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', fond);
   }, [ambiance]);
 
-  const date = dateAffichee(maintenant);
+  /** Modifie la journée de pratique en cours et l'enregistre. */
+  const changerJournee = useCallback((f: (j: Journee) => Journee) => {
+    setDonnees((d) => {
+      if (!d) return d;
+      const jour = cleJour(new Date());
+      const j = f({ ...journeeVide(), ...d.journal[jour] });
+      sauverJournee(jour, j);
+      return { ...d, journal: { ...d.journal, [jour]: j } };
+    });
+  }, []);
 
-  return (
-    <main class="hub">
-      <header class="entete">
-        <h1 class="titre" lang="ja">稽古</h1>
-        <p class="date">
-          <span lang="ja">{date.ja}</span>
-          <span class="date-fr">{date.fr}</span>
-        </p>
-      </header>
+  if (!donnees) return <main class="ecran" />;
 
-      <section class="anneau" aria-label="Anneau du jour">
-        <svg viewBox="0 0 120 120" aria-hidden="true">
-          <circle class="anneau-fond" cx="60" cy="60" r="52" />
-        </svg>
-        <p class="anneau-texte" lang="ja">今日</p>
-      </section>
+  if (ecran === 'import')
+    return (
+      <Import
+        onFin={async (recharger) => {
+          if (recharger) setDonnees(await charger());
+          setEcran('hub');
+        }}
+      />
+    );
 
-      <p class="vide">
-        Le hub arrive à la séance 1.
-        <br />
-        <span lang="ja">千里の道も一歩から</span>
-      </p>
+  if (ecran === 'seance')
+    return (
+      <Seance
+        donnees={donnees}
+        sansLimite={sansLimite}
+        setDonnees={setDonnees}
+        changerJournee={changerJournee}
+        onFin={() => {
+          setMaintenant(new Date());
+          setEcran('hub');
+        }}
+      />
+    );
 
-      <footer class="compteurs" lang="ja">
-        <span>読める <b>·</b></span>
-        <span>言える <b>·</b></span>
-        <span>書ける <b>·</b></span>
-      </footer>
-    </main>
-  );
+  return <Hub donnees={donnees} maintenant={maintenant} changerJournee={changerJournee} aller={setEcran} />;
 }

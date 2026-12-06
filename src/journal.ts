@@ -1,0 +1,65 @@
+// Le journal : une ligne par journée de pratique. Rien ne redescend jamais :
+// rater un jour ne fait perdre que ce jour.
+
+import { TAILLE_SEANCE } from './srs';
+import { cleJour } from './temps';
+
+export interface Journee {
+  anki?: boolean;
+  saga?: boolean;
+  /** Cartes Keiko répondues (premier essai seulement). */
+  cartes: number;
+  justes: number;
+  nouvelles: number;
+  /** Caractères japonais tapés. */
+  caracteres: number;
+}
+
+export const journeeVide = (): Journee => ({ cartes: 0, justes: 0, nouvelles: 0, caracteres: 0 });
+
+/** Le minimum de Keiko pour l'anneau : une séance. */
+export const MINIMUM_KEIKO = TAILLE_SEANCE;
+
+export function anneau(j: Journee | undefined) {
+  const keiko = Math.min(1, (j?.cartes ?? 0) / MINIMUM_KEIKO);
+  return { anki: !!j?.anki, saga: !!j?.saga, keiko, complet: !!j?.anki && !!j?.saga && keiko >= 1 };
+}
+
+export const estPratique = (j: Journee | undefined) => !!j && (j.cartes > 0 || !!j.anki || !!j.saga);
+
+export function totaux(journal: Record<string, Journee>) {
+  const jours = Object.values(journal);
+  return {
+    jours: jours.filter(estPratique).length,
+    cartes: jours.reduce((n, j) => n + j.cartes, 0),
+    caracteres: jours.reduce((n, j) => n + j.caracteres, 0),
+  };
+}
+
+const LETTRES = ['月', '火', '水', '木', '金', '土', '日'];
+
+/** La semaine en cours, du lundi au dimanche, avec les jours pratiqués. */
+export function semaine(journal: Record<string, Journee>, maintenant: Date) {
+  const [a, m, j] = cleJour(maintenant).split('-').map(Number);
+  const aujourdhui = new Date(a, m - 1, j, 12);
+  const decalage = (aujourdhui.getDay() + 6) % 7; // lundi = 0
+  return LETTRES.map((lettre, i) => {
+    const d = new Date(a, m - 1, j - decalage + i, 12);
+    const k = cleJour(d);
+    return { cle: k, lettre, pratique: estPratique(journal[k]), aujourdhui: i === decalage, futur: i > decalage };
+  });
+}
+
+/** Objectif : 5 jours sur 7. */
+export const OBJECTIF_SEMAINE = 5;
+
+/** La semaine type d'Arsène (DESIGN.md, section 4), indexée par getDay(). */
+export const SEMAINE_TYPE = [
+  'Anki, Saga, Seidoku',
+  'Anki, Saga, vidéo',
+  'Anki, Saga · jour creux',
+  'Anki, Saga, Seidoku',
+  'Anki, Saga, vidéo',
+  'Anki, Saga si l’énergie · jour léger',
+  'Cours avec Riho, ou jour creux',
+];

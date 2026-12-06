@@ -41,41 +41,146 @@ body {
   background-attachment: fixed;
 }
 
-.hub {
+.ecran {
   min-height: 100dvh;
   max-width: 560px;
   margin: 0 auto;
-  padding: max(1.5rem, env(safe-area-inset-top)) 1.5rem max(1.5rem, env(safe-area-inset-bottom));
+  padding: max(1.25rem, env(safe-area-inset-top)) 1.25rem max(1.25rem, env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 2rem;
+  gap: 1.5rem;
 }
+.hub { align-items: center; }
+
+button { font: inherit; color: inherit; cursor: pointer; }
+button:disabled { opacity: 0.45; cursor: default; }
+[lang='ja'] { font-family: var(--serif); }
 
 .entete { width: 100%; display: flex; align-items: baseline; justify-content: space-between; }
 .titre { font-family: var(--serif); font-weight: 600; font-size: 2.25rem; margin: 0; letter-spacing: 0.1em; }
 .date { margin: 0; display: flex; flex-direction: column; align-items: flex-end; font-size: 1rem; }
 .date-fr { color: var(--encre-douce); font-size: 0.85rem; }
 
-.anneau { position: relative; width: min(64vw, 260px); aspect-ratio: 1; margin-top: 1rem; }
+/* L'anneau du jour : Anki, Saga, Keiko. La couleur seulement quand il se ferme. */
+.anneau { position: relative; width: min(56vw, 220px); aspect-ratio: 1; }
 .anneau svg { width: 100%; height: 100%; }
-.anneau-fond { fill: var(--papier); stroke: var(--trait); stroke-width: 6; }
+.anneau-fond { fill: var(--papier); }
+.anneau circle[class^='arc'] { fill: none; stroke-width: 9; stroke-linecap: round; transition: stroke-dasharray 0.5s ease, stroke 0.5s ease; }
+.arc-vide { stroke: var(--trait); }
+.arc-plein { stroke: var(--encre); }
+.complet .arc-plein { stroke: var(--reussite); }
 .anneau-texte {
-  position: absolute; inset: 0; margin: 0;
-  display: grid; place-items: center;
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.2rem;
   font-family: var(--serif); font-size: 2rem; color: var(--encre-douce);
 }
+.anneau-texte small { font-family: var(--sans); font-size: 0.8rem; }
+.complet .anneau-texte { color: var(--reussite); }
 
-.vide { margin: 0; text-align: center; color: var(--encre-douce); line-height: 1.9; }
-.vide [lang='ja'] { font-family: var(--serif); color: var(--encre); font-size: 1.1rem; }
+.coches { display: flex; gap: 0.75rem; }
+.coche {
+  min-width: 6.5rem; padding: 0.55rem 1rem; border-radius: 999px;
+  background: transparent; border: 1.5px solid var(--trait); color: var(--encre-douce);
+}
+.coche::before { content: '○ '; }
+.coche.faite { border-color: var(--encre); color: var(--encre); }
+.coche.faite::before { content: '● '; }
+
+.lancer {
+  width: 100%; padding: 1rem 1.25rem; border-radius: 1rem; border: none;
+  background: var(--encre); color: var(--fond);
+  display: flex; flex-direction: column; align-items: center; gap: 0.15rem;
+  box-shadow: 0 6px 20px -12px var(--encre);
+}
+.lancer > span { font-size: 1.6rem; letter-spacing: 0.2em; }
+.lancer small { font-size: 0.85rem; opacity: 0.8; }
+.lancer:active { transform: scale(0.98); }
+.fichier { cursor: pointer; text-align: center; }
+.fichier input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+
+.repos { margin: 0; text-align: center; color: var(--encre-douce); display: flex; flex-direction: column; gap: 0.3rem; }
+.repos [lang='ja'] { font-size: 1.4rem; color: var(--encre); }
+
+.semaine { width: 100%; text-align: center; }
+.habituel { margin: 0 0 0.75rem; color: var(--encre-douce); font-size: 0.9rem; }
+.jours { list-style: none; padding: 0; margin: 0; display: flex; justify-content: center; gap: 0.5rem; }
+.jours li {
+  width: 2.2rem; height: 2.2rem; border-radius: 50%;
+  display: grid; place-items: center;
+  border: 1.5px solid var(--trait); color: var(--encre-douce);
+}
+.jours li.futur { border-style: dashed; }
+.jours li.aujourdhui { border-color: var(--encre); color: var(--encre); }
+.jours li.pratique { background: var(--encre); border-color: var(--encre); color: var(--fond); }
+.objectif { margin: 0.75rem 0 0; font-size: 0.85rem; color: var(--encre-douce); }
 
 .compteurs {
   margin-top: auto; width: 100%;
-  display: flex; justify-content: space-around;
   padding-top: 1rem; border-top: 1px solid var(--trait);
-  font-family: var(--serif); color: var(--encre-douce);
+  display: flex; flex-direction: column; align-items: center; gap: 0.6rem;
 }
+.compteurs > div { width: 100%; display: flex; justify-content: space-around; color: var(--encre-douce); }
 .compteurs b { color: var(--encre); font-weight: 600; margin-left: 0.3em; }
+.discret { background: none; border: none; color: var(--encre-douce); font-size: 0.85rem; padding: 0.4rem; text-decoration: underline; text-underline-offset: 3px; }
+
+/* Séance */
+.barre { display: flex; align-items: center; gap: 0.75rem; }
+.barre .discret { text-decoration: none; font-size: 1.1rem; }
+.progres { flex: 1; height: 4px; border-radius: 2px; background: var(--trait); overflow: hidden; }
+.progres div { height: 100%; background: var(--encre); transition: width 0.3s ease; }
+.forme { font-size: 0.85rem; color: var(--encre-douce); white-space: nowrap; }
+
+.carte {
+  background: var(--papier); border: 1px solid var(--trait); border-radius: 1rem;
+  padding: 1.5rem 1.25rem; display: flex; flex-direction: column; gap: 0.9rem;
+}
+.phrase { margin: 0; font-size: 1.55rem; line-height: 1.8; overflow-wrap: anywhere; }
+.trou { display: inline-block; border-bottom: 2px solid var(--encre); margin: 0 0.15em; line-height: 1.2; }
+.cible { font-weight: 600; }
+.cible.juste, .cible.aide { color: var(--reussite); }
+.cible.faux { text-decoration: underline; text-decoration-color: var(--encre-douce); text-underline-offset: 6px; }
+.fr { margin: 0; color: var(--encre-douce); line-height: 1.5; }
+.fr.grand { font-size: 1.25rem; color: var(--encre); }
+.indice-carte { margin: 0; font-size: 0.9rem; color: var(--encre-douce); font-style: italic; }
+.indices { margin: 0; padding: 0.75rem 0 0 1.2rem; border-top: 1px dashed var(--trait); font-size: 1.1rem; color: var(--encre-douce); display: flex; flex-direction: column; gap: 0.3rem; }
+.solution { border-top: 1px dashed var(--trait); padding-top: 0.75rem; display: flex; flex-direction: column; gap: 0.5rem; }
+.solution p { margin: 0; }
+.kana { font-size: 1.05rem; color: var(--encre-douce); }
+.lemme { font-size: 0.95rem; }
+.note { font-size: 0.85rem; color: var(--encre-douce); line-height: 1.5; }
+
+.saisie { display: flex; flex-direction: column; gap: 0.75rem; }
+.champ {
+  width: 100%; padding: 0.9rem 1rem; border-radius: 0.75rem;
+  border: 1.5px solid var(--trait); background: var(--papier); color: var(--encre);
+  font: 1.3rem var(--serif); outline: none;
+}
+.champ:focus { border-color: var(--encre); }
+.champ[readonly] { color: var(--encre-douce); }
+.actions { display: flex; gap: 0.5rem; }
+.actions button { flex: 1; padding: 0.8rem 0.5rem; border-radius: 0.75rem; font-size: 0.95rem; }
+.principal { border: none; background: var(--encre); color: var(--fond); flex: 1.4 !important; }
+.secondaire { border: 1.5px solid var(--trait); background: transparent; }
+.verdict { margin: 0; font-size: 1.05rem; display: flex; gap: 0.5rem; align-items: baseline; }
+.verdict [lang='ja'] { font-size: 1.3rem; }
+.verdict.juste, .verdict.aide { color: var(--reussite); }
+.verdict.faux { color: var(--encre-douce); }
+.difference { margin: 0; font-size: 1.15rem; display: flex; flex-wrap: wrap; align-items: baseline; }
+.etiquette { font-family: var(--sans); font-size: 0.8rem; color: var(--encre-douce); margin-right: 0.6rem; }
+.difference .manque { background: var(--trait); border-radius: 3px; color: var(--encre); }
+.difference .enTrop { text-decoration: line-through; color: var(--encre-douce); }
+
+.fin, .import { justify-content: center; text-align: center; }
+.fin h2, .import h2 { font-family: var(--serif); font-size: 2rem; margin: 0; }
+.import { text-align: left; justify-content: flex-start; }
+.import .barre { margin-bottom: 0.5rem; }
+.grand { font-size: 1.2rem; margin: 0; }
+.doux { color: var(--encre-douce); line-height: 1.6; margin: 0; }
+.import p { line-height: 1.6; margin: 0; }
+
+@media (min-width: 900px) {
+  .phrase { font-size: 1.8rem; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   html, body { transition: none; }
