@@ -1,0 +1,82 @@
+/* Le jour : papier et encre chaude. Le soir : lanterne, tons sombres et chauds.
+   La couleur (--reussite) est réservée aux réussites. */
+:root {
+  --fond: #f4ecdc;
+  --papier: #fbf6ec;
+  --encre: #2b2420;
+  --encre-douce: #6f6257;
+  --trait: #d9ccb6;
+  --reussite: #c2452d;
+  --lueur: transparent;
+  --serif: 'Noto Serif JP', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+  --sans: 'Noto Sans JP', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color-scheme: light;
+}
+
+:root[data-ambiance='soir'] {
+  --fond: #1d1714;
+  --papier: #2a211c;
+  --encre: #f1e3c8;
+  --encre-douce: #b29e83;
+  --trait: #4a3a2e;
+  --reussite: #f0a24a;
+  --lueur: rgba(240, 162, 74, 0.14);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--fond);
+  color: var(--encre);
+  font-family: var(--sans);
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.6s ease, color 0.6s ease;
+}
+
+body {
+  background-image: radial-gradient(ellipse 80% 50% at 50% 0%, var(--lueur), transparent 70%);
+  background-attachment: fixed;
+}
+
+.hub {
+  min-height: 100dvh;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: max(1.5rem, env(safe-area-inset-top)) 1.5rem max(1.5rem, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2rem;
+}
+
+.entete { width: 100%; display: flex; align-items: baseline; justify-content: space-between; }
+.titre { font-family: var(--serif); font-weight: 600; font-size: 2.25rem; margin: 0; letter-spacing: 0.1em; }
+.date { margin: 0; display: flex; flex-direction: column; align-items: flex-end; font-size: 1rem; }
+.date-fr { color: var(--encre-douce); font-size: 0.85rem; }
+
+.anneau { position: relative; width: min(64vw, 260px); aspect-ratio: 1; margin-top: 1rem; }
+.anneau svg { width: 100%; height: 100%; }
+.anneau-fond { fill: var(--papier); stroke: var(--trait); stroke-width: 6; }
+.anneau-texte {
+  position: absolute; inset: 0; margin: 0;
+  display: grid; place-items: center;
+  font-family: var(--serif); font-size: 2rem; color: var(--encre-douce);
+}
+
+.vide { margin: 0; text-align: center; color: var(--encre-douce); line-height: 1.9; }
+.vide [lang='ja'] { font-family: var(--serif); color: var(--encre); font-size: 1.1rem; }
+
+.compteurs {
+  margin-top: auto; width: 100%;
+  display: flex; justify-content: space-around;
+  padding-top: 1rem; border-top: 1px solid var(--trait);
+  font-family: var(--serif); color: var(--encre-douce);
+}
+.compteurs b { color: var(--encre); font-weight: 600; margin-left: 0.3em; }
+
+@media (prefers-reduced-motion: reduce) {
+  html, body { transition: none; }
+}

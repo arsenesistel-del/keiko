@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#f4ecdc"/>
+  <circle cx="256" cy="256" r="178" fill="none" stroke="#2b2420" stroke-width="22" stroke-linecap="round" stroke-dasharray="1010 110" transform="rotate(-70 256 256)"/>
+  <text x="256" y="262" font-family="'Noto Serif JP', 'Hiragino Mincho ProN', 'Yu Mincho', serif" font-weight="600" font-size="200" fill="#2b2420" text-anchor="middle" dominant-baseline="middle">稽</text>
+</svg>
