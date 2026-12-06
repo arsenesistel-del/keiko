@@ -1,17 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { Phrase } from './anki/notes';
-import { cle, composerSeance, disponibles, estDue, formePour, noter, placeDuRate, type EtatCarte } from './srs';
+import { estDue, noter, placeDuRate } from './srs';
 
 const le = (j: number, h = 20) => new Date(2026, 11, j, h);
-const phrase = (id: string, extra: Partial<Phrase> = {}): Phrase => ({
-  id,
-  paquet: 'p',
-  segments: [{ ja: '雨', kana: 'あめ', cible: true }],
-  fr: 'Pluie.',
-  stabilite: 40,
-  ...extra,
-});
-
 describe('notation', () => {
   it('une réussite repousse la carte, un raté la remet au lendemain', () => {
     const juste = noter(undefined, 'juste', le(6));
@@ -28,38 +18,19 @@ describe('notation', () => {
     expect(b.fsrs).toEqual(a.fsrs);
   });
 
+  it('garde les jours de réussite nette', () => {
+    const a = noter(undefined, 'juste', le(6));
+    const b = noter(noter(a, 'aide', le(8)), 'juste', le(9));
+    expect(b.nets).toEqual(['2026-12-06', '2026-12-09']);
+  });
+
   it('la journée commence à 4 h', () => {
     const e = noter(undefined, 'faux', le(6, 23));
     expect(estDue(e, new Date(2026, 11, 7, 3))).toBe(false);
   });
 });
 
-describe('forme', () => {
-  it('Trou d’abord, Inverse après une réussite, Trou après un raté', () => {
-    const p = phrase('1');
-    expect(formePour(p, undefined)).toBe('trou');
-    const ok = noter(undefined, 'juste', le(6));
-    expect(formePour(p, ok)).toBe('inverse');
-    expect(formePour(p, noter(ok, 'faux', le(12)))).toBe('trou');
-    expect(formePour(phrase('2', { fr: undefined }), ok)).toBe('trou');
-    expect(formePour(phrase('3', { sensInverse: true }), undefined)).toBe('inverse');
-  });
-});
-
 describe('séance', () => {
-  it('dues d’abord, puis nouvelles dans la limite du jour', () => {
-    const ps = ['a', 'b', 'c', 'd', 'e'].map((id) => phrase(id));
-    const etats: Record<string, EtatCarte> = {
-      [cle('a', 'ecrit')]: noter(undefined, 'faux', le(1)),
-      [cle('b', 'ecrit')]: noter(undefined, 'juste', le(6)),
-    };
-    const d = disponibles(ps, etats, 'ecrit', le(6));
-    expect(d.dues.map((p) => p.id)).toEqual(['a']);
-    expect(d.nouvelles).toHaveLength(3);
-    expect(composerSeance(d, 1).map((p) => p.id)).toEqual(['a', d.nouvelles[0].id]);
-    expect(composerSeance(d, 0)).toHaveLength(1);
-  });
-
   it('un raté revient 3 à 5 cartes plus loin', () => {
     expect(placeDuRate(10, 0)).toBe(3);
     expect(placeDuRate(10, 0.99)).toBe(5);

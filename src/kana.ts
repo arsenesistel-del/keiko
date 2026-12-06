@@ -89,14 +89,18 @@ export function aligner(ecrit: string, lecture: string): Paire[] | null {
   return alignerAvec(ecrit, lecture, true) ?? alignerAvec(ecrit, lecture, false);
 }
 
-/** Motif qui accepte chaque bloc en kanji ou en kana. Null si l'alignement échoue. */
-export function motifAccepte(ecrit: string, lecture: string): RegExp | null {
-  const paires = aligner(ecrit, lecture);
-  if (!paires) return null;
+/** Motif qui accepte chaque bloc aligné en kanji ou en kana. */
+export function motifDePaires(paires: Paire[]): RegExp {
   const corps = paires
     .map((p) => (p.ecrit === p.lu ? echapper(p.lu) : `(?:${echapper(p.ecrit)}|${echapper(p.lu)})`))
     .join('');
   return new RegExp(`^${corps}$`, 'u');
+}
+
+/** Motif qui accepte chaque bloc en kanji ou en kana. Null si l'alignement échoue. */
+export function motifAccepte(ecrit: string, lecture: string): RegExp | null {
+  const paires = aligner(ecrit, lecture);
+  return paires && motifDePaires(paires);
 }
 
 /** Juge une réponse tapée face à l'écriture attendue et à sa lecture (si connue). */
@@ -170,3 +174,6 @@ export function difference(attendu: string, donne: string): Morceau[] {
   }
   return res;
 }
+
+/** Nombre de caractères japonais tapés (pour le compteur à vie). */
+export const caracteresJaponais = (s: string) => [...normaliser(s)].filter((c) => /[぀-ヿ一-鿿]/.test(c)).length;

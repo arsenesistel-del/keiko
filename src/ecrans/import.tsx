@@ -26,7 +26,7 @@ export function Import({ onFin }: { onFin: (recharger: boolean) => void }) {
   }
 
   return (
-    <main class="ecran import">
+    <main class="page plein import">
       <header class="barre">
         <button class="discret" onClick={() => onFin(etat.phase === 'fait')}>
           ← Retour
@@ -66,7 +66,7 @@ export function Import({ onFin }: { onFin: (recharger: boolean) => void }) {
           </p>
           <button class="lancer" onClick={() => onFin(true)}>
             <span lang="ja">戻る</span>
-            <small>Retour au hub</small>
+            <small>Retour</small>
           </button>
         </>
       )}

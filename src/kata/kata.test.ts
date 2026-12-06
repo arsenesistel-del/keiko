@@ -1,0 +1,124 @@
+import { describe, expect, it } from 'vitest';
+import { aligner } from '../kana';
+import { noter, type EtatCarte } from '../srs';
+import { CATALOGUE, kataParId } from './catalogue';
+import { jugerKata, lireReponses } from './juge';
+import { cleExercice, composer, etatKata, EXERCICES, exercicesDuKata, katasActifs } from './moteur';
+
+const le = (j: number, h = 20) => new Date(2026, 11, j, h);
+
+describe('catalogue', () => {
+  it('identifiants uniques, au moins 5 exercices par palier', () => {
+    expect(new Set(CATALOGUE.map((k) => k.id)).size).toBe(CATALOGUE.length);
+    for (const k of CATALOGUE) {
+      expect(k.p1.length, k.id).toBeGreaterThanOrEqual(5);
+      expect(k.p2.length, k.id).toBeGreaterThanOrEqual(5);
+    }
+  });
+
+  it('chaque réponse s’aligne sur sa lecture et se juge juste, en kanji comme en kana', () => {
+    for (const e of EXERCICES.values())
+      for (const r of e.reponses) {
+        if (r.kana) expect(aligner(r.ja, r.kana), `${e.id} ${r.ja}`).not.toBeNull();
+        expect(jugerKata(r.ja, e.reponses, e.palier === 2), `${e.id} ${r.ja}`).toBe(true);
+        if (r.kana) expect(jugerKata(r.kana, e.reponses, e.palier === 2), `${e.id} ${r.kana}`).toBe(true);
+      }
+  });
+
+  it('la réponse du palier 1 n’est pas déjà écrite dans la phrase', () => {
+    for (const k of CATALOGUE)
+      for (const [avant, , apres, , r] of k.p1)
+        expect(avant + apres, k.id).not.toContain(lireReponses(r)[0].ja);
+  });
+});
+
+describe('jugement', () => {
+  const rep = lireReponses('チケットを予約すればよかった|ちけっとをよやくすればよかった');
+
+  it('accepte une fin de phrase qui garde un mot en kanji', () => {
+    expect(jugerKata('予約すればよかった', rep, true)).toBe(true);
+    expect(jugerKata('よやくすればよかった', rep, true)).toBe(true);
+    expect(jugerKata('予約すればよかった。', rep, true)).toBe(true);
+  });
+
+  it('refuse une fin sans le mot, une jointure fausse, et les fins au palier 1', () => {
+    expect(jugerKata('すればよかった', rep, true)).toBe(false);
+    expect(jugerKata('予約したらよかった', rep, true)).toBe(false);
+    expect(jugerKata('予約すればよかった', rep, false)).toBe(false);
+  });
+
+  it('だ final facultatif, ～てる vaut ～ている', () => {
+    const r = lireReponses('部長は会議に出ているはずだ|ぶちょうはかいぎにでているはずだ');
+    expect(jugerKata('会議に出ているはず', r, true)).toBe(true);
+    expect(jugerKata('会議に出てるはずだ', r, true)).toBe(true);
+    expect(jugerKata('会議に出たはずだ', r, true)).toBe(false);
+  });
+
+  it('un homophone écrit autrement passe s’il est tapé en kana', () => {
+    const r = lireReponses('着いたはずだ|ついたはずだ');
+    expect(jugerKata('ついたはずだ', r)).toBe(true);
+    expect(jugerKata('ついたはず', r)).toBe(true);
+    expect(jugerKata('ついたはずがない', r)).toBe(false);
+  });
+});
+
+describe('paliers', () => {
+  const k = CATALOGUE[0];
+  const p1 = exercicesDuKata(k).filter((e) => e.palier === 1);
+
+  it('le palier 2 s’ouvre après 3 réussites nettes, le palier 1 s’acquiert sur deux jours', () => {
+    const cartes: Record<string, EtatCarte> = {};
+    for (const e of p1.slice(0, 3)) cartes[cleExercice(e.id)] = noter(undefined, 'juste', le(6));
+    let e = etatKata(k, cartes);
+    expect(e.ouverts).toEqual([1, 2]);
+    expect(e.acquis).toBe(0);
+    cartes[cleExercice(p1[3].id)] = noter(undefined, 'juste', le(6));
+    expect(etatKata(k, cartes).acquis).toBe(0);
+    cartes[cleExercice(p1[0].id)] = noter(cartes[cleExercice(p1[0].id)], 'juste', le(9));
+    e = etatKata(k, cartes);
+    expect(e.acquis).toBe(1);
+    expect(e.nets[1]).toBe(4);
+  });
+
+  it('une réussite avec indice ne compte pas', () => {
+    const cartes: Record<string, EtatCarte> = {};
+    for (const e of p1) cartes[cleExercice(e.id)] = noter(undefined, 'aide', le(6));
+    expect(etatKata(k, cartes).nets[1]).toBe(0);
+  });
+});
+
+describe('composition', () => {
+  it('premier jour : deux kata présentés, puis leurs exercices en alternance', () => {
+    const items = composer({}, { maintenant: le(6), nouveaux: 12 });
+    expect(items.filter((i) => i.type === 'intro')).toHaveLength(2);
+    const exs = items.flatMap((i) => (i.type === 'ex' ? [i.ex] : []));
+    expect(exs).toHaveLength(10);
+    expect(exs.every((e) => e.palier === 1)).toBe(true);
+    expect(exs[0].kata).not.toBe(exs[1].kata);
+    expect(items[0].type).toBe('intro');
+  });
+
+  it('les dues passent d’abord, la limite du jour est respectée', () => {
+    const e = [...EXERCICES.values()][0];
+    const cartes = { [cleExercice(e.id)]: noter(undefined, 'faux', le(1)) };
+    const items = composer(cartes, { maintenant: le(6), nouveaux: 2 });
+    const exs = items.flatMap((i) => (i.type === 'ex' ? [i.ex] : []));
+    expect(exs[0]).toBe(e);
+    expect(exs).toHaveLength(3);
+  });
+
+  it('un kata épuisé laisse sa place au suivant', () => {
+    const cartes: Record<string, EtatCarte> = {};
+    for (const e of exercicesDuKata(CATALOGUE[0]).filter((x) => x.palier === 1))
+      cartes[cleExercice(e.id)] = noter(undefined, 'faux', le(6));
+    expect(katasActifs(cartes).map((k) => k.id)).toEqual([CATALOGUE[1].id, CATALOGUE[2].id]);
+  });
+
+  it('depuis la page d’un kata, rien que lui, et on revoit même sans rien de dû', () => {
+    const id = 'hazu';
+    const k = kataParId.get(id)!;
+    const items = composer({}, { maintenant: le(6), nouveaux: 0, focus: id });
+    expect(items.every((i) => (i.type === 'ex' ? i.ex.kata === k : i.kata === k))).toBe(true);
+    expect(items.length).toBeGreaterThan(0);
+  });
+});

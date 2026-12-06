@@ -1,0 +1,203 @@
+// Le moteur des kata : la liste des exercices, le palier de chaque structure et la
+// composition du 稽古 du jour. DESIGN.md, section 6.
+
+import { mores } from '../kana';
+import { cle, estDue, hache, TAILLE_SEANCE, type Canal, type EtatCarte } from '../srs';
+import { CATALOGUE, kataParId, type Kata } from './catalogue';
+import { lireReponses, type Reponse } from './juge';
+
+export type Palier = 1 | 2 | 3 | 4 | 5;
+
+export const PALIERS: { n: Palier; ja: string; nom: string; seance?: number }[] = [
+  { n: 1, ja: '写', nom: 'Remettre' },
+  { n: 2, ja: '変', nom: 'Transformer' },
+  { n: 3, ja: '組', nom: 'Construire', seance: 4 },
+  { n: 4, ja: '答', nom: 'Répondre', seance: 5 },
+  { n: 5, ja: '使', nom: 'Placer', seance: 7 },
+];
+
+export interface Exercice {
+  /** « bayokatta.1.0 » : kata, palier, position. */
+  id: string;
+  kata: Kata;
+  palier: 1 | 2;
+  /** Palier 1 : la phrase autour du trou et le mot à conjuguer. */
+  avant?: string;
+  apres?: string;
+  mot?: string;
+  /** Palier 2 : la phrase de départ et la consigne. */
+  base?: string;
+  consigne?: string;
+  fr: string;
+  reponses: Reponse[];
+}
+
+function exercicesDe(k: Kata): Exercice[] {
+  return [
+    ...k.p1.map(([avant, mot, apres, fr, r], i) => ({
+      id: `${k.id}.1.${i}`,
+      kata: k,
+      palier: 1 as const,
+      avant,
+      mot,
+      apres,
+      fr,
+      reponses: lireReponses(r),
+    })),
+    ...k.p2.map(([base, consigne, r, fr], i) => ({
+      id: `${k.id}.2.${i}`,
+      kata: k,
+      palier: 2 as const,
+      base,
+      consigne,
+      fr,
+      reponses: lireReponses(r),
+    })),
+  ];
+}
+
+export const EXERCICES = new Map(CATALOGUE.flatMap(exercicesDe).map((e) => [e.id, e]));
+export const exercicesDuKata = (k: Kata) => [...EXERCICES.values()].filter((e) => e.kata === k);
+
+/** Clé de la carte FSRS d'un exercice. */
+export const cleExercice = (id: string, canal: Canal = 'ecrit') => cle(`kata:${id}`, canal);
+
+/** Réussites nettes pour acquérir un palier, sur au moins deux jours. */
+export const NETS_POUR_ACQUERIR = 4;
+/** Réussites nettes au palier 1 pour ouvrir le palier 2. */
+export const NETS_POUR_OUVRIR = 3;
+
+export interface EtatKata {
+  /** Paliers acquis (0 à 5). */
+  acquis: number;
+  /** Paliers ouverts aux exercices (1 ou 2 pour l'instant). */
+  ouverts: (1 | 2)[];
+  /** Exercices déjà vus. */
+  vus: number;
+  total: number;
+  /** Réussites nettes par palier. */
+  nets: Record<1 | 2, number>;
+}
+
+function palierAcquis(exs: Exercice[], cartes: Record<string, EtatCarte>): { nets: number; acquis: boolean } {
+  const jours = new Set<string>();
+  let nets = 0;
+  for (const e of exs) {
+    const n = cartes[cleExercice(e.id)]?.nets;
+    if (n?.length) {
+      nets++;
+      n.forEach((j) => jours.add(j));
+    }
+  }
+  return { nets, acquis: nets >= Math.min(NETS_POUR_ACQUERIR, exs.length) && jours.size >= 2 };
+}
+
+export function etatKata(k: Kata, cartes: Record<string, EtatCarte>): EtatKata {
+  const exs = exercicesDuKata(k);
+  const p1 = palierAcquis(exs.filter((e) => e.palier === 1), cartes);
+  const p2 = palierAcquis(exs.filter((e) => e.palier === 2), cartes);
+  const acquis = p1.acquis ? (p2.acquis ? 2 : 1) : 0;
+  const ouverts: (1 | 2)[] = p1.acquis || p1.nets >= NETS_POUR_OUVRIR ? [1, 2] : [1];
+  return {
+    acquis,
+    ouverts,
+    vus: exs.filter((e) => cartes[cleExercice(e.id)]).length,
+    total: exs.length,
+    nets: { 1: p1.nets, 2: p2.nets },
+  };
+}
+
+export const estCommence = (e: EtatKata) => e.vus > 0;
+
+/** Nouveaux exercices par jour, en dehors des séances « encore ». */
+export const NOUVEAUX_PAR_JOUR = 12;
+/** Kata qui reçoivent de nouveaux exercices en même temps. */
+export const KATA_ACTIFS = 2;
+
+export type Item =
+  | { type: 'intro'; kata: Kata }
+  | { type: 'ex'; ex: Exercice; essai: 1 | 2 };
+
+export interface Options {
+  maintenant: Date;
+  /** Nouveaux exercices encore permis aujourd'hui. */
+  nouveaux: number;
+  /** Un seul kata (depuis sa page). */
+  focus?: string;
+  taille?: number;
+}
+
+/** Les kata qui reçoivent de nouveaux exercices : déjà commencés, puis les suivants du catalogue. */
+export function katasActifs(cartes: Record<string, EtatCarte>, focus?: string): Kata[] {
+  if (focus) return [kataParId.get(focus)!].filter(Boolean);
+  const avecDuNeuf = (k: Kata) => {
+    const e = etatKata(k, cartes);
+    return exercicesDuKata(k).some((x) => e.ouverts.includes(x.palier) && !cartes[cleExercice(x.id)]);
+  };
+  const commences = CATALOGUE.filter((k) => estCommence(etatKata(k, cartes)) && avecDuNeuf(k));
+  const neufs = CATALOGUE.filter((k) => !estCommence(etatKata(k, cartes)));
+  return [...commences, ...neufs].slice(0, KATA_ACTIFS);
+}
+
+/** Le 稽古 : d'abord ce qui est dû, puis du neuf sur les kata actifs, en alternant. */
+export function composer(cartes: Record<string, EtatCarte>, o: Options): Item[] {
+  const taille = o.taille ?? TAILLE_SEANCE;
+  const dans = (e: Exercice) => !o.focus || e.kata.id === o.focus;
+  const dues = [...EXERCICES.values()]
+    .filter((e) => dans(e) && cartes[cleExercice(e.id)] && estDue(cartes[cleExercice(e.id)], o.maintenant))
+    .sort((a, b) => cartes[cleExercice(a.id)].fsrs.due.localeCompare(cartes[cleExercice(b.id)].fsrs.due))
+    .slice(0, taille);
+
+  const files = katasActifs(cartes, o.focus).map((k) => {
+    const e = etatKata(k, cartes);
+    return exercicesDuKata(k).filter((x) => e.ouverts.includes(x.palier) && !cartes[cleExercice(x.id)]);
+  });
+  const neufs: Exercice[] = [];
+  const place = Math.min(taille - dues.length, Math.max(0, o.nouveaux));
+  for (let tour = 0; neufs.length < place && files.some((f) => f.length); tour++)
+    for (const f of files) if (f.length && neufs.length < place) neufs.push(f.shift()!);
+
+  // Depuis la page d'un kata, s'il n'y a plus rien de dû ni de neuf : on revoit quand même.
+  if (o.focus && !dues.length && !neufs.length) {
+    const k = kataParId.get(o.focus);
+    if (k)
+      return exercicesDuKata(k)
+        .filter((x) => etatKata(k, cartes).ouverts.includes(x.palier))
+        .sort((a, b) => hache(a.id + o.maintenant.toDateString()) - hache(b.id + o.maintenant.toDateString()))
+        .slice(0, taille)
+        .map((ex) => ({ type: 'ex', ex, essai: 1 }));
+  }
+
+  const items: Item[] = [];
+  const presentes = new Set<string>();
+  for (const ex of [...dues, ...neufs]) {
+    const k = ex.kata;
+    if (!presentes.has(k.id) && !estCommence(etatKata(k, cartes))) items.push({ type: 'intro', kata: k });
+    presentes.add(k.id);
+    items.push({ type: 'ex', ex, essai: 1 });
+  }
+  return items;
+}
+
+/** Ce qu'on tape : le trou (palier 1) ou la phrase entière (palier 2). */
+export const reponsePrincipale = (e: Exercice) => e.reponses[0];
+
+/** Indices progressifs. */
+export function indices(e: Exercice): string[] {
+  const r = reponsePrincipale(e);
+  const lecture = r.kana ?? r.ja;
+  if (e.palier === 1) {
+    const ms = mores(lecture);
+    return [
+      ms[0] + '…',
+      ms[0] + '○'.repeat(Math.max(0, ms.length - 1)),
+      e.kata.jointures.join('　·　'),
+    ];
+  }
+  const ja = [...r.ja];
+  return [e.kata.jointures.join('　·　'), ja.slice(0, Math.ceil(ja.length / 2)).join('') + '…', ja.slice(0, -3).join('') + '…'];
+}
+
+/** Avancement dans le palier en cours, de 0 à 1 (pour le trait entamé). */
+export const avancement = (e: EtatKata) =>
+  e.acquis >= 2 ? 0 : Math.min(1, e.nets[(e.acquis + 1) as 1 | 2] / NETS_POUR_ACQUERIR);

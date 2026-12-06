@@ -1,0 +1,103 @@
+// 記 : ce qui s'accumule, la semaine, l'import Anki et les réglages.
+
+import type { Preference } from '../app';
+import { compteurs } from '../compteurs';
+import { semaine, totaux } from '../journal';
+import type { Donnees } from '../stockage';
+
+const nb = (n: number) => n.toLocaleString('fr-FR');
+
+interface Props {
+  donnees: Donnees;
+  maintenant: Date;
+  preference: Preference;
+  setPreference: (p: Preference) => void;
+  importer: () => void;
+}
+
+export function Carnet({ donnees, maintenant, preference, setPreference, importer }: Props) {
+  const c = compteurs(donnees);
+  const tot = totaux(donnees.journal);
+  const sem = semaine(donnees.journal, maintenant);
+  const cetteSemaine = sem.reduce((n, s) => n + (donnees.journal[s.cle]?.cartes ?? 0), 0);
+
+  return (
+    <main class="page carnet">
+      <header class="entete-espace">
+        <h1 lang="ja">記</h1>
+        <div>
+          <p class="espace-titre">Carnet</p>
+          <p class="doux">Ce que tu as construit. Rien ne redescend.</p>
+        </div>
+      </header>
+
+      <section class="tuiles">
+        <div class="tuile">
+          <span lang="ja">型</span>
+          <b>{c.paliers}</b>
+          <small>
+            palier{c.paliers > 1 ? 's' : ''} acquis · {c.commences} / {c.kata} kata commencés
+          </small>
+        </div>
+        <div class="tuile">
+          <span lang="ja">書ける</span>
+          <b>{nb(c.ecrit)}</b>
+          <small>phrases écrites justes, sans indice</small>
+        </div>
+        <div class="tuile">
+          <span lang="ja">言える</span>
+          <b>·</b>
+          <small>phrases dites (avec le micro, séance 3)</small>
+        </div>
+        <div class="tuile">
+          <span lang="ja">読める</span>
+          <b>{c.lit ? nb(c.lit) : '·'}</b>
+          <small>phrases de ton Anki dans Keiko</small>
+        </div>
+        <div class="tuile">
+          <span lang="ja">日</span>
+          <b>{tot.jours}</b>
+          <small>jour{tot.jours > 1 ? 's' : ''} de pratique</small>
+        </div>
+        <div class="tuile">
+          <span lang="ja">字</span>
+          <b>{nb(tot.caracteres)}</b>
+          <small>caractères japonais tapés · {nb(cetteSemaine)} exercices cette semaine</small>
+        </div>
+      </section>
+
+      <section class="bloc">
+        <h2 class="section-titre">
+          <span lang="ja">取り込み</span> Ton Anki
+        </h2>
+        <p class="doux">
+          {donnees.dernierImport
+            ? `Dernier import le ${new Date(donnees.dernierImport).toLocaleDateString('fr-FR')}. Tes phrases donnent les exemples réels des kata et, plus tard, le vocabulaire des exercices générés.`
+            : 'Tes phrases Anki donnent les exemples réels des kata et, plus tard, le vocabulaire des exercices générés. Rien ne sort de cet appareil.'}
+        </p>
+        <button class="secondaire large" onClick={importer}>
+          {donnees.dernierImport ? 'Mettre à jour depuis Anki' : 'Importer mon Anki (.apkg)'}
+        </button>
+      </section>
+
+      <section class="bloc">
+        <h2 class="section-titre">
+          <span lang="ja">設定</span> Ambiance
+        </h2>
+        <div class="choix" role="radiogroup" aria-label="Ambiance">
+          {(
+            [
+              ['auto', 'Selon l’heure'],
+              ['jour', 'Jour'],
+              ['soir', 'Soir'],
+            ] as const
+          ).map(([v, l]) => (
+            <button key={v} role="radio" aria-checked={preference === v} class={preference === v ? 'actif' : ''} onClick={() => setPreference(v)}>
+              {l}
+            </button>
+          ))}
+        </div>
+      </section>
+    </main>
+  );
+}
