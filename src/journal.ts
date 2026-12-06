@@ -13,6 +13,10 @@ export interface Journee {
   nouvelles: number;
   /** Caractères japonais tapés. */
   caracteres: number;
+  /** Exercices faits au micro. */
+  dites?: number;
+  /** Temps avant de commencer à répondre (ms), réponses justes. */
+  reactions?: number[];
 }
 
 export const journeeVide = (): Journee => ({ cartes: 0, justes: 0, nouvelles: 0, caracteres: 0 });

@@ -67,6 +67,9 @@ export const NETS_POUR_ACQUERIR = 4;
 /** Réussites nettes au palier 1 pour ouvrir le palier 2. */
 export const NETS_POUR_OUVRIR = 3;
 
+/** Exercice déjà fait, à l'écrit ou à l'oral. */
+const vu = (e: Exercice, cartes: Record<string, EtatCarte>) => !!(cartes[cleExercice(e.id, 'ecrit')] || cartes[cleExercice(e.id, 'oral')]);
+
 export interface EtatKata {
   /** Paliers acquis (0 à 5). */
   acquis: number;
@@ -83,8 +86,8 @@ function palierAcquis(exs: Exercice[], cartes: Record<string, EtatCarte>): { net
   const jours = new Set<string>();
   let nets = 0;
   for (const e of exs) {
-    const n = cartes[cleExercice(e.id)]?.nets;
-    if (n?.length) {
+    const n = [...(cartes[cleExercice(e.id, 'ecrit')]?.nets ?? []), ...(cartes[cleExercice(e.id, 'oral')]?.nets ?? [])];
+    if (n.length) {
       nets++;
       n.forEach((j) => jours.add(j));
     }
@@ -101,7 +104,7 @@ export function etatKata(k: Kata, cartes: Record<string, EtatCarte>): EtatKata {
   return {
     acquis,
     ouverts,
-    vus: exs.filter((e) => cartes[cleExercice(e.id)]).length,
+    vus: exs.filter((e) => vu(e, cartes)).length,
     total: exs.length,
     nets: { 1: p1.nets, 2: p2.nets },
   };
@@ -124,15 +127,17 @@ export interface Options {
   nouveaux: number;
   /** Un seul kata (depuis sa page). */
   focus?: string;
+  /** Au clavier ou au micro : chaque canal a ses cartes. */
+  canal?: Canal;
   taille?: number;
 }
 
 /** Les kata qui reçoivent de nouveaux exercices : déjà commencés, puis les suivants du catalogue. */
-export function katasActifs(cartes: Record<string, EtatCarte>, focus?: string): Kata[] {
+export function katasActifs(cartes: Record<string, EtatCarte>, focus?: string, canal: Canal = 'ecrit'): Kata[] {
   if (focus) return [kataParId.get(focus)!].filter(Boolean);
   const avecDuNeuf = (k: Kata) => {
     const e = etatKata(k, cartes);
-    return exercicesDuKata(k).some((x) => e.ouverts.includes(x.palier) && !cartes[cleExercice(x.id)]);
+    return exercicesDuKata(k).some((x) => e.ouverts.includes(x.palier) && !cartes[cleExercice(x.id, canal)]);
   };
   const commences = CATALOGUE.filter((k) => estCommence(etatKata(k, cartes)) && avecDuNeuf(k));
   const neufs = CATALOGUE.filter((k) => !estCommence(etatKata(k, cartes)));
@@ -142,15 +147,17 @@ export function katasActifs(cartes: Record<string, EtatCarte>, focus?: string): 
 /** Le 稽古 : d'abord ce qui est dû, puis du neuf sur les kata actifs, en alternant. */
 export function composer(cartes: Record<string, EtatCarte>, o: Options): Item[] {
   const taille = o.taille ?? TAILLE_SEANCE;
+  const canal = o.canal ?? 'ecrit';
+  const c = (e: Exercice) => cartes[cleExercice(e.id, canal)];
   const dans = (e: Exercice) => !o.focus || e.kata.id === o.focus;
   const dues = [...EXERCICES.values()]
-    .filter((e) => dans(e) && cartes[cleExercice(e.id)] && estDue(cartes[cleExercice(e.id)], o.maintenant))
-    .sort((a, b) => cartes[cleExercice(a.id)].fsrs.due.localeCompare(cartes[cleExercice(b.id)].fsrs.due))
+    .filter((e) => dans(e) && c(e) && estDue(c(e), o.maintenant))
+    .sort((a, b) => c(a).fsrs.due.localeCompare(c(b).fsrs.due))
     .slice(0, taille);
 
-  const files = katasActifs(cartes, o.focus).map((k) => {
+  const files = katasActifs(cartes, o.focus, canal).map((k) => {
     const e = etatKata(k, cartes);
-    return exercicesDuKata(k).filter((x) => e.ouverts.includes(x.palier) && !cartes[cleExercice(x.id)]);
+    return exercicesDuKata(k).filter((x) => e.ouverts.includes(x.palier) && !c(x));
   });
   const neufs: Exercice[] = [];
   const place = Math.min(taille - dues.length, Math.max(0, o.nouveaux));

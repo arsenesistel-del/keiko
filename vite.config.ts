@@ -3,10 +3,26 @@ import preact from '@preact/preset-vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 // Chemins relatifs : l'appli marche à la racine en local et sous /keiko/ sur GitHub Pages.
+// kuromoji décompresse lui-même son dictionnaire (.dat.gz). Certains serveurs l'envoient déjà
+// décompressé (Content-Encoding: gzip) : on ne décompresse que si les octets sont en gzip.
+const kuromojiTolerant = {
+  name: 'kuromoji-tolerant',
+  transform(code: string, id: string) {
+    if (!id.includes('kuromoji/build/kuromoji.js')) return null;
+    const avant = 'var gz = new zlib.Zlib.Gunzip(new Uint8Array(arraybuffer));\n        var typed_array = gz.decompress();';
+    if (!code.includes(avant)) throw new Error('kuromoji : chargeur du dictionnaire introuvable');
+    return code.replace(
+      avant,
+      'var octets = new Uint8Array(arraybuffer);\n        var typed_array = octets[0] === 0x1f && octets[1] === 0x8b ? new zlib.Zlib.Gunzip(octets).decompress() : octets;',
+    );
+  },
+};
+
 export default defineConfig({
   base: './',
   build: { target: 'es2022' },
   plugins: [
+    kuromojiTolerant,
     preact(),
     VitePWA({
       registerType: 'autoUpdate',

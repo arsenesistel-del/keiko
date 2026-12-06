@@ -19,6 +19,7 @@ const formats = { telephone: { width: 390, height: 844 }, pc: { width: 1280, hei
 for (const [nom, taille] of Object.entries(formats)) {
   for (const ambiance of ['jour', 'soir']) {
     const ctx = await navigateur.newContext({ viewport: taille, deviceScaleFactor: 2 });
+    await ctx.addInitScript(() => localStorage.setItem('keiko.mode', 'ecrit'));
     const page = await ctx.newPage();
     const ici = `${nom}/${ambiance}`;
     page.on('pageerror', (e) => erreurs.push(`${ici} : ${e.message}`));
@@ -98,6 +99,7 @@ for (const [nom, taille] of Object.entries(formats)) {
 // Une réponse juste qui fait acquérir le palier 1 : le sceau se pose.
 {
   const ctx = await navigateur.newContext({ viewport: formats.telephone, deviceScaleFactor: 2 });
+  await ctx.addInitScript(() => localStorage.setItem('keiko.mode', 'ecrit'));
   const page = await ctx.newPage();
   page.on('pageerror', (e) => erreurs.push(`sceau : ${e.message}`));
   await page.goto(`${base}?ambiance=jour`, { waitUntil: 'networkidle' });
@@ -129,6 +131,58 @@ for (const [nom, taille] of Object.entries(formats)) {
   verifier(await page.$('.palier-gagne .sceau'), 'pas de sceau au palier acquis');
   await page.waitForTimeout(700);
   await page.screenshot({ path: 'captures/telephone-jour-12-sceau.png' });
+  await ctx.close();
+}
+
+// Au micro (reconnaissance simulée) : une réponse dite avec d'autres kanji, puis une faute diagnostiquée.
+{
+  const ctx = await navigateur.newContext({ viewport: formats.telephone, deviceScaleFactor: 2 });
+  await ctx.addInitScript(() => {
+    localStorage.setItem('keiko.mode', 'oral');
+    window.SpeechRecognition = window.webkitSpeechRecognition = class {
+      start() { setTimeout(() => this.onstart?.(), 10); }
+      abort() {}
+    };
+  });
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => erreurs.push(`micro : ${e.message}`));
+  page.on('console', (m) => m.type() === 'error' && erreurs.push(`micro : ${m.text()}`));
+  await page.goto(`${base}?ambiance=soir`, { waitUntil: 'networkidle' });
+  await page.waitForSelector('text=au micro');
+  await page.click('.lancer');
+  await page.click("text=C'est parti");
+  await page.waitForSelector('.ecoute');
+  await page.screenshot({ path: 'captures/telephone-soir-13-micro.png' });
+  await page.evaluate(() => window.keikoMicro.injecter('もっと早く出れば良かった'));
+  await page.waitForSelector('.verdict.juste', { timeout: 30000 });
+  verifier(await page.$('.reaction'), 'micro : pas de temps de réaction');
+  await page.screenshot({ path: 'captures/telephone-soir-14-micro-juste.png' });
+  await page.click('text=Suivant');
+  await page.click("text=C'est parti");
+  await page.waitForSelector('.ecoute');
+  // ～てほしい.1.0 : 話してほしい. On dit 話してほしかった : faux, avec la différence.
+  await page.waitForTimeout(300);
+  await page.evaluate(() => window.keikoMicro.injecter('話してほしかった'));
+  await page.waitForSelector('.verdict', { timeout: 30000 }).catch(async () => console.log(await page.textContent('main')));
+  verifier(await page.$('.verdict.faux'), 'micro : faute acceptée');
+  await page.screenshot({ path: 'captures/telephone-soir-15-micro-faux.png' });
+  await ctx.close();
+}
+
+// Diagnostic au clavier : じょうずはずだ pour 上手なはずだ.
+{
+  const ctx = await navigateur.newContext({ viewport: formats.telephone, deviceScaleFactor: 2 });
+  await ctx.addInitScript(() => localStorage.setItem('keiko.mode', 'ecrit'));
+  const page = await ctx.newPage();
+  await page.goto(`${base}?ambiance=jour#/keiko/kamoshirenai`, { waitUntil: 'networkidle' });
+  await page.click("text=C'est parti");
+  await page.waitForSelector('.champ');
+  // kamoshirenai.1.0 : 降るかもしれない. On tape ふるだかもしれない.
+  await page.fill('.champ', 'ふるだかもしれない');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('.diagnostic');
+  verifier((await page.textContent('.diagnostic'))?.includes('だ en trop'), 'diagnostic absent');
+  await page.screenshot({ path: 'captures/telephone-jour-16-diagnostic.png' });
   await ctx.close();
 }
 

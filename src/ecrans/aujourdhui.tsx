@@ -3,6 +3,7 @@
 import { anneau, OBJECTIF_SEMAINE, semaine, SEMAINE_TYPE, totaux, type Journee } from '../journal';
 import { CATALOGUE } from '../kata/catalogue';
 import { avancement, composer, estCommence, etatKata, NOUVEAUX_PAR_JOUR } from '../kata/moteur';
+import { modePrefere } from '../mode';
 import { aller } from '../route';
 import type { Donnees } from '../stockage';
 import { cleJour, dateAffichee } from '../temps';
@@ -46,10 +47,11 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
   const [aa, mm, jj] = jour.split('-').map(Number);
   const habituel = SEMAINE_TYPE[new Date(aa, mm - 1, jj).getDay()];
 
-  const items = composer(donnees.cartes, { maintenant, nouveaux: NOUVEAUX_PAR_JOUR - (j?.nouvelles ?? 0) });
+  const canal = modePrefere();
+  const items = composer(donnees.cartes, { maintenant, canal, nouveaux: NOUVEAUX_PAR_JOUR - (j?.nouvelles ?? 0) });
   const exercices = items.filter((i) => i.type === 'ex');
   const presentes = items.flatMap((i) => (i.type === 'intro' ? [i.kata] : []));
-  const dues = exercices.filter((i) => i.type === 'ex' && donnees.cartes[`kata:${i.ex.id}:ecrit`]).length;
+  const dues = exercices.filter((i) => i.type === 'ex' && donnees.cartes[`kata:${i.ex.id}:${canal}`]).length;
   const nomsKata = [...new Set(exercices.map((i) => (i.type === 'ex' ? i.ex.kata.ja : '')))];
   const enCours = CATALOGUE.map((k) => ({ k, e: etatKata(k, donnees.cartes) })).filter((x) => estCommence(x.e));
 
@@ -73,7 +75,9 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
           <>
             <h2 class="heros-titre">
               {exercices.length} exercice{exercices.length > 1 ? 's' : ''}
-              <span class="doux"> · environ {Math.max(3, Math.round(exercices.length * 0.8))} min</span>
+              <span class="doux">
+                {' '}· environ {Math.max(3, Math.round(exercices.length * 0.8))} min · {canal === 'oral' ? 'au micro' : 'au clavier'}
+              </span>
             </h2>
             <ul class="programme">
               {presentes.map((k) => (

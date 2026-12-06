@@ -1,0 +1,62 @@
+import kuromoji from 'kuromoji';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { lecteurDe, type Lecteur } from '../lecture';
+import { diagnostic, jugerDit, lireReponses } from './juge';
+import { EXERCICES } from './moteur';
+
+let lire: Lecteur;
+beforeAll(
+  () =>
+    new Promise<void>((ok, ko) =>
+      kuromoji.builder({ dicPath: 'node_modules/kuromoji/dict' }).build((err, t) => (err ? ko(err) : ((lire = lecteurDe(t)), ok()))),
+    ),
+  30_000,
+);
+
+describe('lecture', () => {
+  it('lit en hiragana', () => {
+    expect(lire('もっと早く出ればよかった')).toBe('もっとはやくでればよかった');
+    expect(lire('チケットを予約すれば良かった')).toBe('ちけっとをよやくすればよかった');
+  });
+});
+
+describe('micro', () => {
+  const ex = EXERCICES.get('bayokatta.1.0')!;
+  const p2 = EXERCICES.get('bayokatta.2.3')!;
+
+  it('palier 1 : la partie manquante, seule ou dans la phrase, même avec d’autres kanji', () => {
+    expect(jugerDit(['出ればよかった'], ex.reponses, 1, lire)).toBe(true);
+    expect(jugerDit(['もっと早く出れば良かった'], ex.reponses, 1, lire)).toBe(true);
+    expect(jugerDit(['もっと早く出たらよかった'], ex.reponses, 1, lire)).toBe(false);
+  });
+
+  it('palier 2 : la phrase ou sa fin, même après une hésitation', () => {
+    expect(jugerDit(['えーとチケットを予約すれば良かった'], p2.reponses, 2, lire)).toBe(true);
+    expect(jugerDit(['予約すればよかった'], p2.reponses, 2, lire)).toBe(true);
+    expect(jugerDit(['予約したらいい'], p2.reponses, 2, lire)).toBe(false);
+  });
+
+  it('une variante de Chrome peut être la bonne', () => {
+    expect(jugerDit(['出れば良か', '出ればよかった'], ex.reponses, 1, lire)).toBe(true);
+  });
+
+  it('chaque réponse du catalogue, relue par kuromoji, passe', () => {
+    const rates: string[] = [];
+    for (const e of EXERCICES.values())
+      for (const r of e.reponses) if (!jugerDit([r.ja], e.reponses, e.palier, (s) => lire(s))) rates.push(`${e.id} ${r.ja}`);
+    expect(rates).toEqual([]);
+  });
+});
+
+describe('diagnostic', () => {
+  it('nomme un petit morceau qui manque, en trop ou remplacé', () => {
+    expect(diagnostic('じょうずなはずだ', 'じょうずはずだ')).toBe('Il manque な avant はずだ.');
+    expect(diagnostic('ほんとうかもしれない', 'ほんとうだかもしれない')).toBe('だ en trop avant かもしれ.');
+    expect(diagnostic('あけたまま', 'あけてまま')).toBe('て au lieu de た.');
+    expect(diagnostic('あけたまま', 'ぜんぜんちがう')).toBeNull();
+  });
+
+  it('lit les réponses du catalogue', () => {
+    expect(lireReponses('a|b / c')).toEqual([{ ja: 'a', kana: 'b' }, { ja: 'c' }]);
+  });
+});
