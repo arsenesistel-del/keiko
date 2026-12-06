@@ -1,10 +1,18 @@
 import { useCallback, useEffect, useState } from 'preact/hooks';
-import { Hub } from './ecrans/hub';
+import { Bientot } from './ecrans/bientot';
+import { Carnet } from './ecrans/carnet';
 import { Import } from './ecrans/import';
-import { Seance } from './ecrans/seance';
+import { CarteKata, DetailKata } from './ecrans/kata';
+import { Keiko } from './ecrans/keiko';
+import { Aujourdhui } from './ecrans/aujourdhui';
 import { journeeVide, type Journee } from './journal';
+import { aller, espaceDe, retour, useRoute } from './route';
 import { charger, sauverJournee, type Donnees } from './stockage';
 import { ambianceA, cleJour, type Ambiance } from './temps';
+import { Coquille } from './ui/navigation';
+
+export type Preference = Ambiance | 'auto';
+const CLE_AMBIANCE = 'keiko.ambiance';
 
 // ?ambiance=jour ou ?ambiance=soir force l'ambiance (utile pour les captures).
 function ambianceForcee(): Ambiance | null {
@@ -12,28 +20,25 @@ function ambianceForcee(): Ambiance | null {
   return v === 'jour' || v === 'soir' ? v : null;
 }
 
-export type Ecran = 'hub' | 'seance' | 'import';
-
 export function App() {
+  const route = useRoute();
   const [maintenant, setMaintenant] = useState(() => new Date());
   const [donnees, setDonnees] = useState<Donnees | null>(null);
-  const [ecran, setEcranBrut] = useState<Ecran>('hub');
-  // Au-delà des nouvelles du jour, s'il veut continuer : pas de plafond.
-  const [sansLimite, setSansLimite] = useState(false);
-  const setEcran = (e: Ecran, libre = false) => {
-    setSansLimite(libre);
-    setEcranBrut(e);
+  const [preference, setPreferenceBrute] = useState<Preference>(
+    () => (localStorage.getItem(CLE_AMBIANCE) as Preference | null) ?? 'auto',
+  );
+  const setPreference = (p: Preference) => {
+    localStorage.setItem(CLE_AMBIANCE, p);
+    setPreferenceBrute(p);
   };
 
   useEffect(() => {
     const id = setInterval(() => setMaintenant(new Date()), 60_000);
-    charger().then(setDonnees, () =>
-      setDonnees({ phrases: [], cartes: {}, journal: {}, ecrites: [] }),
-    );
+    charger().then(setDonnees, () => setDonnees({ phrases: [], cartes: {}, journal: {}, ecrites: [] }));
     return () => clearInterval(id);
   }, []);
 
-  const ambiance = ambianceForcee() ?? ambianceA(maintenant);
+  const ambiance = ambianceForcee() ?? (preference === 'auto' ? ambianceA(maintenant) : preference);
   useEffect(() => {
     document.documentElement.dataset.ambiance = ambiance;
     const fond = getComputedStyle(document.documentElement).getPropertyValue('--fond').trim();
@@ -51,31 +56,53 @@ export function App() {
     });
   }, []);
 
-  if (!donnees) return <main class="ecran" />;
+  if (!donnees) return <main class="page" />;
 
-  if (ecran === 'import')
+  if (route.nom === 'import')
     return (
       <Import
         onFin={async (recharger) => {
           if (recharger) setDonnees(await charger());
-          setEcran('hub');
+          retour({ nom: 'carnet' });
         }}
       />
     );
 
-  if (ecran === 'seance')
+  if (route.nom === 'keiko')
     return (
-      <Seance
+      <Keiko
+        key={`${route.focus ?? ''}${route.encore ? '+' : ''}`}
         donnees={donnees}
-        sansLimite={sansLimite}
+        focus={route.focus}
+        encore={!!route.encore}
         setDonnees={setDonnees}
         changerJournee={changerJournee}
         onFin={() => {
           setMaintenant(new Date());
-          setEcran('hub');
+          retour();
         }}
       />
     );
 
-  return <Hub donnees={donnees} maintenant={maintenant} changerJournee={changerJournee} aller={setEcran} />;
+  const espace = espaceDe(route) ?? 'aujourdhui';
+  return (
+    <Coquille actif={espace}>
+      {route.nom === 'aujourdhui' && (
+        <Aujourdhui donnees={donnees} maintenant={maintenant} changerJournee={changerJournee} />
+      )}
+      {route.nom === 'kata' && <CarteKata donnees={donnees} />}
+      {route.nom === 'kata-detail' && <DetailKata id={route.id} donnees={donnees} />}
+      {route.nom === 'ecoute' && <Bientot espace="ecoute" />}
+      {route.nom === 'parole' && <Bientot espace="parole" />}
+      {route.nom === 'carnet' && (
+        <Carnet
+          donnees={donnees}
+          maintenant={maintenant}
+          preference={preference}
+          setPreference={setPreference}
+          importer={() => aller({ nom: 'import' })}
+        />
+      )}
+    </Coquille>
+  );
 }

@@ -1,6 +1,6 @@
 // Vérification dans Chrome sans écran : sert dist/, ouvre l'appli en largeur téléphone (390 px)
-// et PC, jour et soir, importe un .apkg d'essai, fait une séance au clavier et enregistre
-// des captures dans captures/.
+// et PC, jour et soir, fait un 稽古 complet, visite les cinq espaces, importe un .apkg d'essai,
+// et enregistre des captures dans captures/.
 import { mkdir, writeFile } from 'node:fs/promises';
 import { preview } from 'vite';
 import { apkgEssai, PHRASES_ESSAI } from './apkg-essai.mjs';
@@ -23,32 +23,21 @@ for (const [nom, taille] of Object.entries(formats)) {
     const ici = `${nom}/${ambiance}`;
     page.on('pageerror', (e) => erreurs.push(`${ici} : ${e.message}`));
     page.on('console', (m) => m.type() === 'error' && erreurs.push(`${ici} : ${m.text()}`));
-    const cap = (n) => page.screenshot({ path: `captures/${nom}-${ambiance}-${n}.png` });
+    const cap = (n, entiere = false) => page.screenshot({ path: `captures/${nom}-${ambiance}-${n}.png`, fullPage: entiere });
 
     await page.goto(`${base}?ambiance=${ambiance}`, { waitUntil: 'networkidle' });
-    await page.waitForSelector('.titre');
+    await page.waitForSelector('.heros');
     verifier((await page.evaluate(() => document.documentElement.dataset.ambiance)) === ambiance, `${ici} : ambiance`);
-    await cap('1-vide');
+    await cap('1-aujourdhui');
 
-    // Import.
-    await page.click('text=Importer mon Anki');
-    await page.setInputFiles('input[type=file]', 'captures/essai.apkg');
-    await page.waitForSelector('text=phrases dans Keiko', { timeout: 15000 });
-    const importees = await page.textContent('.grand b');
-    verifier(Number(importees) === PHRASES_ESSAI, `${ici} : ${importees} phrases importées au lieu de ${PHRASES_ESSAI}`);
-    await page.click('text=Retour au hub');
-
-    // Hub rempli, Anki coché.
-    await page.click('.coche >> text=Anki');
-    await page.waitForSelector('.lancer >> text=cartes au clavier');
-    await page.waitForTimeout(700); // fin de l'animation de l'anneau
-    await cap('2-hub');
-
-    // Séance : une réponse fausse, puis on sèche ou on répond juste jusqu'au bout.
+    // Le 稽古 : présentation, une réponse fausse, puis on sèche jusqu'au bout.
     await page.click('.lancer');
+    await page.waitForSelector('.presentation');
+    await cap('2-presentation');
+    await page.click("text=C'est parti");
     await page.waitForSelector('.champ');
     await page.click('text=Indice');
-    await cap('3-question');
+    await cap('3-exercice');
     await page.fill('.champ', 'まちがい');
     await page.keyboard.press('Enter');
     await page.waitForSelector('.verdict.faux');
@@ -56,49 +45,90 @@ for (const [nom, taille] of Object.entries(formats)) {
     await page.keyboard.press('Enter');
 
     let tours = 0;
-    while ((await page.$('.champ')) && tours++ < 30) {
-      // Répond juste en lisant la solution : on sèche, on note la cible, on repasse plus tard.
+    while (!(await page.$('.fin')) && tours++ < 40) {
+      if (await page.$('.presentation')) {
+        await page.click("text=C'est parti");
+        continue;
+      }
+      await page.waitForSelector('.champ');
+      if (await page.$('.consigne')) await cap('5-transforme');
       await page.click('text=Je sèche');
       await page.waitForSelector('.verdict');
-      if (tours === 2) await cap('5-solution');
-      await page.click('text=Suivante');
+      await page.click('text=Suivant');
     }
     await page.waitForSelector('text=du premier coup');
     await cap('6-fin');
-    await page.click('text=Retour au hub');
-    await page.waitForSelector('.anneau');
-    await page.waitForTimeout(700);
-    const progres = await page.textContent('.anneau-texte small');
-    verifier(progres?.startsWith('10 /'), `${ici} : anneau à « ${progres} » après une séance`);
-    await cap('7-hub-apres');
+    await page.click('text=Terminer');
+    await page.waitForSelector('.heros');
+    await page.click('.coche >> text=Anki');
+    await page.click('.coche >> text=Saga');
+    await page.waitForTimeout(800);
+    const progres = await page.textContent('.anneau-texte');
+    verifier(/完|10 \//.test(progres ?? ''), `${ici} : anneau à « ${progres} » après un 稽古`);
+    await cap('7-aujourdhui-apres');
+
+    // Les espaces.
+    await page.click('.onglet >> text=Kata');
+    await page.waitForSelector('.grille-kata');
+    await cap('8-kata', true);
+    await page.click('.case-kata >> nth=0');
+    await page.waitForSelector('.detail-kata');
+    await cap('9-detail', true);
+    await page.goBack();
+    await page.waitForSelector('.grille-kata');
+    await page.click('.onglet >> text=Parole');
+    await page.waitForSelector('.a-venir');
+    await cap('10-parole');
+    await page.click('.onglet >> text=Carnet');
+    await page.waitForSelector('.tuiles');
+
+    // Import Anki depuis le carnet.
+    await page.click('text=Importer mon Anki');
+    await page.setInputFiles('input[type=file]', 'captures/essai.apkg');
+    await page.waitForSelector('text=phrases dans Keiko', { timeout: 15000 });
+    const importees = await page.textContent('.grand b');
+    verifier(Number(importees) === PHRASES_ESSAI, `${ici} : ${importees} phrases importées au lieu de ${PHRASES_ESSAI}`);
+    await page.click('text=Retour');
+    await page.waitForSelector('.tuiles');
+    await cap('11-carnet', true);
     await ctx.close();
   }
 }
 
-// Juste : une carte réussie au clavier, en kana.
+// Une réponse juste qui fait acquérir le palier 1 : le sceau se pose.
 {
   const ctx = await navigateur.newContext({ viewport: formats.telephone, deviceScaleFactor: 2 });
   const page = await ctx.newPage();
+  page.on('pageerror', (e) => erreurs.push(`sceau : ${e.message}`));
   await page.goto(`${base}?ambiance=jour`, { waitUntil: 'networkidle' });
-  await page.click('text=Importer mon Anki');
-  await page.setInputFiles('input[type=file]', 'captures/essai.apkg');
-  await page.waitForSelector('text=phrases dans Keiko');
-  await page.click('text=Retour au hub');
+  await page.waitForSelector('.heros');
+  // Trois réussites nettes d'un autre jour sur ～ばよかった.
+  await page.evaluate(async () => {
+    const db = await new Promise((ok) => (indexedDB.open('keiko').onsuccess = (e) => ok(e.target.result)));
+    const tx = db.transaction('cartes', 'readwrite');
+    const due = new Date(Date.now() + 20 * 864e5).toISOString();
+    for (const n of [1, 2, 3])
+      tx.objectStore('cartes').put(
+        {
+          fsrs: { due, stability: 20, difficulty: 5, elapsed_days: 0, scheduled_days: 20, learning_steps: 0, reps: 1, lapses: 0, state: 2, last_review: '2026-01-01T12:00:00Z' },
+          dernier: 'juste',
+          nets: ['2026-01-01'],
+        },
+        `kata:bayokatta.1.${n}:ecrit`,
+      );
+    await new Promise((ok) => (tx.oncomplete = ok));
+  });
+  await page.reload({ waitUntil: 'networkidle' });
   await page.click('.lancer');
   await page.waitForSelector('.champ');
-  // Retrouve la réponse attendue depuis la base de l'appli.
-  const reponse = await page.evaluate(async () => {
-    const phrase = document.querySelector('.phrase')?.textContent ?? '';
-    const db = await new Promise((ok) => (indexedDB.open('keiko').onsuccess = (e) => ok(e.target.result)));
-    const ps = await new Promise((ok) => (db.transaction('phrases').objectStore('phrases').getAll().onsuccess = (e) => ok(e.target.result)));
-    const p = ps.find((p) => phrase.startsWith(p.segments[0].cible ? '' : p.segments[0].ja));
-    return p.segments.filter((s) => s.cible).map((s) => s.kana).join(' ');
-  });
-  await page.fill('.champ', reponse);
+  verifier((await page.textContent('.kata-nom')) === '～ばよかった', 'sceau : premier exercice inattendu');
+  await page.fill('.champ', 'でればよかった');
   await page.keyboard.press('Enter');
   await page.waitForSelector('.verdict');
-  verifier(await page.$('.verdict.juste'), `réponse juste en kana refusée : ${reponse}`);
-  await page.screenshot({ path: 'captures/telephone-jour-8-juste.png' });
+  verifier(await page.$('.verdict.juste'), 'réponse juste en kana refusée');
+  verifier(await page.$('.palier-gagne .sceau'), 'pas de sceau au palier acquis');
+  await page.waitForTimeout(700);
+  await page.screenshot({ path: 'captures/telephone-jour-12-sceau.png' });
   await ctx.close();
 }
 

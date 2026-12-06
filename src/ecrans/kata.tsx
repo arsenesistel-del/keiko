@@ -1,0 +1,170 @@
+// 型 : la carte des kata, par familles, et la page de chaque kata.
+
+import { phraseJa } from '../anki/notes';
+import { CATALOGUE, FAMILLES, kataParId } from '../kata/catalogue';
+import { avancement, estCommence, etatKata, PALIERS } from '../kata/moteur';
+import { aller, retour } from '../route';
+import type { Donnees } from '../stockage';
+import { Sceau, Traits } from '../ui/ornements';
+
+/** La première phrase du sens, pour les cases de la carte. */
+const court = (s: string) => s.split(/ : |\. /)[0].replace(/\.$/, '');
+
+export function CarteKata({ donnees }: { donnees: Donnees }) {
+  const etats = new Map(CATALOGUE.map((k) => [k.id, etatKata(k, donnees.cartes)]));
+  const commences = [...etats.values()].filter(estCommence).length;
+  const paliers = [...etats.values()].reduce((n, e) => n + e.acquis, 0);
+
+  return (
+    <main class="page carte-kata">
+      <header class="entete-espace">
+        <h1 lang="ja">型</h1>
+        <div>
+          <p class="espace-titre">Kata</p>
+          <p class="doux">
+            {commences} commencé{commences > 1 ? 's' : ''} sur {CATALOGUE.length} · {paliers} palier{paliers > 1 ? 's' : ''} acquis
+          </p>
+        </div>
+      </header>
+      <p class="intro-espace">
+        Chaque structure est un kata, à répéter jusqu'à ce qu'il sorte tout seul. Cinq paliers : remettre, transformer,
+        construire, répondre, placer.
+      </p>
+
+      {FAMILLES.map((f) => {
+        const ks = CATALOGUE.filter((k) => k.famille === f.id);
+        if (!ks.length) return null;
+        return (
+          <section key={f.id} class="famille">
+            <h2 class="section-titre">
+              <span lang="ja">{f.ja}</span> {f.fr}
+            </h2>
+            <ul class="grille-kata">
+              {ks.map((k) => {
+                const e = etats.get(k.id)!;
+                return (
+                  <li key={k.id}>
+                    <a
+                      href={`#/kata/${k.id}`}
+                      class={`case-kata${estCommence(e) ? ' commence' : ''}${e.acquis >= 2 ? ' acquis' : ''}`}
+                      onClick={(ev) => (ev.preventDefault(), aller({ nom: 'kata-detail', id: k.id }))}
+                    >
+                      <span class="case-ja" lang="ja">
+                        {k.ja}
+                      </span>
+                      <span class="case-sens">{court(k.sens)}</span>
+                      <Traits acquis={e.acquis} enCours={avancement(e)} />
+                      {e.acquis >= 2 && (
+                        <span class="case-sceau">
+                          <Sceau texte={PALIERS[e.acquis - 1].ja} taille={26} />
+                        </span>
+                      )}
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        );
+      })}
+    </main>
+  );
+}
+
+export function DetailKata({ id, donnees }: { id: string; donnees: Donnees }) {
+  const k = kataParId.get(id);
+  if (!k)
+    return (
+      <main class="page">
+        <p>Ce kata n'existe pas.</p>
+        <button class="discret" onClick={() => aller({ nom: 'kata' }, true)}>
+          Retour aux kata
+        </button>
+      </main>
+    );
+  const e = etatKata(k, donnees.cartes);
+  const dansAnki = donnees.phrases.filter((p) => k.cherche.some((c) => phraseJa(p).includes(c)));
+
+  return (
+    <main class="page detail-kata">
+      <button class="retour" onClick={() => retour({ nom: 'kata' })}>
+        ← Kata
+      </button>
+      <header class="detail-entete">
+        <h1 lang="ja">{k.ja}</h1>
+        <p class="detail-sens">{k.sens}</p>
+      </header>
+
+      <section class="bloc">
+        <h2 class="section-titre">
+          <span lang="ja">接続</span> Jointures
+        </h2>
+        <ul class="jointures" lang="ja">
+          {k.jointures.map((j) => (
+            <li key={j}>{j}</li>
+          ))}
+        </ul>
+        <blockquote class="exemple">
+          <p lang="ja">{k.exemple[0]}</p>
+          <p class="doux">{k.exemple[1]}</p>
+        </blockquote>
+        {k.note && <p class="note">{k.note}</p>}
+      </section>
+
+      <section class="bloc">
+        <h2 class="section-titre">
+          <span lang="ja">段階</span> Paliers
+        </h2>
+        <ol class="paliers">
+          {PALIERS.map((p) => {
+            const acquis = p.n <= e.acquis;
+            const ouvert = p.n <= 2 && e.ouverts.includes(p.n as 1 | 2);
+            const nets = p.n <= 2 ? e.nets[p.n as 1 | 2] : 0;
+            return (
+              <li key={p.n} class={acquis ? 'acquis' : ouvert ? 'ouvert' : 'ferme'}>
+                <span class="palier-ja" lang="ja">
+                  {acquis ? <Sceau texte={p.ja} taille={34} /> : p.ja}
+                </span>
+                <span class="palier-nom">
+                  {p.nom}
+                  <small>
+                    {acquis
+                      ? 'Acquis'
+                      : p.seance
+                        ? `Arrive en séance ${p.seance}`
+                        : ouvert
+                          ? `${nets} / 4 réussis sans indice, sur deux jours`
+                          : 'S’ouvre après 3 réussites au palier 1'}
+                  </small>
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+      </section>
+
+      {dansAnki.length > 0 && (
+        <section class="bloc">
+          <h2 class="section-titre">
+            <span lang="ja">自分の文</span> Dans ton Anki · {dansAnki.length}
+          </h2>
+          <ul class="phrases-anki">
+            {dansAnki.slice(0, 4).map((p) => (
+              <li key={p.id}>
+                <p lang="ja">{phraseJa(p)}</p>
+                {p.fr && <p class="doux">{p.fr}</p>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <div class="pied-action">
+        <button class="lancer" onClick={() => aller({ nom: 'keiko', focus: k.id })}>
+          <span lang="ja">稽古する</span>
+          <small>Travailler ce kata</small>
+        </button>
+      </div>
+    </main>
+  );
+}

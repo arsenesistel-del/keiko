@@ -1,0 +1,75 @@
+// Navigation par l'ancre de l'URL (#/kata, #/kata/hazu…) : le bouton retour d'Android et
+// l'historique du navigateur marchent comme dans une vraie appli.
+
+import { useEffect, useState } from 'preact/hooks';
+
+export type Espace = 'aujourdhui' | 'kata' | 'ecoute' | 'parole' | 'carnet';
+
+export type Route =
+  | { nom: Espace }
+  | { nom: 'kata-detail'; id: string }
+  | { nom: 'keiko'; focus?: string; encore?: boolean }
+  | { nom: 'import' };
+
+export function lire(hash: string): Route {
+  const [a, b] = hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
+  switch (a) {
+    case 'kata':
+      return b ? { nom: 'kata-detail', id: b } : { nom: 'kata' };
+    case 'keiko':
+      return b === 'encore' ? { nom: 'keiko', encore: true } : { nom: 'keiko', focus: b || undefined };
+    case 'ecoute':
+    case 'parole':
+    case 'carnet':
+    case 'import':
+      return { nom: a };
+    default:
+      return { nom: 'aujourdhui' };
+  }
+}
+
+export function ecrire(r: Route): string {
+  switch (r.nom) {
+    case 'aujourdhui':
+      return '#/';
+    case 'kata-detail':
+      return `#/kata/${encodeURIComponent(r.id)}`;
+    case 'keiko':
+      return r.encore ? '#/keiko/encore' : r.focus ? `#/keiko/${encodeURIComponent(r.focus)}` : '#/keiko';
+    default:
+      return `#/${r.nom}`;
+  }
+}
+
+/** Profondeur dans l'historique de l'appli (0 : page d'entrée) : retour() ne sort jamais de Keiko. */
+const profondeur = () => (history.state as { k?: number } | null)?.k ?? 0;
+
+export function aller(r: Route, remplacer = false) {
+  const h = ecrire(r);
+  if (h === location.hash || (h === '#/' && !location.hash)) return;
+  if (remplacer) history.replaceState({ k: profondeur() }, '', h);
+  else history.pushState({ k: profondeur() + 1 }, '', h);
+  dispatchEvent(new HashChangeEvent('hashchange'));
+}
+
+/** Revient en arrière dans l'appli, sinon va à la page donnée. */
+export function retour(sinon: Route = { nom: 'aujourdhui' }) {
+  if (profondeur() > 0) history.back();
+  else aller(sinon, true);
+}
+
+export function useRoute(): Route {
+  const [r, setR] = useState(() => lire(location.hash));
+  useEffect(() => {
+    const f = () => {
+      setR(lire(location.hash));
+      window.scrollTo(0, 0);
+    };
+    addEventListener('hashchange', f);
+    return () => removeEventListener('hashchange', f);
+  }, []);
+  return r;
+}
+
+export const espaceDe = (r: Route): Espace | null =>
+  r.nom === 'kata-detail' ? 'kata' : r.nom === 'keiko' || r.nom === 'import' ? null : r.nom;
