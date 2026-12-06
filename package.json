@@ -12,10 +12,15 @@
     "icons": "node scripts/icons.mjs"
   },
   "dependencies": {
-    "preact": "^11.3.0"
+    "fflate": "^0.8.3",
+    "fzstd": "^0.1.1",
+    "preact": "^11.3.0",
+    "sql.js": "^1.17.0",
+    "ts-fsrs": "^5.4.2"
   },
   "devDependencies": {
     "@preact/preset-vite": "^2.10.6",
+    "@types/sql.js": "^1.16.1",
     "playwright": "^1.65.2",
     "typescript": "^7.0.2",
     "vite": "^8.4.1",
