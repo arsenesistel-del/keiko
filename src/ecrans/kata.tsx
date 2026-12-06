@@ -26,10 +26,6 @@ export function CarteKata({ donnees }: { donnees: Donnees }) {
           </p>
         </div>
       </header>
-      <p class="intro-espace">
-        Chaque structure est un kata, à répéter jusqu'à ce qu'il sorte tout seul. Cinq paliers : remettre, transformer,
-        construire, répondre, placer.
-      </p>
 
       {FAMILLES.map((f) => {
         const ks = CATALOGUE.filter((k) => k.famille === f.id);
@@ -116,7 +112,7 @@ export function DetailKata({ id, donnees }: { id: string; donnees: Donnees }) {
           <span lang="ja">段階</span> Paliers
         </h2>
         <ol class="paliers">
-          {PALIERS.map((p) => {
+          {PALIERS.filter((p) => !p.seance).map((p) => {
             const acquis = p.n <= e.acquis;
             const ouvert = p.n <= 2 && e.ouverts.includes(p.n as 1 | 2);
             const nets = p.n <= 2 ? e.nets[p.n as 1 | 2] : 0;
@@ -130,9 +126,7 @@ export function DetailKata({ id, donnees }: { id: string; donnees: Donnees }) {
                   <small>
                     {acquis
                       ? 'Acquis'
-                      : p.seance
-                        ? `Arrive en séance ${p.seance}`
-                        : ouvert
+                      : ouvert
                           ? `${nets} / 4 réussis sans indice, sur deux jours`
                           : 'S’ouvre après 3 réussites au palier 1'}
                   </small>
@@ -140,6 +134,15 @@ export function DetailKata({ id, donnees }: { id: string; donnees: Donnees }) {
               </li>
             );
           })}
+          <li class="ferme">
+            <span class="palier-ja" lang="ja">
+              …
+            </span>
+            <span class="palier-nom">
+              Construire, répondre, placer
+              <small>Les paliers 3 à 5 arrivent avec l'IA</small>
+            </span>
+          </li>
         </ol>
       </section>
 

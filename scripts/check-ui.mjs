@@ -77,9 +77,6 @@ for (const [nom, taille] of Object.entries(formats)) {
     await cap('9-detail', true);
     await page.goBack();
     await page.waitForSelector('.grille-kata');
-    await page.click('.onglet >> text=Parole');
-    await page.waitForSelector('.a-venir');
-    await cap('10-parole');
     await page.click('.onglet >> text=Carnet');
     await page.waitForSelector('.tuiles');
 

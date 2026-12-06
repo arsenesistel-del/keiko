@@ -446,3 +446,24 @@ button:disabled { opacity: 0.4; cursor: default; }
   background: transparent; color: var(--encre-douce); font-size: 0.85rem; vertical-align: middle;
 }
 .voix:hover { border-color: var(--encre-douce); color: var(--encre); }
+
+/* ——— Simplification (séance 3) ——— */
+.journee { display: flex; align-items: center; gap: 1.1rem; padding: 0.9rem 1rem; border-radius: 18px; border: 1px solid var(--trait); }
+.journee .anneau { width: 76px; }
+.journee .anneau-texte small { font-size: 0.78rem; }
+.journee-droite { flex: 1; display: flex; flex-direction: column; gap: 0.7rem; min-width: 0; }
+.journee .coches { gap: 0.45rem; }
+.journee .coche { min-width: 0; padding: 0.35rem 0.8rem; font-size: 0.9rem; }
+.journee .jours { margin: 0; max-width: none; gap: 0.2rem; }
+.journee .jours li { width: 1.85rem; height: 1.85rem; font-size: 0.85rem; }
+.programme-kata { display: flex; flex-wrap: wrap; gap: 0.4rem 0.9rem; font-size: 1.15rem; }
+.programme-kata .neuf::after { content: '新'; font-size: 0.65rem; vertical-align: super; margin-left: 0.15rem; color: var(--encre-douce); }
+.plein-large { width: 100%; padding: 0.95rem; border-radius: 14px; font-size: 1rem; }
+.petites-actions { display: flex; justify-content: center; gap: 0.25rem; }
+.petites-actions button { background: none; border: none; color: var(--encre-douce); font-size: 0.9rem; padding: 0.5rem 0.8rem; border-radius: 10px; }
+.petites-actions button:hover:not(:disabled) { color: var(--encre); background: var(--papier-2); }
+.a-conjuguer [lang='ja']::after { content: ' →'; color: var(--encre-pale); }
+@media (min-width: 900px) {
+  .aujourdhui { display: flex; max-width: 640px !important; }
+  .aujourdhui .heros { min-height: 0; }
+}

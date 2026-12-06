@@ -344,8 +344,8 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, onValide, onClavier }: P
           <span lang="ja" class="kata-nom">
             {ex.kata.ja}
           </span>
-          <span class="palier-pastille">
-            <span lang="ja">{palier.ja}</span> {palier.nom}
+          <span class="palier-pastille" title={palier.nom}>
+            {palier.nom}
           </span>
           {retourDuRate && <span class="palier-pastille doux">retour</span>}
         </p>
@@ -361,7 +361,6 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, onValide, onClavier }: P
             </p>
             {!resultat && (
               <p class="a-conjuguer">
-                <span class="etiquette">à conjuguer</span>
                 <span lang="ja">{ex.mot}</span>
               </p>
             )}
@@ -478,46 +477,48 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, onValide, onClavier }: P
           <p class="note">Le micro est refusé par le navigateur : réponds au clavier, ou autorise-le dans les réglages du site.</p>
         )}
 
-        <div class="actions">
-          {!resultat ? (
-            <>
+        {!resultat ? (
+          <>
+            {!oral && (
+              <button type="submit" class="principal plein-large" disabled={!saisie.trim()}>
+                Valider
+              </button>
+            )}
+            <div class="petites-actions">
               <button
                 type="button"
-                class="secondaire"
                 disabled={nbIndices >= lesIndices.length}
                 onClick={() => {
                   setNbIndices(nbIndices + 1);
                   if (!oral) champ.current?.focus();
                 }}
               >
-                Indice {nbIndices}/{lesIndices.length}
+                Indice{nbIndices ? ` ${nbIndices}/${lesIndices.length}` : ''}
               </button>
-              <button type="button" class="secondaire" onClick={() => conclure('faux', oral ? entendu : saisie)}>
+              <button type="button" onClick={() => conclure('faux', oral ? entendu : saisie)}>
                 Je sèche
               </button>
-              {oral ? (
-                <button type="button" class="secondaire" onClick={onClavier}>
+              {oral && (
+                <button type="button" onClick={onClavier}>
                   Clavier
                 </button>
-              ) : (
-                <button type="submit" class="principal" disabled={!saisie.trim()}>
-                  Valider
-                </button>
               )}
-            </>
-          ) : (
-            <>
-              {resultat === 'faux' && saisie.trim() && (
-                <button type="button" class="secondaire" onClick={() => conclure(nbIndices ? 'aide' : 'juste', saisie, temps)}>
+            </div>
+          </>
+        ) : (
+          <>
+            <button type="submit" class="principal plein-large" autoFocus={oral}>
+              Suivant
+            </button>
+            {resultat === 'faux' && saisie.trim() && (
+              <div class="petites-actions">
+                <button type="button" onClick={() => conclure(nbIndices ? 'aide' : 'juste', saisie, temps)}>
                   C'était juste
                 </button>
-              )}
-              <button type="submit" class="principal" autoFocus={oral}>
-                Suivant
-              </button>
-            </>
-          )}
-        </div>
+              </div>
+            )}
+          </>
+        )}
       </form>
     </>
   );
