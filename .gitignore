@@ -8,3 +8,4 @@ captures
 *.colpkg
 .env*
 .DS_Store
+public/dict

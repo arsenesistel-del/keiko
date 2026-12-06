@@ -6,8 +6,7 @@ import { aller, type Espace } from '../route';
 export const ESPACES: { id: Espace; ja: string; fr: string }[] = [
   { id: 'aujourdhui', ja: '今日', fr: "Aujourd'hui" },
   { id: 'kata', ja: '型', fr: 'Kata' },
-  { id: 'ecoute', ja: '聞', fr: 'Écoute' },
-  { id: 'parole', ja: '話', fr: 'Parole' },
+  // 聞 Écoute et 話 Parole apparaîtront quand ils auront du contenu (séances 6 à 11).
   { id: 'carnet', ja: '記', fr: 'Carnet' },
 ];
 

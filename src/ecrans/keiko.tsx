@@ -1,11 +1,11 @@
-// Le 稽古 : une suite d'exercices de kata, au clavier. Présentation d'un kata nouveau,
-// puis palier 1 (remettre la structure dans la phrase) ou 2 (transformer la phrase).
+// Le 稽古 : une suite d'exercices de kata, au micro ou au clavier. Présentation d'un kata
+// nouveau, puis palier 1 (remettre la structure dans la phrase) ou 2 (transformer la phrase).
 
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Journee } from '../journal';
-import { caracteresJaponais, difference, estKana, normaliser } from '../kana';
+import { caracteresJaponais, difference, estKana, normaliser, toutKana } from '../kana';
 import type { Kata } from '../kata/catalogue';
-import { jugerKata } from '../kata/juge';
+import { diagnostic, jugerDit, jugerKata } from '../kata/juge';
 import {
   cleExercice,
   composer,
@@ -17,7 +17,11 @@ import {
   type Exercice,
   type Item,
 } from '../kata/moteur';
-import { noter, placeDuRate, type Resultat } from '../srs';
+import { chargerLecteur, lecteur } from '../lecture';
+import { micro, microDisponible, type Entendu } from '../micro';
+import { modePrefere, retenirMode } from '../mode';
+import { dire, sonFaux, sonJuste, sonSceau } from '../sons';
+import { noter, placeDuRate, type Canal, type Resultat } from '../srs';
 import { sauverCarte, type Donnees } from '../stockage';
 import { cleJour } from '../temps';
 import { Pinceau, Sceau } from '../ui/ornements';
@@ -37,27 +41,44 @@ interface Gagne {
   palier: number;
 }
 
-function construire(d: Donnees, focus: string | undefined, encore: boolean): Item[] {
+/** Un réflexe : commencer à parler en moins de 3 secondes. */
+const REFLEXE = 3000;
+
+function construire(d: Donnees, focus: string | undefined, encore: boolean, canal: Canal): Item[] {
   const maintenant = new Date();
   const j = d.journal[cleJour(maintenant)];
   return composer(d.cartes, {
     maintenant,
     focus,
+    canal,
     nouveaux: encore || focus ? Infinity : NOUVEAUX_PAR_JOUR - (j?.nouvelles ?? 0),
   });
 }
 
 export function Keiko({ donnees, focus, encore, setDonnees, changerJournee, onFin }: Props) {
-  const [file, setFile] = useState<Item[]>(() => construire(donnees, focus, encore));
+  const [mode, setModeBrut] = useState<Canal>(modePrefere);
+  const [file, setFile] = useState<Item[]>(() => construire(donnees, focus, encore, mode));
   const [i, setI] = useState(0);
-  const [bilan, setBilan] = useState({ exercices: 0, justes: 0 });
+  const [bilan, setBilan] = useState({ exercices: 0, justes: 0, reflexes: 0 });
   const [gagnes, setGagnes] = useState<Gagne[]>([]);
+  const setMode = (m: Canal) => {
+    retenirMode(m);
+    setModeBrut(m);
+  };
 
   useEffect(() => {
     const f = (e: KeyboardEvent) => e.key === 'Escape' && onFin();
     addEventListener('keydown', f);
     return () => removeEventListener('keydown', f);
   }, [onFin]);
+
+  // Le micro et le dictionnaire de lecture, seulement en mode oral.
+  useEffect(() => {
+    if (mode !== 'oral') return;
+    micro.demarrer();
+    chargerLecteur().catch((e) => console.warn("lecteur", e));
+  }, [mode]);
+  useEffect(() => () => micro.arreter(), []);
 
   const item = file[i] as Item | undefined;
   const total = file.length;
@@ -68,11 +89,11 @@ export function Keiko({ donnees, focus, encore, setDonnees, changerJournee, onFi
         bilan={bilan}
         gagnes={gagnes}
         onEncore={() => {
-          const suite = construire(donnees, focus, true);
+          const suite = construire(donnees, focus, true, mode);
           if (!suite.length) return onFin();
           setFile(suite);
           setI(0);
-          setBilan({ exercices: 0, justes: 0 });
+          setBilan({ exercices: 0, justes: 0, reflexes: 0 });
           setGagnes([]);
         }}
         onFin={onFin}
@@ -89,25 +110,36 @@ export function Keiko({ donnees, focus, encore, setDonnees, changerJournee, onFi
         <span class="compte">
           {i + 1} / {total}
         </span>
+        {microDisponible() && (
+          <button
+            class="bascule-mode"
+            onClick={() => setMode(mode === 'oral' ? 'ecrit' : 'oral')}
+            aria-label={mode === 'oral' ? 'Passer au clavier' : 'Passer au micro'}
+            title={mode === 'oral' ? 'Au micro (toucher pour le clavier)' : 'Au clavier (toucher pour le micro)'}
+          >
+            <span lang="ja">{mode === 'oral' ? '話' : '書'}</span>
+          </button>
+        )}
       </header>
       {item.type === 'intro' ? (
         <Presentation kata={item.kata} onSuite={() => setI(i + 1)} />
       ) : (
         <ExerciceKata
-          key={`${i}-${item.ex.id}`}
+          key={`${i}-${item.ex.id}-${mode}`}
           ex={item.ex}
+          mode={mode}
           retourDuRate={item.essai === 2}
           apercu={(resultat) => {
             if (item.essai !== 1) return null;
-            const k = cleExercice(item.ex.id);
+            const k = cleExercice(item.ex.id, mode);
             const cartes = { ...donnees.cartes, [k]: noter(donnees.cartes[k], resultat, new Date()) };
             const avant = etatKata(item.ex.kata, donnees.cartes).acquis;
             const apres = etatKata(item.ex.kata, cartes).acquis;
             return apres > avant ? { kata: item.ex.kata, palier: apres } : null;
           }}
-          onValide={(resultat, saisie, gagne) => {
+          onValide={(resultat, saisie, gagne, temps) => {
             if (item.essai === 1) {
-              const k = cleExercice(item.ex.id);
+              const k = cleExercice(item.ex.id, mode);
               const avant = donnees.cartes[k];
               const etat = noter(avant, resultat, new Date());
               sauverCarte(k, etat);
@@ -117,9 +149,16 @@ export function Keiko({ donnees, focus, encore, setDonnees, changerJournee, onFi
                 cartes: j.cartes + 1,
                 justes: j.justes + (resultat === 'faux' ? 0 : 1),
                 nouvelles: j.nouvelles + (avant ? 0 : 1),
-                caracteres: j.caracteres + caracteresJaponais(saisie),
+                caracteres: j.caracteres + (mode === 'ecrit' ? caracteresJaponais(saisie) : 0),
+                dites: (j.dites ?? 0) + (mode === 'oral' ? 1 : 0),
+                reactions:
+                  mode === 'oral' && temps != null && resultat !== 'faux' ? [...(j.reactions ?? []), Math.round(temps)] : j.reactions,
               }));
-              setBilan((b) => ({ exercices: b.exercices + 1, justes: b.justes + (resultat === 'juste' ? 1 : 0) }));
+              setBilan((b) => ({
+                exercices: b.exercices + 1,
+                justes: b.justes + (resultat === 'juste' ? 1 : 0),
+                reflexes: b.reflexes + (mode === 'oral' && resultat === 'juste' && temps != null && temps < REFLEXE ? 1 : 0),
+              }));
               if (gagne) setGagnes((x) => [...x, gagne]);
             }
             const copie = [...file];
@@ -127,6 +166,7 @@ export function Keiko({ donnees, focus, encore, setDonnees, changerJournee, onFi
             setFile(copie);
             setI(i + 1);
           }}
+          onClavier={() => setMode('ecrit')}
         />
       )}
     </main>
@@ -152,7 +192,10 @@ function Presentation({ kata, onSuite }: { kata: Kata; onSuite: () => void }) {
           ))}
         </ul>
         <blockquote class="exemple">
-          <p lang="ja">{kata.exemple[0]}</p>
+          <p lang="ja">
+            {kata.exemple[0]}
+            <BoutonVoix texte={kata.exemple[0]} />
+          </p>
           <p class="doux">{kata.exemple[1]}</p>
         </blockquote>
         {kata.note && <p class="note">{kata.note}</p>}
@@ -166,40 +209,133 @@ function Presentation({ kata, onSuite }: { kata: Kata; onSuite: () => void }) {
   );
 }
 
+function BoutonVoix({ texte }: { texte: string }) {
+  if (typeof speechSynthesis === 'undefined') return null;
+  return (
+    <button type="button" class="voix" onClick={() => dire(texte)} aria-label="Écouter">
+      ♪
+    </button>
+  );
+}
+
 interface PropsEx {
   ex: Exercice;
+  mode: Canal;
   retourDuRate: boolean;
   /** Le palier que ce résultat ferait gagner, sans rien enregistrer. */
   apercu: (r: Resultat) => Gagne | null;
   /** Enregistre le résultat et passe à la suite. */
-  onValide: (r: Resultat, saisie: string, gagne: Gagne | null) => void;
+  onValide: (r: Resultat, saisie: string, gagne: Gagne | null, temps: number | null) => void;
+  onClavier: () => void;
 }
 
-function ExerciceKata({ ex, retourDuRate, apercu, onValide }: PropsEx) {
+/** La lecture en kana d'une réponse, pour le diagnostic. */
+function enKana(s: string): string | null {
+  if (toutKana(s)) return normaliser(s);
+  const l = lecteur();
+  return l ? normaliser(l(s)) : null;
+}
+
+/** Diagnostic d'une réponse fausse, en la comparant à la fin de l'attendu (palier 2). */
+function diagnostiquer(ex: Exercice, donne: string): string | null {
+  const d = enKana(donne);
+  if (!d) return null;
+  for (const r of ex.reponses) {
+    const a = normaliser(r.kana ?? r.ja);
+    if (ex.palier === 1) {
+      const m = diagnostic(a, d);
+      if (m) return m;
+      continue;
+    }
+    for (let n = d.length - 1; n <= d.length + 2; n++) {
+      const m = n > 0 && n <= a.length ? diagnostic(a.slice(-n), d) : null;
+      if (m) return m;
+    }
+  }
+  return null;
+}
+
+function ExerciceKata({ ex, mode, retourDuRate, apercu, onValide, onClavier }: PropsEx) {
   const [saisie, setSaisie] = useState('');
   const [nbIndices, setNbIndices] = useState(0);
   const [resultat, setResultat] = useState<Resultat | null>(null);
   const [gagne, setGagne] = useState<Gagne | null>(null);
+  const [entendu, setEntendu] = useState('');
+  const [temps, setTemps] = useState<number | null>(null);
+  const [refuse, setRefuse] = useState(micro.refuse);
+  const [essai2, setEssai2] = useState<boolean | null>(null);
   const champ = useRef<HTMLInputElement>(null);
   const lesIndices = useMemo(() => indices(ex), [ex]);
   const rep = reponsePrincipale(ex);
   const palier = PALIERS[ex.palier - 1];
+  const oral = mode === 'oral' && !refuse;
+  const depart = useRef(performance.now());
+  const indicesRef = useRef(0);
+  indicesRef.current = nbIndices;
+  const resultatRef = useRef<Resultat | null>(null);
+  resultatRef.current = resultat;
 
-  useEffect(() => champ.current?.focus(), []);
+  useEffect(() => {
+    if (!oral) champ.current?.focus();
+  }, [oral]);
+  useEffect(() => micro.ecouter(() => setRefuse(micro.refuse)), []);
 
-  function conclure(r: Resultat) {
+  function conclure(r: Resultat, donne: string, t: number | null = null) {
     setResultat(r);
-    setGagne(apercu(r));
+    resultatRef.current = r;
+    setTemps(t);
+    const g = apercu(r);
+    setGagne(g);
+    if (g) sonSceau();
+    else if (r === 'faux') sonFaux();
+    else sonJuste();
+    if (r === 'faux') setSaisie(donne);
   }
+
+  // Au micro : on écoute dès l'affichage ; le premier mot dit donne le temps de réaction.
+  useEffect(() => {
+    if (!oral) return;
+    let premier: number | null = null;
+    let fini = false;
+    const juger = async (e: Entendu) => {
+      const lire = lecteur() ?? (await chargerLecteur().catch(() => null));
+      return jugerDit(e.cands, ex.reponses, ex.palier, lire ?? undefined);
+    };
+    micro.armer(async (e) => {
+      if (fini) return;
+      const texte = e.fin + e.inter;
+      if (texte.trim() && premier == null) premier = performance.now() - depart.current;
+      setEntendu(texte);
+      if (!e.pose) return;
+      const ok = await juger(e);
+      if (resultatRef.current) {
+        // Nouvel essai après une faute : pour s'entraîner, sans changer le résultat.
+        if (ok) {
+          setEssai2(true);
+          sonJuste();
+          fini = true;
+        } else setEssai2(false);
+        return;
+      }
+      if (ok) {
+        fini = true;
+        conclure(indicesRef.current ? 'aide' : 'juste', e.cands[0], premier);
+      } else conclure('faux', e.cands[0], premier);
+    });
+    return () => micro.desarmer();
+  }, [oral, ex]);
 
   function envoyer(e: Event) {
     e.preventDefault();
-    if (resultat) return onValide(resultat, saisie, gagne);
+    if (resultat) return onValide(resultat, saisie, gagne, temps);
     if (!saisie.trim()) return;
-    conclure(jugerKata(saisie, ex.reponses, ex.palier === 2) ? (nbIndices ? 'aide' : 'juste') : 'faux');
+    const t = performance.now() - depart.current;
+    conclure(jugerKata(saisie, ex.reponses, ex.palier === 2) ? (nbIndices ? 'aide' : 'juste') : 'faux', saisie, t);
   }
 
   const largeur = `${Math.min(4.5, Math.max(2.2, [...rep.ja].length * 0.55))}em`;
+  const phraseComplete = ex.palier === 1 ? `${ex.avant}${rep.ja}${ex.apres}` : rep.ja;
+  const diag = resultat === 'faux' && saisie.trim() ? diagnostiquer(ex, saisie) : null;
 
   return (
     <>
@@ -208,8 +344,8 @@ function ExerciceKata({ ex, retourDuRate, apercu, onValide }: PropsEx) {
           <span lang="ja" class="kata-nom">
             {ex.kata.ja}
           </span>
-          <span class="palier-pastille">
-            <span lang="ja">{palier.ja}</span> {palier.nom}
+          <span class="palier-pastille" title={palier.nom}>
+            {palier.nom}
           </span>
           {retourDuRate && <span class="palier-pastille doux">retour</span>}
         </p>
@@ -219,13 +355,12 @@ function ExerciceKata({ ex, retourDuRate, apercu, onValide }: PropsEx) {
             <p class="phrase" lang="ja">
               {ex.avant}
               <span class={resultat ? `cible ${resultat}` : 'trou'} style={resultat ? undefined : { width: largeur }}>
-                {resultat ? rep.ja : '\u00a0'}
+                {resultat ? rep.ja : ' '}
               </span>
               {ex.apres}
             </p>
             {!resultat && (
               <p class="a-conjuguer">
-                <span class="etiquette">à conjuguer</span>
                 <span lang="ja">{ex.mot}</span>
               </p>
             )}
@@ -255,11 +390,10 @@ function ExerciceKata({ ex, retourDuRate, apercu, onValide }: PropsEx) {
 
         {resultat && (
           <div class="solution">
-            {rep.kana && (
-              <p class="kana" lang="ja">
-                {rep.kana}
-              </p>
-            )}
+            <p class="kana" lang="ja">
+              {rep.kana ?? rep.ja}
+              <BoutonVoix texte={phraseComplete} />
+            </p>
             {ex.palier === 2 && <p class="fr">{ex.fr}</p>}
             {ex.reponses.length > 1 && (
               <p class="variantes">
@@ -272,7 +406,7 @@ function ExerciceKata({ ex, retourDuRate, apercu, onValide }: PropsEx) {
                 </span>
               </p>
             )}
-            {resultat === 'faux' && <p class="note">{ex.kata.jointures.join(' · ')}</p>}
+            {resultat === 'faux' && !diag && <p class="note">{ex.kata.jointures.join(' · ')}</p>}
           </div>
         )}
       </section>
@@ -287,8 +421,15 @@ function ExerciceKata({ ex, retourDuRate, apercu, onValide }: PropsEx) {
             ) : (
               <p>
                 <span lang="ja">正解</span> {resultat === 'juste' ? 'Juste' : 'Juste, avec indice'}
+                {temps != null && oral && (
+                  <span class={`reaction${temps < REFLEXE ? ' reflexe' : ''}`}>
+                    {temps < REFLEXE && <span lang="ja">反射 </span>}
+                    {(temps / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} s
+                  </span>
+                )}
               </p>
             )}
+            {diag && <p class="diagnostic">{diag}</p>}
             {gagne && (
               <p class="palier-gagne">
                 <Sceau texte={PALIERS[gagne.palier - 1].ja} taille={44} pose />
@@ -297,74 +438,101 @@ function ExerciceKata({ ex, retourDuRate, apercu, onValide }: PropsEx) {
             )}
           </div>
         )}
-        {resultat === 'faux' && saisie.trim() && <Difference attendu={rep} saisie={saisie} />}
-        <input
-          ref={champ}
-          lang="ja"
-          class="champ"
-          value={saisie}
-          readOnly={!!resultat}
-          placeholder={ex.palier === 1 ? 'Ce qui manque' : 'La phrase transformée'}
-          autocomplete="off"
-          autocapitalize="off"
-          spellcheck={false}
-          enterKeyHint={resultat ? 'next' : 'done'}
-          onInput={(e) => setSaisie(e.currentTarget.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && (e.isComposing || e.keyCode === 229)) e.preventDefault();
-          }}
-        />
-        <div class="actions">
-          {!resultat ? (
-            <>
+        {resultat === 'faux' && saisie.trim() && <Difference attendu={rep} saisie={saisie} entendu={oral} />}
+
+        {oral ? (
+          !resultat || resultat === 'faux' ? (
+            <div class={`ecoute${entendu ? ' parle' : ''}`} aria-live="polite">
+              <span class="ecoute-point" aria-hidden="true" />
+              <span class="ecoute-texte" lang="ja">
+                {resultat === 'faux'
+                  ? essai2 === true
+                    ? 'Juste au deuxième essai.'
+                    : essai2 === false
+                      ? `${entendu}　· pas encore`
+                      : 'Redis-la pour t’entraîner.'
+                  : entendu || (ex.palier === 1 ? 'Dis ce qui manque, ou la phrase entière.' : 'Dis la phrase transformée.')}
+              </span>
+            </div>
+          ) : null
+        ) : (
+          <input
+            ref={champ}
+            lang="ja"
+            class="champ"
+            value={saisie}
+            readOnly={!!resultat}
+            placeholder={ex.palier === 1 ? 'Ce qui manque' : 'La phrase transformée'}
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck={false}
+            enterKeyHint={resultat ? 'next' : 'done'}
+            onInput={(e) => setSaisie(e.currentTarget.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && (e.isComposing || e.keyCode === 229)) e.preventDefault();
+            }}
+          />
+        )}
+        {mode === 'oral' && refuse && !resultat && (
+          <p class="note">Le micro est refusé par le navigateur : réponds au clavier, ou autorise-le dans les réglages du site.</p>
+        )}
+
+        {!resultat ? (
+          <>
+            {!oral && (
+              <button type="submit" class="principal plein-large" disabled={!saisie.trim()}>
+                Valider
+              </button>
+            )}
+            <div class="petites-actions">
               <button
                 type="button"
-                class="secondaire"
                 disabled={nbIndices >= lesIndices.length}
                 onClick={() => {
                   setNbIndices(nbIndices + 1);
-                  champ.current?.focus();
+                  if (!oral) champ.current?.focus();
                 }}
               >
-                Indice {nbIndices}/{lesIndices.length}
+                Indice{nbIndices ? ` ${nbIndices}/${lesIndices.length}` : ''}
               </button>
-              <button type="button" class="secondaire" onClick={() => conclure('faux')}>
+              <button type="button" onClick={() => conclure('faux', oral ? entendu : saisie)}>
                 Je sèche
               </button>
-              <button type="submit" class="principal" disabled={!saisie.trim()}>
-                Valider
-              </button>
-            </>
-          ) : (
-            <>
-              {resultat === 'faux' && saisie.trim() && (
-                <button
-                  type="button"
-                  class="secondaire"
-                  onClick={() => conclure(nbIndices ? 'aide' : 'juste')}
-                >
-                  C'était juste
+              {oral && (
+                <button type="button" onClick={onClavier}>
+                  Clavier
                 </button>
               )}
-              <button type="submit" class="principal">
-                Suivant
-              </button>
-            </>
-          )}
-        </div>
+            </div>
+          </>
+        ) : (
+          <>
+            <button type="submit" class="principal plein-large" autoFocus={oral}>
+              Suivant
+            </button>
+            {resultat === 'faux' && saisie.trim() && (
+              <div class="petites-actions">
+                <button type="button" onClick={() => conclure(nbIndices ? 'aide' : 'juste', saisie, temps)}>
+                  C'était juste
+                </button>
+              </div>
+            )}
+          </>
+        )}
       </form>
     </>
   );
 }
 
 /** Ta réponse face à l'attendu : en kana si tu as tapé en kana, sinon tel qu'écrit. */
-function Difference({ attendu, saisie }: { attendu: { ja: string; kana?: string }; saisie: string }) {
-  const donne = normaliser(saisie);
-  const enKana = [...donne].every(estKana) && attendu.kana;
-  const cible = normaliser(enKana ? attendu.kana! : attendu.ja);
+function Difference({ attendu, saisie, entendu }: { attendu: { ja: string; kana?: string }; saisie: string; entendu: boolean }) {
+  const lu = entendu ? enKana(saisie) : null;
+  const donne = lu ?? normaliser(saisie);
+  const kana = [...donne].every(estKana) && attendu.kana;
+  const cible = normaliser(kana ? attendu.kana! : attendu.ja);
   return (
     <p class="difference" lang="ja">
-      <span class="etiquette">Ta réponse</span>
+      <span class="etiquette">{entendu ? 'Entendu' : 'Ta réponse'}</span>
       {difference(cible, donne).map((m, k) => (
         <span key={k} class={m.etat}>
           {m.texte}
@@ -380,17 +548,26 @@ function Fin({
   onEncore,
   onFin,
 }: {
-  bilan: { exercices: number; justes: number };
+  bilan: { exercices: number; justes: number; reflexes: number };
   gagnes: Gagne[];
   onEncore: () => void;
   onFin: () => void;
 }) {
+  useEffect(() => {
+    if (gagnes.length) setTimeout(sonSceau, 250);
+  }, []);
   return (
     <main class="page plein fin">
       <h2 lang="ja">お疲れさま</h2>
       <p class="grand">
         {bilan.exercices} exercice{bilan.exercices > 1 ? 's' : ''}, <b>{bilan.justes}</b> du premier coup sans indice.
       </p>
+      {bilan.reflexes > 0 && (
+        <p class="doux">
+          <span lang="ja">反射</span> {bilan.reflexes} réponse{bilan.reflexes > 1 ? 's' : ''} commencée
+          {bilan.reflexes > 1 ? 's' : ''} en moins de 3 secondes.
+        </p>
+      )}
       {gagnes.length > 0 && (
         <ul class="sceaux-gagnes">
           {gagnes.map((g, k) => (

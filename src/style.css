@@ -417,3 +417,53 @@ button:disabled { opacity: 0.4; cursor: default; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ——— Le micro ——— */
+.bascule-mode {
+  width: 2.3rem; height: 2.3rem; flex: none; display: grid; place-items: center; border-radius: 50%;
+  border: 1.5px solid var(--encre); background: transparent; font-size: 1.05rem;
+}
+.ecoute {
+  display: flex; align-items: center; gap: 0.9rem; min-height: 4.2rem; padding: 0.9rem 1.1rem;
+  border-radius: 16px; border: 1.5px dashed var(--trait); background: var(--papier-2);
+}
+.ecoute.parle { border-style: solid; border-color: var(--encre-douce); }
+.ecoute-point { width: 14px; height: 14px; flex: none; border-radius: 50%; background: var(--encre); position: relative; }
+.ecoute-point::after {
+  content: ''; position: absolute; inset: -6px; border-radius: 50%; border: 2px solid var(--encre);
+  opacity: 0; animation: ecouter 1.6s ease-out infinite;
+}
+.parle .ecoute-point::after { animation-duration: 0.8s; }
+@keyframes ecouter { 0% { transform: scale(0.6); opacity: 0.6; } 100% { transform: scale(1.8); opacity: 0; } }
+.ecoute-texte { font-size: 1.2rem; line-height: 1.5; color: var(--encre); }
+.ecoute:not(.parle) .ecoute-texte { font: 0.92rem var(--sans); color: var(--encre-douce); }
+.reaction { margin-left: auto; font-size: 0.9rem; color: var(--encre-douce); font-variant-numeric: tabular-nums; }
+.reaction.reflexe { color: var(--reussite); }
+.reaction [lang='ja'] { font-size: 0.95rem !important; }
+.diagnostic { margin: 0; font-size: 1rem !important; color: var(--encre) !important; padding: 0.55rem 0.8rem; border-radius: 10px; background: var(--papier-2); border-left: 3px solid var(--sceau); }
+.voix {
+  margin-left: 0.5rem; width: 1.9rem; height: 1.9rem; border-radius: 50%; border: 1px solid var(--trait);
+  background: transparent; color: var(--encre-douce); font-size: 0.85rem; vertical-align: middle;
+}
+.voix:hover { border-color: var(--encre-douce); color: var(--encre); }
+
+/* ——— Simplification (séance 3) ——— */
+.journee { display: flex; align-items: center; gap: 1.1rem; padding: 0.9rem 1rem; border-radius: 18px; border: 1px solid var(--trait); }
+.journee .anneau { width: 76px; }
+.journee .anneau-texte small { font-size: 0.78rem; }
+.journee-droite { flex: 1; display: flex; flex-direction: column; gap: 0.7rem; min-width: 0; }
+.journee .coches { gap: 0.45rem; }
+.journee .coche { min-width: 0; padding: 0.35rem 0.8rem; font-size: 0.9rem; }
+.journee .jours { margin: 0; max-width: none; gap: 0.2rem; }
+.journee .jours li { width: 1.85rem; height: 1.85rem; font-size: 0.85rem; }
+.programme-kata { display: flex; flex-wrap: wrap; gap: 0.4rem 0.9rem; font-size: 1.15rem; }
+.programme-kata .neuf::after { content: '新'; font-size: 0.65rem; vertical-align: super; margin-left: 0.15rem; color: var(--encre-douce); }
+.plein-large { width: 100%; padding: 0.95rem; border-radius: 14px; font-size: 1rem; }
+.petites-actions { display: flex; justify-content: center; gap: 0.25rem; }
+.petites-actions button { background: none; border: none; color: var(--encre-douce); font-size: 0.9rem; padding: 0.5rem 0.8rem; border-radius: 10px; }
+.petites-actions button:hover:not(:disabled) { color: var(--encre); background: var(--papier-2); }
+.a-conjuguer [lang='ja']::after { content: ' →'; color: var(--encre-pale); }
+@media (min-width: 900px) {
+  .aujourdhui { display: flex; max-width: 640px !important; }
+  .aujourdhui .heros { min-height: 0; }
+}

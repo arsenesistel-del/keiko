@@ -1,6 +1,8 @@
 // 記 : ce qui s'accumule, la semaine, l'import Anki et les réglages.
 
+import { useState } from 'preact/hooks';
 import type { Preference } from '../app';
+import { reglerSon, sonActif } from '../sons';
 import { compteurs } from '../compteurs';
 import { semaine, totaux } from '../journal';
 import type { Donnees } from '../stockage';
@@ -16,6 +18,7 @@ interface Props {
 }
 
 export function Carnet({ donnees, maintenant, preference, setPreference, importer }: Props) {
+  const [son, setSon] = useState(sonActif);
   const c = compteurs(donnees);
   const tot = totaux(donnees.journal);
   const sem = semaine(donnees.journal, maintenant);
@@ -46,8 +49,8 @@ export function Carnet({ donnees, maintenant, preference, setPreference, importe
         </div>
         <div class="tuile">
           <span lang="ja">言える</span>
-          <b>·</b>
-          <small>phrases dites (avec le micro, séance 3)</small>
+          <b>{c.dit ? nb(c.dit) : '·'}</b>
+          <small>phrases dites au micro, justes et sans indice</small>
         </div>
         <div class="tuile">
           <span lang="ja">読める</span>
@@ -93,6 +96,30 @@ export function Carnet({ donnees, maintenant, preference, setPreference, importe
             ] as const
           ).map(([v, l]) => (
             <button key={v} role="radio" aria-checked={preference === v} class={preference === v ? 'actif' : ''} onClick={() => setPreference(v)}>
+              {l}
+            </button>
+          ))}
+        </div>
+        <h2 class="section-titre">
+          <span lang="ja">音</span> Son et vibration
+        </h2>
+        <div class="choix" role="radiogroup" aria-label="Son">
+          {(
+            [
+              [true, 'Oui'],
+              [false, 'Non'],
+            ] as const
+          ).map(([v, l]) => (
+            <button
+              key={l}
+              role="radio"
+              aria-checked={son === v}
+              class={son === v ? 'actif' : ''}
+              onClick={() => {
+                reglerSon(v);
+                setSon(v);
+              }}
+            >
               {l}
             </button>
           ))}
