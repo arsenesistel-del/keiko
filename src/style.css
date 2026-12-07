@@ -486,3 +486,10 @@ button:disabled { opacity: 0.4; cursor: default; }
 .faute-donne { text-decoration: line-through; text-decoration-color: var(--encre-pale); color: var(--encre-douce); }
 .faute-correction { font-size: 1.1rem; }
 .faute-explication { font-size: 0.88rem; line-height: 1.55; color: var(--encre-douce); }
+.question { display: flex; align-items: center; gap: 0.9rem; margin: 0.6rem 0 0.2rem; }
+.voix.grande { width: 3.4rem; height: 3.4rem; font-size: 1.5rem; flex: none; }
+.question .phrase { margin: 0; display: flex; flex-direction: column; gap: 0.2rem; }
+.question-fr { font-family: var(--sans); font-size: 0.85rem; }
+.idee.petite { font-size: 1.1rem; display: flex; flex-direction: column; gap: 0.2rem; }
+.version { margin-top: 1rem; text-align: center; color: var(--encre-pale); font-size: 0.75rem; }
+.question .phrase { font-size: 1.35rem; line-height: 1.5; }

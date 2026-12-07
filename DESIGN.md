@@ -213,7 +213,7 @@ Une séance par fil, sur sa branche, fusionnée dans `main` à la fin. À partir
 | 2 | **Refonte de l'interface** (cinq espaces, téléphone et PC, sceau, nouveau Aujourd'hui) et **kata** : catalogue de départ, carte des kata, paliers 1 et 2 au clavier, 稽古 du jour | Fait |
 | 3 | **Le micro** : tout à l'oral, kuromoji, temps de réaction, diagnostic des jointures, son et vibrations ; interface simplifiée (trois espaces tant que 聞 et 話 sont vides, clavier par défaut) | Fait |
 | 4 | **Le Worker et l'IA** : clé, plafond, synchro téléphone et PC ; palier 3 Construire jugé par l'IA ; carnet de fautes | Fait (serveur keiko.keiko-575990.workers.dev, Haiku 5.5, plafond 5 $/mois) |
-| 5 | Palier 4 Répondre (questions entendues), catalogue étendu à tout N3, placement initial | Rien |
+| 5 | Palier 4 Répondre (questions entendues), catalogue étendu à tout N3, placement initial | Palier 4 et placement faits ; catalogue N3 à venir (5 bis) |
 | 6 | Kit Japon | Rien |
 | 7 | Conversations à mission (palier 5) et journal parlé | Rien |
 | 8 | Cycle Riho 1 : article, lecture suivie, phrases clés, 4/3/2 | Un lien d'article |

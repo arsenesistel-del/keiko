@@ -8,7 +8,8 @@ import { Aujourdhui } from './ecrans/aujourdhui';
 import { journeeVide, type Journee } from './journal';
 import { aller, espaceDe, retour, useRoute } from './route';
 import { iaActive } from './ia';
-import { charger, sauverJournee, sauverTout, type Donnees } from './stockage';
+import { cleSaut } from './kata/moteur';
+import { charger, sauverCarte, sauverJournee, sauverTout, type Donnees } from './stockage';
 import { fusionner, synchroniser } from './synchro';
 import { ambianceA, cleJour, type Ambiance } from './temps';
 import { Coquille } from './ui/navigation';
@@ -77,6 +78,13 @@ export function App() {
     return () => document.removeEventListener('visibilitychange', f);
   }, [charge]);
 
+  /** Placement : les paliers jusqu'à `n` comptent comme sus pour ce kata. */
+  const sauter = useCallback((kataId: string, n: number) => {
+    const e = { fsrs: { last_review: new Date().toISOString(), reps: n } as any, saut: n };
+    sauverCarte(cleSaut(kataId), e);
+    setDonnees((d) => d && { ...d, cartes: { ...d.cartes, [cleSaut(kataId)]: e } });
+  }, []);
+
   /** Modifie la journée de pratique en cours et l'enregistre. */
   const changerJournee = useCallback((f: (j: Journee) => Journee) => {
     setDonnees((d) => {
@@ -109,6 +117,7 @@ export function App() {
         encore={!!route.encore}
         setDonnees={setDonnees}
         changerJournee={changerJournee}
+        sauter={sauter}
         onFin={() => {
           setMaintenant(new Date());
           setTimeout(lancerSynchro, 0);
@@ -124,7 +133,7 @@ export function App() {
         <Aujourdhui donnees={donnees} maintenant={maintenant} changerJournee={changerJournee} />
       )}
       {route.nom === 'kata' && <CarteKata donnees={donnees} />}
-      {route.nom === 'kata-detail' && <DetailKata id={route.id} donnees={donnees} />}
+      {route.nom === 'kata-detail' && <DetailKata id={route.id} donnees={donnees} sauter={sauter} />}
       {route.nom === 'ecoute' && <Bientot espace="ecoute" />}
       {route.nom === 'parole' && <Bientot espace="parole" />}
       {route.nom === 'carnet' && (

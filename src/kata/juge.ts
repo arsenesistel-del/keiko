@@ -76,11 +76,12 @@ const sansDa = (s: string) => (s.length > 2 && s.endsWith('だ') ? s.slice(0, -1
  * que la partie manquante soit dite, seule ou dans la phrase ; au palier 2, la phrase ou sa fin ;
  * au palier 3, la phrase entière. Toujours même précédée d'une hésitation.
  */
-export function jugerDit(cands: string[], reponses: Reponse[], palier: 1 | 2 | 3, lire?: (s: string) => string): boolean {
+export function jugerDit(cands: string[], reponses: Reponse[], palier: 1 | 2 | 3 | 4, lire?: (s: string) => string): boolean {
   for (const c of cands) {
     const formes = [...new Set([normaliser(c), lire ? normaliser(lire(c)) : ''].filter(Boolean))];
     for (const f of formes) {
-      if (palier === 1) {
+      // Paliers 1 et 4 : la réponse peut être entourée d'autre chose (« うん、… »).
+      if (palier === 1 || palier === 4) {
         for (const r of reponses) {
           const cibles = [r.ja, r.kana].filter((x): x is string => !!x).map((x) => sansDa(normaliser(x)));
           if (cibles.some((x) => f.includes(x))) return true;

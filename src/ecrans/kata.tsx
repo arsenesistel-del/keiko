@@ -67,7 +67,7 @@ export function CarteKata({ donnees }: { donnees: Donnees }) {
   );
 }
 
-export function DetailKata({ id, donnees }: { id: string; donnees: Donnees }) {
+export function DetailKata({ id, donnees, sauter }: { id: string; donnees: Donnees; sauter: (kata: string, n: number) => void }) {
   const k = kataParId.get(id);
   if (!k)
     return (
@@ -139,11 +139,18 @@ export function DetailKata({ id, donnees }: { id: string; donnees: Donnees }) {
               …
             </span>
             <span class="palier-nom">
-              Répondre, placer
-              <small>Les paliers 4 et 5 arrivent bientôt</small>
+              Placer
+              <small>Le palier 5, en conversation, arrive bientôt</small>
             </span>
           </li>
         </ol>
+        {e.acquis < PALIER_MAX - 1 && (
+          <div class="petites-actions">
+            <button type="button" onClick={() => sauter(k.id, e.acquis + 1)}>
+              Je connais déjà le palier « {PALIERS[e.acquis].nom} » : passer
+            </button>
+          </div>
+        )}
       </section>
 
       {dansAnki.length > 0 && (
