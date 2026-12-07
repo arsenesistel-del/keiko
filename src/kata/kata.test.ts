@@ -159,7 +159,7 @@ describe('composition', () => {
     const id = 'hazu';
     const k = kataParId.get(id)!;
     const items = composer({}, { maintenant: le(6), nouveaux: 0, focus: id });
-    expect(items.every((i) => (i.type === 'ex' ? i.ex.kata === k : i.kata === k))).toBe(true);
+    expect(items.every((i) => (i.type === 'ex' ? i.ex.kata === k : i.type === 'intro' && i.kata === k))).toBe(true);
     expect(items.length).toBeGreaterThan(0);
   });
 

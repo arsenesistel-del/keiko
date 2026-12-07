@@ -6,7 +6,6 @@ import { aller, type Espace } from '../route';
 export const ESPACES: { id: Espace; ja: string; fr: string }[] = [
   { id: 'aujourdhui', ja: '今日', fr: "Aujourd'hui" },
   { id: 'kata', ja: '型', fr: 'Kata' },
-  { id: 'outils', ja: '道', fr: 'Outils' },
   { id: 'carnet', ja: '記', fr: 'Carnet' },
 ];
 

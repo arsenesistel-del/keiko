@@ -94,4 +94,19 @@ export function useRoute(): Route {
 }
 
 export const espaceDe = (r: Route): Espace | null =>
-  r.nom === 'kata-detail' ? 'kata' : r.nom === 'keiko' || r.nom === 'import' || r.nom === 'mission' || r.nom === 'placer' || r.nom === 'journal' || r.nom === 'article' || r.nom === 'dictee' || r.nom === 'trajet' || r.nom === 'video' || r.nom === 'saga' ? null : r.nom;
+  r.nom === 'kata-detail'
+    ? 'kata'
+    : r.nom === 'outils'
+      ? 'carnet'
+      : r.nom === 'keiko' ||
+          r.nom === 'import' ||
+          r.nom === 'mission' ||
+          r.nom === 'placer' ||
+          r.nom === 'journal' ||
+          r.nom === 'article' ||
+          r.nom === 'dictee' ||
+          r.nom === 'trajet' ||
+          r.nom === 'video' ||
+          r.nom === 'saga'
+        ? null
+        : r.nom;

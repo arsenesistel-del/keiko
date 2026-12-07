@@ -1,10 +1,10 @@
 // 今日 : qu'est-ce que je fais maintenant ? Un bouton pour le 稽古 du jour, l'anneau, la semaine.
 
 import { anneau, OBJECTIF_SEMAINE, semaine, type Journee } from '../journal';
-import { composer, NOUVEAUX_PAR_JOUR } from '../kata/moteur';
+import { useMemo } from 'preact/hooks';
+import { composerSeance, suggestionDuJour } from '../seance';
 import { modePrefere } from '../mode';
-import { articleCourant } from '../riho';
-import { aller, type Route } from '../route';
+import { aller } from '../route';
 import type { Donnees } from '../stockage';
 import { cleJour, dateAffichee } from '../temps';
 import { Sceau } from '../ui/ornements';
@@ -36,20 +36,6 @@ function Arc({ i, part, classe }: { i: number; part: number; classe: string }) {
   );
 }
 
-/** Une seule proposition à côté du 稽古, selon la semaine type : jamais un mur de cases. */
-function suggestionDuJour(m: Date, d: Donnees, j: Journee | undefined): { route: Route; ja: string; nom: string; dit: string; couleur: string } | null {
-  const jourSemaine = new Date(m.getTime() - 4 * 3600_000).getDay(); // la journée commence à 4 h
-  const riho = articleCourant(d.riho);
-  const recent = riho && m.getTime() - new Date(riho.ajoute).getTime() < 6 * 86400_000;
-  if ((jourSemaine === 1 || jourSemaine === 4) && !j?.video)
-    return { route: { nom: 'video' }, ja: '観', nom: 'Jour vidéo', dit: 'Ta youtubeuse, passage par passage', couleur: 'fuji' };
-  if (recent && jourSemaine >= 2 && jourSemaine <= 5)
-    return { route: { nom: 'article' }, ja: '読', nom: 'Préparer le cours de Riho', dit: riho!.article.titre, couleur: 'ai' };
-  if (!riho || !recent)
-    if (jourSemaine === 1) return { route: { nom: 'article' }, ja: '読', nom: 'Le nouvel article de Riho', dit: 'Il sort le lundi', couleur: 'ai' };
-  return null;
-}
-
 export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
   const date = dateAffichee(maintenant);
   const jour = cleJour(maintenant);
@@ -59,12 +45,13 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
   const faits = sem.filter((s) => s.pratique).length;
 
   const canal = modePrefere();
-  const items = composer(donnees.cartes, { maintenant, canal, nouveaux: NOUVEAUX_PAR_JOUR - (j?.nouvelles ?? 0) });
+  const items = useMemo(() => composerSeance(donnees, { maintenant, canal }), [donnees, maintenant, canal]);
+  const aLoreille = items.filter((i) => i.type === 'ecoute').length;
   const suggestion = suggestionDuJour(maintenant, donnees, j);
   const exercices = items.filter((i) => i.type === 'ex');
   const presentes = items.flatMap((i) => (i.type === 'intro' ? [i.kata] : []));
   const dues = exercices.filter((i) => i.type === 'ex' && donnees.cartes[`kata:${i.ex.id}:${canal}`]).length;
-  const nomsKata = [...new Set(exercices.map((i) => (i.type === 'ex' ? (i.ex.kata.saga ? `物 ${i.ex.kata.saga}` : i.ex.kata.ja) : '')))];
+  const nomsKata = [...new Set(exercices.map((i) => (i.type === 'ex' ? (i.ex.kata.etiquette ?? i.ex.kata.ja) : '')))];
 
   return (
     <main class="page aujourdhui">
@@ -87,7 +74,9 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
             <h2 class="heros-titre">
               {exercices.length} exercices
               <span class="doux">
-                {' '}· {Math.max(3, Math.round(exercices.length * 0.8))} min{canal === 'oral' ? ' · au micro' : ''}
+                {' '}
+                · {Math.max(3, Math.round(exercices.length * 0.8))} min
+                {canal === 'oral' ? ' · au micro' : ''}
               </span>
             </h2>
             <ul class="programme">
@@ -99,6 +88,11 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
                 ))}
               </li>
               {dues > 0 && <li class="doux">{dues} à revoir</li>}
+              {aLoreille > 0 && (
+                <li class="doux">
+                  <span lang="ja">聞</span> {aLoreille} phrases à répéter
+                </li>
+              )}
             </ul>
             <button class="lancer" onClick={() => aller({ nom: 'keiko' })}>
               <span lang="ja">始める</span>
@@ -129,24 +123,14 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
             <Arc i={1} part={a.saga ? 1 : 0} classe="arc-plein" />
             <Arc i={2} part={a.keiko} classe="arc-plein" />
           </svg>
-          <div class="anneau-texte">
-            {a.complet ? <Sceau texte="完" taille={40} pose /> : <small>{Math.min(j?.cartes ?? 0, 10)}/10</small>}
-          </div>
+          <div class="anneau-texte">{a.complet ? <Sceau texte="完" taille={40} pose /> : <small>{Math.min(j?.cartes ?? 0, 10)}/10</small>}</div>
         </div>
         <div class="journee-droite">
           <div class="coches">
-            <button
-              class={`coche${a.anki ? ' faite' : ''}`}
-              aria-pressed={a.anki}
-              onClick={() => changerJournee((x) => ({ ...x, anki: !x.anki }))}
-            >
+            <button class={`coche${a.anki ? ' faite' : ''}`} aria-pressed={a.anki} onClick={() => changerJournee((x) => ({ ...x, anki: !x.anki }))}>
               Anki
             </button>
-            <button
-              class={`coche${a.saga ? ' faite' : ''}`}
-              aria-pressed={a.saga}
-              onClick={() => changerJournee((x) => ({ ...x, saga: !x.saga }))}
-            >
+            <button class={`coche${a.saga ? ' faite' : ''}`} aria-pressed={a.saga} onClick={() => changerJournee((x) => ({ ...x, saga: !x.saga }))}>
               Saga
             </button>
             <button
@@ -166,10 +150,7 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
           </div>
           <ol class="jours" lang="ja" aria-label={`${faits} jours sur ${OBJECTIF_SEMAINE} cette semaine`}>
             {sem.map((s) => (
-              <li
-                key={s.cle}
-                class={[s.pratique && 'pratique', s.aujourdhui && 'aujourdhui', s.futur && 'futur'].filter(Boolean).join(' ')}
-              >
+              <li key={s.cle} class={[s.pratique && 'pratique', s.aujourdhui && 'aujourdhui', s.futur && 'futur'].filter(Boolean).join(' ')}>
                 {s.lettre}
               </li>
             ))}
