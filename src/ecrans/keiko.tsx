@@ -59,7 +59,8 @@ function construire(d: Donnees, focus: string | undefined, encore: boolean, cana
     maintenant,
     focus,
     canal,
-    extra: saga,
+    // La Saga n'entre plus d'elle-même dans le 稽古 : seulement depuis son écran (#/keiko/saga).
+    extra: focus === 'saga' ? saga : [],
     extraMax: SAGA_PAR_SEANCE,
     nouveaux: encore || focus ? Infinity : NOUVEAUX_PAR_JOUR - (j?.nouvelles ?? 0),
   });

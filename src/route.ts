@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from 'preact/hooks';
 
-export type Espace = 'aujourdhui' | 'kata' | 'ecoute' | 'parole' | 'carnet';
+export type Espace = 'aujourdhui' | 'kata' | 'outils' | 'ecoute' | 'parole' | 'carnet';
 
 export type Route =
   | { nom: Espace }
@@ -36,6 +36,7 @@ export function lire(hash: string): Route {
     case 'video':
     case 'saga':
       return { nom: a };
+    case 'outils':
     case 'ecoute':
     case 'parole':
     case 'carnet':

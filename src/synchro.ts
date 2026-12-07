@@ -50,6 +50,8 @@ export function fusionnerJournal(a: Record<string, Journee>, b: Record<string, J
       ...j,
       anki: m.anki || j.anki,
       saga: m.saga || j.saga,
+      video: m.video || j.video,
+      texte: m.texte || j.texte,
       cartes: Math.max(m.cartes, j.cartes),
       justes: Math.max(m.justes, j.justes),
       nouvelles: Math.max(m.nouvelles, j.nouvelles),

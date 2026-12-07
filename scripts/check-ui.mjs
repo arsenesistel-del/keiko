@@ -412,7 +412,7 @@ for (const [nom, taille] of Object.entries(formats)) {
   await page.click('text=Terminer');
   await page.waitForSelector('text=Le placer en conversation');
   verifier(await page.isVisible('text=1 / 2 conversations'), 'palier 5 : la conversation placée n’est pas comptée');
-  await page.goto(`${base}?ambiance=jour#/`, { waitUntil: 'networkidle' });
+  await page.goto(`${base}?ambiance=jour#/outils`, { waitUntil: 'networkidle' });
   await page.click('.entree.yamabuki');
   await page.waitForSelector('textarea');
   await page.fill('textarea', '今日は雨だから家で勉強した。');
@@ -469,7 +469,8 @@ for (const [nom, taille] of Object.entries(formats)) {
   page.on('console', (m) => m.type() === 'error' && erreurs.push(`riho : ${m.text()}`));
   await page.clock.install();
   await page.goto(`${base}?ambiance=jour#/`, { waitUntil: 'networkidle' });
-  await page.click('text=L’article de Riho');
+  await page.click('.onglet >> text=Outils');
+  await page.click('text=L’article de la semaine');
   await page.waitForSelector('.article-choix');
   await page.screenshot({ path: 'captures/telephone-jour-29-riho-choix.png', fullPage: true });
   // Le bouton « Coller l'article » lit le presse-papiers (ici un lien partagé avec son titre).
@@ -511,8 +512,8 @@ for (const [nom, taille] of Object.entries(formats)) {
   await page.click('.fermer');
   await page.waitForSelector('.segments');
   await page.click('.fermer');
-  await page.waitForSelector('.heros');
-  verifier(await page.isVisible('text=日本レコード大賞'), 'riho : l’article en cours n’apparaît pas sur Aujourd’hui');
+  await page.waitForSelector('.outils');
+  verifier(await page.isVisible('text=日本レコード大賞'), 'riho : l’article en cours n’apparaît pas dans Outils');
 
   // 聞 Dictée : une phrase tapée (fausse), une abandonnée, puis on va au bilan.
   await page.click('.entree.sora');
@@ -532,9 +533,8 @@ for (const [nom, taille] of Object.entries(formats)) {
   await page.clock.runFor(1000);
   await page.screenshot({ path: 'captures/telephone-jour-37-dictee-bilan.png', fullPage: true });
   await page.click('text=Terminer');
-  await page.waitForSelector('.heros');
-  verifier((await page.textContent('.entree.sora')).includes('0 / 8'), 'dictée : le compte du jour n’apparaît pas');
-  await page.screenshot({ path: 'captures/telephone-jour-38-aujourdhui-dictee.png', fullPage: true });
+  await page.waitForSelector('.outils');
+  await page.screenshot({ path: 'captures/telephone-jour-38-outils.png', fullPage: true });
 
   // 行 Mains libres, en mode discret : la voix demande, attend, donne la réponse, enchaîne.
   await page.click('.entree.matcha');
@@ -550,7 +550,7 @@ for (const [nom, taille] of Object.entries(formats)) {
   for (let n = 0; n < 400 && !(await page.isVisible('.trajet.fin')); n++) await page.clock.runFor(1000);
   verifier(await page.isVisible('.trajet.fin'), 'mains libres : la série ne se termine pas');
   await page.click('text=Terminer');
-  await page.waitForSelector('.heros');
+  await page.waitForSelector('.outils');
 
   // 観 Une vidéo : le lecteur YouTube est simulé, les sous-titres viennent du serveur simulé.
   await ctx.route('https://www.youtube.com/iframe_api', (route) =>
@@ -572,7 +572,7 @@ for (const [nom, taille] of Object.entries(formats)) {
   await page.screenshot({ path: 'captures/telephone-jour-42-video-sans-texte.png' });
   await page.evaluate(() => localStorage.setItem('keiko.phrase', 'phrase d’essai'));
   await page.click('.fermer');
-  await page.waitForSelector('.heros');
+  await page.waitForSelector('.outils');
   await page.click('.entree.fuji');
   await page.fill('.video-ecran .champ', 'https://youtu.be/A8GE2aUMzco?si=x');
   await page.click('.video-ecran .lancer');
@@ -588,8 +588,8 @@ for (const [nom, taille] of Object.entries(formats)) {
   await page.waitForSelector('.video-choix');
   verifier((await page.textContent('.video-choix')).includes('1 / 2'), 'vidéo : la vidéo suivie n’est pas gardée');
   await page.click('.fermer');
-  await page.waitForSelector('.heros');
-  await page.click('.onglet >> nth=2');
+  await page.waitForSelector('.outils');
+  await page.click('.onglet >> text=Carnet');
   await page.waitForSelector('text=Installer Keiko');
   await page.screenshot({ path: 'captures/telephone-jour-45-carnet-installer.png', fullPage: true });
   await ctx.close();
@@ -629,6 +629,7 @@ for (const [nom, taille] of Object.entries(formats)) {
   page.on('pageerror', (e) => erreurs.push(`saga : ${e.message}`));
   page.on('console', (m) => m.type() === 'error' && erreurs.push(`saga : ${m.text()}`));
   await page.goto(`${base}?ambiance=jour#/`, { waitUntil: 'networkidle' });
+  await page.click('.onglet >> text=Outils');
   await page.click('text=La Saga');
   await page.waitForSelector('.saga-coller');
   await page.screenshot({ path: 'captures/telephone-jour-46-saga-coller.png' });
@@ -653,9 +654,12 @@ for (const [nom, taille] of Object.entries(formats)) {
   await page.waitForSelector('.exercice.juste');
   await page.click('.fermer');
   await page.click('.fermer');
+  await page.waitForSelector('.outils');
+  await page.click('.onglet >> text=Aujourd');
   await page.waitForSelector('.heros');
   verifier(await page.isVisible('.coche.faite >> text=Saga'), 'saga : coller l’épisode ne coche pas la Saga');
-  verifier(await page.isVisible('text=dans ton 稽古'), 'saga : l’entrée ne montre pas l’épisode du jour');
+  await page.click('text=+ vidéo');
+  verifier(await page.isVisible('.coche.faite >> text=Vidéo'), 'trace : la coche vidéo ne se fait pas');
   await page.screenshot({ path: 'captures/telephone-jour-49-aujourdhui-saga.png', fullPage: true });
   await ctx.close();
 }

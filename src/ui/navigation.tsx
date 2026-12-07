@@ -1,4 +1,4 @@
-// Les cinq espaces : barre du bas sur téléphone, colonne à gauche sur PC.
+// Les espaces : barre du bas sur téléphone, colonne à gauche sur PC.
 
 import type { ComponentChildren } from 'preact';
 import { aller, type Espace } from '../route';
@@ -6,7 +6,7 @@ import { aller, type Espace } from '../route';
 export const ESPACES: { id: Espace; ja: string; fr: string }[] = [
   { id: 'aujourdhui', ja: '今日', fr: "Aujourd'hui" },
   { id: 'kata', ja: '型', fr: 'Kata' },
-  // 聞 Écoute et 話 Parole apparaîtront quand ils auront du contenu (séances 6 à 11).
+  { id: 'outils', ja: '道', fr: 'Outils' },
   { id: 'carnet', ja: '記', fr: 'Carnet' },
 ];
 
