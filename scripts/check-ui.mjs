@@ -338,6 +338,75 @@ for (const [nom, taille] of Object.entries(formats)) {
   await ctx.close();
 }
 
+// Palier 5 : placer ～はずだ deux fois en conversation, puis le journal parlé (IA simulée).
+{
+  const ctx = await navigateur.newContext({ viewport: formats.telephone, deviceScaleFactor: 2, serviceWorkers: 'block' });
+  await ctx.addInitScript(() => {
+    localStorage.setItem('keiko.mode', 'ecrit');
+    localStorage.setItem('keiko.phrase', 'phrase d’essai');
+  });
+  let tour = 0;
+  await ctx.route((u) => u.hostname.endsWith('.workers.dev'), (route) => {
+    const req = route.request();
+    const chemin = new URL(req.url()).pathname;
+    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+    const json = (corps) => route.fulfill({ status: 200, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify(corps) });
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+    if (chemin === '/converser') {
+      tour++;
+      const r = { traduction: '…', correction: '', remarque: '', mission_finie: false, structure_placee: tour > 1 };
+      return json(tour === 1 ? { ...r, reponse: 'こんにちは！最近どう？' } : tour === 2 ? { ...r, reponse: 'へえ、そうなんだ。', correction: '彼はもうすぐ来るはずだよ。', remarque: 'はず se colle à la forme neutre.' } : { ...r, reponse: 'なるほどね！' });
+    }
+    if (chemin === '/journal')
+      return json({
+        version_naturelle: '今日は朝から雨だったので、一日中家で勉強していました。',
+        corrections: [{ donne: '雨だから家で勉強した', correction: '雨だったので、家で勉強していました', remarque: 'ので est plus doux pour raconter.', categorie: 'jointure' }],
+        commentaire: 'Bien raconté. Pense à ので pour expliquer une cause.',
+      });
+    if (chemin === '/sauvegarde') return json(null);
+    return json({ reclame: true, ok: true, depense: 0, plafond: 5 });
+  });
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => erreurs.push(`palier 5 : ${e.message}`));
+  page.on('console', (m) => m.type() === 'error' && erreurs.push(`palier 5 : ${m.text()}`));
+  await page.goto(`${base}?ambiance=jour`, { waitUntil: 'networkidle' });
+  await page.waitForSelector('.heros');
+  await page.evaluate(async () => {
+    const db = await new Promise((ok) => (indexedDB.open('keiko').onsuccess = (e) => ok(e.target.result)));
+    const tx = db.transaction('cartes', 'readwrite');
+    tx.objectStore('cartes').put({ fsrs: { last_review: '2026-01-01T12:00:00Z', reps: 3 }, saut: 4 }, 'saut:hazu');
+    await new Promise((ok) => (tx.oncomplete = ok));
+  });
+  await page.goto(`${base}?ambiance=jour#/kata/hazu`, { waitUntil: 'networkidle' });
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForSelector('text=Le placer en conversation');
+  await page.screenshot({ path: 'captures/telephone-jour-25-palier5.png', fullPage: true });
+  await page.click('text=Le placer en conversation');
+  await page.waitForSelector('.bulle.eux');
+  await page.fill('.champ', '彼はもうすぐ来るはずだ');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('.bulle.moi.placee');
+  await page.fill('.champ', '明日は晴れるはずだよ');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('.mission-finie');
+  await page.screenshot({ path: 'captures/telephone-jour-26-placer.png', fullPage: true });
+  await page.click('text=Terminer');
+  await page.waitForSelector('text=Le placer en conversation');
+  verifier(await page.isVisible('text=1 / 2 conversations'), 'palier 5 : la conversation placée n’est pas comptée');
+  await page.goto(`${base}?ambiance=jour#/`, { waitUntil: 'networkidle' });
+  await page.click('.entree-journal');
+  await page.waitForSelector('textarea');
+  await page.fill('textarea', '今日は雨だから家で勉強した。');
+  await page.screenshot({ path: 'captures/telephone-jour-27-journal.png' });
+  await page.keyboard.press('Control+Enter');
+  await page.waitForSelector('.journal-naturel');
+  await page.screenshot({ path: 'captures/telephone-jour-28-journal-corrige.png', fullPage: true });
+  await page.click('text=Terminer');
+  await page.goto(`${base}?ambiance=jour#/carnet`, { waitUntil: 'networkidle' });
+  verifier(await page.isVisible('.fautes >> text=日記'), 'journal : correction absente du carnet de fautes');
+  await ctx.close();
+}
+
 // Le manifeste et le service worker existent.
 const page = await navigateur.newPage();
 await page.goto(base, { waitUntil: 'networkidle' });

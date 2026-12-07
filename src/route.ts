@@ -10,6 +10,8 @@ export type Route =
   | { nom: 'kata-detail'; id: string }
   | { nom: 'keiko'; focus?: string; encore?: boolean }
   | { nom: 'mission'; id: string }
+  | { nom: 'placer'; id: string }
+  | { nom: 'journal' }
   | { nom: 'import' };
 
 export function lire(hash: string): Route {
@@ -20,7 +22,10 @@ export function lire(hash: string): Route {
     case 'keiko':
       return b === 'encore' ? { nom: 'keiko', encore: true } : { nom: 'keiko', focus: b || undefined };
     case 'mission':
-      return b ? { nom: 'mission', id: b } : { nom: 'kata' };
+    case 'placer':
+      return b ? { nom: a, id: b } : { nom: 'kata' };
+    case 'journal':
+      return { nom: 'journal' };
     case 'ecoute':
     case 'parole':
     case 'carnet':
@@ -38,7 +43,8 @@ export function ecrire(r: Route): string {
     case 'kata-detail':
       return `#/kata/${encodeURIComponent(r.id)}`;
     case 'mission':
-      return `#/mission/${encodeURIComponent(r.id)}`;
+    case 'placer':
+      return `#/${r.nom}/${encodeURIComponent(r.id)}`;
     case 'keiko':
       return r.encore ? '#/keiko/encore' : r.focus ? `#/keiko/${encodeURIComponent(r.focus)}` : '#/keiko';
     default:
@@ -77,4 +83,4 @@ export function useRoute(): Route {
 }
 
 export const espaceDe = (r: Route): Espace | null =>
-  r.nom === 'kata-detail' ? 'kata' : r.nom === 'keiko' || r.nom === 'import' || r.nom === 'mission' ? null : r.nom;
+  r.nom === 'kata-detail' ? 'kata' : r.nom === 'keiko' || r.nom === 'import' || r.nom === 'mission' || r.nom === 'placer' || r.nom === 'journal' ? null : r.nom;

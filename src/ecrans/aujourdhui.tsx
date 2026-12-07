@@ -103,6 +103,16 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
         )}
       </section>
 
+      <button class="carte entree-journal" onClick={() => aller({ nom: 'journal' })}>
+        <span lang="ja" class="entree-kanji">
+          日記
+        </span>
+        <span>
+          <strong>Raconte ta journée</strong>
+          <small class="doux">Quelques lignes en japonais, relues et corrigées.</small>
+        </span>
+      </button>
+
       <section class="journee">
         <div class={`anneau${a.complet ? ' complet' : ''}`} aria-label="Anneau du jour">
           <svg viewBox="0 0 120 120" aria-hidden="true">

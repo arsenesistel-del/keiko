@@ -3,7 +3,7 @@ import { aligner } from '../kana';
 import { noter, type EtatCarte } from '../srs';
 import { CATALOGUE, kataParId } from './catalogue';
 import { jugerDit, jugerKata, lireReponses } from './juge';
-import { cleExercice, cleSaut, composer, etatKata, EXERCICES, exercicesDuKata, katasActifs } from './moteur';
+import { cleExercice, clePlacer, cleSaut, composer, etatKata, EXERCICES, exercicesDuKata, katasActifs } from './moteur';
 
 const le = (j: number, h = 20) => new Date(2026, 11, j, h);
 
@@ -106,6 +106,19 @@ describe('paliers', () => {
     const items = composer(cartes, { maintenant: le(6), nouveaux: 20, focus: k.id });
     expect(items.every((x) => x.type !== 'ex' || x.ex.palier === 3)).toBe(true);
     expect(items.some((x) => x.type === 'intro')).toBe(false);
+  });
+
+  it('palier 5 : placé deux jours en conversation après le palier 4', () => {
+    const cartes: Record<string, EtatCarte> = { [cleSaut(k.id)]: { fsrs: {} as any, saut: 4 } };
+    let e = etatKata(k, cartes);
+    expect(e.acquis).toBe(4);
+    expect(e.placer).toEqual({ ouvert: true, jours: 0 });
+    cartes[clePlacer(k.id)] = { fsrs: {} as any, nets: ['2026-12-01'] };
+    expect(etatKata(k, cartes).acquis).toBe(4);
+    cartes[clePlacer(k.id)] = { fsrs: {} as any, nets: ['2026-12-01', '2026-12-03'] };
+    e = etatKata(k, cartes);
+    expect(e.acquis).toBe(5);
+    expect(e.placer.jours).toBe(2);
   });
 
   it('une réussite avec indice ne compte pas', () => {

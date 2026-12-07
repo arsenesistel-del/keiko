@@ -4,8 +4,12 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { converser, iaActive, MESSAGE_ECHEC, type Echec, type Message, type Replique } from '../ia';
 import { situationDe } from '../japon/kit';
+import { kataParId } from '../kata/catalogue';
+import { clePlacer } from '../kata/moteur';
+import { cleJour } from '../temps';
+import { Dictee } from '../ui/dictee';
 import { dire, sonSceau } from '../sons';
-import { sauverFautes, type Donnees, type Faute } from '../stockage';
+import { sauverCarte, sauverFautes, type Donnees, type Faute } from '../stockage';
 import { Sceau } from '../ui/ornements';
 
 interface Tour {
@@ -15,13 +19,25 @@ interface Tour {
 }
 
 interface Props {
+  /** Situation du kit Japon, ou kata à placer (palier 5). */
   id: string;
+  placer?: boolean;
   setDonnees: (f: (d: Donnees | null) => Donnees | null) => void;
   onFin: () => void;
 }
 
-export function Mission({ id, setDonnees, onFin }: Props) {
-  const s = situationDe(`kit-${id}`);
+const AMI = 'ami japonais de ton âge, rencontré dans un café de Tokyo, curieux et bavard, qui parle à la forme neutre';
+
+export function Mission({ id, placer, setDonnees, onFin }: Props) {
+  const k = placer ? kataParId.get(id) : undefined;
+  const situation = placer ? undefined : situationDe(`kit-${id}`);
+  const s = k
+    ? {
+        role: AMI,
+        fr: `Placer ${k.ja}`,
+        missions: [`Place ${k.ja} deux fois dans la conversation, naturellement. Parle de ce que tu veux : ta semaine, tes projets, le Japon.`],
+      }
+    : situation;
   const [mission] = useState(() => (s ? s.missions[Math.floor(Math.random() * s.missions.length)] : ''));
   const [tours, setTours] = useState<Tour[]>([]);
   const [saisie, setSaisie] = useState('');
@@ -30,7 +46,8 @@ export function Mission({ id, setDonnees, onFin }: Props) {
   const [traductions, setTraductions] = useState(false);
   const champ = useRef<HTMLInputElement>(null);
   const bas = useRef<HTMLDivElement>(null);
-  const finie = tours.some((t) => t.replique.mission_finie);
+  const placees = tours.filter((t) => t.replique.structure_placee).length;
+  const finie = k ? placees >= 2 : tours.some((t) => t.replique.mission_finie);
 
   const historique = (ts: Tour[]): Message[] =>
     ts.flatMap((t) => [...(t.dit ? [{ role: 'user' as const, content: t.dit }] : []), { role: 'assistant' as const, content: t.replique.reponse }]);
@@ -40,14 +57,14 @@ export function Mission({ id, setDonnees, onFin }: Props) {
     setAttente(true);
     setEchec(null);
     const messages = [...historique(tours), ...(dit ? [{ role: 'user' as const, content: dit }] : [])];
-    const r = await converser(s.role, mission, messages);
+    const r = await converser(s.role, mission, messages, k ? { ja: k.ja, sens: k.sens } : undefined);
     setAttente(false);
     if (typeof r === 'string') return setEchec(r);
     setTours((ts) => [...ts, { dit, replique: r }]);
     setSaisie('');
     dire(r.reponse);
     if (dit && r.correction && r.correction !== dit) {
-      const f: Faute = { ex: `mission:${id}`, le: new Date().toISOString(), donne: dit, correction: r.correction, explication: r.remarque || undefined };
+      const f: Faute = { ex: k ? `placer:${id}` : `mission:${id}`, le: new Date().toISOString(), donne: dit, correction: r.correction, explication: r.remarque || undefined };
       setDonnees((d) => {
         if (!d) return d;
         const fautes = [...d.fautes, f];
@@ -55,7 +72,21 @@ export function Mission({ id, setDonnees, onFin }: Props) {
         return { ...d, fautes };
       });
     }
-    if (r.mission_finie) setTimeout(sonSceau, 300);
+    const fin = k ? placees + (r.structure_placee ? 1 : 0) >= 2 : r.mission_finie;
+    if (fin) setTimeout(sonSceau, 300);
+    if (fin && k) {
+      // Palier 5 : un jour de plus où la structure a été placée.
+      const cle = clePlacer(k.id);
+      const jour = cleJour(new Date());
+      setDonnees((d) => {
+        if (!d) return d;
+        const avant = d.cartes[cle];
+        const nets = [...new Set([...(avant?.nets ?? []), jour])];
+        const e = { fsrs: { ...(avant?.fsrs ?? {}), last_review: new Date().toISOString(), reps: (avant?.fsrs?.reps ?? 0) + 1 } as any, nets };
+        sauverCarte(cle, e);
+        return { ...d, cartes: { ...d.cartes, [cle]: e } };
+      });
+    }
   }
 
   useEffect(() => {
@@ -75,7 +106,8 @@ export function Mission({ id, setDonnees, onFin }: Props) {
           ✕
         </button>
         <span class="mission-titre">
-          <span lang="ja">会話</span> {s.fr}
+          <span lang="ja">{k ? '使' : '会話'}</span> {s.fr}
+          {k && <span class="compte"> · {Math.min(placees, 2)} / 2</span>}
         </span>
         <button class={`bascule-traduction${traductions ? ' actif' : ''}`} onClick={() => setTraductions(!traductions)} aria-pressed={traductions}>
           FR
@@ -85,7 +117,7 @@ export function Mission({ id, setDonnees, onFin }: Props) {
       <section class="carte mission-consigne">
         <p class="surtitre">Ta mission</p>
         <p>{mission}</p>
-        <p class="doux">En face de toi : {s.role}. Réponds en japonais, comme sur place.</p>
+        <p class="doux">{k ? `En face de toi : un ${AMI}.` : `En face de toi : ${s.role}. Réponds en japonais, comme sur place.`}</p>
       </section>
 
       {!iaActive() && <p class="note">La conversation a besoin de l’IA : branche-la dans 記 Carnet, partie « L’IA et la synchro ».</p>}
@@ -94,8 +126,11 @@ export function Mission({ id, setDonnees, onFin }: Props) {
         {tours.map((t, k) => (
           <div key={k} class="echange">
             {t.dit && (
-              <div class="bulle moi">
-                <p lang="ja">{t.dit}</p>
+              <div class={`bulle moi${t.replique.structure_placee ? ' placee' : ''}`}>
+                <p lang="ja">
+                  {t.dit}
+                  {t.replique.structure_placee && <span class="marque-placee"> 使</span>}
+                </p>
                 {t.replique.correction && t.replique.correction !== t.dit && (
                   <div class="correction-bulle">
                     <p lang="ja">{t.replique.correction}</p>
@@ -120,7 +155,7 @@ export function Mission({ id, setDonnees, onFin }: Props) {
         {finie && (
           <div class="mission-finie">
             <Sceau texte="達" taille={64} pose />
-            <p>Mission accomplie.</p>
+            <p>{k ? `${k.ja} placé deux fois.` : 'Mission accomplie.'}</p>
           </div>
         )}
         <div ref={bas} />
@@ -140,20 +175,23 @@ export function Mission({ id, setDonnees, onFin }: Props) {
             if (saisie.trim() && !attente) tour(saisie.trim());
           }}
         >
-          <input
-            ref={champ}
-            lang="ja"
-            class="champ"
-            value={saisie}
-            placeholder="Ta réplique"
-            autocomplete="off"
-            spellcheck={false}
-            disabled={!iaActive()}
-            onInput={(e) => setSaisie(e.currentTarget.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && (e.isComposing || e.keyCode === 229)) e.preventDefault();
-            }}
-          />
+          <div class="ligne-saisie">
+            <input
+              ref={champ}
+              lang="ja"
+              class="champ"
+              value={saisie}
+              placeholder="Ta réplique"
+              autocomplete="off"
+              spellcheck={false}
+              disabled={!iaActive()}
+              onInput={(e) => setSaisie(e.currentTarget.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && (e.isComposing || e.keyCode === 229)) e.preventDefault();
+              }}
+            />
+            <Dictee texte={saisie} setTexte={setSaisie} />
+          </div>
           <button type="submit" class="principal plein-large" disabled={!saisie.trim() || attente}>
             Dire
           </button>
