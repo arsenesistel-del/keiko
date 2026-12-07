@@ -435,6 +435,11 @@ for (const [nom, taille] of Object.entries(formats)) {
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
     if (chemin === '/articles') return json([{ titre: '日本レコード大賞 | Japan Record Awards', url: article.url, date: '2026-12-01' }, { titre: '七夕そうめん | Tanabata Somen Noodles', url: 'https://meikasensei.com/intermediate/tanabata-somen-noodles-2/', date: '2026-07-10' }]);
     if (chemin === '/article') return json(article);
+    if (chemin === '/sous-titres')
+      return json({ id: 'A8GE2aUMzco', titre: 'カジュアルで自然な日本語の話し方', auto: true, lignes: [
+        { debut: 0, fin: 2.5, texte: 'みなさん、' }, { debut: 2.5, fin: 5, texte: 'こんにちは。' },
+        { debut: 5, fin: 8, texte: '今日はカフェの話をします。' }, { debut: 8, fin: 13, texte: '最近、よく一人でカフェに行きます。' },
+      ] });
     if (chemin === '/journal')
       return json({ version_naturelle: 'はい、去年初めてテレビで見ました。', corrections: [{ donne: '去年見たことある', correction: '去年初めて見ました', remarque: 'Pour une première fois datée, 初めて + passé.', categorie: 'conjugaison' }], commentaire: 'Réponse claire. Ajoute ton avis avec ～と思います.' });
     if (chemin === '/sauvegarde') return json(null);
@@ -527,6 +532,42 @@ for (const [nom, taille] of Object.entries(formats)) {
   verifier(await page.isVisible('.trajet.fin'), 'mains libres : la série ne se termine pas');
   await page.click('text=Terminer');
   await page.waitForSelector('.heros');
+
+  // 観 Une vidéo : le lecteur YouTube est simulé, les sous-titres viennent du serveur simulé.
+  await ctx.route('https://www.youtube.com/iframe_api', (route) =>
+    route.fulfill({
+      contentType: 'text/javascript',
+      body: `window.YT = { Player: function (el, o) {
+        const d = document.createElement('div'); d.style.cssText = 'position:absolute;inset:0;display:grid;place-items:center;color:#fff;background:#2b2b33;font:700 20px sans-serif'; d.textContent = '▶ YouTube'; el.replaceWith(d);
+        let t = 0; this.seekTo = (s) => { t = s }; this.playVideo = () => {}; this.pauseVideo = () => {}; this.getCurrentTime = () => t;
+        this.getDuration = () => 120; this.setPlaybackRate = () => {}; this.getVideoData = () => ({ title: '' }); this.destroy = () => {};
+        Promise.resolve().then(() => o.events.onReady()); } };
+        window.onYouTubeIframeAPIReady && window.onYouTubeIframeAPIReady();`,
+    }),
+  );
+  await page.click('.entree.fuji');
+  await page.fill('.video-ecran .champ', 'https://youtu.be/A8GE2aUMzco?si=x');
+  await page.click('.video-ecran .lancer');
+  // Sans IA sur l'appareil : on propose de coller la transcription.
+  await page.waitForSelector('text=Pas de sous-titres trouvés');
+  await page.screenshot({ path: 'captures/telephone-jour-42-video-sans-texte.png' });
+  await page.evaluate(() => localStorage.setItem('keiko.phrase', 'phrase d’essai'));
+  await page.click('.fermer');
+  await page.waitForSelector('.heros');
+  await page.click('.entree.fuji');
+  await page.fill('.video-ecran .champ', 'https://youtu.be/A8GE2aUMzco?si=x');
+  await page.click('.video-ecran .lancer');
+  await page.waitForSelector('.passage');
+  await page.screenshot({ path: 'captures/telephone-jour-43-video.png', fullPage: true });
+  await page.fill('.passage .champ', 'みなさんこんにちは');
+  await page.click('.passage >> text=Vérifier');
+  await page.waitForSelector('.passage .dictee-phrase');
+  verifier((await page.textContent('.passage .verdict-mot')) === 'Juste', 'vidéo : la dictée du passage n’est pas jugée juste');
+  await page.screenshot({ path: 'captures/telephone-jour-44-video-texte.png', fullPage: true });
+  await page.click('text=Suivant →');
+  await page.click('.fermer');
+  await page.waitForSelector('.video-choix');
+  verifier((await page.textContent('.video-choix')).includes('1 / 2'), 'vidéo : la vidéo suivie n’est pas gardée');
   await ctx.close();
 }
 

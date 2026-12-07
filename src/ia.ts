@@ -228,6 +228,16 @@ async function demander<T>(chemin: string, init: RequestInit, delai: number): Pr
   }
 }
 
+export interface SousTitres {
+  id: string;
+  titre: string;
+  auto: boolean;
+  lignes: { debut: number; fin: number; texte: string }[];
+}
+
+/** Les sous-titres japonais d'une vidéo YouTube (le serveur les cherche et les garde). */
+export const sousTitresVideo = (id: string) => demander<SousTitres>(`/sous-titres?v=${encodeURIComponent(id)}`, {}, 30_000);
+
 /** Les derniers articles « intermediate » de meikasensei.com. */
 export const listeArticles = () => demander<ArticleListe[]>('/articles', {}, 20_000);
 

@@ -219,7 +219,7 @@ Une séance par fil, sur sa branche, fusionnée dans `main` à la fin. À partir
 | 7 bis | **Finition visuelle, niveau vraie appli** : système de design revu (typo, espacements, icônes, couleurs), transitions et micro-animations, états vides et chargements, retours tactiles, écrans revus un par un sur téléphone et PC, comparés à des applis de référence | Fait : piste « encre + vif » choisie le 7/12, 4 passes (couleurs, typo, relief, familles ; exercice ; conversations, article, journal, Carnet, PC ; mouvements, attentes, états vides) |
 | 8 | Cycle Riho 1 : article, lecture suivie, phrases clés, 4/3/2 | Fait : articles de meikasensei.com (flux + lien), analyse Sonnet, lecture suivie au micro, phrases clés, questions probables, 4/3/2 corrigé |
 | 9 | Cycle Riho 2 : simulation du vendredi, débrief, fiche pour Riho | Une semaine de cours |
-| 10 | Écoute des vidéos YouTube | Un lien de vidéo |
+| 10 | Écoute des vidéos YouTube | Fait (7/12) : 観 une vidéo, sous-titres japonais cherchés par le serveur (ou transcription collée, ou tranches de 10 s), passages en boucle, vitesse ×0.75 et ×0.5, dictée du passage. À vérifier avec une vraie vidéo |
 | 11 | Dictées et mode trajet | Dictées faites (7/12) : 8 phrases (kata, Anki, Riho), correction en kana, bouton plus lent. Mode mains libres fait (7/12) : à voix haute (micro juge) ou discret (réponse après 7 s) |
 | 12 | Saga en relais, passerelle vers Anki (étiquettes, AnkiConnect sur PC) | Un texte de la Saga |
 | 13 | Bilans, courbes, missions, défi de la semaine | Deux semaines d'usage |

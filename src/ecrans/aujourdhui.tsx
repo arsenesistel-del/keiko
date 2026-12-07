@@ -177,6 +177,15 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
           <strong>Mains libres</strong>
           <small>La voix demande, tu réponds</small>
         </button>
+        <button class="entree fuji entree-large" onClick={() => aller({ nom: 'video' })}>
+          <span lang="ja" class="entree-kanji">
+            観
+          </span>
+          <span class="entree-texte">
+            <strong>Une vidéo</strong>
+            <small>Ta youtubeuse, passage par passage</small>
+          </span>
+        </button>
       </div>
     </main>
   );

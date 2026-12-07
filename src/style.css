@@ -1061,3 +1061,21 @@ button:disabled { opacity: 0.45; }
 .trajet-scene.juste .trajet-reponse { color: var(--sceau); }
 .trajet-commandes { display: grid; grid-template-columns: 2fr 1fr; gap: 0.6rem; }
 .trajet-commandes button { padding: 1rem; font-size: 1.05rem; }
+
+/* ——— 観 Une vidéo ——— */
+.entree.fuji { background: var(--fuji-c); border-color: var(--fuji); color: var(--fuji); }
+.video-ecran { --fam: var(--fuji); --fam-c: var(--fuji-c); }
+.video-choix { border-left-color: var(--fuji); border-color: color-mix(in srgb, var(--fuji) 35%, var(--trait)); }
+.cadre-video { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 18px; overflow: hidden; background: #000; border: 2px solid var(--encre); border-bottom-width: 5px; }
+.cadre-video > div, .cadre-video iframe { position: absolute; inset: 0; width: 100%; height: 100%; }
+.attente-video { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; margin: 0; }
+.passage { gap: 0.8rem; }
+.passage-commandes { display: flex; align-items: center; gap: 0.9rem; }
+.passage .haut-parleur { border-color: var(--fuji); background: var(--fuji-c); color: var(--fuji); }
+.vitesses { flex: 1; display: flex; }
+.vitesses button { flex: 1; }
+.passage.juste { border-color: var(--sceau); }
+.passage.presque { border-color: var(--yamabuki); }
+.passage-nav { display: grid; grid-template-columns: 1fr 2fr; gap: 0.6rem; }
+.lecture-video .mission-titre { flex: 1; min-width: 0; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (min-width: 900px) { .lecture-video { max-width: 880px; } }
