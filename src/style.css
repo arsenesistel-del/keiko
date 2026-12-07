@@ -879,3 +879,81 @@ button:disabled { opacity: 0.45; }
 .detail-entete h1 { color: var(--encre); }
 .paliers li { border-bottom: 2px dashed var(--trait); padding: 0.6rem 0; }
 .paliers li:last-child { border-bottom: none; }
+
+/* ——— 3e passe : conversations, article, journal, Carnet, fin, version PC ——— */
+/* Chaque écran « plein » prend une couleur : conversation sakura, article ai, journal yamabuki. */
+.mission { --fam: var(--sakura); --fam-c: var(--sakura-c); }
+.article-riho { --fam: var(--ai); --fam-c: var(--ai-c); }
+.journal-parle { --fam: var(--yamabuki); --fam-c: var(--yamabuki-c); }
+.mission .mission-titre, .article-riho .mission-titre, .journal-parle .mission-titre { color: var(--encre); font-family: var(--serif); font-weight: 800; }
+.mission-consigne { background: var(--fam-c); border-color: var(--fam); position: relative; }
+.mission-consigne .surtitre { color: var(--fam); }
+.mission-consigne > p:not(.surtitre):not(.doux) { font-weight: 700; font-size: 1.05rem; }
+.mission-consigne .doux { color: color-mix(in srgb, var(--fam) 55%, var(--encre-douce)); }
+.mission-consigne .pistes li::marker { color: var(--fam); }
+.bulle.eux { border-color: color-mix(in srgb, var(--fam) 35%, var(--trait)); }
+.bulle.moi { box-shadow: 0 4px 0 var(--relief-encre); }
+.bulle.moi.placee { border: 2px solid var(--sceau); box-shadow: 0 4px 0 var(--sceau-fonce); }
+.marque-placee { font-family: var(--serif); font-weight: 800; color: var(--sceau); background: var(--papier); border-radius: 6px; padding: 0 0.25rem; margin-left: 0.3rem; }
+.mission-finie p { font-weight: 900; font-size: 1.1rem; }
+.bascule-traduction.actif { background: var(--encre); color: var(--fond); border-color: var(--encre); }
+
+/* L'article de Riho */
+.liste-articles { display: flex; flex-direction: column; gap: 0.7rem; }
+.article-choix {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; text-align: left; width: 100%;
+  background: var(--papier); border: 2px solid color-mix(in srgb, var(--ai) 35%, var(--trait)); border-bottom-width: 5px;
+  border-left: 8px solid var(--ai); padding: 0.9rem 1rem;
+}
+.article-choix [lang='ja'] { font-family: var(--serif); font-weight: 800; font-size: 1.2rem; color: var(--encre); }
+.article-choix:hover { border-color: var(--ai); }
+.article-choix:active { transform: translateY(3px); border-bottom-width: 2px; margin-bottom: 3px; }
+.article-riho .segments button.actif { border-color: var(--ai); color: var(--ai); }
+.article-riho .segments button.actif span { color: var(--ai); }
+.paragraphe { border-color: color-mix(in srgb, var(--ai) 20%, var(--trait)); }
+.paragraphe.en-lecture { border-color: var(--ai); background: var(--ai-c); }
+.texte-article { font-weight: 600; }
+.texte-article .ratee { background: color-mix(in srgb, var(--sceau) 18%, transparent); border-bottom: 2px solid var(--sceau); }
+.resume summary, .vocabulaire summary { font-weight: 900; color: var(--ai); cursor: pointer; }
+.structures-article li { border-left: 5px solid var(--ai); background: var(--papier); border-radius: 10px; padding: 0.5rem 0.8rem; }
+.phrase-cle .phrase-fr { font-weight: 700; font-size: 1.05rem; }
+.question-riho { border-color: color-mix(in srgb, var(--ai) 30%, var(--trait)); }
+.minuteur { color: var(--ai); font-size: 3rem; }
+.attente-article { background: var(--ai-c); border-color: var(--ai); }
+
+/* Le journal */
+.journal-version { border-color: var(--yamabuki); }
+.journal-version .surtitre { color: var(--yamabuki); }
+.journal-naturel { font-weight: 600; }
+
+/* Le Carnet : chaque tuile a sa couleur, le kanji en pastille. */
+.tuiles .tuile:nth-child(6n+1) { --t: var(--sceau); --t-c: color-mix(in srgb, var(--sceau) 12%, var(--papier)); }
+.tuiles .tuile:nth-child(6n+2) { --t: var(--ai); --t-c: var(--ai-c); }
+.tuiles .tuile:nth-child(6n+3) { --t: var(--matcha); --t-c: var(--matcha-c); }
+.tuiles .tuile:nth-child(6n+4) { --t: var(--yamabuki); --t-c: var(--yamabuki-c); }
+.tuiles .tuile:nth-child(6n+5) { --t: var(--fuji); --t-c: var(--fuji-c); }
+.tuiles .tuile:nth-child(6n+6) { --t: var(--sora); --t-c: var(--sora-c); }
+.tuiles .tuile { border-color: color-mix(in srgb, var(--t) 35%, var(--trait)); }
+.tuiles .tuile > [lang='ja']:first-child {
+  align-self: flex-start; background: var(--t-c); color: var(--t); border: 2px solid var(--t);
+  border-radius: 10px; padding: 0.1rem 0.5rem; font-family: var(--serif); font-weight: 800; font-size: 0.9rem;
+}
+.tuiles .tuile b { color: var(--t); font-size: 2.2rem; }
+
+/* La fin du 稽古 */
+.fin h2 { font-size: 2.8rem; letter-spacing: 0.06em; }
+.fin h2::after { content: ''; display: block; width: 3rem; height: 6px; border-radius: 4px; background: var(--sceau); margin: 0.8rem auto 0; }
+.fin p strong { color: var(--sceau); font-size: 1.15em; }
+
+/* Version PC : Aujourd'hui sur deux colonnes, le 稽古 à gauche, la journée et les entrées à droite. */
+@media (min-width: 900px) {
+  .aujourdhui { display: grid !important; grid-template-columns: 1.3fr 1fr; gap: 1.4rem 1.8rem; align-items: start; max-width: 960px !important; }
+  .aujourdhui .entete { grid-column: 1 / -1; }
+  .aujourdhui .heros { grid-column: 1; grid-row: 2 / span 2; min-height: 340px; padding: 2rem 2rem 1.8rem; display: flex; flex-direction: column; }
+  .aujourdhui .heros .lancer { margin-top: auto; }
+  .aujourdhui .journee { grid-column: 2; grid-row: 2; }
+  .aujourdhui .entrees { grid-column: 2; grid-row: 3; align-self: end; }
+  .aujourdhui .entree { padding: 1.1rem 1.1rem 1.15rem; }
+  .plein { max-width: 760px; }
+  .liste-articles { display: grid; grid-template-columns: 1fr 1fr; }
+}
