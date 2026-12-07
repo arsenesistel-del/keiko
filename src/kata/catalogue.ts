@@ -11,8 +11,9 @@
 
 import { KATA_KIT } from '../japon/kit';
 import { KATA_N3 } from './catalogue-n3';
+import { KATA_N3B } from './catalogue-n3b';
 
-export type Famille = 'supposer' | 'regretter' | 'decider' | 'changer' | 'moment' | 'nuancer' | 'rapporter' | 'cause' | 'condition';
+export type Famille = 'supposer' | 'regretter' | 'decider' | 'changer' | 'moment' | 'nuancer' | 'rapporter' | 'cause' | 'condition' | 'relation';
 
 export const FAMILLES: { id: Famille; ja: string; fr: string }[] = [
   { id: 'regretter', ja: '後悔と願い', fr: 'Regretter, souhaiter' },
@@ -24,6 +25,7 @@ export const FAMILLES: { id: Famille; ja: string; fr: string }[] = [
   { id: 'rapporter', ja: '伝聞', fr: 'Rapporter' },
   { id: 'cause', ja: '原因と目的', fr: 'Cause et but' },
   { id: 'condition', ja: '条件', fr: 'Condition' },
+  { id: 'relation', ja: '使役と受身', fr: 'Faire faire, subir, rendre service' },
 ];
 
 /** Palier 1 : [avant, mot à conjuguer (indice), après, sens en français, réponses]. */
@@ -531,6 +533,6 @@ export const CATALOGUE: Kata[] = [
 ];
 
 // Catalogue étendu vers le N3, à la suite.
-CATALOGUE.push(...KATA_N3);
+CATALOGUE.push(...KATA_N3, ...KATA_N3B);
 
 export const kataParId = new Map([...CATALOGUE, ...KATA_KIT].map((k) => [k.id, k]));

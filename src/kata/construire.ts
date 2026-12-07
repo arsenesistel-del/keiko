@@ -7,12 +7,14 @@
 
 import { CONSTRUIRE_KIT } from '../japon/kit';
 import { CONSTRUIRE_N3 } from './catalogue-n3';
+import { CONSTRUIRE_N3B } from './catalogue-n3b';
 
 /** [idée en français, réponses]. */
 export type Ex3 = [string, string];
 
 export const CONSTRUIRE: Record<string, Ex3[]> = {
   ...CONSTRUIRE_N3,
+  ...CONSTRUIRE_N3B,
   ...CONSTRUIRE_KIT,
   bayokatta: [
     ["J'aurais dû lui demander son numéro.", '番号を聞けばよかった|ばんごうをきけばよかった / 電話番号を聞けばよかった|でんわばんごうをきけばよかった'],
