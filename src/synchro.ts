@@ -1,0 +1,89 @@
+// La synchro entre le téléphone et l'ordinateur : chaque appareil garde tout chez lui, et le
+// serveur garde une copie commune. On fusionne : pour chaque carte, la révision la plus
+// récente ; pour chaque jour, le plus grand compte ; les fautes, toutes.
+// Les phrases Anki ne voyagent pas : chaque appareil importe la sienne.
+
+import { ecrireSauvegarde, iaActive, lireSauvegarde } from './ia';
+import type { Journee } from './journal';
+import type { EtatCarte } from './srs';
+import { FAUTES_MAX, type Donnees, type Faute } from './stockage';
+
+export interface Sauvegarde {
+  version: 1;
+  le: string;
+  cartes: Record<string, EtatCarte>;
+  journal: Record<string, Journee>;
+  fautes: Faute[];
+}
+
+const derniere = (c: EtatCarte) => c.fsrs.last_review ?? '';
+
+export function fusionnerCartes(a: Record<string, EtatCarte>, b: Record<string, EtatCarte>): Record<string, EtatCarte> {
+  const res = { ...a };
+  for (const [k, c] of Object.entries(b)) {
+    const m = res[k];
+    if (!m) res[k] = c;
+    else {
+      const recente = derniere(c) > derniere(m) || (derniere(c) === derniere(m) && c.fsrs.reps > m.fsrs.reps) ? c : m;
+      const nets = [...new Set([...(m.nets ?? []), ...(c.nets ?? [])])].sort();
+      res[k] = nets.length ? { ...recente, nets } : recente;
+    }
+  }
+  return res;
+}
+
+export function fusionnerJournal(a: Record<string, Journee>, b: Record<string, Journee>): Record<string, Journee> {
+  const res = { ...a };
+  for (const [jour, j] of Object.entries(b)) {
+    const m = res[jour];
+    if (!m) {
+      res[jour] = j;
+      continue;
+    }
+    const plusLongues = (j.reactions?.length ?? 0) > (m.reactions?.length ?? 0) ? j.reactions : m.reactions;
+    res[jour] = {
+      ...m,
+      ...j,
+      anki: m.anki || j.anki,
+      saga: m.saga || j.saga,
+      cartes: Math.max(m.cartes, j.cartes),
+      justes: Math.max(m.justes, j.justes),
+      nouvelles: Math.max(m.nouvelles, j.nouvelles),
+      caracteres: Math.max(m.caracteres, j.caracteres),
+      dites: Math.max(m.dites ?? 0, j.dites ?? 0),
+      reactions: plusLongues,
+    };
+  }
+  return res;
+}
+
+export function fusionnerFautes(a: Faute[], b: Faute[]): Faute[] {
+  const vues = new Map<string, Faute>();
+  for (const f of [...a, ...b]) vues.set(`${f.ex}|${f.le}`, f);
+  return [...vues.values()].sort((x, y) => x.le.localeCompare(y.le)).slice(-FAUTES_MAX);
+}
+
+type Partage = Pick<Donnees, 'cartes' | 'journal' | 'fautes'>;
+
+export function fusionner(local: Partage, distant: Partage | null): Partage {
+  if (!distant) return local;
+  return {
+    cartes: fusionnerCartes(local.cartes, distant.cartes ?? {}),
+    journal: fusionnerJournal(local.journal, distant.journal ?? {}),
+    fautes: fusionnerFautes(local.fautes, distant.fautes ?? []),
+  };
+}
+
+const CLE_DERNIERE = 'keiko.synchro';
+export const derniereSynchro = () => localStorage.getItem(CLE_DERNIERE);
+
+/** Lit la copie commune, fusionne, et renvoie la fusion après l'avoir écrite sur le serveur. */
+export async function synchroniser(local: Partage): Promise<Partage | null> {
+  if (!iaActive()) return null;
+  const distant = await lireSauvegarde<Sauvegarde>();
+  const f = fusionner(local, distant);
+  const s: Sauvegarde = { version: 1, le: new Date().toISOString(), ...f };
+  await ecrireSauvegarde(s);
+  localStorage.setItem(CLE_DERNIERE, s.le);
+  return f;
+}

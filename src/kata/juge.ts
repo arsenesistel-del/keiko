@@ -73,10 +73,10 @@ const sansDa = (s: string) => (s.length > 2 && s.endsWith('だ') ? s.slice(0, -1
 /**
  * Juge ce que le micro a entendu. `cands` : la transcription de Chrome d'abord, puis ses variantes.
  * Chaque transcription est aussi relue en kana (Chrome choisit ses kanji). Au palier 1, il suffit
- * que la partie manquante soit dite, seule ou dans la phrase ; au palier 2, la phrase ou sa fin,
- * même précédée d'une hésitation.
+ * que la partie manquante soit dite, seule ou dans la phrase ; au palier 2, la phrase ou sa fin ;
+ * au palier 3, la phrase entière. Toujours même précédée d'une hésitation.
  */
-export function jugerDit(cands: string[], reponses: Reponse[], palier: 1 | 2, lire?: (s: string) => string): boolean {
+export function jugerDit(cands: string[], reponses: Reponse[], palier: 1 | 2 | 3, lire?: (s: string) => string): boolean {
   for (const c of cands) {
     const formes = [...new Set([normaliser(c), lire ? normaliser(lire(c)) : ''].filter(Boolean))];
     for (const f of formes) {
@@ -85,7 +85,7 @@ export function jugerDit(cands: string[], reponses: Reponse[], palier: 1 | 2, li
           const cibles = [r.ja, r.kana].filter((x): x is string => !!x).map((x) => sansDa(normaliser(x)));
           if (cibles.some((x) => f.includes(x))) return true;
         }
-      } else for (let i = 0; i < f.length; i++) if (jugerKata(f.slice(i), reponses, true)) return true;
+      } else for (let i = 0; i < f.length; i++) if (jugerKata(f.slice(i), reponses, palier === 2)) return true;
     }
   }
   return false;

@@ -2,7 +2,7 @@
 
 import { phraseJa } from '../anki/notes';
 import { CATALOGUE, FAMILLES, kataParId } from '../kata/catalogue';
-import { avancement, estCommence, etatKata, PALIERS } from '../kata/moteur';
+import { avancement, estCommence, etatKata, PALIER_MAX, PALIERS, type PalierEx } from '../kata/moteur';
 import { aller, retour } from '../route';
 import type { Donnees } from '../stockage';
 import { Sceau, Traits } from '../ui/ornements';
@@ -42,7 +42,7 @@ export function CarteKata({ donnees }: { donnees: Donnees }) {
                   <li key={k.id}>
                     <a
                       href={`#/kata/${k.id}`}
-                      class={`case-kata${estCommence(e) ? ' commence' : ''}${e.acquis >= 2 ? ' acquis' : ''}`}
+                      class={`case-kata${estCommence(e) ? ' commence' : ''}${e.acquis >= PALIER_MAX ? ' acquis' : ''}`}
                       onClick={(ev) => (ev.preventDefault(), aller({ nom: 'kata-detail', id: k.id }))}
                     >
                       <span class="case-ja" lang="ja">
@@ -114,8 +114,8 @@ export function DetailKata({ id, donnees }: { id: string; donnees: Donnees }) {
         <ol class="paliers">
           {PALIERS.filter((p) => !p.seance).map((p) => {
             const acquis = p.n <= e.acquis;
-            const ouvert = p.n <= 2 && e.ouverts.includes(p.n as 1 | 2);
-            const nets = p.n <= 2 ? e.nets[p.n as 1 | 2] : 0;
+            const ouvert = p.n <= PALIER_MAX && e.ouverts.includes(p.n as PalierEx);
+            const nets = p.n <= PALIER_MAX ? e.nets[p.n as PalierEx] : 0;
             return (
               <li key={p.n} class={acquis ? 'acquis' : ouvert ? 'ouvert' : 'ferme'}>
                 <span class="palier-ja" lang="ja">
@@ -128,7 +128,7 @@ export function DetailKata({ id, donnees }: { id: string; donnees: Donnees }) {
                       ? 'Acquis'
                       : ouvert
                           ? `${nets} / 4 réussis sans indice, sur deux jours`
-                          : 'S’ouvre après 3 réussites au palier 1'}
+                          : `S’ouvre après 3 réussites au palier ${p.n - 1}`}
                   </small>
                 </span>
               </li>
@@ -139,8 +139,8 @@ export function DetailKata({ id, donnees }: { id: string; donnees: Donnees }) {
               …
             </span>
             <span class="palier-nom">
-              Construire, répondre, placer
-              <small>Les paliers 3 à 5 arrivent avec l'IA</small>
+              Répondre, placer
+              <small>Les paliers 4 et 5 arrivent bientôt</small>
             </span>
           </li>
         </ol>

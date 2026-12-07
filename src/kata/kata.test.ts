@@ -13,6 +13,7 @@ describe('catalogue', () => {
     for (const k of CATALOGUE) {
       expect(k.p1.length, k.id).toBeGreaterThanOrEqual(5);
       expect(k.p2.length, k.id).toBeGreaterThanOrEqual(5);
+      expect(exercicesDuKata(k).filter((e) => e.palier === 3).length, k.id).toBeGreaterThanOrEqual(5);
     }
   });
 
@@ -78,6 +79,16 @@ describe('paliers', () => {
     e = etatKata(k, cartes);
     expect(e.acquis).toBe(1);
     expect(e.nets[1]).toBe(4);
+  });
+
+  it('le palier 3 s’ouvre après 3 réussites nettes au palier 2', () => {
+    const cartes: Record<string, EtatCarte> = {};
+    const p2 = exercicesDuKata(k).filter((e) => e.palier === 2);
+    for (const e of p1.slice(0, 3)) cartes[cleExercice(e.id)] = noter(undefined, 'juste', le(6));
+    for (const e of p2.slice(0, 2)) cartes[cleExercice(e.id)] = noter(undefined, 'juste', le(6));
+    expect(etatKata(k, cartes).ouverts).toEqual([1, 2]);
+    cartes[cleExercice(p2[2].id, 'oral')] = noter(undefined, 'juste', le(7));
+    expect(etatKata(k, cartes).ouverts).toEqual([1, 2, 3]);
   });
 
   it('une réussite avec indice ne compte pas', () => {

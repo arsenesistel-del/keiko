@@ -56,7 +56,26 @@ export interface Donnees {
   /** Phrases déjà écrites en entier, de mémoire, sans indice (compteur 書ける). */
   ecrites: string[];
   dernierImport?: string;
+  /** Carnet de fautes, le plus récent en dernier. */
+  fautes: Faute[];
 }
+
+/** Une faute au carnet : ce qui a été répondu, et ce qu'il fallait. */
+export interface Faute {
+  /** Exercice (« hazu.3.0 »). */
+  ex: string;
+  /** Date ISO. */
+  le: string;
+  donne: string;
+  /** Réponse corrigée (par l'IA) ou réponse attendue. */
+  correction: string;
+  explication?: string;
+  /** Classée par l'IA : particule, conjugaison, jointure… */
+  categorie?: string;
+}
+
+/** Fautes gardées au plus. */
+export const FAUTES_MAX = 500;
 
 export async function charger(): Promise<Donnees> {
   const [phrases, cartes, journal, reglages] = await Promise.all([
@@ -71,6 +90,7 @@ export async function charger(): Promise<Donnees> {
     journal,
     ecrites: (reglages.ecrites as string[] | undefined) ?? [],
     dernierImport: reglages.dernierImport as string | undefined,
+    fautes: (reglages.fautes as Faute[] | undefined) ?? [],
   };
 }
 
@@ -83,3 +103,10 @@ export const sauverPhrases = (ps: Phrase[]) =>
 export const sauverCarte = (cle: string, e: EtatCarte) => ecrire('cartes', [[cle, e]]);
 export const sauverJournee = (jour: string, j: Journee) => ecrire('journal', [[jour, j]]);
 export const sauverEcrites = (ids: string[]) => ecrire('reglages', [['ecrites', ids]]);
+export const sauverFautes = (fs: Faute[]) => ecrire('reglages', [['fautes', fs.slice(-FAUTES_MAX)]]);
+/** Après une synchro : cartes, journées et fautes fusionnées. */
+export const sauverTout = async (d: Pick<Donnees, 'cartes' | 'journal' | 'fautes'>) => {
+  await ecrire('cartes', Object.entries(d.cartes));
+  await ecrire('journal', Object.entries(d.journal));
+  await sauverFautes(d.fautes);
+};

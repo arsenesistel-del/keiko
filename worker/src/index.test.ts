@@ -24,7 +24,7 @@ const faux = (verdict = 'juste') => {
         return {
           stop_reason: 'end_turn',
           usage: { input_tokens: 1000, output_tokens: 200 },
-          content: [{ type: 'text', text: JSON.stringify({ verdict, correction: 'c', explication: 'e', structure: true }) }],
+          content: [{ type: 'text', text: JSON.stringify({ verdict, correction: 'c', explication: 'e', structure: true, categorie: 'aucune' }) }],
         };
       },
     },
@@ -34,7 +34,7 @@ const faux = (verdict = 'juste') => {
 const req = (chemin: string, corps?: unknown, phrase?: string) =>
   new Request(`https://keiko.example${chemin}`, {
     method: corps ? 'POST' : 'GET',
-    headers: { origin: ORIGINE, 'content-type': 'application/json', ...(phrase ? { authorization: `Bearer ${phrase}` } : {}) },
+    headers: { origin: ORIGINE, 'content-type': 'application/json', ...(phrase ? { authorization: `Bearer ${encodeURIComponent(phrase)}` } : {}) },
     body: corps ? JSON.stringify(corps) : undefined,
   });
 
@@ -55,6 +55,9 @@ describe('serveur', () => {
     expect((await traiter(req('/reclamer', { phrase: 'une autre phrase' }), e)).status).toBe(403);
     const etat = await (await traiter(req('/etat', undefined, 'une longue phrase'), e)).json();
     expect(etat).toMatchObject({ reclame: true, ok: true, depense: 0, plafond: 5 });
+    const e2 = env();
+    await traiter(req('/reclamer', { phrase: 'théière d’été' }), e2);
+    expect(await (await traiter(req('/etat', undefined, 'théière d’été'), e2)).json()).toMatchObject({ ok: true });
   });
 
   it('juge, compte la dépense et garde le jugement', async () => {
@@ -82,5 +85,19 @@ describe('serveur', () => {
     const e = env();
     await traiter(req('/reclamer', { phrase: 'une longue phrase' }), e);
     expect((await traiter(req('/juger', { ...demande, reponse: '' }, 'une longue phrase'), e, faux())).status).toBe(400);
+  });
+
+  it('garde la sauvegarde partagée', async () => {
+    const e = env();
+    await traiter(req('/reclamer', { phrase: 'une longue phrase' }), e);
+    expect(await (await traiter(req('/sauvegarde', undefined, 'une longue phrase'), e)).json()).toBeNull();
+    const put = new Request('https://keiko.example/sauvegarde', {
+      method: 'PUT',
+      headers: { origin: ORIGINE, authorization: 'Bearer une longue phrase' },
+      body: JSON.stringify({ cartes: { a: 1 } }),
+    });
+    expect((await traiter(put, e)).status).toBe(200);
+    expect(await (await traiter(req('/sauvegarde', undefined, 'une longue phrase'), e)).json()).toEqual({ cartes: { a: 1 } });
+    expect((await traiter(req('/sauvegarde'), e)).status).toBe(401);
   });
 });

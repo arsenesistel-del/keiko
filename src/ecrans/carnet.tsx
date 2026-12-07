@@ -6,6 +6,8 @@ import { reglerSon, sonActif } from '../sons';
 import { compteurs } from '../compteurs';
 import { semaine, totaux } from '../journal';
 import type { Donnees } from '../stockage';
+import { Fautes } from './fautes';
+import { ReglageIA } from './reglage-ia';
 
 const nb = (n: number) => n.toLocaleString('fr-FR');
 
@@ -15,9 +17,10 @@ interface Props {
   preference: Preference;
   setPreference: (p: Preference) => void;
   importer: () => void;
+  synchroniser: () => Promise<boolean>;
 }
 
-export function Carnet({ donnees, maintenant, preference, setPreference, importer }: Props) {
+export function Carnet({ donnees, maintenant, preference, setPreference, importer, synchroniser }: Props) {
   const [son, setSon] = useState(sonActif);
   const c = compteurs(donnees);
   const tot = totaux(donnees.journal);
@@ -67,6 +70,24 @@ export function Carnet({ donnees, maintenant, preference, setPreference, importe
           <b>{nb(tot.caracteres)}</b>
           <small>caractères japonais tapés · {nb(cetteSemaine)} exercices cette semaine</small>
         </div>
+      </section>
+
+      <section class="bloc">
+        <h2 class="section-titre">
+          <span lang="ja">誤</span> Carnet de fautes
+        </h2>
+        <Fautes fautes={donnees.fautes} />
+      </section>
+
+      <section class="bloc">
+        <h2 class="section-titre">
+          <span lang="ja">先生</span> L’IA et la synchro
+        </h2>
+        <p class="doux">
+          L’IA juge les phrases que tu construis et explique tes fautes. La synchro partage tes progrès entre le téléphone et
+          l’ordinateur (pas ton Anki).
+        </p>
+        <ReglageIA synchroniser={synchroniser} />
       </section>
 
       <section class="bloc">

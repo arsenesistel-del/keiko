@@ -4,6 +4,7 @@
 import { mores } from '../kana';
 import { cle, estDue, hache, TAILLE_SEANCE, type Canal, type EtatCarte } from '../srs';
 import { CATALOGUE, kataParId, type Kata } from './catalogue';
+import { CONSTRUIRE } from './construire';
 import { lireReponses, type Reponse } from './juge';
 
 export type Palier = 1 | 2 | 3 | 4 | 5;
@@ -11,16 +12,19 @@ export type Palier = 1 | 2 | 3 | 4 | 5;
 export const PALIERS: { n: Palier; ja: string; nom: string; seance?: number }[] = [
   { n: 1, ja: '写', nom: 'Remettre' },
   { n: 2, ja: '変', nom: 'Transformer' },
-  { n: 3, ja: '組', nom: 'Construire', seance: 4 },
+  { n: 3, ja: '組', nom: 'Construire' },
   { n: 4, ja: '答', nom: 'Répondre', seance: 5 },
   { n: 5, ja: '使', nom: 'Placer', seance: 7 },
 ];
+
+/** Paliers qui ont des exercices. */
+export type PalierEx = 1 | 2 | 3;
 
 export interface Exercice {
   /** « bayokatta.1.0 » : kata, palier, position. */
   id: string;
   kata: Kata;
-  palier: 1 | 2;
+  palier: PalierEx;
   /** Palier 1 : la phrase autour du trou et le mot à conjuguer. */
   avant?: string;
   apres?: string;
@@ -28,6 +32,7 @@ export interface Exercice {
   /** Palier 2 : la phrase de départ et la consigne. */
   base?: string;
   consigne?: string;
+  /** Le sens en français ; au palier 3, l'idée à construire. */
   fr: string;
   reponses: Reponse[];
 }
@@ -53,6 +58,13 @@ function exercicesDe(k: Kata): Exercice[] {
       fr,
       reponses: lireReponses(r),
     })),
+    ...(CONSTRUIRE[k.id] ?? []).map(([fr, r], i) => ({
+      id: `${k.id}.3.${i}`,
+      kata: k,
+      palier: 3 as const,
+      fr,
+      reponses: lireReponses(r),
+    })),
   ];
 }
 
@@ -67,19 +79,21 @@ export const NETS_POUR_ACQUERIR = 4;
 /** Réussites nettes au palier 1 pour ouvrir le palier 2. */
 export const NETS_POUR_OUVRIR = 3;
 
+const PALIERS_EX: PalierEx[] = [1, 2, 3];
+
 /** Exercice déjà fait, à l'écrit ou à l'oral. */
 const vu = (e: Exercice, cartes: Record<string, EtatCarte>) => !!(cartes[cleExercice(e.id, 'ecrit')] || cartes[cleExercice(e.id, 'oral')]);
 
 export interface EtatKata {
   /** Paliers acquis (0 à 5). */
   acquis: number;
-  /** Paliers ouverts aux exercices (1 ou 2 pour l'instant). */
-  ouverts: (1 | 2)[];
+  /** Paliers ouverts aux exercices. */
+  ouverts: PalierEx[];
   /** Exercices déjà vus. */
   vus: number;
   total: number;
   /** Réussites nettes par palier. */
-  nets: Record<1 | 2, number>;
+  nets: Record<PalierEx, number>;
 }
 
 function palierAcquis(exs: Exercice[], cartes: Record<string, EtatCarte>): { nets: number; acquis: boolean } {
@@ -97,16 +111,21 @@ function palierAcquis(exs: Exercice[], cartes: Record<string, EtatCarte>): { net
 
 export function etatKata(k: Kata, cartes: Record<string, EtatCarte>): EtatKata {
   const exs = exercicesDuKata(k);
-  const p1 = palierAcquis(exs.filter((e) => e.palier === 1), cartes);
-  const p2 = palierAcquis(exs.filter((e) => e.palier === 2), cartes);
-  const acquis = p1.acquis ? (p2.acquis ? 2 : 1) : 0;
-  const ouverts: (1 | 2)[] = p1.acquis || p1.nets >= NETS_POUR_OUVRIR ? [1, 2] : [1];
+  const p = PALIERS_EX.map((n) => palierAcquis(exs.filter((e) => e.palier === n), cartes));
+  // Acquis : les paliers dans l'ordre, tant qu'ils le sont tous.
+  let acquis = 0;
+  while (acquis < p.length && p[acquis].acquis) acquis++;
+  // Ouvert : le palier 1, puis chaque palier dont le précédent a assez de réussites.
+  const ouverts: PalierEx[] = [1];
+  for (let n = 1; n < p.length; n++)
+    if (p[n - 1].acquis || p[n - 1].nets >= NETS_POUR_OUVRIR) ouverts.push(PALIERS_EX[n]);
+    else break;
   return {
     acquis,
-    ouverts,
+    ouverts: ouverts.filter((n) => exs.some((e) => e.palier === n)),
     vus: exs.filter((e) => vu(e, cartes)).length,
     total: exs.length,
-    nets: { 1: p1.nets, 2: p2.nets },
+    nets: { 1: p[0].nets, 2: p[1].nets, 3: p[2].nets },
   };
 }
 
@@ -186,7 +205,7 @@ export function composer(cartes: Record<string, EtatCarte>, o: Options): Item[] 
   return items;
 }
 
-/** Ce qu'on tape : le trou (palier 1) ou la phrase entière (palier 2). */
+/** Ce qu'on tape : le trou (palier 1) ou la phrase entière (paliers 2 et 3). */
 export const reponsePrincipale = (e: Exercice) => e.reponses[0];
 
 /** Indices progressifs. */
@@ -207,4 +226,7 @@ export function indices(e: Exercice): string[] {
 
 /** Avancement dans le palier en cours, de 0 à 1 (pour le trait entamé). */
 export const avancement = (e: EtatKata) =>
-  e.acquis >= 2 ? 0 : Math.min(1, e.nets[(e.acquis + 1) as 1 | 2] / NETS_POUR_ACQUERIR);
+  e.acquis >= PALIERS_EX.length ? 0 : Math.min(1, e.nets[(e.acquis + 1) as PalierEx] / NETS_POUR_ACQUERIR);
+
+/** Le palier le plus haut qui a des exercices. */
+export const PALIER_MAX = PALIERS_EX.length;

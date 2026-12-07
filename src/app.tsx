@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'preact/hooks';
+import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { Bientot } from './ecrans/bientot';
 import { Carnet } from './ecrans/carnet';
 import { Import } from './ecrans/import';
@@ -7,7 +7,9 @@ import { Keiko } from './ecrans/keiko';
 import { Aujourdhui } from './ecrans/aujourdhui';
 import { journeeVide, type Journee } from './journal';
 import { aller, espaceDe, retour, useRoute } from './route';
-import { charger, sauverJournee, type Donnees } from './stockage';
+import { iaActive } from './ia';
+import { charger, sauverJournee, sauverTout, type Donnees } from './stockage';
+import { fusionner, synchroniser } from './synchro';
 import { ambianceA, cleJour, type Ambiance } from './temps';
 import { Coquille } from './ui/navigation';
 
@@ -34,7 +36,7 @@ export function App() {
 
   useEffect(() => {
     const id = setInterval(() => setMaintenant(new Date()), 60_000);
-    charger().then(setDonnees, () => setDonnees({ phrases: [], cartes: {}, journal: {}, ecrites: [] }));
+    charger().then(setDonnees, () => setDonnees({ phrases: [], cartes: {}, journal: {}, ecrites: [], fautes: [] }));
     return () => clearInterval(id);
   }, []);
 
@@ -44,6 +46,36 @@ export function App() {
     const fond = getComputedStyle(document.documentElement).getPropertyValue('--fond').trim();
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', fond);
   }, [ambiance]);
+
+  // Synchro avec l'autre appareil : au démarrage, à la fin d'un 稽古 et quand l'appli passe en fond.
+  const ref = useRef(donnees);
+  ref.current = donnees;
+  const enCours = useRef(false);
+  const lancerSynchro = useCallback(async (): Promise<boolean> => {
+    const d = ref.current;
+    if (!d || !iaActive() || enCours.current) return false;
+    enCours.current = true;
+    try {
+      const f = await synchroniser(d);
+      if (!f) return false;
+      await sauverTout(f);
+      setDonnees((x) => x && { ...x, ...fusionner(x, f) });
+      return true;
+    } catch (e) {
+      console.warn('synchro', e);
+      return false;
+    } finally {
+      enCours.current = false;
+    }
+  }, []);
+  const charge = !!donnees;
+  useEffect(() => {
+    if (!charge) return;
+    lancerSynchro();
+    const f = () => document.visibilityState === 'hidden' && lancerSynchro();
+    document.addEventListener('visibilitychange', f);
+    return () => document.removeEventListener('visibilitychange', f);
+  }, [charge]);
 
   /** Modifie la journée de pratique en cours et l'enregistre. */
   const changerJournee = useCallback((f: (j: Journee) => Journee) => {
@@ -79,6 +111,7 @@ export function App() {
         changerJournee={changerJournee}
         onFin={() => {
           setMaintenant(new Date());
+          setTimeout(lancerSynchro, 0);
           retour();
         }}
       />
@@ -101,6 +134,7 @@ export function App() {
           preference={preference}
           setPreference={setPreference}
           importer={() => aller({ nom: 'import' })}
+          synchroniser={lancerSynchro}
         />
       )}
     </Coquille>

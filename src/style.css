@@ -467,3 +467,22 @@ button:disabled { opacity: 0.4; cursor: default; }
   .aujourdhui { display: flex; max-width: 640px !important; }
   .aujourdhui .heros { min-height: 0; }
 }
+
+/* ---- Séance 4 : palier 3, IA, carnet de fautes ---- */
+.idee { margin: 0.4rem 0 0; font-family: var(--serif); font-size: 1.45rem; line-height: 1.45; color: var(--encre); }
+.explication { margin: 0; font-size: 1rem; line-height: 1.6; color: var(--encre); padding: 0.6rem 0.85rem; border-radius: 10px; background: var(--papier-2); border-left: 3px solid var(--encre-douce); }
+.verdict.attente { color: var(--encre-douce); }
+.verdict.attente p { animation: respirer 1.4s ease-in-out infinite; }
+@keyframes respirer { 50% { opacity: 0.45; } }
+.reglage-ia { display: flex; flex-direction: column; gap: 0.7rem; }
+.reglage-ia .champ { font-size: 1rem; }
+.pastille { display: inline-flex; gap: 0.35rem; align-items: baseline; font-size: 0.8rem; padding: 0.2rem 0.6rem; border-radius: 999px; border: 1px solid var(--encre-douce); color: var(--encre); }
+.pastille.doux { border-color: var(--trait); color: var(--encre-douce); }
+.fautes-resume { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0 0 0.9rem; }
+.fautes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.6rem; }
+.fautes li { padding: 0.75rem 0.9rem; border: 1px solid var(--trait); border-radius: 14px; background: var(--papier); display: flex; flex-direction: column; gap: 0.3rem; }
+.fautes p { margin: 0; }
+.faute-tete { display: flex; gap: 0.5rem; align-items: center; font-size: 0.9rem; }
+.faute-donne { text-decoration: line-through; text-decoration-color: var(--encre-pale); color: var(--encre-douce); }
+.faute-correction { font-size: 1.1rem; }
+.faute-explication { font-size: 0.88rem; line-height: 1.55; color: var(--encre-douce); }
