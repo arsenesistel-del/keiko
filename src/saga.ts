@@ -122,6 +122,7 @@ function pseudoKata(ep: EpisodeSaga, forme: string, sens: string): Kata {
     p1: [],
     p2: [],
     saga: ep.titre,
+    etiquette: `物 ${ep.titre}`,
   };
 }
 

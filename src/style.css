@@ -1130,3 +1130,24 @@ kbd { display: inline-block; min-width: 1.6em; text-align: center; padding: 0.1r
 .bequilles-jauge small { font-weight: 700; color: var(--encre-douce); margin-left: 0.3rem; }
 .bequilles-aide ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.25rem; font-size: 1.02rem; }
 .bequilles-aide .etiquette { font-family: var(--sans); font-size: 0.78rem; font-weight: 700; color: var(--encre-douce); margin-right: 0.3rem; }
+
+/* Séance composée (18 bis, étape 3) : 聞 Répète entre les kata, « Pour finir » à la fin. */
+[data-famille='ecoute'] { --fam: var(--fuji); --fam-c: var(--fuji-c); }
+.ecoute-item .question { justify-content: center; gap: 1rem; margin: 1.2rem 0 0.6rem; }
+.ecoute-item .consigne { text-align: center; }
+.pour-finir {
+  --c: var(--fuji); --c-c: var(--fuji-c);
+  display: flex; flex-direction: column; align-items: flex-start; gap: 0.4rem;
+  width: min(100%, 26rem); margin: 1.2rem auto 0; padding: 0.9rem 1.1rem;
+  background: var(--c-c); color: var(--c); border: 1.5px solid var(--c); border-radius: 18px;
+  text-align: left; cursor: pointer; box-shadow: 0 3px 0 var(--c);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+.pour-finir:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--c); }
+.pour-finir.couleur-ai { --c: var(--ai); --c-c: var(--ai-c); }
+.pour-finir.couleur-yamabuki { --c: var(--yamabuki); --c-c: var(--yamabuki-c); }
+.pour-finir .etiquette { font-size: 0.75rem; opacity: 0.8; }
+.pour-finir-ligne { display: flex; align-items: center; gap: 0.9rem; }
+.pour-finir-ja { font-size: 1.8rem; line-height: 1; }
+.pour-finir-ligne b { display: block; }
+.pour-finir-ligne small { display: block; opacity: 0.8; }

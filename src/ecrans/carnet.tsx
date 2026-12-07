@@ -1,6 +1,7 @@
 // 記 : ce qui s'accumule, la semaine, l'import Anki et les réglages.
 
 import { useState } from 'preact/hooks';
+import { aller } from '../route';
 import { Installation } from '../ui/installation';
 import { Rappel } from '../ui/rappel';
 import type { Preference } from '../app';
@@ -83,11 +84,24 @@ export function Carnet({ donnees, maintenant, preference, setPreference, importe
 
       <section class="bloc">
         <h2 class="section-titre">
+          <span lang="ja">道</span> Tous les outils
+        </h2>
+        <p class="doux">
+          La séance du jour prend déjà le meilleur de chacun. Ici, pour y aller à la main : dictée, mains libres, vidéo, article, journal,
+          conversations, Saga.
+        </p>
+        <button class="secondaire large" onClick={() => aller({ nom: 'outils' })}>
+          Ouvrir les outils
+        </button>
+      </section>
+
+      <section class="bloc">
+        <h2 class="section-titre">
           <span lang="ja">先生</span> L’IA et la synchro
         </h2>
         <p class="doux">
-          L’IA juge les phrases que tu construis et explique tes fautes. La synchro partage tes progrès entre le téléphone et
-          l’ordinateur (pas ton Anki).
+          L’IA juge les phrases que tu construis et explique tes fautes. La synchro partage tes progrès entre le téléphone et l’ordinateur (pas ton
+          Anki).
         </p>
         <ReglageIA synchroniser={synchroniser} />
       </section>

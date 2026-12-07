@@ -12,6 +12,7 @@ import { EcouteVideo } from './ecrans/video';
 import { SagaEcran } from './ecrans/saga';
 import { Outils } from './ecrans/outils';
 import { exercicesEpisode } from './saga';
+import { exercicesRihoTous } from './seance';
 import { Mission } from './ecrans/mission';
 import { Aujourdhui } from './ecrans/aujourdhui';
 import { journeeVide, type Journee } from './journal';
@@ -108,7 +109,7 @@ export function App() {
 
   if (!donnees) return <main class="page" />;
   // Les phrases de la Saga : le carnet de fautes et les révisions doivent les retrouver.
-  enregistrer(donnees.saga.flatMap(exercicesEpisode));
+  enregistrer([...donnees.saga.flatMap(exercicesEpisode), ...exercicesRihoTous(donnees.riho)]);
 
   if (route.nom === 'import')
     return (

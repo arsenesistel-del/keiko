@@ -60,7 +60,7 @@ export function Outils({ donnees }: { donnees: Donnees }) {
           <span class="date-fr">Outils</span>
         </p>
       </header>
-      <p class="doux outils-intro">Ta séance du jour est sur l’accueil. Ici, le reste, quand tu en as envie.</p>
+      <p class="doux outils-intro">La séance du jour en prend déjà le meilleur. Ici, pour y aller à la main.</p>
       {groupes.map((g) => (
         <section key={g.titre} class="bloc outils-groupe">
           <p class="surtitre">{g.titre}</p>

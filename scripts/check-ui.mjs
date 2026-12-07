@@ -63,12 +63,20 @@ for (const [nom, taille] of Object.entries(formats)) {
         continue;
       }
       await page.waitForSelector('.champ');
+      if (await page.$('.ecoute-item')) {
+        await cap('5b-repete');
+        await page.click('text=Je n’ai pas compris');
+        await page.waitForSelector('.verdict');
+        await page.click('text=Suivant');
+        continue;
+      }
       if (await page.$('.consigne')) await cap('5-transforme');
       await page.click('text=Je sèche');
       await page.waitForSelector('.verdict');
       await page.click('text=Suivant');
     }
     await page.waitForSelector('text=du premier coup');
+    verifier(await page.$('.pour-finir'), `${ici} : pas de « Pour finir » en fin de séance`);
     await cap('6-fin');
     await page.click('text=Terminer');
     await page.waitForSelector('.heros');
@@ -469,7 +477,8 @@ for (const [nom, taille] of Object.entries(formats)) {
   page.on('console', (m) => m.type() === 'error' && erreurs.push(`riho : ${m.text()}`));
   await page.clock.install();
   await page.goto(`${base}?ambiance=jour#/`, { waitUntil: 'networkidle' });
-  await page.click('.onglet >> text=Outils');
+  await page.click('.onglet >> text=Carnet');
+  await page.click('text=Ouvrir les outils');
   await page.click('text=L’article de la semaine');
   await page.waitForSelector('.article-choix');
   await page.screenshot({ path: 'captures/telephone-jour-29-riho-choix.png', fullPage: true });
@@ -629,7 +638,8 @@ for (const [nom, taille] of Object.entries(formats)) {
   page.on('pageerror', (e) => erreurs.push(`saga : ${e.message}`));
   page.on('console', (m) => m.type() === 'error' && erreurs.push(`saga : ${m.text()}`));
   await page.goto(`${base}?ambiance=jour#/`, { waitUntil: 'networkidle' });
-  await page.click('.onglet >> text=Outils');
+  await page.click('.onglet >> text=Carnet');
+  await page.click('text=Ouvrir les outils');
   await page.click('text=La Saga');
   await page.waitForSelector('.saga-coller');
   await page.screenshot({ path: 'captures/telephone-jour-46-saga-coller.png' });

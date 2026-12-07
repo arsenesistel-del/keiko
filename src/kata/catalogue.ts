@@ -52,6 +52,8 @@ export interface Kata {
   kit?: boolean;
   /** Phrase tirée d'un épisode de la Saga (son titre) : hors carte des kata, sans présentation. */
   saga?: string;
+  /** Exercice venu d'ailleurs (Saga, article de Riho) : son étiquette (« 物 冬至 »), pas de présentation ni de béquilles. */
+  etiquette?: string;
 }
 
 export const CATALOGUE: Kata[] = [

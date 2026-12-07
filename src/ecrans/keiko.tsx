@@ -12,18 +12,15 @@ import {
   bequilles,
   BEQUILLES_MAX,
   cleExercice,
-  enregistrer,
-  composer,
   etatKata,
   indices,
-  NOUVEAUX_PAR_JOUR,
   PALIERS,
   reponsePrincipale,
   type Exercice,
   type Item,
 } from '../kata/moteur';
 import { chargerLecteur, lecteur } from '../lecture';
-import { exercicesRecents, SAGA_PAR_SEANCE } from '../saga';
+import { composerSeance, suggestionDuJour, type Suggestion } from '../seance';
 import { micro, microDisponible, type Entendu } from '../micro';
 import { modePrefere, retenirMode } from '../mode';
 import { dire, sonFaux, sonJuste, sonSceau } from '../sons';
@@ -31,6 +28,9 @@ import { noter, placeDuRate, type Canal, type Resultat } from '../srs';
 import { sauverCarte, sauverFautes, type Donnees, type Faute } from '../stockage';
 import { cleJour } from '../temps';
 import { Pinceau, Sceau } from '../ui/ornements';
+import { aller } from '../route';
+import { corrigerDictee, type Note, type PhraseDictee } from '../ecoute';
+import { procheDe } from '../riho';
 
 interface Props {
   donnees: Donnees;
@@ -53,21 +53,7 @@ const REFLEXE = 3000;
 /** Au kit Japon, une phrase de voyage doit partir en moins de 2 secondes. */
 const reflexe = (ex: Exercice) => (ex.kata.kit ? 2000 : REFLEXE);
 
-function construire(d: Donnees, focus: string | undefined, encore: boolean, canal: Canal): Item[] {
-  const maintenant = new Date();
-  const j = d.journal[cleJour(maintenant)];
-  const saga = exercicesRecents(d.saga);
-  enregistrer(saga);
-  return composer(d.cartes, {
-    maintenant,
-    focus,
-    canal,
-    // La Saga n'entre plus d'elle-même dans le 稽古 : seulement depuis son écran (#/keiko/saga).
-    extra: focus === 'saga' ? saga : [],
-    extraMax: SAGA_PAR_SEANCE,
-    nouveaux: encore || focus ? Infinity : NOUVEAUX_PAR_JOUR - (j?.nouvelles ?? 0),
-  });
-}
+const construire = (d: Donnees, focus: string | undefined, encore: boolean, canal: Canal): Item[] => composerSeance(d, { focus, encore, canal });
 
 export function Keiko({ donnees, focus, encore, setDonnees, changerJournee, onFin, sauter }: Props) {
   const [mode, setModeBrut] = useState<Canal>(modePrefere);
@@ -90,7 +76,7 @@ export function Keiko({ donnees, focus, encore, setDonnees, changerJournee, onFi
   useEffect(() => {
     if (mode !== 'oral') return;
     micro.demarrer();
-    chargerLecteur().catch((e) => console.warn("lecteur", e));
+    chargerLecteur().catch((e) => console.warn('lecteur', e));
   }, [mode]);
   useEffect(() => () => micro.arreter(), []);
 
@@ -111,6 +97,7 @@ export function Keiko({ donnees, focus, encore, setDonnees, changerJournee, onFi
           setGagnes([]);
         }}
         onFin={onFin}
+        suggestion={focus ? null : suggestionDuJour(new Date(), donnees, donnees.journal[cleJour(new Date())])}
       />
     );
 
@@ -147,6 +134,20 @@ export function Keiko({ donnees, focus, encore, setDonnees, changerJournee, onFi
             setI(i + 1);
           }}
         />
+      ) : item.type === 'ecoute' ? (
+        <EcouteItem
+          key={`${i}-ecoute-${mode}`}
+          phrase={item.phrase}
+          mode={mode}
+          onFait={(note) => {
+            changerJournee((j) => ({
+              ...j,
+              dictees: (j.dictees ?? 0) + 1,
+              dicteesJustes: (j.dicteesJustes ?? 0) + (note === 'faux' ? 0 : 1),
+            }));
+            setI(i + 1);
+          }}
+        />
       ) : (
         <ExerciceKata
           key={`${i}-${item.ex.id}-${mode}`}
@@ -155,9 +156,12 @@ export function Keiko({ donnees, focus, encore, setDonnees, changerJournee, onFi
           retourDuRate={item.essai === 2}
           bequilles={bequilles(item.ex, donnees.cartes)}
           apercu={(resultat) => {
-            if (item.essai !== 1 || item.ex.kata.saga) return null;
+            if (item.essai !== 1 || item.ex.kata.etiquette) return null;
             const k = cleExercice(item.ex.id, mode);
-            const cartes = { ...donnees.cartes, [k]: noter(donnees.cartes[k], resultat, new Date()) };
+            const cartes = {
+              ...donnees.cartes,
+              [k]: noter(donnees.cartes[k], resultat, new Date()),
+            };
             const avant = etatKata(item.ex.kata, donnees.cartes).acquis;
             const apres = etatKata(item.ex.kata, cartes).acquis;
             return apres > avant ? { kata: item.ex.kata, palier: apres } : null;
@@ -192,8 +196,7 @@ export function Keiko({ donnees, focus, encore, setDonnees, changerJournee, onFi
                 nouvelles: j.nouvelles + (avant ? 0 : 1),
                 caracteres: j.caracteres + (mode === 'ecrit' ? caracteresJaponais(saisie) : 0),
                 dites: (j.dites ?? 0) + (mode === 'oral' ? 1 : 0),
-                reactions:
-                  mode === 'oral' && temps != null && resultat !== 'faux' ? [...(j.reactions ?? []), Math.round(temps)] : j.reactions,
+                reactions: mode === 'oral' && temps != null && resultat !== 'faux' ? [...(j.reactions ?? []), Math.round(temps)] : j.reactions,
               }));
               setBilan((b) => ({
                 exercices: b.exercices + 1,
@@ -203,7 +206,11 @@ export function Keiko({ donnees, focus, encore, setDonnees, changerJournee, onFi
               if (gagne) setGagnes((x) => [...x, gagne]);
             }
             const copie = [...file];
-            if (resultat === 'faux' && item.essai === 1) copie.splice(i + 1 + placeDuRate(file.length - i - 1), 0, { ...item, essai: 2 });
+            if (resultat === 'faux' && item.essai === 1)
+              copie.splice(i + 1 + placeDuRate(file.length - i - 1), 0, {
+                ...item,
+                essai: 2,
+              });
             setFile(copie);
             setI(i + 1);
           }}
@@ -457,7 +464,7 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
             {ex.kata.ja}
           </span>
           <span class="palier-pastille" title={palier.nom}>
-            {ex.kata.kit ? <span lang="ja">旅 {ex.kata.sens}</span> : ex.kata.saga ? <span lang="ja">物 {ex.kata.saga}</span> : palier.nom}
+            {ex.kata.kit ? <span lang="ja">旅 {ex.kata.sens}</span> : ex.kata.etiquette ? <span lang="ja">{ex.kata.etiquette}</span> : palier.nom}
           </span>
           {retourDuRate && <span class="palier-pastille doux">retour</span>}
         </p>
@@ -495,7 +502,7 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
             <p class="consigne">
               {ex.kata.kit ? (
                 'Dis-le en japonais, poliment'
-              ) : ex.kata.saga && ex.kata.ja === 'サガ' ? (
+              ) : ex.kata.etiquette && (ex.kata.ja === 'サガ' || ex.kata.ja === '読') ? (
                 'Dis-le en japonais'
               ) : (
                 <>
@@ -634,7 +641,10 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
                 {temps != null && (oral || ex.palier === 4) && (
                   <span class={`reaction${oral && temps < reflexe(ex) ? ' reflexe' : ''}`}>
                     {oral && temps < reflexe(ex) && <span lang="ja">反射 </span>}
-                    {(temps / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} s
+                    {(temps / 1000).toLocaleString('fr-FR', {
+                      maximumFractionDigits: 1,
+                    })}{' '}
+                    s
                   </span>
                 )}
               </p>
@@ -710,7 +720,9 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
           <p class="note">Le micro est refusé par le navigateur : réponds au clavier, ou autorise-le dans les réglages du site.</p>
         )}
 
-        {oral && resultat === 'faux' && <BoutonsMicro parle={parle} entendu={entendu} onParler={ecouterMaintenant} onEnvoyer={envoyerOral} secondaire />}
+        {oral && resultat === 'faux' && (
+          <BoutonsMicro parle={parle} entendu={entendu} onParler={ecouterMaintenant} onEnvoyer={envoyerOral} secondaire />
+        )}
         {!resultat ? (
           <>
             {oral ? (
@@ -817,11 +829,13 @@ function Fin({
   gagnes,
   onEncore,
   onFin,
+  suggestion,
 }: {
   bilan: { exercices: number; justes: number; reflexes: number };
   gagnes: Gagne[];
   onEncore: () => void;
   onFin: () => void;
+  suggestion: Suggestion | null;
 }) {
   useEffect(() => {
     if (gagnes.length) setTimeout(sonSceau, 250);
@@ -834,7 +848,8 @@ function Fin({
       </p>
       {bilan.reflexes > 0 && (
         <p class="doux">
-          <span lang="ja">反射</span> {bilan.reflexes} réponse{bilan.reflexes > 1 ? 's' : ''} commencée
+          <span lang="ja">反射</span> {bilan.reflexes} réponse
+          {bilan.reflexes > 1 ? 's' : ''} commencée
           {bilan.reflexes > 1 ? 's' : ''} en moins de 3 secondes.
         </p>
       )}
@@ -849,6 +864,20 @@ function Fin({
           ))}
         </ul>
       )}
+      {suggestion && (
+        <button class={`pour-finir couleur-${suggestion.couleur}`} onClick={() => aller(suggestion.route)}>
+          <span class="etiquette">Pour finir, si tu veux</span>
+          <span class="pour-finir-ligne">
+            <span lang="ja" class="pour-finir-ja">
+              {suggestion.ja}
+            </span>
+            <span>
+              <b>{suggestion.nom}</b>
+              <small>{suggestion.dit}</small>
+            </span>
+          </span>
+        </button>
+      )}
       <div class="actions colonne">
         <button class="lancer" onClick={onEncore}>
           <span lang="ja">もう一度</span>
@@ -859,5 +888,162 @@ function Fin({
         </button>
       </div>
     </main>
+  );
+}
+
+/**
+ * 聞 Répète : une phrase connue (kata, Anki, Riho), entendue d'abord. Au micro on la redit,
+ * au clavier on la tape comme on l'entend. Pas de carte : une trace dans la journée.
+ */
+function EcouteItem({ phrase, mode, onFait }: { phrase: PhraseDictee; mode: Canal; onFait: (n: Note) => void }) {
+  const [note, setNote] = useState<Note | null>(null);
+  const [saisie, setSaisie] = useState('');
+  const [parle, setParle] = useState(false);
+  const [entendu, setEntendu] = useState('');
+  const [refuse, setRefuse] = useState(micro.refuse);
+  const dernier = useRef<Entendu | null>(null);
+  const champ = useRef<HTMLInputElement>(null);
+  const oral = mode === 'oral' && !refuse;
+
+  useEffect(() => {
+    dire(phrase.ja);
+    return () => micro.desarmer();
+  }, [phrase]);
+  useEffect(() => micro.ecouter(() => setRefuse(micro.refuse)), []);
+  useEffect(() => {
+    if (!oral) champ.current?.focus();
+  }, [oral]);
+
+  function finir(n: Note) {
+    setNote(n);
+    if (n === 'faux') sonFaux();
+    else sonJuste();
+  }
+
+  function ecouterMaintenant() {
+    micro.demarrer();
+    dernier.current = null;
+    setEntendu('');
+    setParle(true);
+    micro.armer((e) => {
+      dernier.current = e;
+      setEntendu(e.fin + e.inter);
+    });
+  }
+
+  async function envoyerOral() {
+    const e = dernier.current;
+    micro.desarmer();
+    setParle(false);
+    if (!e || !(e.fin + e.inter).trim()) return;
+    const lire = lecteur() ?? (await chargerLecteur().catch(() => null)) ?? ((x: string) => x);
+    const cands = e.cands.length ? e.cands : [e.fin + e.inter];
+    finir(cands.some((c) => procheDe(phrase.kana ?? phrase.ja, c, lire)) ? 'juste' : 'faux');
+  }
+
+  async function envoyer(ev: Event) {
+    ev.preventDefault();
+    if (note) return onFait(note);
+    if (oral) return parle ? void envoyerOral() : ecouterMaintenant();
+    if (!saisie.trim()) return;
+    const lire = lecteur() ?? (await chargerLecteur().catch(() => null)) ?? ((x: string) => x);
+    finir(corrigerDictee(phrase, saisie, lire).note);
+  }
+
+  return (
+    <>
+      <section class={`carte exercice ecoute-item${note ? ` ${note === 'faux' ? 'faux' : 'juste'}` : ''}`} data-famille="ecoute">
+        <p class="kata-etiquette">
+          <span lang="ja" class="kata-nom">
+            聞
+          </span>
+          <span class="palier-pastille">Répète ce que tu entends</span>
+        </p>
+        <div class="question">
+          <button type="button" class="voix grande" onClick={() => dire(phrase.ja)} aria-label="Réécouter">
+            ♪
+          </button>
+          <button type="button" class="discret" onClick={() => dire(phrase.ja, 0.7)}>
+            Plus lent
+          </button>
+        </div>
+        {note ? (
+          <>
+            <p class={`phrase reponse cible ${note === 'faux' ? 'faux' : 'juste'}`} lang="ja">
+              {phrase.ja}
+            </p>
+            {phrase.kana && phrase.kana !== phrase.ja && (
+              <p class="kana" lang="ja">
+                {phrase.kana}
+              </p>
+            )}
+            {phrase.fr && <p class="fr">{phrase.fr}</p>}
+          </>
+        ) : (
+          <p class="consigne">{oral ? 'Écoute, puis redis la phrase.' : 'Écoute, puis tape la phrase comme tu l’entends.'}</p>
+        )}
+      </section>
+      <form class="saisie" onSubmit={envoyer}>
+        {note && (
+          <div class={`verdict ${note === 'faux' ? 'faux' : 'juste'}`}>
+            <p>
+              {note === 'faux' ? (
+                <>
+                  <span lang="ja">まだ</span> Pas encore : réécoute-la avec le texte
+                </>
+              ) : (
+                <>
+                  <span lang="ja">正解</span> {note === 'juste' ? 'Bien entendu' : 'Presque mot pour mot'}
+                </>
+              )}
+            </p>
+          </div>
+        )}
+        {oral && !note && (
+          <div class={`ecoute${parle ? ' parle' : ''}`} aria-live="polite">
+            <span class="ecoute-point" aria-hidden="true" />
+            <span class="ecoute-texte" lang="ja">
+              {parle ? entendu || 'Je t’écoute… Redis-la, puis « Envoyer ».' : 'Appuie sur « Parler », redis la phrase, puis « Envoyer ».'}
+            </span>
+          </div>
+        )}
+        {!oral && !note && (
+          <input
+            ref={champ}
+            lang="ja"
+            class="champ"
+            value={saisie}
+            placeholder="Ce que tu entends"
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck={false}
+            onInput={(e) => setSaisie(e.currentTarget.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && (e.isComposing || e.keyCode === 229)) e.preventDefault();
+            }}
+          />
+        )}
+        {note ? (
+          <button type="submit" class="principal plein-large" autoFocus>
+            Suivant
+          </button>
+        ) : (
+          <>
+            {oral ? (
+              <BoutonsMicro parle={parle} entendu={entendu} onParler={ecouterMaintenant} onEnvoyer={envoyerOral} />
+            ) : (
+              <button type="submit" class="principal plein-large" disabled={!saisie.trim()}>
+                Valider
+              </button>
+            )}
+            <div class="petites-actions">
+              <button type="button" onClick={() => finir('faux')}>
+                Je n’ai pas compris
+              </button>
+            </div>
+          </>
+        )}
+      </form>
+    </>
   );
 }

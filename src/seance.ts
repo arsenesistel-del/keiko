@@ -1,0 +1,153 @@
+// La séance du jour relie tout : les kata, deux phrases à répéter à l'oreille (聞), les phrases
+// clés de l'article de Riho la semaine du cours, et pour finir une seule proposition selon la
+// semaine type (vidéo le lundi et le jeudi, l'article, sa journée). DESIGN.md, section 18 bis.
+
+import { composerDictee, phrasesAnki, phrasesDesKata, phrasesRiho, type PhraseDictee } from './ecoute';
+import type { Journee } from './journal';
+import type { Kata } from './kata/catalogue';
+import { composer, enregistrer, NOUVEAUX_PAR_JOUR, type Exercice, type Item } from './kata/moteur';
+import { exercicesRecents, SAGA_PAR_SEANCE } from './saga';
+import type { Canal } from './srs';
+import { cleJour } from './temps';
+import { articleCourant, type SuiviArticle } from './riho';
+import type { Route } from './route';
+import { hache } from './srs';
+import type { Donnees } from './stockage';
+
+/** Phrases de l'article par séance, et phrases à répéter. */
+export const RIHO_PAR_SEANCE = 2;
+export const ECOUTE_PAR_SEANCE = 2;
+/** L'article reste dans la séance une semaine (un nouveau sort chaque lundi). */
+const JOURS_ARTICLE = 8;
+
+const pseudoRiho = (titre: string, note: string): Kata => ({
+  id: 'riho',
+  ja: '読',
+  famille: 'rapporter',
+  sens: (note || 'Phrase clé de l’article de Riho').slice(0, 300),
+  jointures: [],
+  exemple: ['', ''],
+  cherche: [],
+  p1: [],
+  p2: [],
+  etiquette: `読 ${titre}`.slice(0, 40),
+});
+
+/** Les phrases clés de l'article en cours, à construire (palier 3), tant qu'il est récent. */
+export function exercicesRiho(riho: SuiviArticle[], maintenant: Date): Exercice[] {
+  const a = articleCourant(riho);
+  if (!a || maintenant.getTime() - new Date(a.ajoute).getTime() > JOURS_ARTICLE * 86400_000) return [];
+  const id = hache(a.cle).toString(36);
+  return a.article.phrases_cles
+    .filter((p) => p.ja.trim() && p.fr.trim())
+    .map((p, i) => ({
+      id: `riho.${id}.3.${i}`,
+      kata: pseudoRiho(a.article.titre, p.note),
+      palier: 3 as const,
+      fr: p.fr,
+      reponses: [{ ja: p.ja.trim() }],
+    }));
+}
+
+/** Tous les exercices des articles gardés : pour que les révisions et le carnet de fautes les retrouvent. */
+export const exercicesRihoTous = (riho: SuiviArticle[]) => riho.flatMap((s) => exercicesRiho([s], new Date(s.ajoute)));
+
+/** Deux phrases connues (kata, Anki, Riho), à répéter après les avoir entendues. */
+export const phrasesEcoute = (d: Pick<Donnees, 'cartes' | 'phrases' | 'riho'>, n = ECOUTE_PAR_SEANCE, hasard: () => number = Math.random) =>
+  composerDictee(
+    {
+      kata: phrasesDesKata(d.cartes),
+      anki: phrasesAnki(d.phrases),
+      riho: phrasesRiho(d.riho),
+    },
+    n,
+    hasard,
+  );
+
+/** Glisse les phrases à répéter dans la séance, au tiers et aux deux tiers. */
+export function avecEcoute(items: Item[], phrases: PhraseDictee[]): Item[] {
+  if (items.length < 4 || !phrases.length) return items;
+  const res = [...items];
+  phrases.forEach((phrase, k) => {
+    const pos = Math.min(res.length, Math.round(((k + 1) * res.length) / (phrases.length + 1)));
+    res.splice(pos, 0, { type: 'ecoute', phrase });
+  });
+  return res;
+}
+
+export interface Suggestion {
+  route: Route;
+  ja: string;
+  nom: string;
+  dit: string;
+  couleur: string;
+}
+
+/** Une seule proposition à côté du 稽古, selon la semaine type : jamais un mur de cases. */
+export function suggestionDuJour(m: Date, d: Pick<Donnees, 'riho'>, j: Journee | undefined): Suggestion | null {
+  const jourSemaine = new Date(m.getTime() - 4 * 3600_000).getDay(); // la journée commence à 4 h
+  const riho = articleCourant(d.riho);
+  const recent = !!riho && m.getTime() - new Date(riho.ajoute).getTime() < 6 * 86400_000;
+  if ((jourSemaine === 1 || jourSemaine === 4) && !j?.video)
+    return {
+      route: { nom: 'video' },
+      ja: '観',
+      nom: 'Jour vidéo',
+      dit: 'Ta youtubeuse, passage par passage',
+      couleur: 'fuji',
+    };
+  if (jourSemaine === 1 && !recent)
+    return {
+      route: { nom: 'article' },
+      ja: '読',
+      nom: 'Le nouvel article de Riho',
+      dit: 'Il sort le lundi : prépare-le',
+      couleur: 'ai',
+    };
+  if (recent && jourSemaine >= 2 && jourSemaine <= 5)
+    return {
+      route: { nom: 'article' },
+      ja: '読',
+      nom: 'Le cours de Riho',
+      dit: `Lire et raconter ${riho!.article.titre}`,
+      couleur: 'ai',
+    };
+  return {
+    route: { nom: 'journal' },
+    ja: '日記',
+    nom: 'Ta journée',
+    dit: 'Deux ou trois phrases dites, corrigées',
+    couleur: 'yamabuki',
+  };
+}
+
+/**
+ * Le 稽古 complet : kata dus et nouveaux, phrases de l'article la semaine du cours, et deux
+ * phrases à répéter à l'oreille. Depuis une page (focus), seulement ce qui est demandé.
+ */
+export function composerSeance(
+  d: Donnees,
+  o: {
+    maintenant?: Date;
+    focus?: string;
+    encore?: boolean;
+    canal: Canal;
+    ecoute?: boolean;
+  },
+): Item[] {
+  const maintenant = o.maintenant ?? new Date();
+  const j = d.journal[cleJour(maintenant)];
+  const saga = exercicesRecents(d.saga);
+  const riho = exercicesRiho(d.riho, maintenant);
+  enregistrer([...saga, ...riho]);
+  const items = composer(d.cartes, {
+    maintenant,
+    focus: o.focus,
+    canal: o.canal,
+    // La Saga n'entre plus d'elle-même dans le 稽古 : seulement depuis son écran (#/keiko/saga).
+    extra: o.focus === 'saga' ? saga : o.focus ? [] : riho,
+    extraMax: o.focus ? SAGA_PAR_SEANCE : RIHO_PAR_SEANCE,
+    nouveaux: o.encore || o.focus ? Infinity : NOUVEAUX_PAR_JOUR - (j?.nouvelles ?? 0),
+  });
+  return o.focus || o.ecoute === false ? items : avecEcoute(items, phrasesEcoute(d));
+}

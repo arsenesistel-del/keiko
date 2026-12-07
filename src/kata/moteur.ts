@@ -1,6 +1,7 @@
 // Le moteur des kata : la liste des exercices, le palier de chaque structure et la
 // composition du 稽古 du jour. DESIGN.md, section 6.
 
+import type { PhraseDictee } from '../ecoute';
 import { mores } from '../kana';
 import { cle, estDue, hache, TAILLE_SEANCE, type Canal, type EtatCarte } from '../srs';
 import { CATALOGUE, kataParId, type Kata } from './catalogue';
@@ -11,7 +12,12 @@ import { lireReponses, type Reponse } from './juge';
 
 export type Palier = 1 | 2 | 3 | 4 | 5;
 
-export const PALIERS: { n: Palier; ja: string; nom: string; seance?: number }[] = [
+export const PALIERS: {
+  n: Palier;
+  ja: string;
+  nom: string;
+  seance?: number;
+}[] = [
   { n: 1, ja: '写', nom: 'Remettre' },
   { n: 2, ja: '変', nom: 'Transformer' },
   { n: 3, ja: '組', nom: 'Construire' },
@@ -132,12 +138,20 @@ function palierAcquis(exs: Exercice[], cartes: Record<string, EtatCarte>): { net
       n.forEach((j) => jours.add(j));
     }
   }
-  return { nets, acquis: nets >= Math.min(NETS_POUR_ACQUERIR, exs.length) && jours.size >= 2 };
+  return {
+    nets,
+    acquis: nets >= Math.min(NETS_POUR_ACQUERIR, exs.length) && jours.size >= 2,
+  };
 }
 
 export function etatKata(k: Kata, cartes: Record<string, EtatCarte>): EtatKata {
   const exs = exercicesDuKata(k);
-  const p = PALIERS_EX.map((n) => palierAcquis(exs.filter((e) => e.palier === n), cartes));
+  const p = PALIERS_EX.map((n) =>
+    palierAcquis(
+      exs.filter((e) => e.palier === n),
+      cartes,
+    ),
+  );
   // Acquis : les paliers dans l'ordre, tant qu'ils le sont tous.
   const saut = cartes[cleSaut(k.id)]?.saut ?? 0;
   let acquis = 0;
@@ -186,7 +200,9 @@ export const KATA_ACTIFS = 2;
 
 export type Item =
   | { type: 'intro'; kata: Kata }
-  | { type: 'ex'; ex: Exercice; essai: 1 | 2 };
+  | { type: 'ex'; ex: Exercice; essai: 1 | 2 }
+  /** 聞 Une phrase connue, entendue puis répétée (séance du jour). */
+  | { type: 'ecoute'; phrase: PhraseDictee };
 
 export interface Options {
   maintenant: Date;
@@ -238,8 +254,7 @@ export function composer(cartes: Record<string, EtatCarte>, o: Options): Item[] 
 
   // Depuis la page d'un kata (ou la Saga), s'il n'y a plus rien de dû ni de neuf : on revoit quand même.
   if (o.focus && !dues.length && !neufs.length && !enPlus.length) {
-    if (o.focus === 'saga')
-      return (o.extra ?? []).slice(0, taille).map((ex) => ({ type: 'ex', ex, essai: 1 }));
+    if (o.focus === 'saga') return (o.extra ?? []).slice(0, taille).map((ex) => ({ type: 'ex', ex, essai: 1 }));
     const k = kataParId.get(o.focus);
     if (k)
       return exercicesDuKata(k)
@@ -253,7 +268,7 @@ export function composer(cartes: Record<string, EtatCarte>, o: Options): Item[] 
   const presentes = new Set<string>();
   for (const ex of [...dues, ...enPlus, ...neufs]) {
     const k = ex.kata;
-    if (!k.saga && !presentes.has(k.id) && !estCommence(etatKata(k, cartes))) items.push({ type: 'intro', kata: k });
+    if (!k.etiquette && !presentes.has(k.id) && !estCommence(etatKata(k, cartes))) items.push({ type: 'intro', kata: k });
     presentes.add(k.id);
     items.push({ type: 'ex', ex, essai: 1 });
   }
@@ -269,11 +284,7 @@ export function indices(e: Exercice): string[] {
   const lecture = r.kana ?? r.ja;
   if (e.palier === 1) {
     const ms = mores(lecture);
-    return [
-      ms[0] + '…',
-      ms[0] + '○'.repeat(Math.max(0, ms.length - 1)),
-      e.kata.jointures.join('　·　'),
-    ];
+    return [ms[0] + '…', ms[0] + '○'.repeat(Math.max(0, ms.length - 1)), e.kata.jointures.join('　·　')];
   }
   const ja = [...r.ja];
   return [e.kata.jointures.join('　·　'), ja.slice(0, Math.ceil(ja.length / 2)).join('') + '…', ja.slice(0, -3).join('') + '…'];
@@ -286,7 +297,7 @@ export function indices(e: Exercice): string[] {
  */
 export const BEQUILLES_MAX = 2;
 export function bequilles(e: Exercice, cartes: Record<string, EtatCarte>): number {
-  if (e.kata.kit || e.kata.saga || !e.kata.jointures.length) return 0;
+  if (e.kata.kit || e.kata.etiquette || !e.kata.jointures.length) return 0;
   const n = etatKata(e.kata, cartes).nets[e.palier];
   return n >= NETS_POUR_OUVRIR ? 0 : n >= 1 ? 1 : 2;
 }

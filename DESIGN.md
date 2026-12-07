@@ -210,8 +210,8 @@ Arsène, après un premier essai : trop de cases à l'ouverture, des îlots qui 
 
 1. **Accueil épuré** (fait, PR #31) : le 稽古 du jour, la trace du jour (Anki, Saga, Keiko ; vidéo et texte en plus, pour la trace de l'effort), la semaine, et au plus une proposition selon la semaine type. Le reste va dans **道 Outils**. La Saga sort du 稽古 (elle fait déjà ses cartes Anki).
 2. **L'oral d'abord** : le micro par défaut ; on parle, on relit, on envoie soi-même (PR #30). L'écrit vient après.
-3. **Les béquilles** : au début d'un kata, l'aide est déjà affichée (jointure, début de la réponse), puis elle tombe à mesure des réussites sans aide ; on voit combien il en reste.
-4. **Le lien automatique** : la semaine du cours, les phrases de l'article de Riho entrent seules dans la séance ; le jour vidéo, l'accueil la propose.
+3. **Les béquilles** (fait, PR #32) : au début d'un kata, l'aide est déjà affichée (jointure, début de la réponse), puis elle tombe à mesure des réussites sans aide ; on voit combien il en reste.
+4. **Tout dans la séance du jour** (fait) : l'onglet Outils disparaît (Arsène n'y irait jamais ; il reste joignable depuis le Carnet, « Tous les outils »). Le 稽古 compose lui-même : les kata, deux phrases **聞 Répète** glissées au tiers et aux deux tiers (entendues, puis redites au micro ou tapées), les phrases clés de l'article de Riho pendant 8 jours après son ajout (2 par séance, palier 3), et à la fin une seule proposition **Pour finir** selon la semaine type (vidéo le lundi et le jeudi, l'article, sinon le journal parlé). Code : `src/seance.ts`.
 5. **Le compagnon** (fin du plan) : un petit personnage en pixel art qui se balade dans l'écran pendant les séances, habille l'appli et évolue avec les performances (montée en puissance très poussée, beaucoup d'animation). Pas d'élève de judo ni de chemin façon Duolingo. Une place lui est gardée sur l'accueil.
 
 ## 18. Plan des séances
