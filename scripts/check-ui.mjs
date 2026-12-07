@@ -183,6 +183,83 @@ for (const [nom, taille] of Object.entries(formats)) {
   await ctx.close();
 }
 
+// Palier 3 avec l'IA (serveur simulé) : réponse inconnue jugée « presque », puis le carnet de fautes.
+{
+  const ctx = await navigateur.newContext({ viewport: formats.telephone, deviceScaleFactor: 2, serviceWorkers: 'block' });
+  await ctx.addInitScript(() => {
+    localStorage.setItem('keiko.mode', 'ecrit');
+    localStorage.setItem('keiko.phrase', 'phrase d’essai');
+  });
+  const appels = [];
+  await ctx.route((u) => u.hostname.endsWith('.workers.dev'), (route) => {
+    const req = route.request();
+    const chemin = new URL(req.url()).pathname;
+    appels.push(`${req.method()} ${chemin}`);
+    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+    const json = (corps, status = 200) => route.fulfill({ status, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify(corps) });
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+    if (chemin === '/etat') return json({ reclame: true, ok: true, depense: 0.02, plafond: 5 });
+    if (chemin === '/sauvegarde') return req.method() === 'GET' ? json(null) : json({ ok: true });
+    if (chemin === '/juger')
+      return json({
+        verdict: 'presque',
+        correction: '荷物は明日届くはずだ',
+        explication: '来る se dit pour une personne qui vient vers toi ; pour un colis, on dit 届く (arriver à destination).',
+        structure: true,
+        categorie: 'vocabulaire',
+      });
+    return json({}, 404);
+  });
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => erreurs.push(`palier 3 : ${e.message}`));
+  page.on('console', (m) => m.type() === 'error' && erreurs.push(`palier 3 : ${m.text()}`));
+  await page.goto(`${base}?ambiance=jour`, { waitUntil: 'networkidle' });
+  await page.waitForSelector('.heros');
+  // Paliers 1 et 2 de ～はずだ déjà vus et réussis (trois réussites nettes chacun).
+  await page.evaluate(async () => {
+    const db = await new Promise((ok) => (indexedDB.open('keiko').onsuccess = (e) => ok(e.target.result)));
+    const tx = db.transaction('cartes', 'readwrite');
+    const due = new Date(Date.now() + 20 * 864e5).toISOString();
+    for (const p of [1, 2])
+      for (const n of [0, 1, 2, 3, 4])
+        tx.objectStore('cartes').put(
+          {
+            fsrs: { due, stability: 20, difficulty: 5, elapsed_days: 0, scheduled_days: 20, learning_steps: 0, reps: 1, lapses: 0, state: 2, last_review: '2026-01-01T12:00:00Z' },
+            dernier: 'juste',
+            nets: n < 3 ? ['2026-01-01'] : [],
+          },
+          `kata:hazu.${p}.${n}:ecrit`,
+        );
+    await new Promise((ok) => (tx.oncomplete = ok));
+  });
+  await page.goto(`${base}?ambiance=jour#/keiko/hazu`, { waitUntil: 'networkidle' });
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForSelector('.idee');
+  await page.screenshot({ path: 'captures/telephone-jour-17-construire.png' });
+  await page.fill('.champ', 'にもつはあしたくるはずだ');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('.explication');
+  verifier((await page.textContent('.verdict'))?.includes('Presque'), 'palier 3 : verdict presque absent');
+  verifier(appels.includes('POST /juger'), 'palier 3 : IA pas appelée');
+  await page.screenshot({ path: 'captures/telephone-jour-18-construire-ia.png' });
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('.idee');
+  // Une réponse connue : jugée sur place, sans l'IA.
+  const avant = appels.filter((a) => a === 'POST /juger').length;
+  await page.fill('.champ', 'にほんにすんでいたから、にほんごがはなせるはずだ');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('.verdict.juste');
+  verifier(appels.filter((a) => a === 'POST /juger').length === avant, 'palier 3 : IA appelée pour une réponse connue');
+  await page.click('.fermer');
+  await page.goto(`${base}?ambiance=jour#/carnet`, { waitUntil: 'networkidle' });
+  await page.waitForSelector('.fautes li');
+  verifier((await page.textContent('.fautes'))?.includes('届く'), 'carnet : faute absente');
+  verifier((await page.textContent('.reglage-ia'))?.includes('Branchée'), 'carnet : IA pas branchée');
+  verifier(appels.includes('PUT /sauvegarde'), 'synchro : rien envoyé');
+  await page.screenshot({ path: 'captures/telephone-jour-19-carnet-fautes.png', fullPage: true });
+  await ctx.close();
+}
+
 // Le manifeste et le service worker existent.
 const page = await navigateur.newPage();
 await page.goto(base, { waitUntil: 'networkidle' });

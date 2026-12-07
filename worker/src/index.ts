@@ -25,6 +25,9 @@ async function empreinte(texte: string): Promise<string> {
   return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+/** Taille maximale de la sauvegarde partagée. */
+const SAUVEGARDE_MAX = 8 * 1024 * 1024;
+
 const mois = () => new Date().toISOString().slice(0, 7);
 
 async function depense(env: Env): Promise<number> {
@@ -40,8 +43,15 @@ async function ajouterDepense(env: Env, usd: number) {
 /** La phrase secrète : réclamée une fois, puis vérifiée à chaque appel. */
 async function autorise(req: Request, env: Env): Promise<boolean> {
   const attendue = await env.KEIKO.get('phrase');
-  const donnee = req.headers.get('authorization')?.replace(/^Bearer\s+/i, '');
-  if (!attendue || !donnee) return false;
+  const brute = req.headers.get('authorization')?.replace(/^Bearer\s+/i, '');
+  if (!attendue || !brute) return false;
+  // Le client encode la phrase (accents) : encodeURIComponent.
+  let donnee: string;
+  try {
+    donnee = decodeURIComponent(brute);
+  } catch {
+    return false;
+  }
   return (await empreinte(donnee)) === attendue;
 }
 
@@ -64,7 +74,11 @@ export interface Jugement {
   explication: string;
   /** La structure demandée est-elle employée ? */
   structure: boolean;
+  /** Le genre de la faute principale. */
+  categorie: (typeof CATEGORIES)[number];
 }
+
+const CATEGORIES = ['jointure', 'particule', 'conjugaison', 'registre', 'vocabulaire', 'ordre', 'sens', 'structure', 'aucune'] as const;
 
 const SCHEMA = {
   type: 'object',
@@ -73,8 +87,9 @@ const SCHEMA = {
     correction: { type: 'string' },
     explication: { type: 'string' },
     structure: { type: 'boolean' },
+    categorie: { type: 'string', enum: CATEGORIES },
   },
-  required: ['verdict', 'correction', 'explication', 'structure'],
+  required: ['verdict', 'correction', 'explication', 'structure', 'categorie'],
   additionalProperties: false,
 } as const;
 
@@ -85,7 +100,8 @@ const CONSIGNE = `Tu es professeur de japonais. Un apprenant francophone de nive
 - "faux" : la structure imposée manque, le sens n'est pas le bon, ou il y a plusieurs fautes.
 
 "correction" : la phrase de l'apprenant corrigée en changeant le moins possible, en japonais. Si elle est juste, recopie-la.
-"explication" : en français, au tutoiement, une ou deux phrases courtes. Nomme la faute et la règle, sans compliment ni formule. Si c'est juste, dis seulement ce qui mérite d'être remarqué, ou laisse vide.`;
+"explication" : en français, au tutoiement, une ou deux phrases courtes. Nomme la faute et la règle, sans compliment ni formule. Si c'est juste, dis seulement ce qui mérite d'être remarqué, ou laisse vide.
+"categorie" : le genre de la faute principale. "jointure" pour une faute dans la façon d'attacher la structure (forme du verbe ou de l'adjectif devant elle, な ou の oublié ou en trop), "particule", "conjugaison" (ailleurs que dans la jointure), "registre", "vocabulaire", "ordre" des mots, "sens" quand l'idée n'est pas la bonne, "structure" quand la structure imposée manque. "aucune" si c'est juste.`;
 
 export async function juger(d: DemandeJuger, client: Pick<Anthropic, 'messages'>): Promise<{ jugement: Jugement; usd: number }> {
   const demande = [
@@ -151,7 +167,7 @@ export async function traiter(req: Request, env: Env, client?: Pick<Anthropic, '
     ? {
         'access-control-allow-origin': origine,
         'access-control-allow-headers': 'authorization, content-type',
-        'access-control-allow-methods': 'GET, POST, OPTIONS',
+        'access-control-allow-methods': 'GET, POST, PUT, OPTIONS',
         'access-control-max-age': '86400',
         vary: 'origin',
       }
@@ -193,6 +209,23 @@ export async function traiter(req: Request, env: Env, client?: Pick<Anthropic, '
       await ajouterDepense(env, usd);
       await env.KEIKO.put(cle, JSON.stringify(jugement), { expirationTtl: 60 * 60 * 24 * 90 });
       return enJson(jugement, 200, cors);
+    }
+
+    if (chemin === '/sauvegarde' && (req.method === 'GET' || req.method === 'PUT')) {
+      if (!(await autorise(req, env))) throw new Erreur(401, 'phrase-secrete');
+      if (req.method === 'GET') {
+        const s = await env.KEIKO.get('sauvegarde');
+        return s ? new Response(s, { headers: { 'content-type': 'application/json', ...cors } }) : enJson(null, 200, cors);
+      }
+      const corps = await req.text();
+      if (corps.length > SAUVEGARDE_MAX) throw new Erreur(413, 'trop-gros');
+      try {
+        JSON.parse(corps);
+      } catch {
+        throw new Erreur(400, 'json');
+      }
+      await env.KEIKO.put('sauvegarde', corps);
+      return enJson({ ok: true }, 200, cors);
     }
 
     return enJson({ erreur: 'introuvable' }, 404, cors);
