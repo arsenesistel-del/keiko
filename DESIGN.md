@@ -216,6 +216,7 @@ Une séance par fil, sur sa branche, fusionnée dans `main` à la fin. À partir
 | 5 | Palier 4 Répondre (questions entendues), catalogue étendu à tout N3, placement initial | Palier 4 et placement faits ; catalogue N3 à venir (5 bis) |
 | 6 | Kit Japon | Rien |
 | 7 | Conversations à mission (palier 5) et journal parlé | Rien |
+| 7 bis | **Finition visuelle, niveau vraie appli** : système de design revu (typo, espacements, icônes, couleurs), transitions et micro-animations, états vides et chargements, retours tactiles, écrans revus un par un sur téléphone et PC, comparés à des applis de référence | Deux ou trois applis dont il aime le rendu |
 | 8 | Cycle Riho 1 : article, lecture suivie, phrases clés, 4/3/2 | Un lien d'article |
 | 9 | Cycle Riho 2 : simulation du vendredi, débrief, fiche pour Riho | Une semaine de cours |
 | 10 | Écoute des vidéos YouTube | Un lien de vidéo |
