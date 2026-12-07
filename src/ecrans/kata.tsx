@@ -3,7 +3,7 @@
 import { phraseJa } from '../anki/notes';
 import { SITUATIONS } from '../japon/kit';
 import { CATALOGUE, FAMILLES, kataParId } from '../kata/catalogue';
-import { avancement, estCommence, etatKata, PALIER_MAX, PALIERS, type PalierEx } from '../kata/moteur';
+import { avancement, estCommence, etatKata, PALIER_MAX, PALIERS, PLACER_POUR_ACQUERIR, type PalierEx } from '../kata/moteur';
 import { aller, retour } from '../route';
 import type { Donnees } from '../stockage';
 import { Sceau, Traits } from '../ui/ornements';
@@ -156,8 +156,8 @@ export function DetailKata({ id, donnees, sauter }: { id: string; donnees: Donne
         <ol class="paliers">
           {PALIERS.filter((p) => !p.seance).map((p) => {
             const acquis = p.n <= e.acquis;
-            const ouvert = p.n <= PALIER_MAX && e.ouverts.includes(p.n as PalierEx);
-            const nets = p.n <= PALIER_MAX ? e.nets[p.n as PalierEx] : 0;
+            const ouvert = p.n === 5 ? e.placer.ouvert : e.ouverts.includes(p.n as PalierEx);
+            const nets = p.n === 5 ? 0 : e.nets[p.n as PalierEx];
             return (
               <li key={p.n} class={acquis ? 'acquis' : ouvert ? 'ouvert' : 'ferme'}>
                 <span class="palier-ja" lang="ja">
@@ -168,7 +168,9 @@ export function DetailKata({ id, donnees, sauter }: { id: string; donnees: Donne
                   <small>
                     {acquis
                       ? 'Acquis'
-                      : ouvert
+                      : p.n === 5 && ouvert
+                        ? `${e.placer.jours} / ${PLACER_POUR_ACQUERIR} conversations où tu l’as placé deux fois`
+                        : ouvert
                           ? `${nets} / 4 réussis sans indice, sur deux jours`
                           : `S’ouvre après 3 réussites au palier ${p.n - 1}`}
                   </small>
@@ -176,17 +178,13 @@ export function DetailKata({ id, donnees, sauter }: { id: string; donnees: Donne
               </li>
             );
           })}
-          <li class="ferme">
-            <span class="palier-ja" lang="ja">
-              …
-            </span>
-            <span class="palier-nom">
-              Placer
-              <small>Le palier 5, en conversation, arrive bientôt</small>
-            </span>
-          </li>
         </ol>
-        {e.acquis < PALIER_MAX - 1 && (
+        {e.placer.ouvert && (
+          <button class="secondaire large" onClick={() => aller({ nom: 'placer', id: k.id })}>
+            <span lang="ja">使</span> Le placer en conversation
+          </button>
+        )}
+        {e.acquis < 4 && (
           <div class="petites-actions">
             <button type="button" onClick={() => sauter(k.id, e.acquis + 1)}>
               Je connais déjà le palier « {PALIERS[e.acquis].nom} » : passer

@@ -16,7 +16,7 @@ export const PALIERS: { n: Palier; ja: string; nom: string; seance?: number }[] 
   { n: 2, ja: '変', nom: 'Transformer' },
   { n: 3, ja: '組', nom: 'Construire' },
   { n: 4, ja: '答', nom: 'Répondre' },
-  { n: 5, ja: '使', nom: 'Placer', seance: 7 },
+  { n: 5, ja: '使', nom: 'Placer' },
 ];
 
 /** Paliers qui ont des exercices. */
@@ -107,10 +107,16 @@ export interface EtatKata {
   nets: Record<PalierEx, number>;
   /** Paliers sautés au placement (déjà sus) : ils comptent comme acquis, sans exercices neufs. */
   saut: number;
+  /** Palier 5 : ouvert (conversation possible), et jours réussis. */
+  placer: { ouvert: boolean; jours: number };
 }
 
 /** Clé où l'on garde le placement d'un kata, parmi les cartes (elle voyage avec la synchro). */
 export const cleSaut = (kataId: string) => `saut:${kataId}`;
+/** Palier 5 : les jours où la structure a été placée deux fois dans une conversation. */
+export const clePlacer = (kataId: string) => `placer:${kataId}`;
+/** Jours de conversation réussie pour acquérir le palier 5. */
+export const PLACER_POUR_ACQUERIR = 2;
 
 function palierAcquis(exs: Exercice[], cartes: Record<string, EtatCarte>): { nets: number; acquis: boolean } {
   const jours = new Set<string>();
@@ -132,10 +138,20 @@ export function etatKata(k: Kata, cartes: Record<string, EtatCarte>): EtatKata {
   const saut = cartes[cleSaut(k.id)]?.saut ?? 0;
   let acquis = 0;
   while (acquis < p.length && (p[acquis].acquis || acquis < saut)) acquis++;
+  const joursPlaces = cartes[clePlacer(k.id)]?.nets?.length ?? 0;
+  if (acquis === p.length && joursPlaces >= PLACER_POUR_ACQUERIR) acquis = 5;
   // Ouvert : le palier 1, puis chaque palier dont le précédent a assez de réussites.
   // Le kit Japon n'a que des phrases à construire, ouvertes d'emblée.
   if (k.kit)
-    return { acquis: 0, ouverts: [3], vus: exs.filter((e) => vu(e, cartes)).length, total: exs.length, nets: { 1: 0, 2: 0, 3: p[2].nets, 4: 0 }, saut: 0 };
+    return {
+      acquis: 0,
+      ouverts: [3],
+      vus: exs.filter((e) => vu(e, cartes)).length,
+      total: exs.length,
+      nets: { 1: 0, 2: 0, 3: p[2].nets, 4: 0 },
+      saut: 0,
+      placer: { ouvert: false, jours: 0 },
+    };
   const ouverts: PalierEx[] = [1];
   for (let n = 1; n < p.length; n++)
     if (p[n - 1].acquis || n <= saut || p[n - 1].nets >= NETS_POUR_OUVRIR) ouverts.push(PALIERS_EX[n]);
@@ -147,6 +163,10 @@ export function etatKata(k: Kata, cartes: Record<string, EtatCarte>): EtatKata {
     total: exs.length,
     nets: { 1: p[0].nets, 2: p[1].nets, 3: p[2].nets, 4: p[3].nets },
     saut,
+    placer: {
+      ouvert: acquis >= 4 || p[3].nets >= NETS_POUR_OUVRIR,
+      jours: joursPlaces,
+    },
   };
 }
 
@@ -250,7 +270,11 @@ export function indices(e: Exercice): string[] {
 
 /** Avancement dans le palier en cours, de 0 à 1 (pour le trait entamé). */
 export const avancement = (e: EtatKata) =>
-  e.acquis >= PALIERS_EX.length ? 0 : Math.min(1, e.nets[(e.acquis + 1) as PalierEx] / NETS_POUR_ACQUERIR);
+  e.acquis >= 5
+    ? 0
+    : e.acquis === PALIERS_EX.length
+      ? Math.min(1, e.placer.jours / PLACER_POUR_ACQUERIR)
+      : Math.min(1, e.nets[(e.acquis + 1) as PalierEx] / NETS_POUR_ACQUERIR);
 
 /** Le palier le plus haut qui a des exercices. */
-export const PALIER_MAX = PALIERS_EX.length;
+export const PALIER_MAX = 5;

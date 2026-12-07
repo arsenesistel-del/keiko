@@ -133,6 +133,8 @@ export interface DemandeConverser {
   mission: string;
   /** Les répliques jusqu'ici ; la dernière est celle de l'apprenant (vide pour commencer). */
   messages: { role: 'user' | 'assistant'; content: string }[];
+  /** Palier 5 : la structure que l'apprenant doit placer. */
+  structure?: { ja: string; sens: string };
 }
 
 export interface Replique {
@@ -146,6 +148,8 @@ export interface Replique {
   remarque: string;
   /** Vrai quand tout ce que demande la mission a été fait. */
   mission_finie: boolean;
+  /** Palier 5 : sa dernière phrase emploie la structure, correctement et à propos. */
+  structure_placee: boolean;
 }
 
 const SCHEMA_REPLIQUE = {
@@ -156,8 +160,9 @@ const SCHEMA_REPLIQUE = {
     correction: { type: 'string' },
     remarque: { type: 'string' },
     mission_finie: { type: 'boolean' },
+    structure_placee: { type: 'boolean' },
   },
-  required: ['reponse', 'traduction', 'correction', 'remarque', 'mission_finie'],
+  required: ['reponse', 'traduction', 'correction', 'remarque', 'mission_finie', 'structure_placee'],
   additionalProperties: false,
 } as const;
 
@@ -168,7 +173,12 @@ const consigneConversation = (d: DemandeConverser) => `Tu joues un personnage au
 - "correction" : sa dernière phrase, telle qu'un Japonais la dirait dans cette situation, en changeant le moins possible. Laisse vide si elle était correcte et naturelle, ou si c'est le début.
 - "remarque" : si tu as corrigé, une phrase courte en français, au tutoiement, qui nomme la faute. Sinon vide.
 - "mission_finie" : vrai seulement quand il a fait tout ce que la mission demande.
-Si sa phrase est incompréhensible, ton personnage le dit poliment en japonais et attend qu'il reformule.`;
+Si sa phrase est incompréhensible, ton personnage le dit poliment en japonais et attend qu'il reformule.
+${
+  d.structure
+    ? `- Il doit placer la structure ${d.structure.ja} (${d.structure.sens}). Amène la conversation, par tes questions, vers des sujets où elle vient naturellement, sans jamais la prononcer ni la suggérer. "structure_placee" : vrai si sa dernière phrase l'emploie, avec une jointure correcte et à propos ; une petite faute ailleurs n'empêche pas. Sinon faux.`
+    : '- "structure_placee" : toujours faux.'
+}`;
 
 export async function converser(d: DemandeConverser, client: Pick<Anthropic, 'messages'>): Promise<{ replique: Replique; usd: number }> {
   // L'API veut un premier message de l'apprenant : au début, une indication de scène.
@@ -197,7 +207,62 @@ function lireConversation(x: any): DemandeConverser {
     x.messages.every((m: any, i: number) => m && (m.role === 'user' || m.role === 'assistant') && texteValide(m.content, 600) && (i === 0 || m.role !== x.messages[i - 1].role)) &&
     (x.messages.length === 0 || x.messages[x.messages.length - 1].role === 'user');
   if (!ok) throw new Erreur(400, 'demande-invalide');
-  return { role: x.role, mission: x.mission, messages: x.messages.map((m: any) => ({ role: m.role, content: m.content })) };
+  const structure =
+    x.structure && texteValide(x.structure.ja, 40) && texteValide(x.structure.sens, 300) ? { ja: x.structure.ja, sens: x.structure.sens } : undefined;
+  return { role: x.role, mission: x.mission, messages: x.messages.map((m: any) => ({ role: m.role, content: m.content })), structure };
+}
+
+export interface Journal {
+  /** Le texte entier, réécrit comme un Japonais l'aurait dit, en gardant ses idées. */
+  version_naturelle: string;
+  corrections: { donne: string; correction: string; remarque: string; categorie: (typeof CATEGORIES)[number] }[];
+  /** Un mot d'encouragement précis, en français, et une structure à essayer la prochaine fois. */
+  commentaire: string;
+}
+
+const SCHEMA_JOURNAL = {
+  type: 'object',
+  properties: {
+    version_naturelle: { type: 'string' },
+    corrections: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          donne: { type: 'string' },
+          correction: { type: 'string' },
+          remarque: { type: 'string' },
+          categorie: { type: 'string', enum: CATEGORIES },
+        },
+        required: ['donne', 'correction', 'remarque', 'categorie'],
+        additionalProperties: false,
+      },
+    },
+    commentaire: { type: 'string' },
+  },
+  required: ['version_naturelle', 'corrections', 'commentaire'],
+  additionalProperties: false,
+} as const;
+
+const CONSIGNE_JOURNAL = `Tu es professeur de japonais. Un apprenant francophone de niveau N3 raconte sa journée en japonais (tapé ou dicté au micro : la transcription peut contenir des kanji choisis au hasard pour un son juste, ne les compte pas comme fautes). Tu corriges.
+
+- "version_naturelle" : tout son texte réécrit comme un Japonais de son âge le dirait à l'oral, en gardant ses idées et sa forme (neutre ou polie). Pas plus long que l'original.
+- "corrections" : au plus 6, les plus utiles. "donne" : le morceau fautif tel qu'il l'a écrit ; "correction" : le morceau corrigé ; "remarque" : en français, au tutoiement, une phrase courte qui nomme la règle ; "categorie" : jointure, particule, conjugaison, registre, vocabulaire, ordre, sens ou structure.
+- "commentaire" : en français, deux phrases au plus : ce qui était réussi, précisément, et une structure N3 qui aurait servi dans son texte, avec l'exemple tiré de son histoire.`;
+
+export async function corrigerJournal(texte: string, client: Pick<Anthropic, 'messages'>): Promise<{ journal: Journal; usd: number }> {
+  const r = await client.messages.create({
+    model: MODELE_CONVERSATION,
+    max_tokens: 4000,
+    system: CONSIGNE_JOURNAL,
+    messages: [{ role: 'user', content: texte }],
+    output_config: { effort: 'low', format: { type: 'json_schema', schema: SCHEMA_JOURNAL } },
+  });
+  const usd = (r.usage.input_tokens * PRIX_CONVERSATION.entree + r.usage.output_tokens * PRIX_CONVERSATION.sortie) / 1e6;
+  if (r.stop_reason === 'refusal') throw new Erreur(502, 'refus');
+  const bloc = r.content.find((b) => b.type === 'text');
+  if (!bloc || bloc.type !== 'text' || r.stop_reason === 'max_tokens') throw new Erreur(502, 'reponse-incomplete');
+  return { journal: JSON.parse(bloc.text) as Journal, usd };
 }
 
 class Erreur extends Error {
@@ -294,6 +359,16 @@ export async function traiter(req: Request, env: Env, client?: Pick<Anthropic, '
       const { replique, usd } = await converser(d, client ?? new Anthropic({ apiKey: env.ANTHROPIC_API_KEY }));
       await ajouterDepense(env, usd);
       return enJson(replique, 200, cors);
+    }
+
+    if (req.method === 'POST' && chemin === '/journal') {
+      if (!(await autorise(req, env))) throw new Erreur(401, 'phrase-secrete');
+      const { texte } = ((await req.json().catch(() => ({}))) ?? {}) as { texte?: unknown };
+      if (!texteValide(texte, 2000)) throw new Erreur(400, 'demande-invalide');
+      if ((await depense(env)) >= Number(env.PLAFOND_USD)) throw new Erreur(429, 'plafond');
+      const { journal, usd } = await corrigerJournal(texte, client ?? new Anthropic({ apiKey: env.ANTHROPIC_API_KEY }));
+      await ajouterDepense(env, usd);
+      return enJson(journal, 200, cors);
     }
 
     if (chemin === '/sauvegarde' && (req.method === 'GET' || req.method === 'PUT')) {

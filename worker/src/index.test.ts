@@ -112,7 +112,7 @@ describe('serveur', () => {
           return {
             stop_reason: 'end_turn',
             usage: { input_tokens: 500, output_tokens: 100 },
-            content: [{ type: 'text', text: JSON.stringify({ reponse: 'いらっしゃいませ', traduction: 'Bienvenue', correction: '', remarque: '', mission_finie: false }) }],
+            content: [{ type: 'text', text: JSON.stringify({ reponse: 'いらっしゃいませ', traduction: 'Bienvenue', correction: '', remarque: '', mission_finie: false, structure_placee: false }) }],
           };
         },
       },
@@ -124,5 +124,21 @@ describe('serveur', () => {
     expect(recu.messages[0].role).toBe('user');
     const mauvais = { ...corps, messages: [{ role: 'assistant', content: 'x' }] };
     expect((await traiter(req('/converser', mauvais, 'une longue phrase'), e, c)).status).toBe(400);
+  });
+
+  it('corrige le journal parlé', async () => {
+    const e = env();
+    await traiter(req('/reclamer', { phrase: 'une longue phrase' }), e);
+    const c = {
+      messages: {
+        create: async () => ({
+          stop_reason: 'end_turn',
+          usage: { input_tokens: 800, output_tokens: 400 },
+          content: [{ type: 'text', text: JSON.stringify({ version_naturelle: 'v', corrections: [], commentaire: 'c' }) }],
+        }),
+      },
+    } as any;
+    expect(await (await traiter(req('/journal', { texte: '今日は仕事に行った。' }, 'une longue phrase'), e, c)).json()).toMatchObject({ version_naturelle: 'v' });
+    expect((await traiter(req('/journal', { texte: '' }, 'une longue phrase'), e, c)).status).toBe(400);
   });
 });

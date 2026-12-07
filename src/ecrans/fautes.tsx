@@ -1,6 +1,7 @@
 // Le carnet de fautes : les dernières, et ce qui revient le plus.
 
 import { situationDe } from '../japon/kit';
+import { kataParId } from '../kata/catalogue';
 import { EXERCICES } from '../kata/moteur';
 import type { Faute } from '../stockage';
 
@@ -15,13 +16,23 @@ export const CATEGORIES: Record<string, string> = {
   structure: 'Structure absente',
 };
 
+/** D'où vient la faute : kata, conversation du kit, kata placé ou journal. */
+function origine(ex: string, detail: boolean): string | undefined {
+  const e = EXERCICES.get(ex);
+  if (e) return e.kata.ja;
+  if (ex.startsWith('mission:')) return detail ? `会話 · ${situationDe(`kit-${ex.slice(8)}`)?.ja ?? ''}` : '会話';
+  if (ex.startsWith('placer:')) return kataParId.get(ex.slice(7))?.ja ?? '使';
+  if (ex === 'journal') return '日記';
+  return undefined;
+}
+
 export function Fautes({ fautes }: { fautes: Faute[] }) {
   if (!fautes.length) return <p class="doux">Rien pour l’instant. Chaque réponse ratée viendra ici, avec sa correction.</p>;
   const parCategorie = new Map<string, number>();
   const parKata = new Map<string, number>();
   for (const f of fautes) {
     if (f.categorie && CATEGORIES[f.categorie]) parCategorie.set(f.categorie, (parCategorie.get(f.categorie) ?? 0) + 1);
-    const k = EXERCICES.get(f.ex)?.kata.ja ?? (f.ex.startsWith('mission:') ? '会話' : undefined);
+    const k = origine(f.ex, false);
     if (k) parKata.set(k, (parKata.get(k) ?? 0) + 1);
   }
   const tri = (m: Map<string, number>) => [...m].sort((a, b) => b[1] - a[1]).slice(0, 4);
@@ -48,7 +59,7 @@ export function Fautes({ fautes }: { fautes: Faute[] }) {
             return (
               <li key={`${f.ex}|${f.le}`}>
                 <p class="faute-tete">
-                  <span lang="ja">{ex?.kata.ja ?? (f.ex.startsWith('mission:') ? `会話 · ${situationDe(`kit-${f.ex.slice(8)}`)?.ja ?? ''}` : '')}</span>
+                  <span lang="ja">{origine(f.ex, true) ?? ''}</span>
                   {f.categorie && CATEGORIES[f.categorie] && <span class="pastille doux">{CATEGORIES[f.categorie]}</span>}
                 </p>
                 {ex?.palier === 3 && <p class="doux">{ex.fr}</p>}

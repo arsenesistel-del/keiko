@@ -140,6 +140,7 @@ export interface Replique {
   correction: string;
   remarque: string;
   mission_finie: boolean;
+  structure_placee?: boolean;
 }
 
 export interface Message {
@@ -148,19 +149,49 @@ export interface Message {
 }
 
 /** Une réplique du personnage dans une conversation à mission. */
-export async function converser(role: string, mission: string, messages: Message[]): Promise<Replique | Echec> {
+export async function converser(
+  role: string,
+  mission: string,
+  messages: Message[],
+  structure?: { ja: string; sens: string },
+): Promise<Replique | Echec> {
   if (!iaActive()) return 'sans-ia';
   try {
     const r = await fetch(`${SERVEUR}/converser`, {
       method: 'POST',
       headers: entetes(),
-      body: JSON.stringify({ role, mission, messages }),
+      body: JSON.stringify({ role, mission, messages, structure }),
       signal: AbortSignal.timeout(40_000),
     });
     if (r.status === 429) return 'plafond';
     if (r.status === 401) return 'phrase';
     if (!r.ok) return 'reseau';
     return (await r.json()) as Replique;
+  } catch {
+    return 'reseau';
+  }
+}
+
+export interface CorrectionJournal {
+  version_naturelle: string;
+  corrections: { donne: string; correction: string; remarque: string; categorie: Categorie }[];
+  commentaire: string;
+}
+
+/** Le journal parlé : le texte corrigé, sa version naturelle et un commentaire. */
+export async function corrigerJournal(texte: string): Promise<CorrectionJournal | Echec> {
+  if (!iaActive()) return 'sans-ia';
+  try {
+    const r = await fetch(`${SERVEUR}/journal`, {
+      method: 'POST',
+      headers: entetes(),
+      body: JSON.stringify({ texte: texte.slice(0, 2000) }),
+      signal: AbortSignal.timeout(60_000),
+    });
+    if (r.status === 429) return 'plafond';
+    if (r.status === 401) return 'phrase';
+    if (!r.ok) return 'reseau';
+    return (await r.json()) as CorrectionJournal;
   } catch {
     return 'reseau';
   }

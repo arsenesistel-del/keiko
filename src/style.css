@@ -520,3 +520,20 @@ button:disabled { opacity: 0.4; cursor: default; }
 .attente-ia { animation: respirer 1.4s ease-in-out infinite; font-size: 1.4rem; margin: 0; }
 .mission-finie { display: flex; flex-direction: column; align-items: center; gap: 0.4rem; padding: 0.8rem 0; }
 .mission-finie p { margin: 0; font-weight: 500; }
+.dictee { flex: none; width: 3rem; height: 3rem; border-radius: 50%; border: 1.5px solid var(--trait); background: transparent; color: var(--encre-douce); font-size: 1.15rem; }
+.dictee.actif { border-color: var(--sceau); color: var(--sceau); animation: respirer 1.4s ease-in-out infinite; }
+.ligne-saisie { display: flex; gap: 0.5rem; align-items: center; }
+.ligne-saisie .champ { flex: 1; min-width: 0; }
+.bulle.moi.placee { border: 1px solid color-mix(in srgb, var(--sceau) 45%, var(--trait)); }
+.marque-placee { color: var(--sceau); font-size: 0.9rem; }
+
+/* Séance 7 : journal parlé */
+.ligne-saisie.haute { align-items: flex-end; }
+.champ.zone { resize: vertical; min-height: 9rem; line-height: 1.7; font-family: inherit; }
+.pistes { margin: 0.5rem 0 0; padding-left: 1.1rem; color: var(--encre-douce); font-size: 0.92rem; line-height: 1.6; }
+.journal-naturel { font-size: 1.15rem; line-height: 1.8; margin: 0.3rem 0 0; }
+.journal-parle .carte { margin-bottom: 0.9rem; }
+.entree-journal { display: flex; flex-direction: row; align-items: center; gap: 1rem; width: 100%; text-align: left; cursor: pointer; font: inherit; color: inherit; }
+.entree-journal > span:last-child { display: flex; flex-direction: column; gap: 0.15rem; }
+.entree-journal .entree-kanji { font-size: 1.6rem; color: var(--sceau); }
+.entree-journal:hover { border-color: var(--encre-douce); }
