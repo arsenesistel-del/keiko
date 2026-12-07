@@ -1,0 +1,210 @@
+// Le serveur de Keiko : il garde la clé Anthropic, vérifie la phrase secrète, tient le
+// plafond de dépense du mois et demande à Claude de juger les réponses libres.
+// DESIGN.md, section « IA ». Déployé par .github/workflows/serveur.yml.
+
+import Anthropic from '@anthropic-ai/sdk';
+
+export interface Env {
+  ANTHROPIC_API_KEY: string;
+  KEIKO: KVNamespace;
+  /** Origines autorisées, séparées par des virgules. */
+  ORIGINES: string;
+  /** Plafond de dépense par mois, en dollars. */
+  PLAFOND_USD: string;
+}
+
+const MODELE = 'claude-haiku-5-5';
+/** Prix par million de jetons, entrée et sortie (Haiku 5.5, invite de moins de 100 000 jetons). */
+const PRIX = { entree: 0.1, sortie: 0.5 };
+
+const enJson = (corps: unknown, statut = 200, entetes: HeadersInit = {}) =>
+  new Response(JSON.stringify(corps), { status: statut, headers: { 'content-type': 'application/json', ...entetes } });
+
+async function empreinte(texte: string): Promise<string> {
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texte));
+  return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+const mois = () => new Date().toISOString().slice(0, 7);
+
+async function depense(env: Env): Promise<number> {
+  return Number((await env.KEIKO.get(`depense:${mois()}`)) ?? 0);
+}
+
+async function ajouterDepense(env: Env, usd: number) {
+  const cle = `depense:${mois()}`;
+  const avant = Number((await env.KEIKO.get(cle)) ?? 0);
+  await env.KEIKO.put(cle, String(avant + usd), { expirationTtl: 60 * 60 * 24 * 400 });
+}
+
+/** La phrase secrète : réclamée une fois, puis vérifiée à chaque appel. */
+async function autorise(req: Request, env: Env): Promise<boolean> {
+  const attendue = await env.KEIKO.get('phrase');
+  const donnee = req.headers.get('authorization')?.replace(/^Bearer\s+/i, '');
+  if (!attendue || !donnee) return false;
+  return (await empreinte(donnee)) === attendue;
+}
+
+export interface DemandeJuger {
+  /** Identifiant de l'exercice, pour le cache. */
+  id: string;
+  kata: { ja: string; sens: string; jointures: string[] };
+  /** L'idée en français à mettre en japonais. */
+  idee: string;
+  /** Réponses connues comme justes. */
+  attendues: string[];
+  reponse: string;
+}
+
+export interface Jugement {
+  verdict: 'juste' | 'presque' | 'faux';
+  /** La réponse corrigée, au plus près de ce qui a été écrit. */
+  correction: string;
+  /** Une ou deux phrases en français, au tutoiement. */
+  explication: string;
+  /** La structure demandée est-elle employée ? */
+  structure: boolean;
+}
+
+const SCHEMA = {
+  type: 'object',
+  properties: {
+    verdict: { type: 'string', enum: ['juste', 'presque', 'faux'] },
+    correction: { type: 'string' },
+    explication: { type: 'string' },
+    structure: { type: 'boolean' },
+  },
+  required: ['verdict', 'correction', 'explication', 'structure'],
+  additionalProperties: false,
+} as const;
+
+const CONSIGNE = `Tu es professeur de japonais. Un apprenant francophone de niveau N3 met en japonais une idée donnée en français, en employant une structure imposée. Tu juges sa phrase.
+
+- "juste" : la phrase est grammaticale, naturelle pour un Japonais, dit bien l'idée et emploie la structure imposée. Forme neutre ou polie, kanji ou kana, petites variantes de vocabulaire ou d'ordre des mots : tout cela est juste. Les réponses connues ne sont que des exemples, une autre formulation peut être juste.
+- "presque" : une seule petite faute (particule, conjugaison, mot voisin) ou une tournure peu naturelle, et l'idée est là.
+- "faux" : la structure imposée manque, le sens n'est pas le bon, ou il y a plusieurs fautes.
+
+"correction" : la phrase de l'apprenant corrigée en changeant le moins possible, en japonais. Si elle est juste, recopie-la.
+"explication" : en français, au tutoiement, une ou deux phrases courtes. Nomme la faute et la règle, sans compliment ni formule. Si c'est juste, dis seulement ce qui mérite d'être remarqué, ou laisse vide.`;
+
+export async function juger(d: DemandeJuger, client: Pick<Anthropic, 'messages'>): Promise<{ jugement: Jugement; usd: number }> {
+  const demande = [
+    `Structure imposée : ${d.kata.ja} (${d.kata.sens}) Formes : ${d.kata.jointures.join(' ; ')}`,
+    `Idée en français : ${d.idee}`,
+    `Réponses connues : ${d.attendues.join(' / ')}`,
+    `Phrase de l'apprenant : ${d.reponse}`,
+  ].join('\n');
+  const r = await client.messages.create({
+    model: MODELE,
+    max_tokens: 2000,
+    system: CONSIGNE,
+    messages: [{ role: 'user', content: demande }],
+    output_config: { effort: 'low', format: { type: 'json_schema', schema: SCHEMA } },
+  });
+  const usd = (r.usage.input_tokens * PRIX.entree + r.usage.output_tokens * PRIX.sortie) / 1e6;
+  if (r.stop_reason === 'refusal') throw new Erreur(502, 'refus');
+  const texte = r.content.find((b) => b.type === 'text');
+  if (!texte || texte.type !== 'text' || r.stop_reason === 'max_tokens') throw new Erreur(502, 'reponse-incomplete');
+  return { jugement: JSON.parse(texte.text) as Jugement, usd };
+}
+
+class Erreur extends Error {
+  constructor(
+    public statut: number,
+    public code: string,
+  ) {
+    super(code);
+  }
+}
+
+const texteValide = (s: unknown, max: number): s is string => typeof s === 'string' && s.length > 0 && s.length <= max;
+
+function lireDemande(x: any): DemandeJuger {
+  const ok =
+    x &&
+    texteValide(x.id, 100) &&
+    texteValide(x.idee, 400) &&
+    texteValide(x.reponse, 300) &&
+    Array.isArray(x.attendues) &&
+    x.attendues.length <= 8 &&
+    x.attendues.every((a: unknown) => texteValide(a, 200)) &&
+    x.kata &&
+    texteValide(x.kata.ja, 40) &&
+    texteValide(x.kata.sens, 300) &&
+    Array.isArray(x.kata.jointures) &&
+    x.kata.jointures.length <= 6 &&
+    x.kata.jointures.every((j: unknown) => texteValide(j, 120));
+  if (!ok) throw new Erreur(400, 'demande-invalide');
+  return {
+    id: x.id,
+    idee: x.idee,
+    reponse: x.reponse.trim(),
+    attendues: x.attendues,
+    kata: { ja: x.kata.ja, sens: x.kata.sens, jointures: x.kata.jointures },
+  };
+}
+
+export async function traiter(req: Request, env: Env, client?: Pick<Anthropic, 'messages'>): Promise<Response> {
+  const origine = req.headers.get('origin') ?? '';
+  const permises = env.ORIGINES.split(',').map((s) => s.trim());
+  const cors: Record<string, string> = permises.includes(origine)
+    ? {
+        'access-control-allow-origin': origine,
+        'access-control-allow-headers': 'authorization, content-type',
+        'access-control-allow-methods': 'GET, POST, OPTIONS',
+        'access-control-max-age': '86400',
+        vary: 'origin',
+      }
+    : {};
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+  const chemin = new URL(req.url).pathname;
+
+  try {
+    if (req.method === 'GET' && chemin === '/etat') {
+      const reclame = !!(await env.KEIKO.get('phrase'));
+      const ok = await autorise(req, env);
+      return enJson(
+        { reclame, ok, ...(ok ? { depense: await depense(env), plafond: Number(env.PLAFOND_USD) } : {}) },
+        200,
+        cors,
+      );
+    }
+
+    if (req.method === 'POST' && chemin === '/reclamer') {
+      const { phrase } = (await req.json().catch(() => ({}))) as { phrase?: unknown };
+      if (!texteValide(phrase, 200) || phrase.length < 8) throw new Erreur(400, 'phrase-trop-courte');
+      if (await env.KEIKO.get('phrase')) {
+        // Déjà réclamée : on dit seulement si c'est la bonne.
+        const bonne = (await empreinte(phrase)) === (await env.KEIKO.get('phrase'));
+        return enJson({ ok: bonne }, bonne ? 200 : 403, cors);
+      }
+      await env.KEIKO.put('phrase', await empreinte(phrase));
+      return enJson({ ok: true, nouvelle: true }, 200, cors);
+    }
+
+    if (req.method === 'POST' && chemin === '/juger') {
+      if (!(await autorise(req, env))) throw new Erreur(401, 'phrase-secrete');
+      const d = lireDemande(await req.json().catch(() => null));
+      const cle = `juge:${await empreinte(JSON.stringify([d.id, d.reponse, d.attendues]))}`;
+      const connu = await env.KEIKO.get(cle);
+      if (connu) return enJson({ ...JSON.parse(connu), cache: true }, 200, cors);
+      if ((await depense(env)) >= Number(env.PLAFOND_USD)) throw new Erreur(429, 'plafond');
+      const { jugement, usd } = await juger(d, client ?? new Anthropic({ apiKey: env.ANTHROPIC_API_KEY }));
+      await ajouterDepense(env, usd);
+      await env.KEIKO.put(cle, JSON.stringify(jugement), { expirationTtl: 60 * 60 * 24 * 90 });
+      return enJson(jugement, 200, cors);
+    }
+
+    return enJson({ erreur: 'introuvable' }, 404, cors);
+  } catch (e) {
+    if (e instanceof Erreur) return enJson({ erreur: e.code }, e.statut, cors);
+    if (e instanceof Anthropic.APIError) {
+      console.error('anthropic', e.status, e.message);
+      return enJson({ erreur: 'ia', statut: e.status }, 502, cors);
+    }
+    console.error(e);
+    return enJson({ erreur: 'interne' }, 500, cors);
+  }
+}
+
+export default { fetch: (req: Request, env: Env) => traiter(req, env) } satisfies ExportedHandler<Env>;

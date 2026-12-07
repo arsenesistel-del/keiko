@@ -1,0 +1,14 @@
+name = "keiko"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+
+[vars]
+ORIGINES = "https://arsenesistel-del.github.io,http://localhost:5173,http://localhost:4173"
+PLAFOND_USD = "5"
+
+# L'identifiant est écrit par la mise en ligne (.github/workflows/serveur.yml).
+[[kv_namespaces]]
+binding = "KEIKO"
+id = "KV_ID"
