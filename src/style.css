@@ -1079,3 +1079,15 @@ button:disabled { opacity: 0.45; }
 .passage-nav { display: grid; grid-template-columns: 1fr 2fr; gap: 0.6rem; }
 .lecture-video .mission-titre { flex: 1; min-width: 0; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (min-width: 900px) { .lecture-video { max-width: 880px; } }
+
+/* ——— Raccourcis clavier (PC) ——— */
+kbd { display: inline-block; min-width: 1.6em; text-align: center; padding: 0.1rem 0.45rem; border-radius: 8px; border: 2px solid var(--trait); border-bottom-width: 3px; background: var(--papier); font: 800 0.8rem var(--sans); color: var(--encre); }
+.astuce-clavier { display: none; }
+@media (min-width: 900px) and (hover: hover) {
+  .astuce-clavier { display: block; margin: auto 0 0; padding: 0.5rem 0.6rem; font-weight: 700; font-size: 0.8rem; color: var(--encre-douce); }
+}
+.aide-raccourcis { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: color-mix(in srgb, var(--encre) 35%, transparent); padding: 1rem; animation: entrer 0.15s ease both; }
+.aide-raccourcis .carte { width: min(420px, 100%); border-color: var(--encre); border-bottom-width: 6px; }
+.aide-raccourcis ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.45rem; font-weight: 700; }
+.aide-raccourcis li { display: flex; align-items: center; gap: 0.7rem; }
+.aide-raccourcis kbd { min-width: 4.2em; }

@@ -32,12 +32,22 @@ export default defineConfig({
         name: '稽古 Keiko',
         short_name: '稽古',
         description: 'Pratique quotidienne du japonais, sur mesure.',
+        id: './',
         lang: 'fr',
         start_url: './',
         scope: './',
         display: 'standalone',
-        background_color: '#f4ecdc',
-        theme_color: '#f4ecdc',
+        display_override: ['window-controls-overlay', 'standalone'],
+        orientation: 'any',
+        categories: ['education'],
+        background_color: '#f6f0e3',
+        theme_color: '#f6f0e3',
+        shortcuts: [
+          { name: 'Le 稽古 du jour', short_name: '稽古', url: './#/keiko', icons: [{ src: 'icon-192.png', sizes: '192x192' }] },
+          { name: 'Dictée', short_name: 'Dictée', url: './#/dictee', icons: [{ src: 'icon-192.png', sizes: '192x192' }] },
+          { name: 'Mains libres', short_name: 'Mains libres', url: './#/trajet', icons: [{ src: 'icon-192.png', sizes: '192x192' }] },
+          { name: 'L’article de Riho', short_name: 'Article', url: './#/article', icons: [{ src: 'icon-192.png', sizes: '192x192' }] },
+        ],
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
@@ -48,6 +58,12 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,woff2,wasm}'],
         navigateFallback: 'index.html',
         runtimeCaching: [
+          {
+            // Le dictionnaire de kuromoji (12 Mo) : chargé une fois, puis gardé pour le hors-ligne.
+            urlPattern: /\/dict\/[\w.]+\.dat\.gz$/,
+            handler: 'CacheFirst',
+            options: { cacheName: 'dictionnaire', expiration: { maxEntries: 20 }, cacheableResponse: { statuses: [0, 200] } },
+          },
           {
             urlPattern: /^https:\/\/fonts\.(googleapis|gstatic)\.com\/.*/,
             handler: 'CacheFirst',
