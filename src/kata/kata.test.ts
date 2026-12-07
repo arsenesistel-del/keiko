@@ -3,7 +3,7 @@ import { aligner } from '../kana';
 import { noter, type EtatCarte } from '../srs';
 import { CATALOGUE, kataParId } from './catalogue';
 import { jugerDit, jugerKata, lireReponses } from './juge';
-import { cleExercice, clePlacer, cleSaut, composer, etatKata, EXERCICES, exercicesDuKata, katasActifs } from './moteur';
+import { aidesBequilles, bequilles, cleExercice, clePlacer, cleSaut, composer, etatKata, EXERCICES, exercicesDuKata, katasActifs } from './moteur';
 
 const le = (j: number, h = 20) => new Date(2026, 11, j, h);
 
@@ -161,5 +161,17 @@ describe('composition', () => {
     const items = composer({}, { maintenant: le(6), nouveaux: 0, focus: id });
     expect(items.every((i) => (i.type === 'ex' ? i.ex.kata === k : i.kata === k))).toBe(true);
     expect(items.length).toBeGreaterThan(0);
+  });
+
+  it('les béquilles tombent avec les réussites nettes', () => {
+    const k = kataParId.get('bayokatta')!;
+    const p1 = exercicesDuKata(k).filter((e) => e.palier === 1);
+    const cartes: Record<string, EtatCarte> = {};
+    expect(bequilles(p1[0], cartes)).toBe(2);
+    expect(aidesBequilles(p1[0])[0]).toContain('ば');
+    cartes[cleExercice(p1[0].id)] = noter(undefined, 'juste', new Date('2026-12-01T10:00:00Z'));
+    expect(bequilles(p1[1], cartes)).toBe(1);
+    for (const e of p1.slice(1, 3)) cartes[cleExercice(e.id)] = noter(undefined, 'juste', new Date('2026-12-01T10:00:00Z'));
+    expect(bequilles(p1[3], cartes)).toBe(0);
   });
 });

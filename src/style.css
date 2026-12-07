@@ -1121,3 +1121,12 @@ kbd { display: inline-block; min-width: 1.6em; text-align: center; padding: 0.1r
 .outils-groupe { gap: 0.6rem; }
 .outils-liste { display: grid; gap: 0.7rem; }
 @media (min-width: 760px) { .outils-liste { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Béquilles : l'aide d'office, qui tombe avec les réussites */
+.bequilles-aide { margin-top: 0.9rem; padding: 0.7rem 0.9rem; border-radius: 14px; background: var(--matcha-c, #e7efd8); border: 1.5px solid var(--matcha, #5f8a35); color: var(--encre); }
+.bequilles-jauge { display: flex; align-items: center; gap: 0.35rem; margin: 0 0 0.4rem; font-size: 0.8rem; font-weight: 900; color: var(--matcha, #5f8a35); }
+.bequilles-jauge i { width: 20px; height: 7px; border-radius: 4px; background: var(--trait); }
+.bequilles-jauge i.on { background: var(--matcha, #5f8a35); }
+.bequilles-jauge small { font-weight: 700; color: var(--encre-douce); margin-left: 0.3rem; }
+.bequilles-aide ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.25rem; font-size: 1.02rem; }
+.bequilles-aide .etiquette { font-family: var(--sans); font-size: 0.78rem; font-weight: 700; color: var(--encre-douce); margin-right: 0.3rem; }

@@ -8,6 +8,9 @@ import { caracteresJaponais, difference, estKana, normaliser, toutKana } from '.
 import type { Kata } from '../kata/catalogue';
 import { diagnostic, jugerDit, jugerKata } from '../kata/juge';
 import {
+  aidesBequilles,
+  bequilles,
+  BEQUILLES_MAX,
   cleExercice,
   enregistrer,
   composer,
@@ -150,6 +153,7 @@ export function Keiko({ donnees, focus, encore, setDonnees, changerJournee, onFi
           ex={item.ex}
           mode={mode}
           retourDuRate={item.essai === 2}
+          bequilles={bequilles(item.ex, donnees.cartes)}
           apercu={(resultat) => {
             if (item.essai !== 1 || item.ex.kata.saga) return null;
             const k = cleExercice(item.ex.id, mode);
@@ -274,6 +278,8 @@ interface PropsEx {
   retourDuRate: boolean;
   /** Le palier que ce résultat ferait gagner, sans rien enregistrer. */
   apercu: (r: Resultat) => Gagne | null;
+  /** Béquilles montrées d'office (0 à 2). */
+  bequilles: number;
   /** Enregistre le résultat et passe à la suite. */
   onValide: (r: Resultat, saisie: string, gagne: Gagne | null, temps: number | null, ia: Jugement | null) => void;
   onClavier: () => void;
@@ -305,7 +311,7 @@ function diagnostiquer(ex: Exercice, donne: string): string | null {
   return null;
 }
 
-function ExerciceKata({ ex, mode, retourDuRate, apercu, onValide, onClavier }: PropsEx) {
+function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, onValide, onClavier }: PropsEx) {
   const [saisie, setSaisie] = useState('');
   const [nbIndices, setNbIndices] = useState(0);
   const [resultat, setResultat] = useState<Resultat | null>(null);
@@ -534,6 +540,26 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, onValide, onClavier }: P
           </>
         )}
 
+        {!resultat && nbBequilles > 0 && (
+          <div class="bequilles-aide">
+            <p class="bequilles-jauge">
+              Béquilles
+              {Array.from({ length: BEQUILLES_MAX }, (_, k) => (
+                <i key={k} class={k < nbBequilles ? 'on' : undefined} />
+              ))}
+              <small>{nbBequilles === BEQUILLES_MAX ? 'elles tombent quand tu réussis' : 'plus qu’une'}</small>
+            </p>
+            <ul lang="ja">
+              {aidesBequilles(ex)
+                .slice(0, nbBequilles)
+                .map((t, k) => (
+                  <li key={k}>
+                    <span class="etiquette">{k === 0 ? 'Jointure' : 'Commence par'}</span> {t}
+                  </li>
+                ))}
+            </ul>
+          </div>
+        )}
         {!resultat && nbIndices > 0 && (
           <ol class="indices" lang="ja">
             {lesIndices.slice(0, nbIndices).map((t, k) => (
