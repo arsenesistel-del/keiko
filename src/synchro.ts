@@ -16,7 +16,7 @@ export interface Sauvegarde {
   fautes: Faute[];
 }
 
-const derniere = (c: EtatCarte) => c.fsrs.last_review ?? '';
+const derniere = (c: EtatCarte) => c.fsrs?.last_review ?? '';
 
 export function fusionnerCartes(a: Record<string, EtatCarte>, b: Record<string, EtatCarte>): Record<string, EtatCarte> {
   const res = { ...a };
@@ -24,7 +24,7 @@ export function fusionnerCartes(a: Record<string, EtatCarte>, b: Record<string, 
     const m = res[k];
     if (!m) res[k] = c;
     else {
-      const recente = derniere(c) > derniere(m) || (derniere(c) === derniere(m) && c.fsrs.reps > m.fsrs.reps) ? c : m;
+      const recente = derniere(c) > derniere(m) || (derniere(c) === derniere(m) && (c.fsrs?.reps ?? 0) > (m.fsrs?.reps ?? 0)) ? c : m;
       const nets = [...new Set([...(m.nets ?? []), ...(c.nets ?? [])])].sort();
       res[k] = nets.length ? { ...recente, nets } : recente;
     }

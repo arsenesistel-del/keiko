@@ -260,6 +260,33 @@ for (const [nom, taille] of Object.entries(formats)) {
   await ctx.close();
 }
 
+// Palier 4 : la question est lue, on répond au clavier ; ～はずだ placé au palier 4.
+{
+  const ctx = await navigateur.newContext({ viewport: formats.telephone, deviceScaleFactor: 2, serviceWorkers: 'block' });
+  await ctx.addInitScript(() => localStorage.setItem('keiko.mode', 'ecrit'));
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => erreurs.push(`palier 4 : ${e.message}`));
+  await page.goto(`${base}?ambiance=soir`, { waitUntil: 'networkidle' });
+  await page.waitForSelector('.heros');
+  await page.evaluate(async () => {
+    const db = await new Promise((ok) => (indexedDB.open('keiko').onsuccess = (e) => ok(e.target.result)));
+    const tx = db.transaction('cartes', 'readwrite');
+    tx.objectStore('cartes').put({ fsrs: { last_review: '2026-01-01T12:00:00Z', reps: 3 }, saut: 3 }, 'saut:hazu');
+    await new Promise((ok) => (tx.oncomplete = ok));
+  });
+  await page.goto(`${base}?ambiance=soir#/keiko/hazu`, { waitUntil: 'networkidle' });
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForSelector('.question');
+  verifier(!(await page.$('.question .phrase')), 'palier 4 : question écrite visible d’emblée');
+  await page.screenshot({ path: 'captures/telephone-soir-20-repondre.png' });
+  await page.fill('.champ', 'うん、もうすぐくるはずだよ');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('.verdict.juste');
+  verifier(await page.$('.question .phrase'), 'palier 4 : question pas montrée après la réponse');
+  await page.screenshot({ path: 'captures/telephone-soir-21-repondre-juste.png' });
+  await ctx.close();
+}
+
 // Le manifeste et le service worker existent.
 const page = await navigateur.newPage();
 await page.goto(base, { waitUntil: 'networkidle' });

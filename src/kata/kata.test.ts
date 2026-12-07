@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { aligner } from '../kana';
 import { noter, type EtatCarte } from '../srs';
 import { CATALOGUE, kataParId } from './catalogue';
-import { jugerKata, lireReponses } from './juge';
-import { cleExercice, composer, etatKata, EXERCICES, exercicesDuKata, katasActifs } from './moteur';
+import { jugerDit, jugerKata, lireReponses } from './juge';
+import { cleExercice, cleSaut, composer, etatKata, EXERCICES, exercicesDuKata, katasActifs } from './moteur';
 
 const le = (j: number, h = 20) => new Date(2026, 11, j, h);
 
@@ -14,6 +14,7 @@ describe('catalogue', () => {
       expect(k.p1.length, k.id).toBeGreaterThanOrEqual(5);
       expect(k.p2.length, k.id).toBeGreaterThanOrEqual(5);
       expect(exercicesDuKata(k).filter((e) => e.palier === 3).length, k.id).toBeGreaterThanOrEqual(5);
+      expect(exercicesDuKata(k).filter((e) => e.palier === 4).length, k.id).toBeGreaterThanOrEqual(5);
     }
   });
 
@@ -89,6 +90,22 @@ describe('paliers', () => {
     expect(etatKata(k, cartes).ouverts).toEqual([1, 2]);
     cartes[cleExercice(p2[2].id, 'oral')] = noter(undefined, 'juste', le(7));
     expect(etatKata(k, cartes).ouverts).toEqual([1, 2, 3]);
+  });
+
+  it('au palier 4, une réponse entourée d’autre chose passe', () => {
+    const e = EXERCICES.get('hazu.4.0')!;
+    expect(jugerDit(['うん、もうすぐ来るはずだよ'], e.reponses, 4)).toBe(true);
+    expect(jugerDit(['もうすぐ来る'], e.reponses, 4)).toBe(false);
+  });
+
+  it('le placement saute des paliers : acquis, et plus d’exercices neufs en dessous', () => {
+    const cartes: Record<string, EtatCarte> = { [cleSaut(k.id)]: { fsrs: {} as any, saut: 2 } };
+    const e = etatKata(k, cartes);
+    expect(e.acquis).toBe(2);
+    expect(e.ouverts).toEqual([1, 2, 3]);
+    const items = composer(cartes, { maintenant: le(6), nouveaux: 20, focus: k.id });
+    expect(items.every((x) => x.type !== 'ex' || x.ex.palier === 3)).toBe(true);
+    expect(items.some((x) => x.type === 'intro')).toBe(false);
   });
 
   it('une réussite avec indice ne compte pas', () => {

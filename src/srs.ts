@@ -25,6 +25,8 @@ export interface EtatCarte {
   rateLe?: string;
   /** Jours où la carte a été réussie du premier coup, sans indice (pour les paliers). */
   nets?: string[];
+  /** Seulement pour la clé « saut:<kata> » : paliers sautés au placement. */
+  saut?: number;
 }
 
 const planificateur = fsrs(generatorParameters({ enable_short_term: false, enable_fuzz: true }));

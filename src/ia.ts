@@ -89,7 +89,7 @@ export async function juger(ex: Exercice, reponse: string): Promise<Jugement | E
       body: JSON.stringify({
         id: ex.id,
         kata: { ja: ex.kata.ja, sens: ex.kata.sens, jointures: ex.kata.jointures },
-        idee: ex.fr,
+        idee: ex.palier === 4 ? `Répondre à la question « ${ex.base} » (${ex.fr}) en disant : ${ex.consigne}` : ex.fr,
         attendues: ex.reponses.slice(0, 8).map((x) => x.ja),
         reponse: reponse.slice(0, 300),
       }),

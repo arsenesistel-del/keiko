@@ -53,13 +53,20 @@ export function sonSceau() {
 }
 
 /** Dit une phrase avec la voix japonaise du système. */
-export function dire(texte: string) {
-  if (typeof speechSynthesis === 'undefined') return;
+/** Lit un texte japonais ; la promesse se résout quand la voix se tait. */
+export function dire(texte: string): Promise<void> {
+  if (typeof speechSynthesis === 'undefined') return Promise.resolve();
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(texte);
   u.lang = 'ja-JP';
   u.rate = 0.95;
   const voix = speechSynthesis.getVoices().find((v) => v.lang.replace('_', '-').startsWith('ja'));
   if (voix) u.voice = voix;
-  speechSynthesis.speak(u);
+  return new Promise((ok) => {
+    u.onend = () => ok();
+    u.onerror = () => ok();
+    speechSynthesis.speak(u);
+    // Sans voix japonaise, onend peut ne jamais venir.
+    setTimeout(ok, 1500 + texte.length * 250);
+  });
 }

@@ -5,6 +5,7 @@ import { mores } from '../kana';
 import { cle, estDue, hache, TAILLE_SEANCE, type Canal, type EtatCarte } from '../srs';
 import { CATALOGUE, kataParId, type Kata } from './catalogue';
 import { CONSTRUIRE } from './construire';
+import { REPONDRE } from './repondre';
 import { lireReponses, type Reponse } from './juge';
 
 export type Palier = 1 | 2 | 3 | 4 | 5;
@@ -13,12 +14,12 @@ export const PALIERS: { n: Palier; ja: string; nom: string; seance?: number }[] 
   { n: 1, ja: '写', nom: 'Remettre' },
   { n: 2, ja: '変', nom: 'Transformer' },
   { n: 3, ja: '組', nom: 'Construire' },
-  { n: 4, ja: '答', nom: 'Répondre', seance: 5 },
+  { n: 4, ja: '答', nom: 'Répondre' },
   { n: 5, ja: '使', nom: 'Placer', seance: 7 },
 ];
 
 /** Paliers qui ont des exercices. */
-export type PalierEx = 1 | 2 | 3;
+export type PalierEx = 1 | 2 | 3 | 4;
 
 export interface Exercice {
   /** « bayokatta.1.0 » : kata, palier, position. */
@@ -29,7 +30,7 @@ export interface Exercice {
   avant?: string;
   apres?: string;
   mot?: string;
-  /** Palier 2 : la phrase de départ et la consigne. */
+  /** Palier 2 : la phrase de départ et la consigne. Palier 4 : la question entendue et ce qu'on veut répondre. */
   base?: string;
   consigne?: string;
   /** Le sens en français ; au palier 3, l'idée à construire. */
@@ -65,6 +66,15 @@ function exercicesDe(k: Kata): Exercice[] {
       fr,
       reponses: lireReponses(r),
     })),
+    ...(REPONDRE[k.id] ?? []).map(([question, questionFr, consigne, r], i) => ({
+      id: `${k.id}.4.${i}`,
+      kata: k,
+      palier: 4 as const,
+      base: question,
+      consigne,
+      fr: questionFr,
+      reponses: lireReponses(r),
+    })),
   ];
 }
 
@@ -79,7 +89,7 @@ export const NETS_POUR_ACQUERIR = 4;
 /** Réussites nettes au palier 1 pour ouvrir le palier 2. */
 export const NETS_POUR_OUVRIR = 3;
 
-const PALIERS_EX: PalierEx[] = [1, 2, 3];
+const PALIERS_EX: PalierEx[] = [1, 2, 3, 4];
 
 /** Exercice déjà fait, à l'écrit ou à l'oral. */
 const vu = (e: Exercice, cartes: Record<string, EtatCarte>) => !!(cartes[cleExercice(e.id, 'ecrit')] || cartes[cleExercice(e.id, 'oral')]);
@@ -94,7 +104,12 @@ export interface EtatKata {
   total: number;
   /** Réussites nettes par palier. */
   nets: Record<PalierEx, number>;
+  /** Paliers sautés au placement (déjà sus) : ils comptent comme acquis, sans exercices neufs. */
+  saut: number;
 }
+
+/** Clé où l'on garde le placement d'un kata, parmi les cartes (elle voyage avec la synchro). */
+export const cleSaut = (kataId: string) => `saut:${kataId}`;
 
 function palierAcquis(exs: Exercice[], cartes: Record<string, EtatCarte>): { nets: number; acquis: boolean } {
   const jours = new Set<string>();
@@ -113,23 +128,28 @@ export function etatKata(k: Kata, cartes: Record<string, EtatCarte>): EtatKata {
   const exs = exercicesDuKata(k);
   const p = PALIERS_EX.map((n) => palierAcquis(exs.filter((e) => e.palier === n), cartes));
   // Acquis : les paliers dans l'ordre, tant qu'ils le sont tous.
+  const saut = cartes[cleSaut(k.id)]?.saut ?? 0;
   let acquis = 0;
-  while (acquis < p.length && p[acquis].acquis) acquis++;
+  while (acquis < p.length && (p[acquis].acquis || acquis < saut)) acquis++;
   // Ouvert : le palier 1, puis chaque palier dont le précédent a assez de réussites.
   const ouverts: PalierEx[] = [1];
   for (let n = 1; n < p.length; n++)
-    if (p[n - 1].acquis || p[n - 1].nets >= NETS_POUR_OUVRIR) ouverts.push(PALIERS_EX[n]);
+    if (p[n - 1].acquis || n <= saut || p[n - 1].nets >= NETS_POUR_OUVRIR) ouverts.push(PALIERS_EX[n]);
     else break;
   return {
     acquis,
     ouverts: ouverts.filter((n) => exs.some((e) => e.palier === n)),
     vus: exs.filter((e) => vu(e, cartes)).length,
     total: exs.length,
-    nets: { 1: p[0].nets, 2: p[1].nets, 3: p[2].nets },
+    nets: { 1: p[0].nets, 2: p[1].nets, 3: p[2].nets, 4: p[3].nets },
+    saut,
   };
 }
 
-export const estCommence = (e: EtatKata) => e.vus > 0;
+export const estCommence = (e: EtatKata) => e.vus > 0 || e.saut > 0;
+
+/** Un exercice qu'on peut encore proposer comme neuf : palier ouvert et pas sauté. */
+const aProposer = (x: Exercice, e: EtatKata) => e.ouverts.includes(x.palier) && x.palier > e.saut;
 
 /** Nouveaux exercices par jour, en dehors des séances « encore ». */
 export const NOUVEAUX_PAR_JOUR = 12;
@@ -156,7 +176,7 @@ export function katasActifs(cartes: Record<string, EtatCarte>, focus?: string, c
   if (focus) return [kataParId.get(focus)!].filter(Boolean);
   const avecDuNeuf = (k: Kata) => {
     const e = etatKata(k, cartes);
-    return exercicesDuKata(k).some((x) => e.ouverts.includes(x.palier) && !cartes[cleExercice(x.id, canal)]);
+    return exercicesDuKata(k).some((x) => aProposer(x, e) && !cartes[cleExercice(x.id, canal)]);
   };
   const commences = CATALOGUE.filter((k) => estCommence(etatKata(k, cartes)) && avecDuNeuf(k));
   const neufs = CATALOGUE.filter((k) => !estCommence(etatKata(k, cartes)));
@@ -176,7 +196,7 @@ export function composer(cartes: Record<string, EtatCarte>, o: Options): Item[] 
 
   const files = katasActifs(cartes, o.focus, canal).map((k) => {
     const e = etatKata(k, cartes);
-    return exercicesDuKata(k).filter((x) => e.ouverts.includes(x.palier) && !c(x));
+    return exercicesDuKata(k).filter((x) => aProposer(x, e) && !c(x));
   });
   const neufs: Exercice[] = [];
   const place = Math.min(taille - dues.length, Math.max(0, o.nouveaux));

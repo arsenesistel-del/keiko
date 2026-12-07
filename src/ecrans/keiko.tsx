@@ -35,6 +35,7 @@ interface Props {
   setDonnees: (f: (d: Donnees | null) => Donnees | null) => void;
   changerJournee: (f: (j: Journee) => Journee) => void;
   onFin: () => void;
+  sauter: (kata: string, n: number) => void;
 }
 
 interface Gagne {
@@ -56,7 +57,7 @@ function construire(d: Donnees, focus: string | undefined, encore: boolean, cana
   });
 }
 
-export function Keiko({ donnees, focus, encore, setDonnees, changerJournee, onFin }: Props) {
+export function Keiko({ donnees, focus, encore, setDonnees, changerJournee, onFin, sauter }: Props) {
   const [mode, setModeBrut] = useState<Canal>(modePrefere);
   const [file, setFile] = useState<Item[]>(() => construire(donnees, focus, encore, mode));
   const [i, setI] = useState(0);
@@ -123,7 +124,17 @@ export function Keiko({ donnees, focus, encore, setDonnees, changerJournee, onFi
         )}
       </header>
       {item.type === 'intro' ? (
-        <Presentation kata={item.kata} onSuite={() => setI(i + 1)} />
+        <Presentation
+          kata={item.kata}
+          onSuite={() => setI(i + 1)}
+          onConnu={() => {
+            // Placement : les paliers 1 et 2 sont sus ; ses exercices de la séance s'en vont.
+            sauter(item.kata.id, 2);
+            const reste = file.filter((x, j) => j <= i || x.type !== 'ex' || x.ex.kata.id !== item.kata.id);
+            setFile(reste);
+            setI(i + 1);
+          }}
+        />
       ) : (
         <ExerciceKata
           key={`${i}-${item.ex.id}-${mode}`}
@@ -190,7 +201,7 @@ export function Keiko({ donnees, focus, encore, setDonnees, changerJournee, onFi
   );
 }
 
-function Presentation({ kata, onSuite }: { kata: Kata; onSuite: () => void }) {
+function Presentation({ kata, onSuite, onConnu }: { kata: Kata; onSuite: () => void; onConnu: () => void }) {
   const bouton = useRef<HTMLButtonElement>(null);
   useEffect(() => bouton.current?.focus(), []);
   return (
@@ -217,9 +228,12 @@ function Presentation({ kata, onSuite }: { kata: Kata; onSuite: () => void }) {
         </blockquote>
         {kata.note && <p class="note">{kata.note}</p>}
       </section>
-      <div class="actions bas">
+      <div class="actions bas colonne">
         <button ref={bouton} class="principal" onClick={onSuite}>
           C'est parti
+        </button>
+        <button class="discret" onClick={onConnu}>
+          Je la connais déjà : passer à « Construire »
         </button>
       </div>
     </>
@@ -327,9 +341,25 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, onValide, onClavier }: P
     conclure(j.verdict === 'juste' ? (indicesRef.current ? 'aide' : 'juste') : 'faux', donne, t);
   }
 
+  // Palier 4 : la question est lue d'abord ; le chrono part quand la voix se tait.
+  const [ecoutee, setEcoutee] = useState(ex.palier !== 4);
+  const [questionVisible, setQuestionVisible] = useState(false);
+  useEffect(() => {
+    if (ex.palier !== 4) return;
+    let actif = true;
+    dire(ex.base!).then(() => {
+      if (!actif) return;
+      depart.current = performance.now();
+      setEcoutee(true);
+    });
+    return () => {
+      actif = false;
+    };
+  }, [ex]);
+
   // Au micro : on écoute dès l'affichage ; le premier mot dit donne le temps de réaction.
   useEffect(() => {
-    if (!oral) return;
+    if (!oral || !ecoutee) return;
     let premier: number | null = null;
     let fini = false;
     const juger = async (e: Entendu) => {
@@ -355,21 +385,22 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, onValide, onClavier }: P
       if (ok) {
         fini = true;
         conclure(indicesRef.current ? 'aide' : 'juste', e.cands[0], premier);
-      } else if (ex.palier === 3) {
+      } else if (ex.palier >= 3) {
         fini = true;
         await jugerLibre(e.cands[0], premier);
       } else conclure('faux', e.cands[0], premier);
     });
     return () => micro.desarmer();
-  }, [oral, ex]);
+  }, [oral, ex, ecoutee]);
 
   function envoyer(e: Event) {
     e.preventDefault();
     if (resultat) return onValide(resultat, saisie, gagne, temps, ia);
     if (!saisie.trim() || attente) return;
     const t = performance.now() - depart.current;
-    if (jugerKata(saisie, ex.reponses, ex.palier === 2)) conclure(nbIndices ? 'aide' : 'juste', saisie, t);
-    else if (ex.palier === 3) jugerLibre(saisie, t);
+    const connue = ex.palier === 4 ? jugerDit([saisie], ex.reponses, 4) : jugerKata(saisie, ex.reponses, ex.palier === 2);
+    if (connue) conclure(nbIndices ? 'aide' : 'juste', saisie, t);
+    else if (ex.palier >= 3) jugerLibre(saisie, t);
     else conclure('faux', saisie, t);
   }
 
@@ -393,7 +424,35 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, onValide, onClavier }: P
           {retourDuRate && <span class="palier-pastille doux">retour</span>}
         </p>
 
-        {ex.palier === 3 ? (
+        {ex.palier === 4 ? (
+          <>
+            <p class="consigne">Réponds à la question</p>
+            <div class="question">
+              <button type="button" class="voix grande" onClick={() => dire(ex.base!)} aria-label="Réécouter la question">
+                ♪
+              </button>
+              {questionVisible || resultat ? (
+                <p class="phrase" lang="ja">
+                  {ex.base}
+                  <small class="doux question-fr">{ex.fr}</small>
+                </p>
+              ) : (
+                <button type="button" class="discret" onClick={() => setQuestionVisible(true)}>
+                  Lire la question
+                </button>
+              )}
+            </div>
+            <p class="idee petite">
+              <span class="etiquette">Tu veux dire</span>
+              {ex.consigne}
+            </p>
+            {resultat && (
+              <p class={`phrase reponse cible ${resultat}`} lang="ja">
+                {montree}
+              </p>
+            )}
+          </>
+        ) : ex.palier === 3 ? (
           <>
             <p class="consigne">
               Dis-le en japonais, avec <span lang="ja">{ex.kata.ja}</span>
@@ -443,7 +502,7 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, onValide, onClavier }: P
           </ol>
         )}
 
-        {resultat && ex.palier === 3 && (
+        {resultat && ex.palier >= 3 && (
           <div class="solution">
             {ia?.explication && <p class="explication">{ia.explication}</p>}
             {echec && <p class="note">{MESSAGE_ECHEC[echec]}</p>}
@@ -467,7 +526,7 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, onValide, onClavier }: P
           </div>
         )}
 
-        {resultat && ex.palier !== 3 && (
+        {resultat && ex.palier < 3 && (
           <div class="solution">
             <p class="kana" lang="ja">
               {rep.kana ?? rep.ja}
@@ -506,9 +565,9 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, onValide, onClavier }: P
             ) : (
               <p>
                 <span lang="ja">正解</span> {resultat === 'juste' ? 'Juste' : 'Juste, avec indice'}
-                {temps != null && oral && (
-                  <span class={`reaction${temps < REFLEXE ? ' reflexe' : ''}`}>
-                    {temps < REFLEXE && <span lang="ja">反射 </span>}
+                {temps != null && (oral || ex.palier === 4) && (
+                  <span class={`reaction${oral && temps < REFLEXE ? ' reflexe' : ''}`}>
+                    {oral && temps < REFLEXE && <span lang="ja">反射 </span>}
                     {(temps / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} s
                   </span>
                 )}
@@ -554,7 +613,11 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, onValide, onClavier }: P
                       ? 'Dis ce qui manque, ou la phrase entière.'
                       : ex.palier === 2
                         ? 'Dis la phrase transformée.'
-                        : 'Dis la phrase en japonais.')}
+                        : ex.palier === 3
+                          ? 'Dis la phrase en japonais.'
+                          : ecoutee
+                            ? 'Réponds.'
+                            : 'Écoute la question…')}
               </span>
             </div>
           ) : null
@@ -565,7 +628,7 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, onValide, onClavier }: P
             class="champ"
             value={saisie}
             readOnly={!!resultat}
-            placeholder={ex.palier === 1 ? 'Ce qui manque' : ex.palier === 2 ? 'La phrase transformée' : 'Ta phrase'}
+            placeholder={ex.palier === 1 ? 'Ce qui manque' : ex.palier === 2 ? 'La phrase transformée' : ex.palier === 3 ? 'Ta phrase' : 'Ta réponse'}
             autocomplete="off"
             autocapitalize="off"
             spellcheck={false}
