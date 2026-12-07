@@ -16,6 +16,7 @@ import { KATA_N3C } from './catalogue-n3c';
 import { KATA_N3D } from './catalogue-n3d';
 import { KATA_N3E } from './catalogue-n3e';
 import { KATA_N3F } from './catalogue-n3f';
+import { KATA_N3G } from './catalogue-n3g';
 
 export type Famille = 'supposer' | 'regretter' | 'decider' | 'changer' | 'moment' | 'nuancer' | 'rapporter' | 'cause' | 'condition' | 'relation';
 
@@ -541,6 +542,6 @@ export const CATALOGUE: Kata[] = [
 ];
 
 // Catalogue étendu vers le N3, à la suite.
-CATALOGUE.push(...KATA_N3, ...KATA_N3B, ...KATA_N3C, ...KATA_N3D, ...KATA_N3E, ...KATA_N3F);
+CATALOGUE.push(...KATA_N3, ...KATA_N3B, ...KATA_N3C, ...KATA_N3D, ...KATA_N3E, ...KATA_N3F, ...KATA_N3G);
 
 export const kataParId = new Map([...CATALOGUE, ...KATA_KIT].map((k) => [k.id, k]));
