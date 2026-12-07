@@ -447,8 +447,11 @@ for (const [nom, taille] of Object.entries(formats)) {
   await page.goto(`${base}?ambiance=jour#/`, { waitUntil: 'networkidle' });
   await page.click('text=L’article de Riho');
   await page.waitForSelector('.article-choix');
-  await page.screenshot({ path: 'captures/telephone-jour-29-riho-choix.png' });
-  await page.click('.article-choix >> nth=0');
+  await page.screenshot({ path: 'captures/telephone-jour-29-riho-choix.png', fullPage: true });
+  // Le bouton « Coller l'article » lit le presse-papiers (ici un lien partagé avec son titre).
+  await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: base });
+  await page.evaluate((u) => navigator.clipboard.writeText(`日本レコード大賞 ${u}`), article.url);
+  await page.click('text=Coller l’article');
   await page.waitForSelector('.texte-article');
   await page.click('.vocabulaire summary');
   await page.screenshot({ path: 'captures/telephone-jour-30-riho-lire.png', fullPage: true });
@@ -474,6 +477,15 @@ for (const [nom, taille] of Object.entries(formats)) {
   await page.click('text=Faire corriger le dernier récit');
   await page.waitForSelector('.recit-fini .correction-vue');
   await page.screenshot({ path: 'captures/telephone-jour-34-riho-432-fini.png', fullPage: true });
+  // Sans IA branchée sur l'appareil : la phrase secrète se tape sur place.
+  await page.evaluate(() => localStorage.removeItem('keiko.phrase'));
+  await page.click('text=Changer');
+  await page.waitForSelector('.article-riho .reglage-ia');
+  await page.clock.runFor(1000);
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: 'captures/telephone-jour-35-riho-sans-ia.png' });
+  await page.click('.fermer');
+  await page.waitForSelector('.segments');
   await page.click('.fermer');
   await page.waitForSelector('.heros');
   verifier(await page.isVisible('text=日本レコード大賞'), 'riho : l’article en cours n’apparaît pas sur Aujourd’hui');

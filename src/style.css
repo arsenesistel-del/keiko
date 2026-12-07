@@ -957,3 +957,7 @@ button:disabled { opacity: 0.45; }
   .plein { max-width: 760px; }
   .liste-articles { display: grid; grid-template-columns: 1fr 1fr; }
 }
+.coller-article .lancer { width: 100%; margin-top: 0.4rem; }
+.coller-article .lancer small { font-size: 1.15rem; }
+.etapes-coller { margin: 0.2rem 0 0; padding-left: 1.3rem; line-height: 1.6; font-weight: 700; }
+.etapes-coller li::marker { color: var(--fam); font-weight: 900; }
