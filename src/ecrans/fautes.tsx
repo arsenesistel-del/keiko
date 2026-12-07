@@ -28,7 +28,13 @@ function origine(ex: string, detail: boolean): string | undefined {
 }
 
 export function Fautes({ fautes }: { fautes: Faute[] }) {
-  if (!fautes.length) return <p class="doux">Rien pour l’instant. Chaque réponse ratée viendra ici, avec sa correction.</p>;
+  if (!fautes.length)
+    return (
+      <div class="etat-vide">
+        <span lang="ja">誤</span>
+        <p class="doux">Rien pour l’instant. Chaque réponse ratée viendra ici, avec sa correction.</p>
+      </div>
+    );
   const parCategorie = new Map<string, number>();
   const parKata = new Map<string, number>();
   for (const f of fautes) {

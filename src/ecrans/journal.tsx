@@ -102,7 +102,7 @@ export function Journal({ setDonnees, onFin }: Props) {
               />
               <Dictee texte={texte} setTexte={setTexte} />
             </div>
-            {attente && <p class="doux attente-ia">Keiko relit…</p>}
+            {attente && <p class="doux attente-ia">Keiko relit <span class="points"><i /><i /><i /></span></p>}
             {echec && <p class="note">{MESSAGE_ECHEC[echec].replace(' Compare toi-même.', '')}</p>}
             <button type="submit" class="principal plein-large" disabled={!texte.trim() || attente || !iaActive()}>
               Faire relire <small class="doux">Ctrl + Entrée</small>
