@@ -7,6 +7,9 @@ import { cleJour } from './temps';
 export interface Journee {
   anki?: boolean;
   saga?: boolean;
+  /** En plus, pour la trace : une vidéo écoutée, un texte lu (Seidoku, article…). */
+  video?: boolean;
+  texte?: boolean;
   /** Cartes Keiko répondues (premier essai seulement). */
   cartes: number;
   justes: number;
@@ -32,7 +35,7 @@ export function anneau(j: Journee | undefined) {
   return { anki: !!j?.anki, saga: !!j?.saga, keiko, complet: !!j?.anki && !!j?.saga && keiko >= 1 };
 }
 
-export const estPratique = (j: Journee | undefined) => !!j && (j.cartes > 0 || !!j.anki || !!j.saga);
+export const estPratique = (j: Journee | undefined) => !!j && (j.cartes > 0 || !!j.anki || !!j.saga || !!j.video || !!j.texte);
 
 export function totaux(journal: Record<string, Journee>) {
   const jours = Object.values(journal);

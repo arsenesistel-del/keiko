@@ -1,11 +1,10 @@
 // 今日 : qu'est-ce que je fais maintenant ? Un bouton pour le 稽古 du jour, l'anneau, la semaine.
 
 import { anneau, OBJECTIF_SEMAINE, semaine, type Journee } from '../journal';
-import { composer, enregistrer, NOUVEAUX_PAR_JOUR } from '../kata/moteur';
+import { composer, NOUVEAUX_PAR_JOUR } from '../kata/moteur';
 import { modePrefere } from '../mode';
 import { articleCourant } from '../riho';
-import { aller } from '../route';
-import { episodeCourant, exercicesRecents, SAGA_PAR_SEANCE } from '../saga';
+import { aller, type Route } from '../route';
 import type { Donnees } from '../stockage';
 import { cleJour, dateAffichee } from '../temps';
 import { Sceau } from '../ui/ornements';
@@ -37,6 +36,20 @@ function Arc({ i, part, classe }: { i: number; part: number; classe: string }) {
   );
 }
 
+/** Une seule proposition à côté du 稽古, selon la semaine type : jamais un mur de cases. */
+function suggestionDuJour(m: Date, d: Donnees, j: Journee | undefined): { route: Route; ja: string; nom: string; dit: string; couleur: string } | null {
+  const jourSemaine = new Date(m.getTime() - 4 * 3600_000).getDay(); // la journée commence à 4 h
+  const riho = articleCourant(d.riho);
+  const recent = riho && m.getTime() - new Date(riho.ajoute).getTime() < 6 * 86400_000;
+  if ((jourSemaine === 1 || jourSemaine === 4) && !j?.video)
+    return { route: { nom: 'video' }, ja: '観', nom: 'Jour vidéo', dit: 'Ta youtubeuse, passage par passage', couleur: 'fuji' };
+  if (recent && jourSemaine >= 2 && jourSemaine <= 5)
+    return { route: { nom: 'article' }, ja: '読', nom: 'Préparer le cours de Riho', dit: riho!.article.titre, couleur: 'ai' };
+  if (!riho || !recent)
+    if (jourSemaine === 1) return { route: { nom: 'article' }, ja: '読', nom: 'Le nouvel article de Riho', dit: 'Il sort le lundi', couleur: 'ai' };
+  return null;
+}
+
 export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
   const date = dateAffichee(maintenant);
   const jour = cleJour(maintenant);
@@ -46,14 +59,11 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
   const faits = sem.filter((s) => s.pratique).length;
 
   const canal = modePrefere();
-  const saga = exercicesRecents(donnees.saga);
-  enregistrer(saga);
-  const items = composer(donnees.cartes, { maintenant, canal, nouveaux: NOUVEAUX_PAR_JOUR - (j?.nouvelles ?? 0), extra: saga, extraMax: SAGA_PAR_SEANCE });
-  const episode = episodeCourant(donnees.saga);
+  const items = composer(donnees.cartes, { maintenant, canal, nouveaux: NOUVEAUX_PAR_JOUR - (j?.nouvelles ?? 0) });
+  const suggestion = suggestionDuJour(maintenant, donnees, j);
   const exercices = items.filter((i) => i.type === 'ex');
   const presentes = items.flatMap((i) => (i.type === 'intro' ? [i.kata] : []));
   const dues = exercices.filter((i) => i.type === 'ex' && donnees.cartes[`kata:${i.ex.id}:${canal}`]).length;
-  const riho = articleCourant(donnees.riho);
   const nomsKata = [...new Set(exercices.map((i) => (i.type === 'ex' ? (i.ex.kata.saga ? `物 ${i.ex.kata.saga}` : i.ex.kata.ja) : '')))];
 
   return (
@@ -139,6 +149,20 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
             >
               Saga
             </button>
+            <button
+              class={`coche en-plus${j?.video ? ' faite' : ''}`}
+              aria-pressed={!!j?.video}
+              onClick={() => changerJournee((x) => ({ ...x, video: !x.video }))}
+            >
+              {j?.video ? 'Vidéo' : '+ vidéo'}
+            </button>
+            <button
+              class={`coche en-plus${j?.texte ? ' faite' : ''}`}
+              aria-pressed={!!j?.texte}
+              onClick={() => changerJournee((x) => ({ ...x, texte: !x.texte }))}
+            >
+              {j?.texte ? 'Texte' : '+ texte'}
+            </button>
           </div>
           <ol class="jours" lang="ja" aria-label={`${faits} jours sur ${OBJECTIF_SEMAINE} cette semaine`}>
             {sem.map((s) => (
@@ -152,56 +176,19 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
           </ol>
         </div>
       </section>
-      <div class="entrees">
-        <button class="entree cha entree-large" onClick={() => aller({ nom: 'saga' })}>
+      {suggestion && (
+        <button class={`suggestion entree ${suggestion.couleur} entree-large`} onClick={() => aller(suggestion.route)}>
           <span lang="ja" class="entree-kanji">
-            物
+            {suggestion.ja}
           </span>
           <span class="entree-texte">
-            <strong>La Saga</strong>
-            <small>
-              {episode && cleJour(new Date(episode.ajoute)) === jour ? <><span lang="ja">{episode.titre}</span> · dans ton 稽古</> : 'Colle l’épisode du jour'}
-            </small>
+            <strong>{suggestion.nom}</strong>
+            <small>{suggestion.dit}</small>
           </span>
         </button>
-        <button class="entree ai" onClick={() => aller({ nom: 'article' })}>
-          <span lang="ja" class="entree-kanji">
-            読
-          </span>
-          <strong>L’article de Riho</strong>
-          <small lang={riho ? 'ja' : undefined}>{riho ? riho.article.titre : 'Le préparer pour le cours'}</small>
-        </button>
-        <button class="entree yamabuki" onClick={() => aller({ nom: 'journal' })}>
-          <span lang="ja" class="entree-kanji">
-            日記
-          </span>
-          <strong>Ta journée</strong>
-          <small>Quelques lignes, corrigées</small>
-        </button>
-        <button class="entree sora" onClick={() => aller({ nom: 'dictee' })}>
-          <span lang="ja" class="entree-kanji">
-            聞
-          </span>
-          <strong>Dictée</strong>
-          <small>{j?.dictees ? `${j.dicteesJustes ?? 0} / ${j.dictees} justes aujourd’hui` : 'Huit phrases à l’oreille'}</small>
-        </button>
-        <button class="entree matcha" onClick={() => aller({ nom: 'trajet' })}>
-          <span lang="ja" class="entree-kanji">
-            行
-          </span>
-          <strong>Mains libres</strong>
-          <small>La voix demande, tu réponds</small>
-        </button>
-        <button class="entree fuji entree-large" onClick={() => aller({ nom: 'video' })}>
-          <span lang="ja" class="entree-kanji">
-            観
-          </span>
-          <span class="entree-texte">
-            <strong>Une vidéo</strong>
-            <small>Ta youtubeuse, passage par passage</small>
-          </span>
-        </button>
-      </div>
+      )}
+      {/* Place du compagnon (pixel art, fin du plan). */}
+      <div class="compagnon-place" aria-hidden="true" />
     </main>
   );
 }

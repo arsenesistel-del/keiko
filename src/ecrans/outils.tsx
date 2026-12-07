@@ -1,0 +1,84 @@
+// 道 Outils : tout ce qui n'est pas la séance du jour, rangé par usage. On y vient quand on
+// en a besoin ; l'accueil, lui, ne montre que le 稽古 et la trace du jour.
+
+import { articleCourant } from '../riho';
+import { aller, type Route } from '../route';
+import { episodeCourant } from '../saga';
+import type { Donnees } from '../stockage';
+
+interface Outil {
+  route: Route;
+  ja: string;
+  nom: string;
+  dit: string;
+  couleur: string;
+}
+
+export function Outils({ donnees }: { donnees: Donnees }) {
+  const riho = articleCourant(donnees.riho);
+  const saga = episodeCourant(donnees.saga);
+  const groupes: { titre: string; outils: Outil[] }[] = [
+    {
+      titre: 'Le cours de Riho',
+      outils: [
+        {
+          route: { nom: 'article' },
+          ja: '読',
+          nom: 'L’article de la semaine',
+          dit: riho ? riho.article.titre : 'Le lire, dire ses phrases, le raconter',
+          couleur: 'ai',
+        },
+      ],
+    },
+    {
+      titre: 'Écouter',
+      outils: [
+        { route: { nom: 'video' }, ja: '観', nom: 'Une vidéo', dit: 'Ta youtubeuse, passage par passage', couleur: 'fuji' },
+        { route: { nom: 'dictee' }, ja: '聞', nom: 'Dictée', dit: 'Huit phrases à l’oreille', couleur: 'sora' },
+      ],
+    },
+    {
+      titre: 'Parler',
+      outils: [
+        { route: { nom: 'trajet' }, ja: '行', nom: 'Mains libres', dit: 'La voix demande, tu réponds', couleur: 'matcha' },
+        { route: { nom: 'journal' }, ja: '日記', nom: 'Ta journée', dit: 'Quelques lignes dites, corrigées', couleur: 'yamabuki' },
+      ],
+    },
+    {
+      titre: 'Lire',
+      outils: [{ route: { nom: 'saga' }, ja: '物', nom: 'La Saga', dit: saga ? saga.titre : 'Tirer des phrases d’un épisode', couleur: 'cha' }],
+    },
+  ];
+
+  return (
+    <main class="page outils">
+      <header class="entete">
+        <h1 class="titre" lang="ja">
+          道
+        </h1>
+        <p class="date">
+          <span class="date-fr">Outils</span>
+        </p>
+      </header>
+      <p class="doux outils-intro">Ta séance du jour est sur l’accueil. Ici, le reste, quand tu en as envie.</p>
+      {groupes.map((g) => (
+        <section key={g.titre} class="bloc outils-groupe">
+          <p class="surtitre">{g.titre}</p>
+          <div class="outils-liste">
+            {g.outils.map((o) => (
+              <button key={o.nom} class={`entree ${o.couleur} entree-large`} onClick={() => aller(o.route)}>
+                <span lang="ja" class="entree-kanji">
+                  {o.ja}
+                </span>
+                <span class="entree-texte">
+                  <strong>{o.nom}</strong>
+                  <small>{o.dit}</small>
+                </span>
+              </button>
+            ))}
+          </div>
+        </section>
+      ))}
+    </main>
+  );
+}

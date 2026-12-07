@@ -1112,3 +1112,12 @@ kbd { display: inline-block; min-width: 1.6em; text-align: center; padding: 0.1r
 .micro-actions { display: grid; grid-template-columns: 1fr 2fr; gap: 0.6rem; }
 .micro-actions button { padding: 1rem; font-size: 1.05rem; }
 .parler span { font-family: var(--serif); font-weight: 800; margin-right: 0.3rem; }
+
+/* ——— Simplification : accueil épuré, 道 Outils ——— */
+.journee .coche.en-plus:not(.faite) { border-style: dashed; }
+.suggestion { margin-top: 0.2rem; }
+.compagnon-place { min-height: 0; }
+.outils-intro { margin: 0 0 0.4rem; }
+.outils-groupe { gap: 0.6rem; }
+.outils-liste { display: grid; gap: 0.7rem; }
+@media (min-width: 760px) { .outils-liste { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

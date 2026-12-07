@@ -10,6 +10,7 @@ import { Journal } from './ecrans/journal';
 import { Trajet } from './ecrans/trajet';
 import { EcouteVideo } from './ecrans/video';
 import { SagaEcran } from './ecrans/saga';
+import { Outils } from './ecrans/outils';
 import { exercicesEpisode } from './saga';
 import { Mission } from './ecrans/mission';
 import { Aujourdhui } from './ecrans/aujourdhui';
@@ -235,6 +236,7 @@ export function App() {
       )}
       {route.nom === 'kata' && <CarteKata donnees={donnees} />}
       {route.nom === 'kata-detail' && <DetailKata id={route.id} donnees={donnees} sauter={sauter} />}
+      {route.nom === 'outils' && <Outils donnees={donnees} />}
       {route.nom === 'ecoute' && <Bientot espace="ecoute" />}
       {route.nom === 'parole' && <Bientot espace="parole" />}
       {route.nom === 'carnet' && (
