@@ -11,6 +11,7 @@ import { CONSTRUIRE_N3B } from './catalogue-n3b';
 import { CONSTRUIRE_N3C } from './catalogue-n3c';
 import { CONSTRUIRE_N3D } from './catalogue-n3d';
 import { CONSTRUIRE_N3E } from './catalogue-n3e';
+import { CONSTRUIRE_N3F } from './catalogue-n3f';
 
 /** [idée en français, réponses]. */
 export type Ex3 = [string, string];
@@ -21,6 +22,7 @@ export const CONSTRUIRE: Record<string, Ex3[]> = {
   ...CONSTRUIRE_N3C,
   ...CONSTRUIRE_N3D,
   ...CONSTRUIRE_N3E,
+  ...CONSTRUIRE_N3F,
   ...CONSTRUIRE_KIT,
   bayokatta: [
     ["J'aurais dû lui demander son numéro.", '番号を聞けばよかった|ばんごうをきけばよかった / 電話番号を聞けばよかった|でんわばんごうをきけばよかった'],
