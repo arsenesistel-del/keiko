@@ -105,3 +105,12 @@ export function procheDe(attendu: string, donne: string, lire: (s: string) => st
 
 /** Les trois tours du 4/3/2, en secondes. */
 export const TOURS = [120, 90, 60];
+
+/** Ce qu'on a collé : un lien seul (ou un lien avec juste un titre autour, comme un partage), ou le texte. */
+export function sourceCollee(brut: string): { url: string } | { texte: string } | null {
+  const t = brut.trim();
+  if (!t) return null;
+  const lien = t.match(/https?:\/\/\S+/);
+  if (lien && t.replace(lien[0], '').trim().length < 200) return { url: lien[0].replace(/[)」』>]+$/, '') };
+  return { texte: t.slice(0, 40000) };
+}

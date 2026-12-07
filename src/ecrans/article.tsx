@@ -7,13 +7,14 @@ import { corrigerJournal, iaActive, listeArticles, MESSAGE_ECHEC, preparerArticl
 import { caracteresJaponais } from '../kana';
 import { chargerLecteur, lecteur } from '../lecture';
 import { microDisponible } from '../micro';
-import { articleCourant, cleArticle, fusionnerRiho, nouveauSuivi, phrasesDe, procheDe, suivreLecture, TOURS, type SuiviArticle } from '../riho';
+import { articleCourant, cleArticle, fusionnerRiho, nouveauSuivi, phrasesDe, procheDe, sourceCollee, suivreLecture, TOURS, type SuiviArticle } from '../riho';
 import { dire, sonJuste, sonSceau } from '../sons';
 import { sauverFautes, sauverRiho, type Donnees, type Faute } from '../stockage';
 import { cleJour } from '../temps';
 import { CorrectionVue, fautesDe } from '../ui/correction';
 import { Dictee } from '../ui/dictee';
 import { Sceau } from '../ui/ornements';
+import { ReglageIA } from './reglage-ia';
 
 interface Props {
   donnees: Donnees;
@@ -116,19 +117,44 @@ function Choix({ onFin, onChoisi }: { onFin: () => void; onChoisi: (a: import('.
   const [lien, setLien] = useState('');
   const [attente, setAttente] = useState(false);
   const [echec, setEchec] = useState<string | null>(null);
+  const [active, setActive] = useState(iaActive);
+  const zone = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
-    if (!iaActive()) return;
+    if (!active) return;
     listeArticles().then((l) => setListe(typeof l === 'string' ? [] : l));
-  }, []);
+  }, [active]);
 
   async function preparer(source: { url: string } | { texte: string }) {
     setAttente(true);
     setEchec(null);
     const r = await preparerArticle(source);
     setAttente(false);
-    if (typeof r === 'string') return setEchec(r === 'reseau' ? 'Impossible de lire cet article. Vérifie le lien, ou colle le texte.' : message(r));
+    if (typeof r === 'string')
+      return setEchec(
+        r === 'reseau'
+          ? 'url' in source
+            ? 'Je n’arrive pas à lire cette page. Ouvre l’article, sélectionne tout le texte, copie-le, puis reviens ici et appuie sur « Coller l’article ».'
+            : 'Keiko n’a pas réussi à préparer ce texte. Réessaie dans un instant.'
+          : message(r),
+      );
     onChoisi(r);
+  }
+
+  async function coller() {
+    setEchec(null);
+    try {
+      const t = await navigator.clipboard.readText();
+      const s = sourceCollee(t);
+      if (s) {
+        setLien(t);
+        return preparer(s);
+      }
+      setEchec('Rien à coller : copie d’abord le texte de l’article (ou son lien).');
+    } catch {
+      zone.current?.focus();
+      setEchec('Ton téléphone ne laisse pas Keiko lire le presse-papiers : appuie longuement dans la case ci-dessous, puis « Coller ».');
+    }
   }
 
   return (
@@ -143,19 +169,57 @@ function Choix({ onFin, onChoisi }: { onFin: () => void; onChoisi: (a: import('.
         <span />
       </header>
 
-      {!iaActive() && <p class="note">Préparer un article demande l’IA : branche-la dans 記 Carnet, partie « L’IA et la synchro ».</p>}
-
-      {attente ? (
+      {!active ? (
+        <section class="carte mission-consigne">
+          <p class="surtitre">D’abord, brancher l’IA sur cet appareil</p>
+          <p class="doux">C’est elle qui prépare l’article. Tape la même phrase secrète que sur ton autre appareil.</p>
+          <ReglageIA synchroniser={async () => true} onBranche={() => setActive(true)} />
+        </section>
+      ) : attente ? (
         <section class="carte attente-article">
           <Sceau texte="読" taille={56} />
           <p>Keiko prépare l’article : texte, mots, phrases clés et questions. Une minute environ.</p>
         </section>
       ) : (
         <>
+          <section class="carte mission-consigne coller-article">
+            <p class="surtitre">Le plus simple</p>
+            <ol class="etapes-coller">
+              <li>Ouvre l’article sur meikasensei.com.</li>
+              <li>Sélectionne tout le texte (ou juste l’adresse de la page) et copie.</li>
+              <li>Reviens ici et appuie sur le bouton.</li>
+            </ol>
+            <button type="button" class="lancer" onClick={coller}>
+              <small>Coller l’article</small>
+            </button>
+          </section>
           {echec && <p class="note">{echec}</p>}
+          <form
+            class="saisie bloc"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const s = sourceCollee(lien);
+              if (s) preparer(s);
+            }}
+          >
+            <p class="surtitre">Ou colle-le toi-même ici</p>
+            <textarea
+              ref={zone}
+              class="champ zone"
+              lang="ja"
+              rows={5}
+              value={lien}
+              placeholder="Appuie longuement ici, puis « Coller » : tout le texte de l’article, ou son lien."
+              onInput={(e) => setLien(e.currentTarget.value)}
+            />
+            <p class="doux petit">Copier toute la page marche : Keiko retire les furigana, les menus et le bas de page.</p>
+            <button type="submit" class="principal plein-large" disabled={!lien.trim()}>
+              Préparer l’article
+            </button>
+          </form>
           {liste && liste.length > 0 && (
             <section class="bloc">
-              <p class="surtitre">Les derniers sur meikasensei.com</p>
+              <p class="surtitre">Ou choisis dans les derniers articles</p>
               <ul class="liste-articles">
                 {liste.map((l) => (
                   <li key={l.url}>
@@ -170,21 +234,6 @@ function Choix({ onFin, onChoisi }: { onFin: () => void; onChoisi: (a: import('.
               </ul>
             </section>
           )}
-          <form
-            class="saisie bloc"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const t = lien.trim();
-              if (t) preparer(/^https?:\/\/\S+$/.test(t) ? { url: t } : { texte: t.slice(0, 40000) });
-            }}
-          >
-            <p class="surtitre">Ou le lien qu’elle t’a envoyé, ou tout le texte copié</p>
-            <textarea class="champ zone courte" lang="ja" rows={3} value={lien} placeholder="https://meikasensei.com/… ou colle l’article ici" onInput={(e) => setLien(e.currentTarget.value)} disabled={!iaActive()} />
-            <p class="doux petit">Copier toute la page marche : Keiko retire les furigana et le bas de page.</p>
-            <button type="submit" class="principal plein-large" disabled={!lien.trim() || !iaActive()}>
-              Préparer l’article
-            </button>
-          </form>
         </>
       )}
     </main>

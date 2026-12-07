@@ -6,7 +6,7 @@ import { derniereSynchro } from '../synchro';
 
 const dollars = (n: number) => `${n.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $`;
 
-export function ReglageIA({ synchroniser }: { synchroniser: () => Promise<boolean> }) {
+export function ReglageIA({ synchroniser, onBranche }: { synchroniser: () => Promise<boolean>; onBranche?: () => void }) {
   const [active, setActive] = useState(iaActive);
   const [etat, setEtat] = useState<EtatServeur | null>(null);
   const [joignable, setJoignable] = useState(true);
@@ -37,6 +37,7 @@ export function ReglageIA({ synchroniser }: { synchroniser: () => Promise<boolea
       else {
         setPhrase('');
         setActive(true);
+        onBranche?.();
         await synchroniser();
         setDerniere(derniereSynchro());
       }

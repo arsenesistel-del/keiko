@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Article } from './ia';
-import { fusionnerRiho, nouveauSuivi, phrasesDe, procheDe, suivreLecture } from './riho';
+import { fusionnerRiho, nouveauSuivi, phrasesDe, procheDe, suivreLecture, sourceCollee } from './riho';
 
 const article = (url: string): Article => ({ titre: 't', url, paragraphes: ['p'], resume_fr: '', vocabulaire: [], phrases_cles: [], structures: [], questions: [] });
 // Un « lecteur » de test : le texte est déjà en kana.
@@ -30,5 +30,15 @@ describe('riho', () => {
     const u1 = f.find((s) => s.cle === 'u1')!;
     expect(u1.lectures.map((l) => l.le)).toEqual(['1', '2']);
     expect(u1.phrases).toEqual(['0|2026-12-02']);
+  });
+});
+
+describe('sourceCollee', () => {
+  it('reconnaît un lien seul, un partage avec titre, ou un texte', () => {
+    expect(sourceCollee('  ')).toBeNull();
+    expect(sourceCollee('https://meikasensei.com/intermediate/x/')).toEqual({ url: 'https://meikasensei.com/intermediate/x/' });
+    expect(sourceCollee('クリスマス | Meika https://meikasensei.com/intermediate/x/')).toEqual({ url: 'https://meikasensei.com/intermediate/x/' });
+    const long = 'みなさん、こんにちは。'.repeat(40) + ' https://meikasensei.com/a/';
+    expect(sourceCollee(long)).toEqual({ texte: long });
   });
 });
