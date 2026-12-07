@@ -214,7 +214,7 @@ Une séance par fil, sur sa branche, fusionnée dans `main` à la fin. À partir
 | 3 | **Le micro** : tout à l'oral, kuromoji, temps de réaction, diagnostic des jointures, son et vibrations ; interface simplifiée (trois espaces tant que 聞 et 話 sont vides, clavier par défaut) | Fait |
 | 4 | **Le Worker et l'IA** : clé, plafond, synchro téléphone et PC ; palier 3 Construire jugé par l'IA ; carnet de fautes | Fait (serveur keiko.keiko-575990.workers.dev, Haiku 5.5, plafond 5 $/mois) |
 | 5 | Palier 4 Répondre (questions entendues), catalogue étendu à tout N3, placement initial | Fait : palier 4, placement, 30 kata (10 N3 en 5 bis) ; le reste du N3 viendra par lots |
-| 6 | Kit Japon | Rien |
+| 6 | Kit Japon | Fait : 9 situations, 90 phrases, conversations à mission (Sonnet 5.5) |
 | 7 | Conversations à mission (palier 5) et journal parlé | Rien |
 | 7 bis | **Finition visuelle, niveau vraie appli** : système de design revu (typo, espacements, icônes, couleurs), transitions et micro-animations, états vides et chargements, retours tactiles, écrans revus un par un sur téléphone et PC, comparés à des applis de référence | Deux ou trois applis dont il aime le rendu |
 | 8 | Cycle Riho 1 : article, lecture suivie, phrases clés, 4/3/2 | Un lien d'article |

@@ -1,6 +1,7 @@
 // 型 : la carte des kata, par familles, et la page de chaque kata.
 
 import { phraseJa } from '../anki/notes';
+import { SITUATIONS } from '../japon/kit';
 import { CATALOGUE, FAMILLES, kataParId } from '../kata/catalogue';
 import { avancement, estCommence, etatKata, PALIER_MAX, PALIERS, type PalierEx } from '../kata/moteur';
 import { aller, retour } from '../route';
@@ -26,6 +27,47 @@ export function CarteKata({ donnees }: { donnees: Donnees }) {
           </p>
         </div>
       </header>
+
+      <section class="famille kit">
+        <h2 class="section-titre">
+          <span lang="ja">旅</span> Kit Japon · les phrases du voyage, à sortir en moins de 2 s
+        </h2>
+        <ul class="grille-kit">
+          {SITUATIONS.map((s) => {
+            const e = etatKata(kataParId.get(`kit-${s.id}`)!, donnees.cartes);
+            return (
+              <li key={s.id}>
+                <a
+                  href={`#/keiko/kit-${s.id}`}
+                  class={`case-kit${e.vus ? ' commence' : ''}`}
+                  onClick={(ev) => (ev.preventDefault(), aller({ nom: 'keiko', focus: `kit-${s.id}` }))}
+                >
+                  <span lang="ja">{s.ja}</span>
+                  <small>{s.fr}</small>
+                  <small class="doux">
+                    {e.nets[3]} / {e.total}
+                  </small>
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+        <p class="kit-missions">
+          <span class="etiquette">
+            <span lang="ja">会話</span> Conversation à mission
+          </span>
+          {SITUATIONS.map((s) => (
+            <a
+              key={s.id}
+              href={`#/mission/${s.id}`}
+              class="pastille doux"
+              onClick={(ev) => (ev.preventDefault(), aller({ nom: 'mission', id: s.id }))}
+            >
+              {s.fr}
+            </a>
+          ))}
+        </p>
+      </section>
 
       {FAMILLES.map((f) => {
         const ks = CATALOGUE.filter((k) => k.famille === f.id);

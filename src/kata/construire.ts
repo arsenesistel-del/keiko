@@ -5,6 +5,7 @@
 // Format des réponses : celui du catalogue (« écrit|lecture » séparés par « / »).
 // Comme ailleurs : ne jamais retirer ni réordonner une idée, seulement en ajouter.
 
+import { CONSTRUIRE_KIT } from '../japon/kit';
 import { CONSTRUIRE_N3 } from './catalogue-n3';
 
 /** [idée en français, réponses]. */
@@ -12,6 +13,7 @@ export type Ex3 = [string, string];
 
 export const CONSTRUIRE: Record<string, Ex3[]> = {
   ...CONSTRUIRE_N3,
+  ...CONSTRUIRE_KIT,
   bayokatta: [
     ["J'aurais dû lui demander son numéro.", '番号を聞けばよかった|ばんごうをきけばよかった / 電話番号を聞けばよかった|でんわばんごうをきけばよかった'],
     ["Je n'aurais pas dû acheter ce manteau.", 'このコートを買わなければよかった|このこーとをかわなければよかった / あのコートを買わなければよかった|あのこーとをかわなければよかった'],

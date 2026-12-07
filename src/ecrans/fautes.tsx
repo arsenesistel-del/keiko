@@ -1,5 +1,6 @@
 // Le carnet de fautes : les dernières, et ce qui revient le plus.
 
+import { situationDe } from '../japon/kit';
 import { EXERCICES } from '../kata/moteur';
 import type { Faute } from '../stockage';
 
@@ -20,7 +21,7 @@ export function Fautes({ fautes }: { fautes: Faute[] }) {
   const parKata = new Map<string, number>();
   for (const f of fautes) {
     if (f.categorie && CATEGORIES[f.categorie]) parCategorie.set(f.categorie, (parCategorie.get(f.categorie) ?? 0) + 1);
-    const k = EXERCICES.get(f.ex)?.kata.ja;
+    const k = EXERCICES.get(f.ex)?.kata.ja ?? (f.ex.startsWith('mission:') ? '会話' : undefined);
     if (k) parKata.set(k, (parKata.get(k) ?? 0) + 1);
   }
   const tri = (m: Map<string, number>) => [...m].sort((a, b) => b[1] - a[1]).slice(0, 4);
@@ -47,7 +48,7 @@ export function Fautes({ fautes }: { fautes: Faute[] }) {
             return (
               <li key={`${f.ex}|${f.le}`}>
                 <p class="faute-tete">
-                  <span lang="ja">{ex?.kata.ja}</span>
+                  <span lang="ja">{ex?.kata.ja ?? (f.ex.startsWith('mission:') ? `会話 · ${situationDe(`kit-${f.ex.slice(8)}`)?.ja ?? ''}` : '')}</span>
                   {f.categorie && CATEGORIES[f.categorie] && <span class="pastille doux">{CATEGORIES[f.categorie]}</span>}
                 </p>
                 {ex?.palier === 3 && <p class="doux">{ex.fr}</p>}

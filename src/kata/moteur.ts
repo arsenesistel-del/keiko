@@ -4,6 +4,7 @@
 import { mores } from '../kana';
 import { cle, estDue, hache, TAILLE_SEANCE, type Canal, type EtatCarte } from '../srs';
 import { CATALOGUE, kataParId, type Kata } from './catalogue';
+import { KATA_KIT } from '../japon/kit';
 import { CONSTRUIRE } from './construire';
 import { REPONDRE } from './repondre';
 import { lireReponses, type Reponse } from './juge';
@@ -78,7 +79,7 @@ function exercicesDe(k: Kata): Exercice[] {
   ];
 }
 
-export const EXERCICES = new Map(CATALOGUE.flatMap(exercicesDe).map((e) => [e.id, e]));
+export const EXERCICES = new Map([...CATALOGUE, ...KATA_KIT].flatMap(exercicesDe).map((e) => [e.id, e]));
 export const exercicesDuKata = (k: Kata) => [...EXERCICES.values()].filter((e) => e.kata === k);
 
 /** Clé de la carte FSRS d'un exercice. */
@@ -132,6 +133,9 @@ export function etatKata(k: Kata, cartes: Record<string, EtatCarte>): EtatKata {
   let acquis = 0;
   while (acquis < p.length && (p[acquis].acquis || acquis < saut)) acquis++;
   // Ouvert : le palier 1, puis chaque palier dont le précédent a assez de réussites.
+  // Le kit Japon n'a que des phrases à construire, ouvertes d'emblée.
+  if (k.kit)
+    return { acquis: 0, ouverts: [3], vus: exs.filter((e) => vu(e, cartes)).length, total: exs.length, nets: { 1: 0, 2: 0, 3: p[2].nets, 4: 0 }, saut: 0 };
   const ouverts: PalierEx[] = [1];
   for (let n = 1; n < p.length; n++)
     if (p[n - 1].acquis || n <= saut || p[n - 1].nets >= NETS_POUR_OUVRIR) ouverts.push(PALIERS_EX[n]);

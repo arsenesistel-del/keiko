@@ -45,6 +45,8 @@ interface Gagne {
 
 /** Un réflexe : commencer à parler en moins de 3 secondes. */
 const REFLEXE = 3000;
+/** Au kit Japon, une phrase de voyage doit partir en moins de 2 secondes. */
+const reflexe = (ex: Exercice) => (ex.kata.kit ? 2000 : REFLEXE);
 
 function construire(d: Donnees, focus: string | undefined, encore: boolean, canal: Canal): Item[] {
   const maintenant = new Date();
@@ -185,7 +187,7 @@ export function Keiko({ donnees, focus, encore, setDonnees, changerJournee, onFi
               setBilan((b) => ({
                 exercices: b.exercices + 1,
                 justes: b.justes + (resultat === 'juste' ? 1 : 0),
-                reflexes: b.reflexes + (mode === 'oral' && resultat === 'juste' && temps != null && temps < REFLEXE ? 1 : 0),
+                reflexes: b.reflexes + (mode === 'oral' && resultat === 'juste' && temps != null && temps < reflexe(item.ex) ? 1 : 0),
               }));
               if (gagne) setGagnes((x) => [...x, gagne]);
             }
@@ -208,7 +210,15 @@ function Presentation({ kata, onSuite, onConnu }: { kata: Kata; onSuite: () => v
     <>
       <section class="carte presentation">
         <p class="surtitre">
-          <span lang="ja">新しい型</span> · Nouveau kata
+          {kata.kit ? (
+            <>
+              <span lang="ja">旅</span> · Kit Japon
+            </>
+          ) : (
+            <>
+              <span lang="ja">新しい型</span> · Nouveau kata
+            </>
+          )}
         </p>
         <h2 class="presentation-ja" lang="ja">
           {kata.ja}
@@ -232,9 +242,11 @@ function Presentation({ kata, onSuite, onConnu }: { kata: Kata; onSuite: () => v
         <button ref={bouton} class="principal" onClick={onSuite}>
           C'est parti
         </button>
-        <button class="discret" onClick={onConnu}>
-          Je la connais déjà : passer à « Construire »
-        </button>
+        {!kata.kit && (
+          <button class="discret" onClick={onConnu}>
+            Je la connais déjà : passer à « Construire »
+          </button>
+        )}
       </div>
     </>
   );
@@ -419,7 +431,7 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, onValide, onClavier }: P
             {ex.kata.ja}
           </span>
           <span class="palier-pastille" title={palier.nom}>
-            {palier.nom}
+            {ex.kata.kit ? <span lang="ja">旅 {ex.kata.sens}</span> : palier.nom}
           </span>
           {retourDuRate && <span class="palier-pastille doux">retour</span>}
         </p>
@@ -455,7 +467,13 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, onValide, onClavier }: P
         ) : ex.palier === 3 ? (
           <>
             <p class="consigne">
-              Dis-le en japonais, avec <span lang="ja">{ex.kata.ja}</span>
+              {ex.kata.kit ? (
+                'Dis-le en japonais, poliment'
+              ) : (
+                <>
+                  Dis-le en japonais, avec <span lang="ja">{ex.kata.ja}</span>
+                </>
+              )}
             </p>
             <p class="idee">{ex.fr}</p>
             {resultat && (
@@ -566,8 +584,8 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, onValide, onClavier }: P
               <p>
                 <span lang="ja">正解</span> {resultat === 'juste' ? 'Juste' : 'Juste, avec indice'}
                 {temps != null && (oral || ex.palier === 4) && (
-                  <span class={`reaction${oral && temps < REFLEXE ? ' reflexe' : ''}`}>
-                    {oral && temps < REFLEXE && <span lang="ja">反射 </span>}
+                  <span class={`reaction${oral && temps < reflexe(ex) ? ' reflexe' : ''}`}>
+                    {oral && temps < reflexe(ex) && <span lang="ja">反射 </span>}
                     {(temps / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} s
                   </span>
                 )}

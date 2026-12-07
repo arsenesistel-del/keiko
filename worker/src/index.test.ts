@@ -100,4 +100,29 @@ describe('serveur', () => {
     expect(await (await traiter(req('/sauvegarde', undefined, 'une longue phrase'), e)).json()).toEqual({ cartes: { a: 1 } });
     expect((await traiter(req('/sauvegarde'), e)).status).toBe(401);
   });
+
+  it('converse : première réplique, puis refuse un historique mal formé', async () => {
+    const e = env();
+    await traiter(req('/reclamer', { phrase: 'une longue phrase' }), e);
+    let recu: any;
+    const c = {
+      messages: {
+        create: async (p: any) => {
+          recu = p;
+          return {
+            stop_reason: 'end_turn',
+            usage: { input_tokens: 500, output_tokens: 100 },
+            content: [{ type: 'text', text: JSON.stringify({ reponse: 'いらっしゃいませ', traduction: 'Bienvenue', correction: '', remarque: '', mission_finie: false }) }],
+          };
+        },
+      },
+    } as any;
+    const corps = { role: 'employé de konbini', mission: 'Achète un bentō.', messages: [] };
+    const r = await traiter(req('/converser', corps, 'une longue phrase'), e, c);
+    expect(await r.json()).toMatchObject({ reponse: 'いらっしゃいませ' });
+    expect(recu.model).toBe('claude-sonnet-5-5');
+    expect(recu.messages[0].role).toBe('user');
+    const mauvais = { ...corps, messages: [{ role: 'assistant', content: 'x' }] };
+    expect((await traiter(req('/converser', mauvais, 'une longue phrase'), e, c)).status).toBe(400);
+  });
 });

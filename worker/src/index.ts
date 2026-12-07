@@ -16,6 +16,9 @@ export interface Env {
 const MODELE = 'claude-haiku-5-5';
 /** Prix par million de jetons, entrée et sortie (Haiku 5.5, invite de moins de 100 000 jetons). */
 const PRIX = { entree: 0.1, sortie: 0.5 };
+/** Les conversations, plus délicates : Sonnet 5.5. */
+const MODELE_CONVERSATION = 'claude-sonnet-5-5';
+const PRIX_CONVERSATION = { entree: 2, sortie: 10 };
 
 const enJson = (corps: unknown, statut = 200, entetes: HeadersInit = {}) =>
   new Response(JSON.stringify(corps), { status: statut, headers: { 'content-type': 'application/json', ...entetes } });
@@ -124,6 +127,79 @@ export async function juger(d: DemandeJuger, client: Pick<Anthropic, 'messages'>
   return { jugement: JSON.parse(texte.text) as Jugement, usd };
 }
 
+export interface DemandeConverser {
+  /** Qui l'IA joue, et la mission de l'apprenant, en français. */
+  role: string;
+  mission: string;
+  /** Les répliques jusqu'ici ; la dernière est celle de l'apprenant (vide pour commencer). */
+  messages: { role: 'user' | 'assistant'; content: string }[];
+}
+
+export interface Replique {
+  /** Ce que dit le personnage, en japonais. */
+  reponse: string;
+  /** Sa traduction en français. */
+  traduction: string;
+  /** La dernière phrase de l'apprenant, en japonais naturel ; vide si elle l'était déjà. */
+  correction: string;
+  /** Une remarque courte en français sur la faute, ou vide. */
+  remarque: string;
+  /** Vrai quand tout ce que demande la mission a été fait. */
+  mission_finie: boolean;
+}
+
+const SCHEMA_REPLIQUE = {
+  type: 'object',
+  properties: {
+    reponse: { type: 'string' },
+    traduction: { type: 'string' },
+    correction: { type: 'string' },
+    remarque: { type: 'string' },
+    mission_finie: { type: 'boolean' },
+  },
+  required: ['reponse', 'traduction', 'correction', 'remarque', 'mission_finie'],
+  additionalProperties: false,
+} as const;
+
+const consigneConversation = (d: DemandeConverser) => `Tu joues un personnage au Japon : ${d.role}. En face de toi, un voyageur francophone de niveau N3 qui s'entraîne à parler japonais. Sa mission : ${d.mission}
+
+- "reponse" : ta réplique, en japonais naturel, avec le registre que ton personnage aurait vraiment (keigo d'employé si c'est un employé). Une ou deux phrases courtes, comme dans la vraie vie. Reste dans ton rôle, ne parle jamais français, n'explique rien. Si c'est le début de la conversation, c'est toi qui ouvres (いらっしゃいませ, etc.). Fais avancer la scène pour qu'il puisse accomplir sa mission, sans la faire à sa place.
+- "traduction" : ta réplique en français.
+- "correction" : sa dernière phrase, telle qu'un Japonais la dirait dans cette situation, en changeant le moins possible. Laisse vide si elle était correcte et naturelle, ou si c'est le début.
+- "remarque" : si tu as corrigé, une phrase courte en français, au tutoiement, qui nomme la faute. Sinon vide.
+- "mission_finie" : vrai seulement quand il a fait tout ce que la mission demande.
+Si sa phrase est incompréhensible, ton personnage le dit poliment en japonais et attend qu'il reformule.`;
+
+export async function converser(d: DemandeConverser, client: Pick<Anthropic, 'messages'>): Promise<{ replique: Replique; usd: number }> {
+  // L'API veut un premier message de l'apprenant : au début, une indication de scène.
+  const messages = d.messages.length && d.messages[0].role === 'user' ? d.messages : [{ role: 'user' as const, content: '（入店）' }, ...d.messages];
+  const r = await client.messages.create({
+    model: MODELE_CONVERSATION,
+    max_tokens: 3000,
+    system: consigneConversation(d),
+    messages,
+    output_config: { effort: 'low', format: { type: 'json_schema', schema: SCHEMA_REPLIQUE } },
+  });
+  const usd = (r.usage.input_tokens * PRIX_CONVERSATION.entree + r.usage.output_tokens * PRIX_CONVERSATION.sortie) / 1e6;
+  if (r.stop_reason === 'refusal') throw new Erreur(502, 'refus');
+  const texte = r.content.find((b) => b.type === 'text');
+  if (!texte || texte.type !== 'text' || r.stop_reason === 'max_tokens') throw new Erreur(502, 'reponse-incomplete');
+  return { replique: JSON.parse(texte.text) as Replique, usd };
+}
+
+function lireConversation(x: any): DemandeConverser {
+  const ok =
+    x &&
+    texteValide(x.role, 200) &&
+    texteValide(x.mission, 500) &&
+    Array.isArray(x.messages) &&
+    x.messages.length <= 40 &&
+    x.messages.every((m: any, i: number) => m && (m.role === 'user' || m.role === 'assistant') && texteValide(m.content, 600) && (i === 0 || m.role !== x.messages[i - 1].role)) &&
+    (x.messages.length === 0 || x.messages[x.messages.length - 1].role === 'user');
+  if (!ok) throw new Erreur(400, 'demande-invalide');
+  return { role: x.role, mission: x.mission, messages: x.messages.map((m: any) => ({ role: m.role, content: m.content })) };
+}
+
 class Erreur extends Error {
   constructor(
     public statut: number,
@@ -209,6 +285,15 @@ export async function traiter(req: Request, env: Env, client?: Pick<Anthropic, '
       await ajouterDepense(env, usd);
       await env.KEIKO.put(cle, JSON.stringify(jugement), { expirationTtl: 60 * 60 * 24 * 90 });
       return enJson(jugement, 200, cors);
+    }
+
+    if (req.method === 'POST' && chemin === '/converser') {
+      if (!(await autorise(req, env))) throw new Erreur(401, 'phrase-secrete');
+      const d = lireConversation(await req.json().catch(() => null));
+      if ((await depense(env)) >= Number(env.PLAFOND_USD)) throw new Erreur(429, 'plafond');
+      const { replique, usd } = await converser(d, client ?? new Anthropic({ apiKey: env.ANTHROPIC_API_KEY }));
+      await ajouterDepense(env, usd);
+      return enJson(replique, 200, cors);
     }
 
     if (chemin === '/sauvegarde' && (req.method === 'GET' || req.method === 'PUT')) {

@@ -9,6 +9,7 @@
 // Les identifiants des exercices sont leur position : ne jamais retirer ni réordonner un
 // exercice, seulement en ajouter à la fin.
 
+import { KATA_KIT } from '../japon/kit';
 import { KATA_N3 } from './catalogue-n3';
 
 export type Famille = 'supposer' | 'regretter' | 'decider' | 'changer' | 'moment' | 'nuancer' | 'rapporter' | 'cause' | 'condition';
@@ -42,6 +43,8 @@ export interface Kata {
   cherche: string[];
   p1: Ex1[];
   p2: Ex2[];
+  /** Situation du kit Japon : seulement des phrases à construire, hors carte des kata. */
+  kit?: boolean;
 }
 
 export const CATALOGUE: Kata[] = [
@@ -530,4 +533,4 @@ export const CATALOGUE: Kata[] = [
 // Catalogue étendu vers le N3, à la suite.
 CATALOGUE.push(...KATA_N3);
 
-export const kataParId = new Map(CATALOGUE.map((k) => [k.id, k]));
+export const kataParId = new Map([...CATALOGUE, ...KATA_KIT].map((k) => [k.id, k]));

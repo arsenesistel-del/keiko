@@ -287,6 +287,57 @@ for (const [nom, taille] of Object.entries(formats)) {
   await ctx.close();
 }
 
+// Kit Japon : une phrase de konbini, puis une conversation à mission (IA simulée).
+{
+  const ctx = await navigateur.newContext({ viewport: formats.telephone, deviceScaleFactor: 2, serviceWorkers: 'block' });
+  await ctx.addInitScript(() => {
+    localStorage.setItem('keiko.mode', 'ecrit');
+    localStorage.setItem('keiko.phrase', 'phrase d’essai');
+  });
+  let tour = 0;
+  await ctx.route((u) => u.hostname.endsWith('.workers.dev'), (route) => {
+    const req = route.request();
+    const chemin = new URL(req.url()).pathname;
+    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+    const json = (corps) => route.fulfill({ status: 200, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify(corps) });
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+    if (chemin === '/converser') {
+      tour++;
+      return json(
+        tour === 1
+          ? { reponse: 'いらっしゃいませ。', traduction: 'Bienvenue.', correction: '', remarque: '', mission_finie: false }
+          : { reponse: 'かしこまりました。袋はご利用ですか。', traduction: 'Bien. Vous voulez un sac ?', correction: 'このお弁当を温めてください。', remarque: 'Pour demander un service, を + て-forme + ください.', mission_finie: tour > 2 },
+      );
+    }
+    if (chemin === '/sauvegarde') return json(null);
+    return json({ reclame: true, ok: true, depense: 0, plafond: 5 });
+  });
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => erreurs.push(`kit : ${e.message}`));
+  page.on('console', (m) => m.type() === 'error' && erreurs.push(`kit : ${m.text()}`));
+  await page.goto(`${base}?ambiance=jour#/kata`, { waitUntil: 'networkidle' });
+  await page.waitForSelector('.grille-kit');
+  await page.screenshot({ path: 'captures/telephone-jour-22-kit.png' });
+  await page.click('.case-kit >> nth=0');
+  await page.click("text=C'est parti");
+  await page.waitForSelector('.idee');
+  await page.fill('.champ', 'ふくろをください');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('.verdict.juste');
+  await page.screenshot({ path: 'captures/telephone-jour-23-kit-juste.png' });
+  await page.click('.fermer');
+  await page.goto(`${base}?ambiance=jour#/mission/konbini`, { waitUntil: 'networkidle' });
+  await page.waitForSelector('.bulle.eux');
+  await page.fill('.champ', 'このお弁当を温めるください');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('.correction-bulle');
+  await page.fill('.champ', '袋はいりません');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('.mission-finie');
+  await page.screenshot({ path: 'captures/telephone-jour-24-mission.png', fullPage: true });
+  await ctx.close();
+}
+
 // Le manifeste et le service worker existent.
 const page = await navigateur.newPage();
 await page.goto(base, { waitUntil: 'networkidle' });

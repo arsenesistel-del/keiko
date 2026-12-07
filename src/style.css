@@ -493,3 +493,30 @@ button:disabled { opacity: 0.4; cursor: default; }
 .idee.petite { font-size: 1.1rem; display: flex; flex-direction: column; gap: 0.2rem; }
 .version { margin-top: 1rem; text-align: center; color: var(--encre-pale); font-size: 0.75rem; }
 .question .phrase { font-size: 1.35rem; line-height: 1.5; }
+.grille-kit { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: 0.55rem; }
+.case-kit { display: flex; flex-direction: column; gap: 0.2rem; padding: 0.7rem 0.8rem; border-radius: 14px; border: 1px dashed var(--trait); color: var(--encre); text-decoration: none; background: transparent; transition: border-color 0.2s ease, transform 0.2s ease; }
+.case-kit:hover { border-color: var(--encre-douce); transform: translateY(-1px); }
+.case-kit.commence { border-style: solid; background: var(--papier); }
+.case-kit [lang='ja'] { font-size: 1.15rem; }
+.case-kit small { font-size: 0.75rem; }
+.kit-missions { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; margin: 0.8rem 0 0; }
+.kit-missions a { text-decoration: none; }
+.mission .barre { justify-content: space-between; }
+.mission-titre { font-size: 0.95rem; color: var(--encre-douce); }
+.bascule-traduction { border: 1px solid var(--trait); background: transparent; border-radius: 999px; padding: 0.3rem 0.7rem; font-size: 0.8rem; color: var(--encre-douce); }
+.bascule-traduction.actif { background: var(--encre); color: var(--fond); border-color: var(--encre); }
+.mission-consigne p { margin: 0.2rem 0; line-height: 1.55; }
+.fil { display: flex; flex-direction: column; gap: 0.9rem; padding: 0.5rem 0 1rem; }
+.echange { display: flex; flex-direction: column; gap: 0.6rem; }
+.bulle { max-width: 85%; padding: 0.7rem 0.9rem; border-radius: 18px; display: flex; flex-direction: column; gap: 0.35rem; animation: entrer 0.2s ease both; }
+.bulle p { margin: 0; line-height: 1.6; }
+.bulle [lang='ja'] { font-size: 1.15rem; }
+.bulle.eux { align-self: flex-start; background: var(--papier); border: 1px solid var(--trait); border-bottom-left-radius: 6px; }
+.bulle.moi { align-self: flex-end; background: var(--papier-2); border-bottom-right-radius: 6px; }
+.bulle .voix { margin-left: 0.4rem; vertical-align: middle; }
+.correction-bulle { border-top: 1px dashed var(--trait); padding-top: 0.35rem; }
+.correction-bulle [lang='ja'] { color: var(--encre); font-size: 1.05rem; }
+.correction-bulle .doux { font-size: 0.85rem; }
+.attente-ia { animation: respirer 1.4s ease-in-out infinite; font-size: 1.4rem; margin: 0; }
+.mission-finie { display: flex; flex-direction: column; align-items: center; gap: 0.4rem; padding: 0.8rem 0; }
+.mission-finie p { margin: 0; font-weight: 500; }
