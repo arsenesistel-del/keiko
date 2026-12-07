@@ -216,7 +216,7 @@ Une séance par fil, sur sa branche, fusionnée dans `main` à la fin. À partir
 | 5 | Palier 4 Répondre (questions entendues), catalogue étendu à tout N3, placement initial | Fait : palier 4, placement, 40 kata (10 N3 en 5 bis, 10 au 2e lot : causatif, passif, てもらう, べき…) ; le reste du N3 viendra par lots |
 | 6 | Kit Japon | Fait : 9 situations, 90 phrases, conversations à mission (Sonnet 5.5) |
 | 7 | Conversations à mission (palier 5) et journal parlé | Fait : palier 5 « Placer » (2 conversations), 日記 journal parlé, dictée au micro |
-| 7 bis | **Finition visuelle, niveau vraie appli** : système de design revu (typo, espacements, icônes, couleurs), transitions et micro-animations, états vides et chargements, retours tactiles, écrans revus un par un sur téléphone et PC, comparés à des applis de référence | Deux ou trois applis dont il aime le rendu |
+| 7 bis | **Finition visuelle, niveau vraie appli** : système de design revu (typo, espacements, icônes, couleurs), transitions et micro-animations, états vides et chargements, retours tactiles, écrans revus un par un sur téléphone et PC, comparés à des applis de référence | En cours : piste « encre + vif » choisie le 7/12, 1re passe faite (couleurs, typo, relief, familles) |
 | 8 | Cycle Riho 1 : article, lecture suivie, phrases clés, 4/3/2 | Fait : articles de meikasensei.com (flux + lien), analyse Sonnet, lecture suivie au micro, phrases clés, questions probables, 4/3/2 corrigé |
 | 9 | Cycle Riho 2 : simulation du vendredi, débrief, fiche pour Riho | Une semaine de cours |
 | 10 | Écoute des vidéos YouTube | Un lien de vidéo |
