@@ -213,7 +213,7 @@ Une séance par fil, sur sa branche, fusionnée dans `main` à la fin. À partir
 | 2 | **Refonte de l'interface** (cinq espaces, téléphone et PC, sceau, nouveau Aujourd'hui) et **kata** : catalogue de départ, carte des kata, paliers 1 et 2 au clavier, 稽古 du jour | Fait |
 | 3 | **Le micro** : tout à l'oral, kuromoji, temps de réaction, diagnostic des jointures, son et vibrations ; interface simplifiée (trois espaces tant que 聞 et 話 sont vides, clavier par défaut) | Fait |
 | 4 | **Le Worker et l'IA** : clé, plafond, synchro téléphone et PC ; palier 3 Construire jugé par l'IA ; carnet de fautes | Fait (serveur keiko.keiko-575990.workers.dev, Haiku 5.5, plafond 5 $/mois) |
-| 5 | Palier 4 Répondre (questions entendues), catalogue étendu à tout N3, placement initial | Palier 4 et placement faits ; catalogue N3 à venir (5 bis) |
+| 5 | Palier 4 Répondre (questions entendues), catalogue étendu à tout N3, placement initial | Fait : palier 4, placement, 30 kata (10 N3 en 5 bis) ; le reste du N3 viendra par lots |
 | 6 | Kit Japon | Rien |
 | 7 | Conversations à mission (palier 5) et journal parlé | Rien |
 | 7 bis | **Finition visuelle, niveau vraie appli** : système de design revu (typo, espacements, icônes, couleurs), transitions et micro-animations, états vides et chargements, retours tactiles, écrans revus un par un sur téléphone et PC, comparés à des applis de référence | Deux ou trois applis dont il aime le rendu |
