@@ -160,8 +160,14 @@ for (const [nom, taille] of Object.entries(formats)) {
   await page.click('.lancer');
   await page.click("text=C'est parti");
   await page.waitForSelector('.ecoute');
-  await page.screenshot({ path: 'captures/telephone-soir-13-micro.png' });
+  // Rien ne part tout seul : on appuie sur Parler, on dit, on relit, puis on envoie.
+  await page.click('button.parler');
+  await page.waitForSelector('.micro-actions');
   await page.evaluate(() => window.keikoMicro.injecter('もっと早く出れば良かった'));
+  await page.waitForTimeout(300);
+  verifier(!(await page.$('.verdict')), 'micro : la réponse est partie sans Envoyer');
+  await page.screenshot({ path: 'captures/telephone-soir-13-micro.png' });
+  await page.click('text=Envoyer');
   await page.waitForSelector('.verdict.juste', { timeout: 30000 });
   verifier(await page.$('.reaction'), 'micro : pas de temps de réaction');
   await page.screenshot({ path: 'captures/telephone-soir-14-micro-juste.png' });
@@ -169,8 +175,10 @@ for (const [nom, taille] of Object.entries(formats)) {
   await page.click("text=C'est parti");
   await page.waitForSelector('.ecoute');
   // ～てほしい.1.0 : 話してほしい. On dit 話してほしかった : faux, avec la différence.
+  await page.click('button.parler');
   await page.waitForTimeout(300);
   await page.evaluate(() => window.keikoMicro.injecter('話してほしかった'));
+  await page.click('text=Envoyer');
   await page.waitForSelector('.verdict', { timeout: 30000 }).catch(async () => console.log(await page.textContent('main')));
   verifier(await page.$('.verdict.faux'), 'micro : faute acceptée');
   await page.screenshot({ path: 'captures/telephone-soir-15-micro-faux.png' });

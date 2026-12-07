@@ -375,44 +375,57 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, onValide, onClavier }: P
     };
   }, [ex]);
 
-  // Au micro : on écoute dès l'affichage ; le premier mot dit donne le temps de réaction.
+  // Au micro : on parle quand on veut (bouton Parler), on relit ce qui a été entendu, puis on
+  // envoie soi-même. Rien ne part tout seul : on peut se reprendre, ou dire un mot de français.
+  // Le temps de réaction va de l'affichage au premier mot dit.
+  const [parle, setParle] = useState(false);
+  const dernier = useRef<Entendu | null>(null);
+  const premier = useRef<number | null>(null);
   useEffect(() => {
-    if (!oral || !ecoutee) return;
-    let premier: number | null = null;
-    let fini = false;
-    const juger = async (e: Entendu) => {
-      const lire = lecteur() ?? (await chargerLecteur().catch(() => null));
-      return jugerDit(e.cands, ex.reponses, ex.palier, lire ?? undefined);
-    };
-    micro.armer(async (e) => {
-      if (fini) return;
-      const texte = e.fin + e.inter;
-      if (texte.trim() && premier == null) premier = performance.now() - depart.current;
-      setEntendu(texte);
-      if (!e.pose) return;
-      const ok = await juger(e);
-      if (resultatRef.current) {
-        // Nouvel essai après une faute : pour s'entraîner, sans changer le résultat.
-        if (ok) {
-          setEssai2(true);
-          sonJuste();
-          fini = true;
-        } else setEssai2(false);
-        return;
-      }
-      if (ok) {
-        fini = true;
-        conclure(indicesRef.current ? 'aide' : 'juste', e.cands[0], premier);
-      } else if (ex.palier >= 3) {
-        fini = true;
-        await jugerLibre(e.cands[0], premier);
-      } else conclure('faux', e.cands[0], premier);
-    });
+    setParle(false);
+    dernier.current = null;
+    premier.current = null;
     return () => micro.desarmer();
-  }, [oral, ex, ecoutee]);
+  }, [ex, oral]);
+
+  function ecouterMaintenant() {
+    micro.demarrer();
+    dernier.current = null;
+    setEntendu('');
+    setEssai2(null);
+    setParle(true);
+    micro.armer((e) => {
+      const texte = e.fin + e.inter;
+      if (texte.trim() && premier.current == null) premier.current = performance.now() - depart.current;
+      dernier.current = e;
+      setEntendu(texte);
+    });
+  }
+
+  async function envoyerOral() {
+    const e = dernier.current;
+    micro.desarmer();
+    setParle(false);
+    if (!e || !(e.fin + e.inter).trim()) return;
+    const lire = lecteur() ?? (await chargerLecteur().catch(() => null));
+    const ok = jugerDit(e.cands, ex.reponses, ex.palier, lire ?? undefined);
+    if (resultatRef.current) {
+      // Nouvel essai après une faute : pour s'entraîner, sans changer le résultat.
+      setEssai2(ok);
+      if (ok) sonJuste();
+      return;
+    }
+    if (ok) conclure(indicesRef.current ? 'aide' : 'juste', e.cands[0], premier.current);
+    else if (ex.palier >= 3) await jugerLibre(e.cands[0], premier.current);
+    else conclure('faux', e.cands[0], premier.current);
+  }
 
   function envoyer(e: Event) {
     e.preventDefault();
+    if (oral && !resultat) {
+      if (attente) return;
+      return parle ? void envoyerOral() : ecouterMaintenant();
+    }
     if (resultat) return onValide(resultat, saisie, gagne, temps, ia);
     if (!saisie.trim() || attente) return;
     const t = performance.now() - depart.current;
@@ -625,25 +638,26 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, onValide, onClavier }: P
 
         {oral ? (
           !resultat || resultat === 'faux' ? (
-            <div class={`ecoute${entendu ? ' parle' : ''}`} aria-live="polite">
+            <div class={`ecoute${parle ? ' parle' : ''}`} aria-live="polite">
               <span class="ecoute-point" aria-hidden="true" />
               <span class="ecoute-texte" lang="ja">
-                {resultat === 'faux'
-                  ? essai2 === true
-                    ? 'Juste au deuxième essai.'
-                    : essai2 === false
-                      ? `${entendu}　· pas encore`
-                      : 'Redis-la pour t’entraîner.'
-                  : entendu ||
-                    (ex.palier === 1
-                      ? 'Dis ce qui manque, ou la phrase entière.'
+                {parle
+                  ? entendu || 'Je t’écoute… Parle, puis « Envoyer ».'
+                  : resultat === 'faux'
+                    ? essai2 === true
+                      ? 'Juste au deuxième essai.'
+                      : essai2 === false
+                        ? `${entendu}　· pas encore`
+                        : 'Redis-la pour t’entraîner : « Parler ».'
+                    : ex.palier === 1
+                      ? 'Appuie sur « Parler », dis ce qui manque (ou la phrase), puis « Envoyer ».'
                       : ex.palier === 2
-                        ? 'Dis la phrase transformée.'
+                        ? 'Appuie sur « Parler », dis la phrase transformée, puis « Envoyer ».'
                         : ex.palier === 3
-                          ? 'Dis la phrase en japonais.'
+                          ? 'Appuie sur « Parler », dis la phrase en japonais, puis « Envoyer ».'
                           : ecoutee
-                            ? 'Réponds.'
-                            : 'Écoute la question…')}
+                            ? 'Appuie sur « Parler », réponds, puis « Envoyer ».'
+                            : 'Écoute la question…'}
               </span>
             </div>
           ) : null
@@ -669,9 +683,12 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, onValide, onClavier }: P
           <p class="note">Le micro est refusé par le navigateur : réponds au clavier, ou autorise-le dans les réglages du site.</p>
         )}
 
+        {oral && resultat === 'faux' && <BoutonsMicro parle={parle} entendu={entendu} onParler={ecouterMaintenant} onEnvoyer={envoyerOral} secondaire />}
         {!resultat ? (
           <>
-            {!oral && (
+            {oral ? (
+              <BoutonsMicro parle={parle} entendu={entendu} attente={attente} onParler={ecouterMaintenant} onEnvoyer={envoyerOral} />
+            ) : (
               <button type="submit" class="principal plein-large" disabled={!saisie.trim() || attente}>
                 Valider
               </button>
@@ -713,6 +730,40 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, onValide, onClavier }: P
         )}
       </form>
     </>
+  );
+}
+
+/** Au micro : « Parler » ouvre l'écoute ; pendant l'écoute, « Recommencer » efface et « Envoyer » fait juger. */
+function BoutonsMicro({
+  parle,
+  entendu,
+  attente,
+  secondaire,
+  onParler,
+  onEnvoyer,
+}: {
+  parle: boolean;
+  entendu: string;
+  attente?: boolean;
+  secondaire?: boolean;
+  onParler: () => void;
+  onEnvoyer: () => void;
+}) {
+  if (!parle)
+    return (
+      <button type="button" class={`${secondaire ? 'secondaire' : 'principal'} plein-large parler`} disabled={attente} onClick={onParler}>
+        <span lang="ja">話</span> {secondaire ? 'Redire' : 'Parler'}
+      </button>
+    );
+  return (
+    <div class="micro-actions">
+      <button type="button" class="secondaire" onClick={onParler}>
+        Recommencer
+      </button>
+      <button type="button" class="principal" disabled={!entendu.trim()} onClick={onEnvoyer}>
+        Envoyer
+      </button>
+    </div>
   );
 }
 
