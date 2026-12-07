@@ -2,6 +2,7 @@
 
 import { useState } from 'preact/hooks';
 import { Installation } from '../ui/installation';
+import { Rappel } from '../ui/rappel';
 import type { Preference } from '../app';
 import { reglerSon, sonActif } from '../sons';
 import { compteurs } from '../compteurs';
@@ -110,6 +111,13 @@ export function Carnet({ donnees, maintenant, preference, setPreference, importe
           <span lang="ja">家</span> Installer Keiko
         </h2>
         <Installation />
+      </section>
+
+      <section class="bloc">
+        <h2 class="section-titre">
+          <span lang="ja">鈴</span> Rappel du soir
+        </h2>
+        <Rappel />
       </section>
 
       <section class="bloc">

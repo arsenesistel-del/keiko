@@ -12,3 +12,7 @@ PLAFOND_USD = "5"
 [[kv_namespaces]]
 binding = "KEIKO"
 id = "KV_ID"
+
+# Le rappel du soir : 20 h à Paris tombe à 19 h UTC l'hiver, 18 h UTC l'été.
+[triggers]
+crons = ["0 18 * * *", "0 19 * * *"]

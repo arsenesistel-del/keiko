@@ -223,7 +223,7 @@ Une séance par fil, sur sa branche, fusionnée dans `main` à la fin. À partir
 | 11 | Dictées et mode trajet | Dictées faites (7/12) : 8 phrases (kata, Anki, Riho), correction en kana, bouton plus lent. Mode mains libres fait (7/12) : à voix haute (micro juge) ou discret (réponse après 7 s) |
 | 12 | Saga en relais, passerelle vers Anki (étiquettes, AnkiConnect sur PC) | Un texte de la Saga |
 | 13 | Bilans, courbes, missions, défi de la semaine | Deux semaines d'usage |
-| 14 | Vraie appli : installation soignée, raccourcis, notifications douces, hors ligne complet, APK si utile | En partie (7/12) : bouton Installer (Carnet), raccourcis de l'icône, raccourcis clavier PC (?), dictionnaire gardé hors ligne. Reste : notifications, APK si utile |
+| 14 | Vraie appli : installation soignée, raccourcis, notifications douces, hors ligne complet, APK si utile | En partie (7/12) : bouton Installer (Carnet), raccourcis de l'icône, raccourcis clavier PC (?), dictionnaire gardé hors ligne, rappel du soir à 20 h (Web Push, cron du Worker, seulement si rien fait). Reste : APK si utile |
 | 15 | Catalogue N2 complet, voix de qualité | Rien |
 | 16 | Revue générale après un mois d'usage | Ses retours |
 | 17 à 20 | Espagnol : moteur multilingue, kata espagnols, conversations | Son niveau actuel |
