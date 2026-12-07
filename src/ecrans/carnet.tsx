@@ -146,6 +146,7 @@ export function Carnet({ donnees, maintenant, preference, setPreference, importe
           ))}
         </div>
       </section>
+      <p class="note version">Version du {__VERSION__} (UTC)</p>
     </main>
   );
 }

@@ -19,6 +19,7 @@ const kuromojiTolerant = {
 };
 
 export default defineConfig({
+  define: { __VERSION__: JSON.stringify(new Date().toISOString().slice(0, 16).replace('T', ' ')) },
   base: './',
   build: { target: 'es2022' },
   plugins: [
