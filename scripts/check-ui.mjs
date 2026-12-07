@@ -394,7 +394,7 @@ for (const [nom, taille] of Object.entries(formats)) {
   await page.waitForSelector('text=Le placer en conversation');
   verifier(await page.isVisible('text=1 / 2 conversations'), 'palier 5 : la conversation placée n’est pas comptée');
   await page.goto(`${base}?ambiance=jour#/`, { waitUntil: 'networkidle' });
-  await page.click('.entree-journal');
+  await page.click('text=Raconte ta journée');
   await page.waitForSelector('textarea');
   await page.fill('textarea', '今日は雨だから家で勉強した。');
   await page.screenshot({ path: 'captures/telephone-jour-27-journal.png' });
@@ -404,6 +404,79 @@ for (const [nom, taille] of Object.entries(formats)) {
   await page.click('text=Terminer');
   await page.goto(`${base}?ambiance=jour#/carnet`, { waitUntil: 'networkidle' });
   verifier(await page.isVisible('.fautes >> text=日記'), 'journal : correction absente du carnet de fautes');
+  await ctx.close();
+}
+
+// Séance 8 : l'article de Riho (serveur simulé) : liste, préparation, phrases, question, 4/3/2.
+{
+  const ctx = await navigateur.newContext({ viewport: formats.telephone, deviceScaleFactor: 2, serviceWorkers: 'block' });
+  await ctx.addInitScript(() => {
+    localStorage.setItem('keiko.mode', 'ecrit');
+    localStorage.setItem('keiko.phrase', 'phrase d’essai');
+  });
+  const article = {
+    titre: '日本レコード大賞',
+    url: 'https://meikasensei.com/intermediate/japan-record-awards-2/',
+    paragraphes: [
+      'みなさんは日本の「レコード大賞」を知っていますか。日本でいちばん有名な音楽の賞です。',
+      '2020年はLiSAの「炎」が大賞をとりました。映画「鬼滅の刃」の主題歌です。',
+    ],
+    resume_fr: 'Le Japan Record Award est le prix musical le plus connu du Japon. LiSA l’a gagné en 2020. Les nominés de l’année viennent d’être annoncés.',
+    vocabulaire: [{ mot: '大賞', lecture: 'たいしょう', sens: 'grand prix' }, { mot: '主題歌', lecture: 'しゅだいか', sens: 'chanson thème' }],
+    phrases_cles: [{ ja: 'レコード大賞は日本でいちばん有名な音楽の賞です。', fr: 'Le Record Award est le prix musical le plus connu du Japon.', note: 'いちばん + adjectif' }],
+    structures: [{ forme: '～について', sens: 'à propos de', exemple: '音楽について話す' }],
+    questions: [{ ja: 'レコード大賞を見たことがありますか。', fr: 'Tu as déjà regardé le Record Award ?' }],
+  };
+  await ctx.route((u) => u.hostname.endsWith('.workers.dev'), (route) => {
+    const req = route.request();
+    const chemin = new URL(req.url()).pathname;
+    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+    const json = (corps) => route.fulfill({ status: 200, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify(corps) });
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+    if (chemin === '/articles') return json([{ titre: '日本レコード大賞 | Japan Record Awards', url: article.url, date: '2026-12-01' }, { titre: '七夕そうめん | Tanabata Somen Noodles', url: 'https://meikasensei.com/intermediate/tanabata-somen-noodles-2/', date: '2026-07-10' }]);
+    if (chemin === '/article') return json(article);
+    if (chemin === '/journal')
+      return json({ version_naturelle: 'はい、去年初めてテレビで見ました。', corrections: [{ donne: '去年見たことある', correction: '去年初めて見ました', remarque: 'Pour une première fois datée, 初めて + passé.', categorie: 'conjugaison' }], commentaire: 'Réponse claire. Ajoute ton avis avec ～と思います.' });
+    if (chemin === '/sauvegarde') return json(null);
+    return json({ reclame: true, ok: true, depense: 0, plafond: 5 });
+  });
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => erreurs.push(`riho : ${e.message}`));
+  page.on('console', (m) => m.type() === 'error' && erreurs.push(`riho : ${m.text()}`));
+  await page.clock.install();
+  await page.goto(`${base}?ambiance=jour#/`, { waitUntil: 'networkidle' });
+  await page.click('text=L’article de Riho');
+  await page.waitForSelector('.article-choix');
+  await page.screenshot({ path: 'captures/telephone-jour-29-riho-choix.png' });
+  await page.click('.article-choix >> nth=0');
+  await page.waitForSelector('.texte-article');
+  await page.click('.vocabulaire summary');
+  await page.screenshot({ path: 'captures/telephone-jour-30-riho-lire.png', fullPage: true });
+  await page.click('.segments button >> nth=1');
+  await page.fill('.phrase-cle .champ', 'レコードたいしょうはにほんでいちばんゆうめいなおんがくのしょうです');
+  await page.click('text=Comparer');
+  await page.waitForSelector('.phrase-cle.juste', { timeout: 20000 });
+  await page.screenshot({ path: 'captures/telephone-jour-31-riho-phrases.png', fullPage: true });
+  await page.click('.segments button >> nth=2');
+  await page.click('.question-tete');
+  await page.fill('.question-riho textarea', '去年見たことある');
+  await page.click('text=Faire corriger');
+  await page.waitForSelector('.correction-vue');
+  await page.screenshot({ path: 'captures/telephone-jour-32-riho-question.png', fullPage: true });
+  await page.click('.segments button >> nth=3');
+  for (let t = 0; t < 3; t++) {
+    await page.click('.recit .principal');
+    await page.fill('.recit textarea', 'レコード大賞は日本でいちばん有名な音楽の賞です。'.repeat(3 - t));
+    if (t === 0) await page.screenshot({ path: 'captures/telephone-jour-33-riho-432.png' });
+    await page.clock.runFor(125_000);
+  }
+  await page.waitForSelector('.recit-fini');
+  await page.click('text=Faire corriger le dernier récit');
+  await page.waitForSelector('.recit-fini .correction-vue');
+  await page.screenshot({ path: 'captures/telephone-jour-34-riho-432-fini.png', fullPage: true });
+  await page.click('.fermer');
+  await page.waitForSelector('.heros');
+  verifier(await page.isVisible('text=日本レコード大賞'), 'riho : l’article en cours n’apparaît pas sur Aujourd’hui');
   await ctx.close();
 }
 

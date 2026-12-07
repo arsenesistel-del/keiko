@@ -1,0 +1,107 @@
+// Le cycle Riho : l'article de la semaine, et ce qu'on en a fait (lectures à voix haute,
+// phrases clés dites, récits 4/3/2). Gardé sur l'appareil et partagé par la synchro.
+
+import type { Article } from './ia';
+import { difference, normaliser } from './kana';
+
+export interface Lecture {
+  le: string;
+  paragraphe: number;
+  /** Caractères lus par minute. */
+  cpm: number;
+  /** Phrases du paragraphe mal suivies (indices). */
+  ratees: number[];
+}
+
+export interface Recit {
+  le: string;
+  /** Caractères dits à chaque tour (2 min, 1 min 30, 1 min). */
+  caracteres: number[];
+}
+
+export interface SuiviArticle {
+  /** Le lien, ou « texte:<début> » pour un texte collé. */
+  cle: string;
+  ajoute: string;
+  article: Article;
+  lectures: Lecture[];
+  recits: Recit[];
+  /** Phrases clés dites juste : « indice|jour ». */
+  phrases: string[];
+}
+
+export const ARTICLES_MAX = 8;
+
+export const cleArticle = (a: Article) => a.url ?? `texte:${a.paragraphes.join('').slice(0, 40)}`;
+
+export const nouveauSuivi = (a: Article): SuiviArticle => ({ cle: cleArticle(a), ajoute: new Date().toISOString(), article: a, lectures: [], recits: [], phrases: [] });
+
+/** L'article en cours : le dernier ajouté. */
+export const articleCourant = (s: SuiviArticle[]) => [...s].sort((a, b) => b.ajoute.localeCompare(a.ajoute))[0];
+
+function unir<T>(a: T[], b: T[], cle: (x: T) => string): T[] {
+  const m = new Map<string, T>();
+  for (const x of [...a, ...b]) m.set(cle(x), x);
+  return [...m.values()];
+}
+
+export function fusionnerRiho(a: SuiviArticle[], b: SuiviArticle[]): SuiviArticle[] {
+  const m = new Map(a.map((s) => [s.cle, s]));
+  for (const s of b) {
+    const x = m.get(s.cle);
+    m.set(
+      s.cle,
+      x
+        ? {
+            ...(x.ajoute >= s.ajoute ? x : s),
+            lectures: unir(x.lectures, s.lectures, (l) => `${l.le}|${l.paragraphe}`).sort((p, q) => p.le.localeCompare(q.le)),
+            recits: unir(x.recits, s.recits, (r) => r.le).sort((p, q) => p.le.localeCompare(q.le)),
+            phrases: [...new Set([...x.phrases, ...s.phrases])],
+          }
+        : s,
+    );
+  }
+  return [...m.values()].sort((p, q) => p.ajoute.localeCompare(q.ajoute)).slice(-ARTICLES_MAX);
+}
+
+/** Découpe un paragraphe en phrases (on garde la ponctuation). */
+export const phrasesDe = (p: string) => p.match(/[^。！？!?]+[。！？!?」』）)]*/g)?.map((s) => s.trim()).filter(Boolean) ?? [p];
+
+const sansPonctuation = (s: string) => normaliser(s).replace(/[\s、。！？!?・「」『』（）()…ー〜～,.]/g, '');
+
+/**
+ * Suit une lecture à voix haute : compare, en kana, ce que le micro a entendu avec le
+ * paragraphe, et dit quelles phrases ont été mal suivies (plus d'un quart de manques).
+ */
+export function suivreLecture(phrases: string[], entendu: string, lire: (s: string) => string): { ratees: number[]; part: number } {
+  const lectures = phrases.map((p) => sansPonctuation(lire(p)));
+  const attendu = lectures.join('');
+  const d = difference(attendu, sansPonctuation(lire(entendu)));
+  // Pour chaque caractère attendu : manqué ou non.
+  const manque: boolean[] = [];
+  for (const m of d) if (m.etat !== 'enTrop') for (const _ of m.texte) manque.push(m.etat === 'manque');
+  const ratees: number[] = [];
+  let i = 0;
+  let total = 0;
+  lectures.forEach((l, n) => {
+    const t = [...l].length;
+    const manques = manque.slice(i, i + t).filter(Boolean).length;
+    total += manques;
+    if (t && manques / t > 0.25) ratees.push(n);
+    i += t;
+  });
+  return { ratees, part: attendu.length ? 1 - total / [...attendu].length : 0 };
+}
+
+/** Compare, en kana, une phrase dite avec la phrase attendue : juste à 85 % près. */
+export function procheDe(attendu: string, donne: string, lire: (s: string) => string): boolean {
+  const a = sansPonctuation(lire(attendu));
+  const d = difference(a, sansPonctuation(lire(donne)));
+  const pareil = d.filter((m) => m.etat === 'pareil').reduce((n, m) => n + [...m.texte].length, 0);
+  const enTrop = d.filter((m) => m.etat === 'enTrop').reduce((n, m) => n + [...m.texte].length, 0);
+  const la = [...a].length;
+  return la > 0 && pareil / la >= 0.85 && enTrop / la <= 0.3;
+}
+
+/** Les trois tours du 4/3/2, en secondes. */
+export const TOURS = [120, 90, 60];

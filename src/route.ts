@@ -12,6 +12,7 @@ export type Route =
   | { nom: 'mission'; id: string }
   | { nom: 'placer'; id: string }
   | { nom: 'journal' }
+  | { nom: 'article' }
   | { nom: 'import' };
 
 export function lire(hash: string): Route {
@@ -25,7 +26,8 @@ export function lire(hash: string): Route {
     case 'placer':
       return b ? { nom: a, id: b } : { nom: 'kata' };
     case 'journal':
-      return { nom: 'journal' };
+    case 'article':
+      return { nom: a };
     case 'ecoute':
     case 'parole':
     case 'carnet':
@@ -83,4 +85,4 @@ export function useRoute(): Route {
 }
 
 export const espaceDe = (r: Route): Espace | null =>
-  r.nom === 'kata-detail' ? 'kata' : r.nom === 'keiko' || r.nom === 'import' || r.nom === 'mission' || r.nom === 'placer' || r.nom === 'journal' ? null : r.nom;
+  r.nom === 'kata-detail' ? 'kata' : r.nom === 'keiko' || r.nom === 'import' || r.nom === 'mission' || r.nom === 'placer' || r.nom === 'journal' || r.nom === 'article' ? null : r.nom;

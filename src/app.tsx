@@ -4,6 +4,7 @@ import { Carnet } from './ecrans/carnet';
 import { Import } from './ecrans/import';
 import { CarteKata, DetailKata } from './ecrans/kata';
 import { Keiko } from './ecrans/keiko';
+import { ArticleRiho } from './ecrans/article';
 import { Journal } from './ecrans/journal';
 import { Mission } from './ecrans/mission';
 import { Aujourdhui } from './ecrans/aujourdhui';
@@ -39,7 +40,7 @@ export function App() {
 
   useEffect(() => {
     const id = setInterval(() => setMaintenant(new Date()), 60_000);
-    charger().then(setDonnees, () => setDonnees({ phrases: [], cartes: {}, journal: {}, ecrites: [], fautes: [] }));
+    charger().then(setDonnees, () => setDonnees({ phrases: [], cartes: {}, journal: {}, ecrites: [], fautes: [], riho: [] }));
     return () => clearInterval(id);
   }, []);
 
@@ -133,6 +134,18 @@ export function App() {
         onFin={() => {
           setTimeout(lancerSynchro, 0);
           retour({ nom: 'kata-detail', id: route.id });
+        }}
+      />
+    );
+
+  if (route.nom === 'article')
+    return (
+      <ArticleRiho
+        donnees={donnees}
+        setDonnees={setDonnees}
+        onFin={() => {
+          setTimeout(lancerSynchro, 0);
+          retour();
         }}
       />
     );

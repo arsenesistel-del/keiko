@@ -3,6 +3,7 @@
 // DESIGN.md, section « IA ». Déployé par .github/workflows/serveur.yml.
 
 import Anthropic from '@anthropic-ai/sdk';
+import { analyserArticle, estUrlArticle, extraireTexte, lireFlux, SITE } from './article';
 
 export interface Env {
   ANTHROPIC_API_KEY: string;
@@ -250,12 +251,12 @@ const CONSIGNE_JOURNAL = `Tu es professeur de japonais. Un apprenant francophone
 - "corrections" : au plus 6, les plus utiles. "donne" : le morceau fautif tel qu'il l'a écrit ; "correction" : le morceau corrigé ; "remarque" : en français, au tutoiement, une phrase courte qui nomme la règle ; "categorie" : jointure, particule, conjugaison, registre, vocabulaire, ordre, sens ou structure.
 - "commentaire" : en français, deux phrases au plus : ce qui était réussi, précisément, et une structure N3 qui aurait servi dans son texte, avec l'exemple tiré de son histoire.`;
 
-export async function corrigerJournal(texte: string, client: Pick<Anthropic, 'messages'>): Promise<{ journal: Journal; usd: number }> {
+export async function corrigerJournal(texte: string, client: Pick<Anthropic, 'messages'>, contexte?: string): Promise<{ journal: Journal; usd: number }> {
   const r = await client.messages.create({
     model: MODELE_CONVERSATION,
     max_tokens: 4000,
     system: CONSIGNE_JOURNAL,
-    messages: [{ role: 'user', content: texte }],
+    messages: [{ role: 'user', content: contexte ? `Contexte : ${contexte}\n\nSon texte :\n${texte}` : texte }],
     output_config: { effort: 'low', format: { type: 'json_schema', schema: SCHEMA_JOURNAL } },
   });
   const usd = (r.usage.input_tokens * PRIX_CONVERSATION.entree + r.usage.output_tokens * PRIX_CONVERSATION.sortie) / 1e6;
@@ -301,7 +302,12 @@ function lireDemande(x: any): DemandeJuger {
   };
 }
 
-export async function traiter(req: Request, env: Env, client?: Pick<Anthropic, 'messages'>): Promise<Response> {
+export async function traiter(
+  req: Request,
+  env: Env,
+  client?: Pick<Anthropic, 'messages'>,
+  recuperer?: (url: string, init?: RequestInit) => Promise<Response>,
+): Promise<Response> {
   const origine = req.headers.get('origin') ?? '';
   const permises = env.ORIGINES.split(',').map((s) => s.trim());
   const cors: Record<string, string> = permises.includes(origine)
@@ -363,12 +369,52 @@ export async function traiter(req: Request, env: Env, client?: Pick<Anthropic, '
 
     if (req.method === 'POST' && chemin === '/journal') {
       if (!(await autorise(req, env))) throw new Erreur(401, 'phrase-secrete');
-      const { texte } = ((await req.json().catch(() => ({}))) ?? {}) as { texte?: unknown };
-      if (!texteValide(texte, 2000)) throw new Erreur(400, 'demande-invalide');
+      const { texte, contexte } = ((await req.json().catch(() => ({}))) ?? {}) as { texte?: unknown; contexte?: unknown };
+      if (!texteValide(texte, 3000)) throw new Erreur(400, 'demande-invalide');
+      if (contexte !== undefined && !texteValide(contexte, 1500)) throw new Erreur(400, 'demande-invalide');
       if ((await depense(env)) >= Number(env.PLAFOND_USD)) throw new Erreur(429, 'plafond');
-      const { journal, usd } = await corrigerJournal(texte, client ?? new Anthropic({ apiKey: env.ANTHROPIC_API_KEY }));
+      const { journal, usd } = await corrigerJournal(texte, client ?? new Anthropic({ apiKey: env.ANTHROPIC_API_KEY }), contexte);
       await ajouterDepense(env, usd);
       return enJson(journal, 200, cors);
+    }
+
+    if (req.method === 'GET' && chemin === '/articles') {
+      if (!(await autorise(req, env))) throw new Erreur(401, 'phrase-secrete');
+      const connu = await env.KEIKO.get('flux');
+      if (connu) return new Response(connu, { headers: { 'content-type': 'application/json', ...cors } });
+      const r = await (recuperer ?? fetch)(`https://${SITE}/feed/`, { headers: { 'user-agent': 'Keiko (appli personnelle)' } });
+      if (!r.ok) throw new Erreur(502, 'site');
+      const liste = JSON.stringify(lireFlux(await r.text()));
+      await env.KEIKO.put('flux', liste, { expirationTtl: 60 * 60 });
+      return new Response(liste, { headers: { 'content-type': 'application/json', ...cors } });
+    }
+
+    if (req.method === 'POST' && chemin === '/article') {
+      if (!(await autorise(req, env))) throw new Erreur(401, 'phrase-secrete');
+      const { url, texte } = ((await req.json().catch(() => ({}))) ?? {}) as { url?: unknown; texte?: unknown };
+      if (!estUrlArticle(url) && !texteValide(texte, 14000)) throw new Erreur(400, 'demande-invalide');
+      const cle = `article:${await empreinte(estUrlArticle(url) ? url.replace(/\/?$/, '/') : (texte as string))}`;
+      const connu = await env.KEIKO.get(cle);
+      if (connu) return new Response(connu, { headers: { 'content-type': 'application/json', ...cors } });
+      if ((await depense(env)) >= Number(env.PLAFOND_USD)) throw new Erreur(429, 'plafond');
+      let page: { titre: string; texte: string };
+      if (estUrlArticle(url)) {
+        const r = await (recuperer ?? fetch)(url, { headers: { 'user-agent': 'Keiko (appli personnelle)' } });
+        if (!r.ok) throw new Erreur(502, 'site');
+        page = extraireTexte(await r.text());
+        if (page.texte.length < 80) throw new Erreur(422, 'article-illisible');
+      } else page = { titre: '', texte: texte as string };
+      let a;
+      try {
+        a = await analyserArticle(page, client ?? new Anthropic({ apiKey: env.ANTHROPIC_API_KEY }), MODELE_CONVERSATION);
+      } catch (e) {
+        if (e instanceof Anthropic.APIError) throw e;
+        throw new Erreur(502, 'reponse-incomplete');
+      }
+      await ajouterDepense(env, (a.entree * PRIX_CONVERSATION.entree + a.sortie * PRIX_CONVERSATION.sortie) / 1e6);
+      const corps = JSON.stringify({ ...a.article, url: estUrlArticle(url) ? url : undefined });
+      await env.KEIKO.put(cle, corps, { expirationTtl: 60 * 60 * 24 * 365 });
+      return new Response(corps, { headers: { 'content-type': 'application/json', ...cors } });
     }
 
     if (chemin === '/sauvegarde' && (req.method === 'GET' || req.method === 'PUT')) {

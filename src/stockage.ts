@@ -3,6 +3,7 @@
 
 import type { Phrase } from './anki/notes';
 import type { Journee } from './journal';
+import type { SuiviArticle } from './riho';
 import type { EtatCarte } from './srs';
 
 const BASE = 'keiko';
@@ -58,6 +59,8 @@ export interface Donnees {
   dernierImport?: string;
   /** Carnet de fautes, le plus récent en dernier. */
   fautes: Faute[];
+  /** Les articles de Riho et ce qu'on en a fait. */
+  riho: SuiviArticle[];
 }
 
 /** Une faute au carnet : ce qui a été répondu, et ce qu'il fallait. */
@@ -91,6 +94,7 @@ export async function charger(): Promise<Donnees> {
     ecrites: (reglages.ecrites as string[] | undefined) ?? [],
     dernierImport: reglages.dernierImport as string | undefined,
     fautes: (reglages.fautes as Faute[] | undefined) ?? [],
+    riho: (reglages.riho as SuiviArticle[] | undefined) ?? [],
   };
 }
 
@@ -104,9 +108,11 @@ export const sauverCarte = (cle: string, e: EtatCarte) => ecrire('cartes', [[cle
 export const sauverJournee = (jour: string, j: Journee) => ecrire('journal', [[jour, j]]);
 export const sauverEcrites = (ids: string[]) => ecrire('reglages', [['ecrites', ids]]);
 export const sauverFautes = (fs: Faute[]) => ecrire('reglages', [['fautes', fs.slice(-FAUTES_MAX)]]);
-/** Après une synchro : cartes, journées et fautes fusionnées. */
-export const sauverTout = async (d: Pick<Donnees, 'cartes' | 'journal' | 'fautes'>) => {
+export const sauverRiho = (r: SuiviArticle[]) => ecrire('reglages', [['riho', r]]);
+/** Après une synchro : cartes, journées, fautes et articles fusionnés. */
+export const sauverTout = async (d: Pick<Donnees, 'cartes' | 'journal' | 'fautes' | 'riho'>) => {
   await ecrire('cartes', Object.entries(d.cartes));
   await ecrire('journal', Object.entries(d.journal));
   await sauverFautes(d.fautes);
+  await sauverRiho(d.riho);
 };
