@@ -1107,3 +1107,8 @@ kbd { display: inline-block; min-width: 1.6em; text-align: center; padding: 0.1r
 .saga-mots { gap: 0.6rem; border-top: none; }
 .nouveautes { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.3rem; }
 .saga-mots dl div { grid-template-columns: minmax(9.5rem, 50%) 1fr; }
+
+/* Micro : parler, relire, envoyer soi-même */
+.micro-actions { display: grid; grid-template-columns: 1fr 2fr; gap: 0.6rem; }
+.micro-actions button { padding: 1rem; font-size: 1.05rem; }
+.parler span { font-family: var(--serif); font-weight: 800; margin-right: 0.3rem; }
