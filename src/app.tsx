@@ -19,6 +19,7 @@ import { charger, sauverCarte, sauverJournee, sauverTout, type Donnees } from '.
 import { fusionner, synchroniser } from './synchro';
 import { ambianceA, cleJour, type Ambiance } from './temps';
 import { Coquille } from './ui/navigation';
+import { Raccourcis } from './ui/raccourcis';
 
 export type Preference = Ambiance | 'auto';
 const CLE_AMBIANCE = 'keiko.ambiance';
@@ -211,6 +212,7 @@ export function App() {
   const espace = espaceDe(route) ?? 'aujourdhui';
   return (
     <Coquille actif={espace}>
+      <Raccourcis />
       {route.nom === 'aujourdhui' && (
         <Aujourdhui donnees={donnees} maintenant={maintenant} changerJournee={changerJournee} />
       )}

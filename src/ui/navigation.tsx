@@ -34,6 +34,9 @@ export function Coquille({ actif, children }: { actif: Espace; children: Compone
             <span class="onglet-fr">{e.fr}</span>
           </a>
         ))}
+        <p class="astuce-clavier">
+          <kbd>?</kbd> raccourcis
+        </p>
       </nav>
       <div class="contenu">{children}</div>
     </div>

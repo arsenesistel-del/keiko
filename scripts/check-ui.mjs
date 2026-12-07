@@ -30,6 +30,17 @@ for (const [nom, taille] of Object.entries(formats)) {
     await page.waitForSelector('.heros');
     verifier((await page.evaluate(() => document.documentElement.dataset.ambiance)) === ambiance, `${ici} : ambiance`);
     await cap('1-aujourdhui');
+    if (nom === 'pc') {
+      // Raccourcis clavier : ? montre l'aide, D ouvre la dictée.
+      await page.keyboard.press('?');
+      await page.waitForSelector('.aide-raccourcis');
+      await cap('1b-raccourcis');
+      await page.keyboard.press('Escape');
+      await page.keyboard.press('d');
+      await page.waitForSelector('.dictee-ecran');
+      await page.goBack();
+      await page.waitForSelector('.heros');
+    }
 
     // Le 稽古 : présentation, une réponse fausse, puis on sèche jusqu'au bout.
     await page.click('.lancer');
@@ -568,6 +579,11 @@ for (const [nom, taille] of Object.entries(formats)) {
   await page.click('.fermer');
   await page.waitForSelector('.video-choix');
   verifier((await page.textContent('.video-choix')).includes('1 / 2'), 'vidéo : la vidéo suivie n’est pas gardée');
+  await page.click('.fermer');
+  await page.waitForSelector('.heros');
+  await page.click('.onglet >> nth=2');
+  await page.waitForSelector('text=Installer Keiko');
+  await page.screenshot({ path: 'captures/telephone-jour-45-carnet-installer.png', fullPage: true });
   await ctx.close();
 }
 

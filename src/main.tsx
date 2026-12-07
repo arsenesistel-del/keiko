@@ -1,6 +1,7 @@
 import { render } from 'preact';
 import { registerSW } from 'virtual:pwa-register';
 import { App } from './app';
+import './installer';
 import './style.css';
 
 // La nouvelle version s'installe d'elle-même : on la cherche au lancement, au retour sur

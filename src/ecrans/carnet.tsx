@@ -1,6 +1,7 @@
 // 記 : ce qui s'accumule, la semaine, l'import Anki et les réglages.
 
 import { useState } from 'preact/hooks';
+import { Installation } from '../ui/installation';
 import type { Preference } from '../app';
 import { reglerSon, sonActif } from '../sons';
 import { compteurs } from '../compteurs';
@@ -102,6 +103,13 @@ export function Carnet({ donnees, maintenant, preference, setPreference, importe
         <button class="secondaire large" onClick={importer}>
           {donnees.dernierImport ? 'Mettre à jour depuis Anki' : 'Importer mon Anki (.apkg)'}
         </button>
+      </section>
+
+      <section class="bloc">
+        <h2 class="section-titre">
+          <span lang="ja">家</span> Installer Keiko
+        </h2>
+        <Installation />
       </section>
 
       <section class="bloc">
