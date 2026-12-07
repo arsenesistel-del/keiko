@@ -585,3 +585,4 @@ button:disabled { opacity: 0.4; cursor: default; }
 .tours-resultat { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; text-align: center; }
 .tours-resultat li { display: flex; flex-direction: column; padding: 0.6rem; border-radius: 12px; background: var(--papier-2); font-size: 0.85rem; color: var(--encre-douce); }
 .tours-resultat strong { font-size: 1.5rem; color: var(--encre); font-weight: 500; }
+.petit { font-size: 0.82rem; margin: 0; }

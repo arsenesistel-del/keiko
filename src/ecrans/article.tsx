@@ -114,7 +114,6 @@ export function ArticleRiho({ donnees, setDonnees, onFin }: Props) {
 function Choix({ onFin, onChoisi }: { onFin: () => void; onChoisi: (a: import('../ia').Article) => void }) {
   const [liste, setListe] = useState<ArticleListe[] | null>(null);
   const [lien, setLien] = useState('');
-  const [texte, setTexte] = useState('');
   const [attente, setAttente] = useState(false);
   const [echec, setEchec] = useState<string | null>(null);
 
@@ -175,30 +174,17 @@ function Choix({ onFin, onChoisi }: { onFin: () => void; onChoisi: (a: import('.
             class="saisie bloc"
             onSubmit={(e) => {
               e.preventDefault();
-              if (lien.trim()) preparer({ url: lien.trim() });
+              const t = lien.trim();
+              if (t) preparer(/^https?:\/\/\S+$/.test(t) ? { url: t } : { texte: t.slice(0, 40000) });
             }}
           >
-            <p class="surtitre">Ou le lien qu’elle t’a envoyé</p>
-            <input class="champ" type="url" value={lien} placeholder="https://meikasensei.com/intermediate/…" onInput={(e) => setLien(e.currentTarget.value)} disabled={!iaActive()} />
+            <p class="surtitre">Ou le lien qu’elle t’a envoyé, ou tout le texte copié</p>
+            <textarea class="champ zone courte" lang="ja" rows={3} value={lien} placeholder="https://meikasensei.com/… ou colle l’article ici" onInput={(e) => setLien(e.currentTarget.value)} disabled={!iaActive()} />
+            <p class="doux petit">Copier toute la page marche : Keiko retire les furigana et le bas de page.</p>
             <button type="submit" class="principal plein-large" disabled={!lien.trim() || !iaActive()}>
               Préparer l’article
             </button>
           </form>
-          <details class="bloc">
-            <summary class="doux">Le lien ne marche pas ? Colle le texte</summary>
-            <form
-              class="saisie"
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (texte.trim()) preparer({ texte: texte.trim() });
-              }}
-            >
-              <textarea class="champ zone" lang="ja" rows={6} value={texte} onInput={(e) => setTexte(e.currentTarget.value)} />
-              <button type="submit" class="secondaire large" disabled={!texte.trim() || !iaActive()}>
-                Préparer ce texte
-              </button>
-            </form>
-          </details>
         </>
       )}
     </main>
