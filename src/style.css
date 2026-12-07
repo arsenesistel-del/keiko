@@ -586,3 +586,259 @@ button:disabled { opacity: 0.4; cursor: default; }
 .tours-resultat li { display: flex; flex-direction: column; padding: 0.6rem; border-radius: 12px; background: var(--papier-2); font-size: 0.85rem; color: var(--encre-douce); }
 .tours-resultat strong { font-size: 1.5rem; color: var(--encre); font-weight: 500; }
 .petit { font-size: 0.82rem; margin: 0; }
+
+/* ═════════════════ Refonte (7 bis) : encre et washi + vif et tactile ═════════════════
+   Le papier, l'encre sumi et le vermillon ; des contours francs, des boutons en relief
+   qui s'enfoncent, une couleur par famille de kata. Mincho (Shippori) pour le japonais
+   et les titres, Zen Maru Gothic pour le reste. */
+:root {
+  --fond: #f6f0e3;
+  --papier: #fffdf8;
+  --papier-2: #f3ecdd;
+  --encre: #1f1b17;
+  --encre-douce: #7a6f62;
+  --encre-pale: #b0a491;
+  --trait: #e4d9c6;
+  --sceau: #d0452b;
+  --sceau-fonce: #a93220;
+  --reussite: #c23a20;
+  --relief-encre: #000;
+  --ombre: none;
+  --grain-opacite: 0.35;
+  --serif: 'Shippori Mincho', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+  --sans: 'Zen Maru Gothic', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --rayon: 22px;
+  --nav-h: 76px;
+  --ai: #2f4b7c; --ai-c: #e3e9f4;
+  --matcha: #5f8a35; --matcha-c: #e7efd8;
+  --yamabuki: #b97d07; --yamabuki-c: #fbedc9;
+  --sakura: #c25069; --sakura-c: #f8e2e6;
+  --fuji: #6d5a9c; --fuji-c: #ebe5f5;
+  --sora: #2b7f8f; --sora-c: #dff0f2;
+  --cha: #8a5a3b; --cha-c: #f1e4d8;
+}
+:root[data-ambiance='soir'] {
+  --fond: #15110e;
+  --papier: #211b16;
+  --papier-2: #1b1612;
+  --encre: #f3e6cf;
+  --encre-douce: #b9a88f;
+  --encre-pale: #7a6a58;
+  --trait: #3a2f27;
+  --sceau: #e0583c;
+  --sceau-fonce: #8f2d1a;
+  --reussite: #f08463;
+  --relief-encre: #a99876;
+  --grain-opacite: 0.2;
+  --ai: #8fa9d8; --ai-c: #1d2433;
+  --matcha: #a3c47a; --matcha-c: #1e2618;
+  --yamabuki: #e5b24a; --yamabuki-c: #2b2313;
+  --sakura: #e58da0; --sakura-c: #2d1a1f;
+  --fuji: #b4a3df; --fuji-c: #231e30;
+  --sora: #7cc5d2; --sora-c: #15282c;
+  --cha: #d3a27f; --cha-c: #2a1f18;
+}
+body { font-weight: 500; }
+strong, b { font-weight: 900; }
+
+/* Le relief : tout ce qui se touche a un bord bas plus épais et s'enfonce quand on appuie. */
+.lancer, .principal, .secondaire, .champ, .coche, .pastille, .voix, .dictee, .bascule-mode, .segments, .entree,
+.case-kata, .onglet.actif .onglet-ja, .heros, .carte, .tuile, .choix, .article-choix, .question-tete {
+  transition: transform 0.08s ease, box-shadow 0.08s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.lancer {
+  background: var(--sceau); color: #fff; border-radius: 18px; padding: 0.95rem 1.2rem;
+  flex-direction: row; justify-content: center; align-items: baseline; gap: 0.7rem;
+  box-shadow: 0 5px 0 var(--sceau-fonce);
+}
+.lancer > span { font-family: var(--serif); font-weight: 800; font-size: 1.35rem; letter-spacing: 0.1em; padding: 0; order: 2; }
+.lancer small { font-size: 1.1rem; font-weight: 900; opacity: 1; letter-spacing: 0.02em; }
+.lancer:hover { box-shadow: 0 5px 0 var(--sceau-fonce); filter: brightness(1.04); }
+.lancer:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--sceau-fonce); }
+.secondaire-lancer { background: var(--papier); color: var(--encre); border: 2px solid var(--encre); box-shadow: 0 5px 0 var(--relief-encre); }
+.secondaire-lancer:hover { box-shadow: 0 5px 0 var(--relief-encre); }
+.secondaire-lancer:active { box-shadow: 0 1px 0 var(--relief-encre); }
+
+.principal { background: var(--encre); color: var(--fond); border-radius: 16px; font-weight: 900; box-shadow: 0 5px 0 var(--relief-encre); }
+.principal:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 var(--relief-encre); }
+.secondaire {
+  background: var(--papier); border: 2px solid var(--trait); border-bottom-width: 5px; border-radius: 16px;
+  font-weight: 700; padding: 0.7rem 1rem;
+}
+.secondaire:hover:not(:disabled) { border-color: var(--encre-pale); }
+.secondaire:active:not(:disabled) { transform: translateY(3px); border-bottom-width: 2px; margin-bottom: 3px; }
+.actions button { border-radius: 16px; font-weight: 700; }
+.actions .principal, .plein-large.principal { padding: 1rem; font-size: 1.05rem; }
+.discret { font-weight: 700; }
+button:disabled { opacity: 0.45; }
+
+.carte {
+  background: var(--papier); border: 2px solid var(--trait); border-bottom-width: 5px;
+  border-radius: var(--rayon); box-shadow: none;
+}
+.carte.juste, .carte.aide { border-color: var(--sceau); }
+.champ {
+  background: var(--papier); border: 2px solid var(--trait); border-bottom-width: 5px; border-radius: 18px;
+  font: 600 1.35rem var(--serif); padding: 0.9rem 1.05rem;
+}
+.champ:focus { border-color: var(--encre); }
+.champ.zone { font-size: 1.15rem; }
+
+.pastille {
+  display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.3rem 0.75rem; border-radius: 12px;
+  background: var(--papier); border: 2px solid var(--trait); border-bottom-width: 4px; font-weight: 700; font-size: 0.85rem;
+}
+.voix {
+  width: 2.2rem; height: 2.2rem; border: 2px solid var(--trait); border-bottom-width: 4px; background: var(--papier);
+  color: var(--encre); font-size: 0.95rem;
+}
+.voix:active { transform: translateY(2px); border-bottom-width: 2px; }
+.dictee { border: 2px solid var(--trait); border-bottom-width: 5px; border-radius: 16px; background: var(--papier); font-family: var(--serif); font-weight: 800; color: var(--encre); width: 3.4rem; height: 3.4rem; }
+.dictee.actif { border-color: var(--sceau); color: var(--sceau); }
+
+.surtitre { font-size: 0.75rem; font-weight: 900; letter-spacing: 0.14em; text-transform: uppercase; color: var(--sceau); }
+.section-titre { font-size: 0.75rem; font-weight: 900; letter-spacing: 0.14em; text-transform: uppercase; justify-content: space-between; color: var(--encre-douce); }
+.section-titre [lang='ja'] { order: 2; text-transform: none; letter-spacing: 0.02em; font-size: 1.05rem; font-weight: 800; }
+[lang='ja'] { font-weight: 600; }
+
+/* La navigation : l'onglet actif est une touche en relief. */
+.navigation { background: color-mix(in srgb, var(--fond) 92%, transparent); border-top: 2px solid var(--trait); }
+.onglet-ja { width: auto; min-width: 3.6rem; height: 2.4rem; border-radius: 14px; font-family: var(--serif); font-weight: 800; font-size: 1.25rem; border: 2px solid transparent; }
+.onglet-fr { font-weight: 900; font-size: 0.62rem; letter-spacing: 0.12em; text-transform: uppercase; }
+.onglet.actif .onglet-ja { background: var(--papier); color: var(--encre); border-color: var(--encre); border-bottom-width: 4px; }
+@media (min-width: 900px) {
+  .navigation { border-top: none; border-right: 2px solid var(--trait); }
+  .marque { font-family: var(--serif); font-weight: 800; font-size: 2.6rem; letter-spacing: 0.06em; }
+  .onglet { padding: 0.45rem 0.6rem; }
+  .onglet .onglet-ja { min-width: 2.8rem; }
+  .onglet-fr { font-size: 0.85rem; letter-spacing: 0.04em; text-transform: none; }
+}
+
+/* ——— Aujourd'hui ——— */
+.titre { font-weight: 800; font-size: 3.4rem; letter-spacing: 0.04em; line-height: 1; }
+.date { font-weight: 700; color: var(--encre-douce); }
+.date [lang='ja'] { color: var(--encre); }
+.heros {
+  background: var(--papier); border: 2px solid var(--encre); border-bottom-width: 6px; border-radius: 24px;
+  box-shadow: none; overflow: visible; padding: 1.3rem 1.2rem 1.25rem;
+}
+.heros::after { opacity: 0.045; right: 0.2rem; bottom: -1rem; font-weight: 800; overflow: hidden; }
+.heros .surtitre { color: var(--sceau); }
+.heros-titre { font-weight: 900; font-size: 1.55rem; }
+.heros-titre .doux { font-weight: 700; }
+.programme-kata { gap: 0.45rem; font-size: 1rem; }
+.programme-kata span {
+  padding: 0.25rem 0.7rem; border-radius: 12px; background: var(--papier-2); border: 1.5px solid var(--trait);
+  font-family: var(--serif); font-weight: 600;
+}
+.programme-kata .neuf { border-color: var(--sceau); color: var(--sceau); }
+.programme-kata .neuf::after { content: ''; }
+.programme-kata .neuf::before { content: '新 '; font-size: 0.85em; }
+.programme .doux { font-weight: 700; font-size: 0.88rem; }
+
+.journee { border: 2px solid var(--trait); border-bottom-width: 5px; background: var(--papier); border-radius: 22px; }
+.arc-vide { stroke: var(--papier-2); }
+.anneau circle[class^='arc'] { stroke-width: 10; }
+.anneau-texte { font-weight: 800; color: var(--encre); }
+.coche { border: 2px solid var(--trait); border-bottom-width: 4px; background: var(--papier); font-weight: 900; color: var(--encre-douce); border-radius: 14px; }
+.coche::before { content: ''; }
+.coche.faite { background: var(--encre); border-color: var(--encre); border-bottom-color: var(--relief-encre); color: var(--fond); }
+.coche.faite::before { content: '✓ '; }
+.coche:active { transform: translateY(2px); }
+.jours li { border-radius: 11px; border: 2px solid var(--trait); border-bottom-width: 4px; background: var(--papier); font-family: var(--serif); font-weight: 800; }
+.jours li.futur { border-style: solid; opacity: 0.6; }
+.jours li.aujourdhui { border-color: var(--sceau); color: var(--sceau); }
+.jours li.pratique { background: var(--encre); border-color: var(--encre); border-bottom-color: var(--relief-encre); color: var(--fond); }
+
+.entrees { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+.entree {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 0.15rem; text-align: left;
+  padding: 0.95rem 1rem 1rem; border-radius: 22px; border: 2px solid; border-bottom-width: 5px; min-width: 0;
+}
+.entree .entree-kanji { font-family: var(--serif); font-weight: 800; font-size: 1.9rem; line-height: 1.1; margin-bottom: 0.45rem; color: inherit; }
+.entree strong { font-size: 0.98rem; }
+.entree small { font-weight: 700; font-size: 0.78rem; opacity: 0.8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.entree:active { transform: translateY(3px); border-bottom-width: 2px; margin-bottom: 3px; }
+.entree.ai { background: var(--ai-c); border-color: var(--ai); color: var(--ai); }
+.entree.yamabuki { background: var(--yamabuki-c); border-color: var(--yamabuki); color: var(--yamabuki); }
+
+/* ——— Kata : une couleur par famille ——— */
+.famille { --fam: var(--encre-douce); --fam-c: var(--papier-2); }
+[data-famille='supposer'] { --fam: var(--ai); --fam-c: var(--ai-c); }
+[data-famille='regretter'] { --fam: var(--sakura); --fam-c: var(--sakura-c); }
+[data-famille='decider'] { --fam: var(--cha); --fam-c: var(--cha-c); }
+[data-famille='changer'] { --fam: var(--sora); --fam-c: var(--sora-c); }
+[data-famille='moment'] { --fam: var(--yamabuki); --fam-c: var(--yamabuki-c); }
+[data-famille='nuancer'] { --fam: var(--fuji); --fam-c: var(--fuji-c); }
+[data-famille='rapporter'] { --fam: var(--sora); --fam-c: var(--sora-c); }
+[data-famille='cause'] { --fam: var(--matcha); --fam-c: var(--matcha-c); }
+[data-famille='condition'] { --fam: var(--ai); --fam-c: var(--ai-c); }
+[data-famille='relation'] { --fam: var(--sakura); --fam-c: var(--sakura-c); }
+.famille .section-titre [lang='ja'] { color: var(--fam); }
+.case-kata {
+  border: 2px solid var(--trait); border-bottom-width: 5px; background: var(--papier); border-radius: 18px;
+  padding: 0.85rem 0.85rem 0.8rem;
+}
+.case-kata:hover { transform: none; border-color: color-mix(in srgb, var(--fam) 50%, var(--trait)); }
+.case-kata:active { transform: translateY(3px); border-bottom-width: 2px; margin-bottom: 3px; }
+.case-kata.commence { border-color: var(--fam); background: var(--papier); box-shadow: none; }
+.case-kata.acquis { background: var(--fam-c); }
+.case-ja { font-family: var(--serif); font-weight: 800; font-size: 1.15rem; }
+.case-sens { font-weight: 700; font-size: 0.76rem; }
+.case-kata .trait { height: 6px; border-radius: 4px; flex: 1; }
+.case-kata .traits { display: flex; width: 100%; }
+.case-kata .trait.plein { background: var(--fam); }
+.case-kata .trait.entame::after { background: color-mix(in srgb, var(--fam) 55%, transparent); }
+
+.detail-entete h1 { font-weight: 800; font-size: 2.8rem; }
+.jointures li { background: var(--papier); border: 2px solid var(--trait); border-left: 5px solid var(--encre); border-radius: 12px; font-family: var(--serif); font-weight: 600; }
+.palier-ja { border: 2px solid var(--trait); border-bottom-width: 4px; border-radius: 12px; font-family: var(--serif); font-weight: 800; background: var(--papier); }
+.paliers .ouvert .palier-ja { border-color: var(--encre); }
+.palier-nom { font-weight: 700; }
+
+/* ——— L'exercice ——— */
+.pinceau { height: 14px; border-radius: 10px; background: var(--papier); border: 2px solid var(--trait); padding: 0; }
+.pinceau div { border-radius: 8px; background: var(--encre); }
+.fermer { font-size: 1.3rem; font-weight: 900; }
+.compte { font-weight: 900; }
+.palier-pastille { border: 1.5px solid var(--trait); border-radius: 12px; font-weight: 700; background: var(--papier-2); padding: 0.25rem 0.65rem; }
+.kata-nom { font-family: var(--serif); font-weight: 800; font-size: 1.1rem; }
+.phrase { font-weight: 600; }
+.trou { border-bottom: 3px solid var(--sceau); }
+.a-conjuguer [lang='ja'] { background: var(--papier); border: 2px solid var(--trait); border-bottom-width: 4px; border-radius: 12px; font-weight: 600; }
+.verdict p { font-weight: 700; }
+.difference .manque { background: color-mix(in srgb, var(--sceau) 18%, transparent); }
+.fin h2 { font-weight: 800; }
+
+/* ——— Carnet, segments, listes ——— */
+.tuile { border: 2px solid var(--trait); border-bottom-width: 5px; border-radius: 20px; background: var(--papier); }
+.tuile b { font-weight: 800; }
+.tuile small { font-weight: 700; }
+.choix { background: var(--papier-2); border: 2px solid var(--trait); border-radius: 16px; }
+.choix button { font-weight: 700; border-radius: 12px; }
+.choix button.actif { background: var(--papier); color: var(--encre); border: 2px solid var(--encre); border-bottom-width: 4px; }
+.segments { background: var(--papier-2); border: 2px solid var(--trait); border-radius: 18px; }
+.segments button { font-weight: 700; border: 2px solid transparent; border-radius: 13px; }
+.segments button span { font-family: var(--serif); font-weight: 800; }
+.segments button.actif { background: var(--papier); border-color: var(--encre); border-bottom-width: 4px; box-shadow: none; }
+.fautes li { border: 2px solid var(--trait); border-bottom-width: 4px; border-radius: 16px; background: var(--papier); }
+.bulle.eux { border: 2px solid var(--trait); border-bottom-width: 4px; background: var(--papier); }
+.bulle.moi { background: var(--encre); color: var(--fond); }
+.bulle.moi .doux, .bulle.moi .correction-bulle .doux { color: color-mix(in srgb, var(--fond) 70%, transparent); }
+.bulle.moi .correction-bulle { border-top-color: color-mix(in srgb, var(--fond) 25%, transparent); }
+.bulle.moi .correction-bulle [lang='ja'] { color: var(--fond); }
+.bulle.moi.placee { border: 2px solid var(--sceau); }
+.mission-titre { font-weight: 700; }
+.bascule-traduction { border: 2px solid var(--trait); border-bottom-width: 4px; border-radius: 12px; background: var(--papier); font-weight: 900; }
+.minuteur { font-family: var(--serif); font-weight: 800; }
+.tours-resultat li { border: 2px solid var(--trait); border-bottom-width: 4px; background: var(--papier); }
+.case-kata { border-color: color-mix(in srgb, var(--fam) 22%, var(--trait)); }
+.case-kit {
+  border: 2px solid color-mix(in srgb, var(--cha) 30%, var(--trait)); border-bottom-width: 5px; border-radius: 18px;
+  background: var(--papier); border-style: solid;
+}
+.case-kit:active { transform: translateY(3px); border-bottom-width: 2px; margin-bottom: 3px; }
+.case-kit [lang='ja'] { font-weight: 800; }
+.entete-espace h1 { font-weight: 800; border: 2px solid var(--encre); border-bottom-width: 5px; border-radius: 16px; background: var(--papier); }
+.espace-titre { font-weight: 900; }

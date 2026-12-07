@@ -73,7 +73,7 @@ export function CarteKata({ donnees }: { donnees: Donnees }) {
         const ks = CATALOGUE.filter((k) => k.famille === f.id);
         if (!ks.length) return null;
         return (
-          <section key={f.id} class="famille">
+          <section key={f.id} class="famille" data-famille={f.id}>
             <h2 class="section-titre">
               <span lang="ja">{f.ja}</span> {f.fr}
             </h2>

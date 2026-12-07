@@ -105,28 +105,6 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
         )}
       </section>
 
-      <button class="carte entree-journal" onClick={() => aller({ nom: 'article' })}>
-        <span lang="ja" class="entree-kanji">
-          読
-        </span>
-        <span>
-          <strong>L’article de Riho</strong>
-          <small class="doux" lang={riho ? 'ja' : undefined}>
-            {riho ? riho.article.titre : 'Le préparer pour le cours : lire, dire, raconter.'}
-          </small>
-        </span>
-      </button>
-
-      <button class="carte entree-journal" onClick={() => aller({ nom: 'journal' })}>
-        <span lang="ja" class="entree-kanji">
-          日記
-        </span>
-        <span>
-          <strong>Raconte ta journée</strong>
-          <small class="doux">Quelques lignes en japonais, relues et corrigées.</small>
-        </span>
-      </button>
-
       <section class="journee">
         <div class={`anneau${a.complet ? ' complet' : ''}`} aria-label="Anneau du jour">
           <svg viewBox="0 0 120 120" aria-hidden="true">
@@ -170,6 +148,22 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
           </ol>
         </div>
       </section>
+      <div class="entrees">
+        <button class="entree ai" onClick={() => aller({ nom: 'article' })}>
+          <span lang="ja" class="entree-kanji">
+            読
+          </span>
+          <strong>L’article de Riho</strong>
+          <small lang={riho ? 'ja' : undefined}>{riho ? riho.article.titre : 'Le préparer pour le cours'}</small>
+        </button>
+        <button class="entree yamabuki" onClick={() => aller({ nom: 'journal' })}>
+          <span lang="ja" class="entree-kanji">
+            日記
+          </span>
+          <strong>Ta journée</strong>
+          <small>Quelques lignes, corrigées</small>
+        </button>
+      </div>
     </main>
   );
 }

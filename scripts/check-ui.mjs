@@ -394,7 +394,7 @@ for (const [nom, taille] of Object.entries(formats)) {
   await page.waitForSelector('text=Le placer en conversation');
   verifier(await page.isVisible('text=1 / 2 conversations'), 'palier 5 : la conversation placée n’est pas comptée');
   await page.goto(`${base}?ambiance=jour#/`, { waitUntil: 'networkidle' });
-  await page.click('text=Raconte ta journée');
+  await page.click('.entree.yamabuki');
   await page.waitForSelector('textarea');
   await page.fill('textarea', '今日は雨だから家で勉強した。');
   await page.screenshot({ path: 'captures/telephone-jour-27-journal.png' });
