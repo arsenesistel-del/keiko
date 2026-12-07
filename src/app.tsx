@@ -4,6 +4,7 @@ import { Carnet } from './ecrans/carnet';
 import { Import } from './ecrans/import';
 import { CarteKata, DetailKata } from './ecrans/kata';
 import { Keiko } from './ecrans/keiko';
+import { Mission } from './ecrans/mission';
 import { Aujourdhui } from './ecrans/aujourdhui';
 import { journeeVide, type Journee } from './journal';
 import { aller, espaceDe, retour, useRoute } from './route';
@@ -104,6 +105,19 @@ export function App() {
         onFin={async (recharger) => {
           if (recharger) setDonnees(await charger());
           retour({ nom: 'carnet' });
+        }}
+      />
+    );
+
+  if (route.nom === 'mission')
+    return (
+      <Mission
+        key={route.id}
+        id={route.id}
+        setDonnees={setDonnees}
+        onFin={() => {
+          setTimeout(lancerSynchro, 0);
+          retour({ nom: 'kata' });
         }}
       />
     );

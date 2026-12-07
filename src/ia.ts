@@ -133,3 +133,35 @@ export async function ecrireSauvegarde(donnees: unknown): Promise<void> {
   });
   if (!r.ok) throw new Error(`sauvegarde ${r.status}`);
 }
+
+export interface Replique {
+  reponse: string;
+  traduction: string;
+  correction: string;
+  remarque: string;
+  mission_finie: boolean;
+}
+
+export interface Message {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+/** Une réplique du personnage dans une conversation à mission. */
+export async function converser(role: string, mission: string, messages: Message[]): Promise<Replique | Echec> {
+  if (!iaActive()) return 'sans-ia';
+  try {
+    const r = await fetch(`${SERVEUR}/converser`, {
+      method: 'POST',
+      headers: entetes(),
+      body: JSON.stringify({ role, mission, messages }),
+      signal: AbortSignal.timeout(40_000),
+    });
+    if (r.status === 429) return 'plafond';
+    if (r.status === 401) return 'phrase';
+    if (!r.ok) return 'reseau';
+    return (await r.json()) as Replique;
+  } catch {
+    return 'reseau';
+  }
+}
