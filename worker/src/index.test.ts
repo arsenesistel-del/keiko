@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { extraireTexte, lireFlux } from './article';
+import { extraireTexte, lireFlux, nettoyerColle } from './article';
 import { traiter, type Env } from './index';
 
 function kv() {
@@ -182,5 +182,7 @@ describe('serveur', () => {
     expect(titre).toBe('猫 | Cats');
     expect(texte).toBe('猫が\n好き');
     expect(lireFlux('<item><link>http://meikasensei.com/intermediate/x/</link></item>')).toEqual([]);
+    const colle = `${'今日きょうは雨あめです。'.repeat(30)}\n\nmeikasensei.com\nスポンサーリンク\n- Thank you for sharing! -\nOTHER POSTS`;
+    expect(nettoyerColle(colle)).toBe(`${'今日きょうは雨あめです。'.repeat(30)}\n\nmeikasensei.com`);
   });
 });

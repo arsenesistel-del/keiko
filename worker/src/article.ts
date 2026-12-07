@@ -71,6 +71,18 @@ export function extraireTexte(html: string): { titre: string; texte: string } {
   return { titre, texte: [...new Set(texte)].join('\n').slice(0, 14000) };
 }
 
+const FIN_DE_PAGE = ['スポンサーリンク', 'Thank you for sharing', 'OTHER POSTS YOU MIGHT LIKE', 'Buy Me a Coffee', 'コメントを書き込む'];
+
+/** Un texte copié depuis la page : on coupe le pied de page (articles liés, commentaires, menus). */
+export function nettoyerColle(texte: string): string {
+  let fin = texte.length;
+  for (const m of FIN_DE_PAGE) {
+    const i = texte.indexOf(m);
+    if (i > 200 && i < fin) fin = i;
+  }
+  return texte.slice(0, fin).trim().slice(0, 14000);
+}
+
 export interface Article {
   titre: string;
   /** Le texte de l'article, mot pour mot, découpé en paragraphes. */
@@ -107,7 +119,7 @@ const CONSIGNE_ARTICLE = `Tu prépares un apprenant francophone (niveau N3+, vis
 
 Tu reçois le texte brut de la page (avec du bruit : menus, légendes, liens, parfois une traduction anglaise). Rends :
 - "titre" : le titre japonais de l'article.
-- "paragraphes" : le texte japonais de l'article, MOT POUR MOT, sans rien réécrire, sans les lectures en kana entre parenthèses s'il y en a, découpé en paragraphes comme sur la page. Rien d'autre que l'article (ni menus, ni anglais, ni appels à commenter).
+- "paragraphes" : le texte japonais de l'article, MOT POUR MOT, sans rien réécrire, découpé en paragraphes comme sur la page. Retire les lectures en kana (furigana) : entre parenthèses, ou collées juste après les kanji quand le texte a été copié depuis la page (今週末こんしゅうまつ → 今週末, 食たべる → 食べる, 私わたし → 私, 子こども → 子ども). Retire aussi les émojis. Rien d'autre que l'article : ni menus, ni liens vers d'autres articles, ni anglais, ni date, ni appels à commenter, ni pied de page.
 - "resume_fr" : trois phrases en français.
 - "vocabulaire" : 8 à 15 mots de l'article qu'il risque de ne pas connaître (niveau N2-N1 ou mots du sujet), avec leur lecture en hiragana et le sens en français, dans l'ordre du texte.
 - "phrases_cles" : 6 à 8 phrases courtes et naturelles, à l'oral, qu'il devrait savoir dire pour parler de l'article (résumer, réagir, donner son avis). "fr" : leur sens ; "note" : en français, ce qu'elles font travailler (une structure, une tournure).

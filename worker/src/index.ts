@@ -3,7 +3,7 @@
 // DESIGN.md, section « IA ». Déployé par .github/workflows/serveur.yml.
 
 import Anthropic from '@anthropic-ai/sdk';
-import { analyserArticle, estUrlArticle, extraireTexte, lireFlux, SITE } from './article';
+import { analyserArticle, estUrlArticle, extraireTexte, lireFlux, nettoyerColle, SITE } from './article';
 
 export interface Env {
   ANTHROPIC_API_KEY: string;
@@ -392,7 +392,7 @@ export async function traiter(
     if (req.method === 'POST' && chemin === '/article') {
       if (!(await autorise(req, env))) throw new Erreur(401, 'phrase-secrete');
       const { url, texte } = ((await req.json().catch(() => ({}))) ?? {}) as { url?: unknown; texte?: unknown };
-      if (!estUrlArticle(url) && !texteValide(texte, 14000)) throw new Erreur(400, 'demande-invalide');
+      if (!estUrlArticle(url) && !texteValide(texte, 40000)) throw new Erreur(400, 'demande-invalide');
       const cle = `article:${await empreinte(estUrlArticle(url) ? url.replace(/\/?$/, '/') : (texte as string))}`;
       const connu = await env.KEIKO.get(cle);
       if (connu) return new Response(connu, { headers: { 'content-type': 'application/json', ...cors } });
@@ -403,7 +403,7 @@ export async function traiter(
         if (!r.ok) throw new Erreur(502, 'site');
         page = extraireTexte(await r.text());
         if (page.texte.length < 80) throw new Erreur(422, 'article-illisible');
-      } else page = { titre: '', texte: texte as string };
+      } else page = { titre: '', texte: nettoyerColle(texte as string) };
       let a;
       try {
         a = await analyserArticle(page, client ?? new Anthropic({ apiKey: env.ANTHROPIC_API_KEY }), MODELE_CONVERSATION);
