@@ -5,10 +5,13 @@
 // Format des réponses : celui du catalogue (« écrit|lecture » séparés par « / »).
 // Ne jamais retirer ni réordonner une question, seulement en ajouter.
 
+import { REPONDRE_N3 } from './catalogue-n3';
+
 /** [question en japonais, sa traduction, ce qu'on veut répondre, réponses]. */
 export type Ex4 = [string, string, string, string];
 
 export const REPONDRE: Record<string, Ex4[]> = {
+  ...REPONDRE_N3,
   bayokatta: [
     ['試験はどうだった？', "Comment s'est passé l'examen ?", 'Mal : tu aurais dû réviser plus.', 'もっと勉強すればよかった|もっとべんきょうすればよかった'],
     ['昨日のパーティー、来なかったね。', "Tu n'es pas venu à la fête hier.", "C'était bien, paraît-il : tu aurais dû y aller.", '行けばよかった|いけばよかった / 行けばよかったな|いけばよかったな'],

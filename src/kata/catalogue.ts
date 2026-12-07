@@ -9,7 +9,9 @@
 // Les identifiants des exercices sont leur position : ne jamais retirer ni réordonner un
 // exercice, seulement en ajouter à la fin.
 
-export type Famille = 'supposer' | 'regretter' | 'decider' | 'changer' | 'moment' | 'nuancer';
+import { KATA_N3 } from './catalogue-n3';
+
+export type Famille = 'supposer' | 'regretter' | 'decider' | 'changer' | 'moment' | 'nuancer' | 'rapporter' | 'cause' | 'condition';
 
 export const FAMILLES: { id: Famille; ja: string; fr: string }[] = [
   { id: 'regretter', ja: '後悔と願い', fr: 'Regretter, souhaiter' },
@@ -18,6 +20,9 @@ export const FAMILLES: { id: Famille; ja: string; fr: string }[] = [
   { id: 'changer', ja: '変化', fr: 'Changer' },
   { id: 'moment', ja: '時と状態', fr: 'Moment et état' },
   { id: 'nuancer', ja: '否定と逆接', fr: 'Nuancer' },
+  { id: 'rapporter', ja: '伝聞', fr: 'Rapporter' },
+  { id: 'cause', ja: '原因と目的', fr: 'Cause et but' },
+  { id: 'condition', ja: '条件', fr: 'Condition' },
 ];
 
 /** Palier 1 : [avant, mot à conjuguer (indice), après, sens en français, réponses]. */
@@ -521,5 +526,8 @@ export const CATALOGUE: Kata[] = [
     ],
   },
 ];
+
+// Catalogue étendu vers le N3, à la suite.
+CATALOGUE.push(...KATA_N3);
 
 export const kataParId = new Map(CATALOGUE.map((k) => [k.id, k]));
