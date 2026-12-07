@@ -150,7 +150,7 @@ export function Mission({ id, placer, setDonnees, onFin }: Props) {
             </div>
           </div>
         ))}
-        {attente && <p class="doux attente-ia">…</p>}
+        {attente && <p class="bulle eux attente-ia" aria-label="Réponse en cours"><span class="points"><i /><i /><i /></span></p>}
         {echec && <p class="note">{MESSAGE_ECHEC[echec].replace(' Compare toi-même.', '')}</p>}
         {finie && (
           <div class="mission-finie">

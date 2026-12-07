@@ -18,7 +18,7 @@ const formats = { telephone: { width: 390, height: 844 }, pc: { width: 1280, hei
 
 for (const [nom, taille] of Object.entries(formats)) {
   for (const ambiance of ['jour', 'soir']) {
-    const ctx = await navigateur.newContext({ viewport: taille, deviceScaleFactor: 2 });
+    const ctx = await navigateur.newContext({ viewport: taille, deviceScaleFactor: 2, reducedMotion: 'reduce' });
     await ctx.addInitScript(() => localStorage.setItem('keiko.mode', 'ecrit'));
     const page = await ctx.newPage();
     const ici = `${nom}/${ambiance}`;
@@ -95,7 +95,7 @@ for (const [nom, taille] of Object.entries(formats)) {
 
 // Une réponse juste qui fait acquérir le palier 1 : le sceau se pose.
 {
-  const ctx = await navigateur.newContext({ viewport: formats.telephone, deviceScaleFactor: 2 });
+  const ctx = await navigateur.newContext({ viewport: formats.telephone, deviceScaleFactor: 2, reducedMotion: 'reduce' });
   await ctx.addInitScript(() => localStorage.setItem('keiko.mode', 'ecrit'));
   const page = await ctx.newPage();
   page.on('pageerror', (e) => erreurs.push(`sceau : ${e.message}`));
@@ -133,7 +133,7 @@ for (const [nom, taille] of Object.entries(formats)) {
 
 // Au micro (reconnaissance simulée) : une réponse dite avec d'autres kanji, puis une faute diagnostiquée.
 {
-  const ctx = await navigateur.newContext({ viewport: formats.telephone, deviceScaleFactor: 2 });
+  const ctx = await navigateur.newContext({ viewport: formats.telephone, deviceScaleFactor: 2, reducedMotion: 'reduce' });
   await ctx.addInitScript(() => {
     localStorage.setItem('keiko.mode', 'oral');
     window.SpeechRecognition = window.webkitSpeechRecognition = class {
@@ -168,7 +168,7 @@ for (const [nom, taille] of Object.entries(formats)) {
 
 // Diagnostic au clavier : じょうずはずだ pour 上手なはずだ.
 {
-  const ctx = await navigateur.newContext({ viewport: formats.telephone, deviceScaleFactor: 2 });
+  const ctx = await navigateur.newContext({ viewport: formats.telephone, deviceScaleFactor: 2, reducedMotion: 'reduce' });
   await ctx.addInitScript(() => localStorage.setItem('keiko.mode', 'ecrit'));
   const page = await ctx.newPage();
   await page.goto(`${base}?ambiance=jour#/keiko/kamoshirenai`, { waitUntil: 'networkidle' });
@@ -185,7 +185,7 @@ for (const [nom, taille] of Object.entries(formats)) {
 
 // Palier 3 avec l'IA (serveur simulé) : réponse inconnue jugée « presque », puis le carnet de fautes.
 {
-  const ctx = await navigateur.newContext({ viewport: formats.telephone, deviceScaleFactor: 2, serviceWorkers: 'block' });
+  const ctx = await navigateur.newContext({ viewport: formats.telephone, deviceScaleFactor: 2, reducedMotion: 'reduce', serviceWorkers: 'block' });
   await ctx.addInitScript(() => {
     localStorage.setItem('keiko.mode', 'ecrit');
     localStorage.setItem('keiko.phrase', 'phrase d’essai');
@@ -262,7 +262,7 @@ for (const [nom, taille] of Object.entries(formats)) {
 
 // Palier 4 : la question est lue, on répond au clavier ; ～はずだ placé au palier 4.
 {
-  const ctx = await navigateur.newContext({ viewport: formats.telephone, deviceScaleFactor: 2, serviceWorkers: 'block' });
+  const ctx = await navigateur.newContext({ viewport: formats.telephone, deviceScaleFactor: 2, reducedMotion: 'reduce', serviceWorkers: 'block' });
   await ctx.addInitScript(() => localStorage.setItem('keiko.mode', 'ecrit'));
   const page = await ctx.newPage();
   page.on('pageerror', (e) => erreurs.push(`palier 4 : ${e.message}`));
@@ -289,7 +289,7 @@ for (const [nom, taille] of Object.entries(formats)) {
 
 // Kit Japon : une phrase de konbini, puis une conversation à mission (IA simulée).
 {
-  const ctx = await navigateur.newContext({ viewport: formats.telephone, deviceScaleFactor: 2, serviceWorkers: 'block' });
+  const ctx = await navigateur.newContext({ viewport: formats.telephone, deviceScaleFactor: 2, reducedMotion: 'reduce', serviceWorkers: 'block' });
   await ctx.addInitScript(() => {
     localStorage.setItem('keiko.mode', 'ecrit');
     localStorage.setItem('keiko.phrase', 'phrase d’essai');
@@ -340,7 +340,7 @@ for (const [nom, taille] of Object.entries(formats)) {
 
 // Palier 5 : placer ～はずだ deux fois en conversation, puis le journal parlé (IA simulée).
 {
-  const ctx = await navigateur.newContext({ viewport: formats.telephone, deviceScaleFactor: 2, serviceWorkers: 'block' });
+  const ctx = await navigateur.newContext({ viewport: formats.telephone, deviceScaleFactor: 2, reducedMotion: 'reduce', serviceWorkers: 'block' });
   await ctx.addInitScript(() => {
     localStorage.setItem('keiko.mode', 'ecrit');
     localStorage.setItem('keiko.phrase', 'phrase d’essai');
@@ -409,7 +409,7 @@ for (const [nom, taille] of Object.entries(formats)) {
 
 // Séance 8 : l'article de Riho (serveur simulé) : liste, préparation, phrases, question, 4/3/2.
 {
-  const ctx = await navigateur.newContext({ viewport: formats.telephone, deviceScaleFactor: 2, serviceWorkers: 'block' });
+  const ctx = await navigateur.newContext({ viewport: formats.telephone, deviceScaleFactor: 2, reducedMotion: 'reduce', serviceWorkers: 'block' });
   await ctx.addInitScript(() => {
     localStorage.setItem('keiko.mode', 'ecrit');
     localStorage.setItem('keiko.phrase', 'phrase d’essai');

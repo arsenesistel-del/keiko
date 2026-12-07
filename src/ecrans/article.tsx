@@ -179,6 +179,7 @@ function Choix({ onFin, onChoisi }: { onFin: () => void; onChoisi: (a: import('.
         <section class="carte attente-article">
           <Sceau texte="読" taille={56} />
           <p>Keiko prépare l’article : texte, mots, phrases clés et questions. Une minute environ.</p>
+          <span class="points"><i /><i /><i /></span>
         </section>
       ) : (
         <>
@@ -523,7 +524,7 @@ function Reponse({ question, titre, ajouterFautes }: { question: string; titre: 
         <textarea lang="ja" class="champ zone courte" rows={3} value={texte} placeholder="Ta réponse" spellcheck={false} onInput={(e) => setTexte(e.currentTarget.value)} onKeyDown={(e) => e.key === 'Enter' && (e.ctrlKey || e.metaKey) && (e.preventDefault(), texte.trim() && envoyer())} />
         <Dictee texte={texte} setTexte={setTexte} />
       </div>
-      {attente && <p class="doux attente-ia">Keiko relit…</p>}
+      {attente && <p class="doux attente-ia">Keiko relit <span class="points"><i /><i /><i /></span></p>}
       {echec && <p class="note">{message(echec)}</p>}
       <button type="submit" class="principal plein-large" disabled={!texte.trim() || attente || !iaActive()}>
         Faire corriger
