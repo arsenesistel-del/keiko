@@ -1091,3 +1091,4 @@ kbd { display: inline-block; min-width: 1.6em; text-align: center; padding: 0.1r
 .aide-raccourcis ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.45rem; font-weight: 700; }
 .aide-raccourcis li { display: flex; align-items: center; gap: 0.7rem; }
 .aide-raccourcis kbd { min-width: 4.2em; }
+.rangee { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }

@@ -4,6 +4,7 @@
 
 import Anthropic from '@anthropic-ai/sdk';
 import { estIdVideo, sousTitres } from './video';
+import { abonner, clesVapid, desabonner, envoyer, estAbonnement, rappelDuSoir } from './push';
 import { analyserArticle, estUrlArticle, extraireTexte, lireFlux, nettoyerColle, SITE } from './article';
 
 export interface Env {
@@ -379,6 +380,20 @@ export async function traiter(
       return enJson(journal, 200, cors);
     }
 
+    if (req.method === 'GET' && chemin === '/push/cle') {
+      return enJson({ cle: (await clesVapid(env.KEIKO)).publique }, 200, cors);
+    }
+
+    if (req.method === 'POST' && (chemin === '/push/abonner' || chemin === '/push/desabonner' || chemin === '/push/essai')) {
+      if (!(await autorise(req, env))) throw new Erreur(401, 'phrase-secrete');
+      const d = ((await req.json().catch(() => ({}))) ?? {}) as { abonnement?: unknown };
+      if (chemin === '/push/essai') return enJson({ envoyes: await envoyer(env.KEIKO, recuperer) }, 200, cors);
+      if (!estAbonnement(d.abonnement)) throw new Erreur(400, 'demande-invalide');
+      if (chemin === '/push/abonner') await abonner(env.KEIKO, d.abonnement);
+      else await desabonner(env.KEIKO, d.abonnement.endpoint);
+      return enJson({ ok: true }, 200, cors);
+    }
+
     if (req.method === 'GET' && chemin === '/sous-titres') {
       if (!(await autorise(req, env))) throw new Erreur(401, 'phrase-secrete');
       const v = new URL(req.url).searchParams.get('v');
@@ -461,4 +476,7 @@ export async function traiter(
   }
 }
 
-export default { fetch: (req: Request, env: Env) => traiter(req, env) } satisfies ExportedHandler<Env>;
+export default {
+  fetch: (req: Request, env: Env) => traiter(req, env),
+  scheduled: async (_e, env, ctx) => ctx.waitUntil(rappelDuSoir(env.KEIKO, new Date()).then(() => undefined)),
+} satisfies ExportedHandler<Env>;

@@ -15,7 +15,7 @@ export function oublierPhrase() {
   localStorage.removeItem(CLE_PHRASE);
 }
 
-const entetes = (): HeadersInit => ({
+export const entetes = (): HeadersInit => ({
   'content-type': 'application/json',
   // Encodée : un en-tête n'accepte pas les accents.
   authorization: `Bearer ${encodeURIComponent(phraseSecrete() ?? '')}`,

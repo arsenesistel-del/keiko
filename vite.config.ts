@@ -56,6 +56,8 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2,wasm}'],
+        // Le rappel du soir (push) : public/rappel-sw.js.
+        importScripts: ['rappel-sw.js'],
         navigateFallback: 'index.html',
         runtimeCaching: [
           {
