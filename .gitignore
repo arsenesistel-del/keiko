@@ -9,3 +9,4 @@ captures
 .env*
 .DS_Store
 public/dict
+.wrangler

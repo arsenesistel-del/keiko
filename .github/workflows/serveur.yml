@@ -1,0 +1,61 @@
+name: Serveur IA
+
+on:
+  push:
+    branches: [main]
+    paths: ['worker/**', '.github/workflows/serveur.yml']
+  workflow_dispatch:
+    inputs:
+      oublier_phrase:
+        description: 'Oublier la phrase secrète (la prochaine saisie dans Keiko devient la nouvelle)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: serveur
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: worker
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: worker/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npx tsc --noEmit
+
+      - name: Espace KV (trouvé ou créé)
+        run: |
+          trouver() { npx wrangler kv namespace list | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const l=JSON.parse(s);const n=l.find(x=>x.title==="keiko-KEIKO"||x.title==="KEIKO");process.stdout.write(n?n.id:"")})'; }
+          ID=$(trouver)
+          if [ -z "$ID" ]; then npx wrangler kv namespace create KEIKO; ID=$(trouver); fi
+          test -n "$ID"
+          sed -i "s/KV_ID/$ID/" wrangler.toml
+          echo "KV_ID=$ID" >> "$GITHUB_ENV"
+
+      - name: Mise en ligne
+        run: npx wrangler deploy
+
+      - name: Clé Anthropic
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: printf '%s' "$ANTHROPIC_API_KEY" | npx wrangler secret put ANTHROPIC_API_KEY
+
+      - name: Oublier la phrase secrète
+        if: ${{ inputs.oublier_phrase }}
+        run: npx wrangler kv key delete phrase --namespace-id "$KV_ID" --remote
