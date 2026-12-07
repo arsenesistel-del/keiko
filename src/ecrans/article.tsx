@@ -1,0 +1,625 @@
+// 読 L'article de Riho : le choisir (flux de meikasensei.com ou lien collé), l'écouter, le lire
+// à voix haute (le micro suit et marque les phrases mal lues), dire ses phrases clés, répondre
+// aux questions probables, et le raconter en 4/3/2.
+
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { corrigerJournal, iaActive, listeArticles, MESSAGE_ECHEC, preparerArticle, type ArticleListe, type CorrectionJournal, type Echec } from '../ia';
+import { caracteresJaponais } from '../kana';
+import { chargerLecteur, lecteur } from '../lecture';
+import { microDisponible } from '../micro';
+import { articleCourant, cleArticle, fusionnerRiho, nouveauSuivi, phrasesDe, procheDe, suivreLecture, TOURS, type SuiviArticle } from '../riho';
+import { dire, sonJuste, sonSceau } from '../sons';
+import { sauverFautes, sauverRiho, type Donnees, type Faute } from '../stockage';
+import { cleJour } from '../temps';
+import { CorrectionVue, fautesDe } from '../ui/correction';
+import { Dictee } from '../ui/dictee';
+import { Sceau } from '../ui/ornements';
+
+interface Props {
+  donnees: Donnees;
+  setDonnees: (f: (d: Donnees | null) => Donnees | null) => void;
+  onFin: () => void;
+}
+
+type Onglet = 'lire' | 'phrases' | 'questions' | 'raconter';
+const ONGLETS: { id: Onglet; ja: string; fr: string }[] = [
+  { id: 'lire', ja: '読む', fr: 'Lire' },
+  { id: 'phrases', ja: '言う', fr: 'Phrases' },
+  { id: 'questions', ja: '問', fr: 'Questions' },
+  { id: 'raconter', ja: '話す', fr: 'Raconter' },
+];
+
+const message = (e: Echec) => MESSAGE_ECHEC[e].replace(' Compare toi-même.', '').replace(' : compare toi-même.', '.');
+
+export function ArticleRiho({ donnees, setDonnees, onFin }: Props) {
+  const courant = articleCourant(donnees.riho);
+  const [choisir, setChoisir] = useState(!courant);
+  const [onglet, setOnglet] = useState<Onglet>('lire');
+
+  /** Modifie le suivi de l'article en cours (et l'enregistre). */
+  const changer = (f: (s: SuiviArticle) => SuiviArticle) =>
+    setDonnees((d) => {
+      if (!d) return d;
+      const c = articleCourant(d.riho);
+      if (!c) return d;
+      const riho = d.riho.map((s) => (s.cle === c.cle ? f(s) : s));
+      sauverRiho(riho);
+      return { ...d, riho };
+    });
+
+  const ajouterFautes = (fs: Faute[]) =>
+    fs.length &&
+    setDonnees((d) => {
+      if (!d) return d;
+      const fautes = [...d.fautes, ...fs];
+      sauverFautes(fautes);
+      return { ...d, fautes };
+    });
+
+  useEffect(() => {
+    if (microDisponible()) chargerLecteur().catch(() => null);
+  }, []);
+
+  if (choisir || !courant)
+    return (
+      <Choix
+        onFin={courant ? () => setChoisir(false) : onFin}
+        onChoisi={(a) => {
+          setDonnees((d) => {
+            if (!d) return d;
+            const deja = d.riho.find((s) => s.cle === cleArticle(a));
+            const s = deja ? { ...deja, article: a, ajoute: new Date().toISOString() } : nouveauSuivi(a);
+            const riho = fusionnerRiho(d.riho.filter((x) => x.cle !== s.cle), [s]);
+            sauverRiho(riho);
+            return { ...d, riho };
+          });
+          setOnglet('lire');
+          setChoisir(false);
+        }}
+      />
+    );
+
+  const a = courant.article;
+  return (
+    <main class="page plein article-riho">
+      <header class="barre">
+        <button class="fermer" onClick={onFin} aria-label="Fermer">
+          ✕
+        </button>
+        <span class="mission-titre" lang="ja">
+          読 {a.titre}
+        </span>
+        <button class="discret" onClick={() => setChoisir(true)}>
+          Changer
+        </button>
+      </header>
+
+      <nav class="segments" aria-label="Étapes">
+        {ONGLETS.map((o) => (
+          <button key={o.id} class={onglet === o.id ? 'actif' : undefined} aria-pressed={onglet === o.id} onClick={() => setOnglet(o.id)}>
+            <span lang="ja">{o.ja}</span>
+            <small>{o.fr}</small>
+          </button>
+        ))}
+      </nav>
+
+      {onglet === 'lire' && <Lire suivi={courant} changer={changer} />}
+      {onglet === 'phrases' && <Phrases suivi={courant} changer={changer} />}
+      {onglet === 'questions' && <Questions suivi={courant} ajouterFautes={ajouterFautes} />}
+      {onglet === 'raconter' && <Raconter suivi={courant} changer={changer} ajouterFautes={ajouterFautes} />}
+    </main>
+  );
+}
+
+function Choix({ onFin, onChoisi }: { onFin: () => void; onChoisi: (a: import('../ia').Article) => void }) {
+  const [liste, setListe] = useState<ArticleListe[] | null>(null);
+  const [lien, setLien] = useState('');
+  const [texte, setTexte] = useState('');
+  const [attente, setAttente] = useState(false);
+  const [echec, setEchec] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!iaActive()) return;
+    listeArticles().then((l) => setListe(typeof l === 'string' ? [] : l));
+  }, []);
+
+  async function preparer(source: { url: string } | { texte: string }) {
+    setAttente(true);
+    setEchec(null);
+    const r = await preparerArticle(source);
+    setAttente(false);
+    if (typeof r === 'string') return setEchec(r === 'reseau' ? 'Impossible de lire cet article. Vérifie le lien, ou colle le texte.' : message(r));
+    onChoisi(r);
+  }
+
+  return (
+    <main class="page plein article-riho">
+      <header class="barre">
+        <button class="fermer" onClick={onFin} aria-label="Fermer">
+          ✕
+        </button>
+        <span class="mission-titre">
+          <span lang="ja">読</span> L’article de Riho
+        </span>
+        <span />
+      </header>
+
+      {!iaActive() && <p class="note">Préparer un article demande l’IA : branche-la dans 記 Carnet, partie « L’IA et la synchro ».</p>}
+
+      {attente ? (
+        <section class="carte attente-article">
+          <Sceau texte="読" taille={56} />
+          <p>Keiko prépare l’article : texte, mots, phrases clés et questions. Une minute environ.</p>
+        </section>
+      ) : (
+        <>
+          {echec && <p class="note">{echec}</p>}
+          {liste && liste.length > 0 && (
+            <section class="bloc">
+              <p class="surtitre">Les derniers sur meikasensei.com</p>
+              <ul class="liste-articles">
+                {liste.map((l) => (
+                  <li key={l.url}>
+                    <button class="carte article-choix" onClick={() => preparer({ url: l.url })}>
+                      <span lang="ja">{l.titre.split(/\s*[|｜]\s*/)[0]}</span>
+                      <small class="doux">
+                        {l.titre.split(/\s*[|｜]\s*/)[1] ?? ''} {l.date && `· ${l.date.split('-').reverse().join('/')}`}
+                      </small>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          <form
+            class="saisie bloc"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (lien.trim()) preparer({ url: lien.trim() });
+            }}
+          >
+            <p class="surtitre">Ou le lien qu’elle t’a envoyé</p>
+            <input class="champ" type="url" value={lien} placeholder="https://meikasensei.com/intermediate/…" onInput={(e) => setLien(e.currentTarget.value)} disabled={!iaActive()} />
+            <button type="submit" class="principal plein-large" disabled={!lien.trim() || !iaActive()}>
+              Préparer l’article
+            </button>
+          </form>
+          <details class="bloc">
+            <summary class="doux">Le lien ne marche pas ? Colle le texte</summary>
+            <form
+              class="saisie"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (texte.trim()) preparer({ texte: texte.trim() });
+              }}
+            >
+              <textarea class="champ zone" lang="ja" rows={6} value={texte} onInput={(e) => setTexte(e.currentTarget.value)} />
+              <button type="submit" class="secondaire large" disabled={!texte.trim() || !iaActive()}>
+                Préparer ce texte
+              </button>
+            </form>
+          </details>
+        </>
+      )}
+    </main>
+  );
+}
+
+type Changer = (f: (s: SuiviArticle) => SuiviArticle) => void;
+
+function Lire({ suivi, changer }: { suivi: SuiviArticle; changer: Changer }) {
+  const a = suivi.article;
+  const [lecture, setLecture] = useState<number | null>(null);
+  const [entendu, setEntendu] = useState('');
+  const debut = useRef(0);
+  const [enLecture, setEnLecture] = useState(false);
+  const arret = useRef(false);
+
+  const derniere = (n: number) => [...suivi.lectures].reverse().find((l) => l.paragraphe === n);
+
+  async function toutEcouter() {
+    arret.current = false;
+    setEnLecture(true);
+    for (const p of a.paragraphes) {
+      if (arret.current) break;
+      await dire(p);
+    }
+    setEnLecture(false);
+  }
+
+  function commencer(n: number) {
+    setLecture(n);
+    setEntendu('');
+    debut.current = 0;
+  }
+
+  useEffect(() => {
+    if (lecture !== null && entendu && !debut.current) debut.current = Date.now();
+  }, [entendu]);
+
+  async function finir() {
+    const n = lecture!;
+    setLecture(null);
+    const lire = lecteur() ?? (await chargerLecteur().catch(() => null));
+    if (!lire || !entendu.trim()) return;
+    const phrases = phrasesDe(a.paragraphes[n]);
+    const { ratees } = suivreLecture(phrases, entendu, lire);
+    const minutes = Math.max(0.05, (Date.now() - (debut.current || Date.now())) / 60000);
+    const cpm = Math.round(caracteresJaponais(a.paragraphes[n]) / minutes);
+    if (!ratees.length) sonJuste();
+    changer((s) => ({ ...s, lectures: [...s.lectures, { le: new Date().toISOString(), paragraphe: n, cpm, ratees }] }));
+  }
+
+  return (
+    <>
+      <section class="bloc">
+        <div class="petites-actions">
+          {enLecture ? (
+            <button
+              class="secondaire"
+              onClick={() => {
+                arret.current = true;
+                speechSynthesis.cancel();
+              }}
+            >
+              ■ Arrêter
+            </button>
+          ) : (
+            <button class="secondaire" onClick={toutEcouter}>
+              ♪ Écouter tout l’article
+            </button>
+          )}
+        </div>
+        <details class="resume">
+          <summary>En bref, en français</summary>
+          <p>{a.resume_fr}</p>
+        </details>
+        <details class="vocabulaire">
+          <summary>
+            {a.vocabulaire.length} mots à connaître
+          </summary>
+          <dl>
+            {a.vocabulaire.map((v) => (
+              <div key={v.mot}>
+                <dt lang="ja">
+                  {v.mot} <small>{v.lecture}</small>
+                </dt>
+                <dd>{v.sens}</dd>
+              </div>
+            ))}
+          </dl>
+        </details>
+      </section>
+
+      {a.paragraphes.map((p, n) => {
+        const l = derniere(n);
+        const phrases = phrasesDe(p);
+        return (
+          <section key={n} class={`carte paragraphe${lecture === n ? ' en-lecture' : ''}`}>
+            <p lang="ja" class="texte-article">
+              {phrases.map((ph, i) => (
+                <span key={i} class={l?.ratees.includes(i) ? 'ratee' : undefined}>
+                  {ph}
+                </span>
+              ))}
+            </p>
+            {lecture === n && (
+              <p lang="ja" class="entendu">
+                {entendu || 'Lis à voix haute…'}
+              </p>
+            )}
+            <div class="paragraphe-pied">
+              {l && lecture !== n && (
+                <small class="doux">
+                  {l.cpm} car./min{l.ratees.length ? ` · ${l.ratees.length} phrase${l.ratees.length > 1 ? 's' : ''} à reprendre` : ' · fluide'}
+                </small>
+              )}
+              <span class="paragraphe-boutons">
+                <button type="button" class="voix" onClick={() => dire(p)} aria-label="Écouter le paragraphe">
+                  ♪
+                </button>
+                {microDisponible() &&
+                  (lecture === n ? (
+                    <>
+                      <Dictee texte={entendu} setTexte={setEntendu} auto />
+                      <button class="principal" onClick={finir}>
+                        Fini
+                      </button>
+                    </>
+                  ) : (
+                    <button class="secondaire" onClick={() => commencer(n)} disabled={lecture !== null}>
+                      <span lang="ja">読</span> Lire à voix haute
+                    </button>
+                  ))}
+              </span>
+            </div>
+          </section>
+        );
+      })}
+    </>
+  );
+}
+
+function Phrases({ suivi, changer }: { suivi: SuiviArticle; changer: Changer }) {
+  const a = suivi.article;
+  const jour = cleJour(new Date());
+  return (
+    <>
+      <p class="doux intro-onglet">Dis chaque phrase en japonais, au clavier ou au micro, puis compare.</p>
+      {a.phrases_cles.map((p, i) => (
+        <PhraseCle key={i} p={p} faite={suivi.phrases.includes(`${i}|${jour}`)} reussie={() => changer((s) => ({ ...s, phrases: [...new Set([...s.phrases, `${i}|${jour}`])] }))} />
+      ))}
+      {a.structures.length > 0 && (
+        <section class="bloc">
+          <p class="surtitre">Structures de l’article</p>
+          <ul class="structures-article">
+            {a.structures.map((s) => (
+              <li key={s.forme}>
+                <strong lang="ja">{s.forme}</strong> <span class="doux">{s.sens}</span>
+                <p lang="ja">{s.exemple}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </>
+  );
+}
+
+function PhraseCle({ p, faite, reussie }: { p: { ja: string; fr: string; note: string }; faite: boolean; reussie: () => void }) {
+  const [saisie, setSaisie] = useState('');
+  const [verdict, setVerdict] = useState<'juste' | 'faux' | 'vu' | null>(faite ? 'juste' : null);
+
+  async function verifier() {
+    const lire = lecteur() ?? (await chargerLecteur().catch(() => null));
+    const juste = !!lire && procheDe(p.ja, saisie, lire);
+    setVerdict(juste ? 'juste' : 'faux');
+    if (juste) {
+      sonJuste();
+      reussie();
+    }
+    dire(p.ja);
+  }
+
+  return (
+    <section class={`carte phrase-cle${verdict === 'juste' ? ' juste' : ''}`}>
+      <p class="phrase-fr">{p.fr}</p>
+      {verdict ? (
+        <>
+          {saisie && verdict !== 'juste' && (
+            <p lang="ja" class="faute-donne">
+              {saisie}
+            </p>
+          )}
+          <p lang="ja" class="phrase-ja">
+            {p.ja}
+            <button type="button" class="voix" onClick={() => dire(p.ja)} aria-label="Écouter">
+              ♪
+            </button>
+          </p>
+          <p class="doux">{p.note}</p>
+          {verdict !== 'juste' && (
+            <button
+              class="discret"
+              onClick={() => {
+                setSaisie('');
+                setVerdict(null);
+              }}
+            >
+              Réessayer
+            </button>
+          )}
+        </>
+      ) : (
+        <form
+          class="saisie"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (saisie.trim()) verifier();
+          }}
+        >
+          <div class="ligne-saisie">
+            <input lang="ja" class="champ" value={saisie} placeholder="En japonais" autocomplete="off" spellcheck={false} onInput={(e) => setSaisie(e.currentTarget.value)} onKeyDown={(e) => e.key === 'Enter' && (e.isComposing || e.keyCode === 229) && e.preventDefault()} />
+            <Dictee texte={saisie} setTexte={setSaisie} />
+          </div>
+          <div class="petites-actions">
+            <button type="submit" class="principal" disabled={!saisie.trim()}>
+              Comparer
+            </button>
+            <button type="button" class="discret" onClick={() => setVerdict('vu')}>
+              Voir
+            </button>
+          </div>
+        </form>
+      )}
+    </section>
+  );
+}
+
+function Questions({ suivi, ajouterFautes }: { suivi: SuiviArticle; ajouterFautes: (f: Faute[]) => void }) {
+  const a = suivi.article;
+  const [ouverte, setOuverte] = useState<number | null>(null);
+  return (
+    <>
+      <p class="doux intro-onglet">Ce que Riho pourrait te demander. Réponds comme en cours, l’IA corrige.</p>
+      {a.questions.map((q, i) => (
+        <section key={i} class="carte question-riho">
+          <button class="question-tete" onClick={() => setOuverte(ouverte === i ? null : i)} aria-expanded={ouverte === i}>
+            <span lang="ja">{q.ja}</span>
+            <small class="doux">{q.fr}</small>
+          </button>
+          {ouverte === i && <Reponse key={i} question={q.ja} titre={a.titre} ajouterFautes={ajouterFautes} />}
+        </section>
+      ))}
+    </>
+  );
+}
+
+function Reponse({ question, titre, ajouterFautes }: { question: string; titre: string; ajouterFautes: (f: Faute[]) => void }) {
+  const [texte, setTexte] = useState('');
+  const [attente, setAttente] = useState(false);
+  const [echec, setEchec] = useState<Echec | null>(null);
+  const [r, setR] = useState<CorrectionJournal | null>(null);
+
+  useEffect(() => {
+    dire(question);
+  }, []);
+
+  async function envoyer() {
+    setAttente(true);
+    setEchec(null);
+    const c = await corrigerJournal(texte.trim(), `Au cours de conversation, la professeure lui demande, à propos de l'article « ${titre} » : ${question}`);
+    setAttente(false);
+    if (typeof c === 'string') return setEchec(c);
+    setR(c);
+    ajouterFautes(fautesDe(c, 'riho'));
+  }
+
+  if (r) return <CorrectionVue r={r} />;
+  return (
+    <form
+      class="saisie"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (texte.trim() && !attente) envoyer();
+      }}
+    >
+      <div class="ligne-saisie haute">
+        <textarea lang="ja" class="champ zone courte" rows={3} value={texte} placeholder="Ta réponse" spellcheck={false} onInput={(e) => setTexte(e.currentTarget.value)} onKeyDown={(e) => e.key === 'Enter' && (e.ctrlKey || e.metaKey) && (e.preventDefault(), texte.trim() && envoyer())} />
+        <Dictee texte={texte} setTexte={setTexte} />
+      </div>
+      {attente && <p class="doux attente-ia">Keiko relit…</p>}
+      {echec && <p class="note">{message(echec)}</p>}
+      <button type="submit" class="principal plein-large" disabled={!texte.trim() || attente || !iaActive()}>
+        Faire corriger
+      </button>
+    </form>
+  );
+}
+
+function Raconter({ suivi, changer, ajouterFautes }: { suivi: SuiviArticle; changer: Changer; ajouterFautes: (f: Faute[]) => void }) {
+  const a = suivi.article;
+  const [tour, setTour] = useState(0);
+  const [phase, setPhase] = useState<'pret' | 'parle' | 'fini'>('pret');
+  const [reste, setReste] = useState(TOURS[0]);
+  const [texte, setTexte] = useState('');
+  const [textes, setTextes] = useState<string[]>([]);
+  const [attente, setAttente] = useState(false);
+  const [echec, setEchec] = useState<Echec | null>(null);
+  const [r, setR] = useState<CorrectionJournal | null>(null);
+  const texteRef = useRef(texte);
+  texteRef.current = texte;
+
+  useEffect(() => {
+    if (phase !== 'parle') return;
+    const fin = Date.now() + reste * 1000;
+    const id = setInterval(() => {
+      const s = Math.max(0, Math.round((fin - Date.now()) / 1000));
+      setReste(s);
+      if (s === 0) {
+        clearInterval(id);
+        terminerTour();
+      }
+    }, 250);
+    return () => clearInterval(id);
+  }, [phase, tour]);
+
+  const textesRef = useRef(textes);
+  textesRef.current = textes;
+
+  function terminerTour() {
+    const nouveaux = [...textesRef.current, texteRef.current.trim()];
+    textesRef.current = nouveaux;
+    setTextes(nouveaux);
+    setTexte('');
+    if (nouveaux.length === TOURS.length) {
+      setPhase('fini');
+      sonSceau();
+      changer((s) => ({ ...s, recits: [...s.recits, { le: new Date().toISOString(), caracteres: nouveaux.map(caracteresJaponais) }] }));
+    } else {
+      setPhase('pret');
+      setTour(nouveaux.length);
+      setReste(TOURS[nouveaux.length]);
+    }
+  }
+
+  async function corriger() {
+    setAttente(true);
+    setEchec(null);
+    const c = await corrigerJournal(textes[textes.length - 1], `Il raconte de mémoire, à l'oral et en une minute, l'article « ${a.titre} ». Résumé de l'article : ${a.resume_fr}`);
+    setAttente(false);
+    if (typeof c === 'string') return setEchec(c);
+    setR(c);
+    ajouterFautes(fautesDe(c, 'riho'));
+  }
+
+  const precedent = suivi.recits[suivi.recits.length - (phase === 'fini' ? 2 : 1)];
+  const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+
+  if (phase === 'fini')
+    return (
+      <section class="carte recit-fini">
+        <p class="surtitre">4/3/2 terminé</p>
+        <ol class="tours-resultat">
+          {textes.map((t, i) => (
+            <li key={i}>
+              <span>{mmss(TOURS[i])}</span>
+              <strong>{caracteresJaponais(t)}</strong> caractères
+            </li>
+          ))}
+        </ol>
+        {precedent && <p class="doux">La dernière fois : {precedent.caracteres.join(' · ')}.</p>}
+        {r ? (
+          <CorrectionVue r={r} />
+        ) : (
+          <>
+            {echec && <p class="note">{message(echec)}</p>}
+            <button class="principal plein-large" onClick={corriger} disabled={attente || !iaActive() || !textes[textes.length - 1]}>
+              {attente ? 'Keiko relit…' : 'Faire corriger le dernier récit'}
+            </button>
+          </>
+        )}
+        <button
+          class="discret"
+          onClick={() => {
+            setTextes([]);
+            setTour(0);
+            setReste(TOURS[0]);
+            setR(null);
+            setPhase('pret');
+          }}
+        >
+          Recommencer
+        </button>
+      </section>
+    );
+
+  return (
+    <section class="carte recit">
+      <p class="surtitre">
+        Tour {tour + 1} sur 3 · {mmss(TOURS[tour])}
+      </p>
+      <p class="doux">
+        Raconte l’article de mémoire, comme à Riho. Trois fois, de plus en plus vite : 2 min, 1 min 30, 1 min. On corrige seulement à la fin.
+      </p>
+      <p class={`minuteur${phase === 'parle' && reste <= 10 ? ' presque' : ''}`} aria-live="polite">
+        {mmss(reste)}
+      </p>
+      {phase === 'parle' ? (
+        <>
+          <div class="ligne-saisie haute">
+            <textarea lang="ja" class="champ zone" rows={5} value={texte} spellcheck={false} onInput={(e) => setTexte(e.currentTarget.value)} />
+            <Dictee texte={texte} setTexte={setTexte} auto />
+          </div>
+          <button class="secondaire large" onClick={terminerTour}>
+            J’ai fini ce tour
+          </button>
+        </>
+      ) : (
+        <button class="principal plein-large" onClick={() => setPhase('parle')}>
+          {tour === 0 ? 'Commencer' : `Tour ${tour + 1}`}
+        </button>
+      )}
+    </section>
+  );
+}

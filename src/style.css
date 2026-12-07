@@ -537,3 +537,51 @@ button:disabled { opacity: 0.4; cursor: default; }
 .entree-journal > span:last-child { display: flex; flex-direction: column; gap: 0.15rem; }
 .entree-journal .entree-kanji { font-size: 1.6rem; color: var(--sceau); }
 .entree-journal:hover { border-color: var(--encre-douce); }
+
+/* Séance 8 : l'article de Riho */
+.article-riho { gap: 1rem; }
+.article-riho .barre .mission-titre { flex: 1; min-width: 0; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 0.5rem; }
+.segments { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.25rem; padding: 0.25rem; background: var(--papier-2); border-radius: 14px; position: sticky; top: 0; z-index: 2; }
+.segments button { display: flex; flex-direction: column; align-items: center; gap: 0.05rem; padding: 0.5rem 0.25rem; border: none; border-radius: 11px; background: transparent; color: var(--encre-douce); font: inherit; cursor: pointer; transition: background 0.15s, color 0.15s; }
+.segments button span { font-size: 1.05rem; }
+.segments button small { font-size: 0.72rem; }
+.segments button.actif { background: var(--papier); color: var(--encre); box-shadow: var(--ombre); }
+.intro-onglet { margin: 0; }
+.liste-articles { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.6rem; }
+.article-choix { width: 100%; text-align: left; cursor: pointer; font: inherit; color: inherit; gap: 0.2rem; padding: 1rem 1.1rem; }
+.article-choix [lang='ja'] { font-size: 1.1rem; }
+.attente-article { align-items: center; text-align: center; }
+.resume, .vocabulaire { border-top: 1px solid var(--trait); padding-top: 0.6rem; }
+.resume summary, .vocabulaire summary { cursor: pointer; color: var(--encre-douce); }
+.resume p { line-height: 1.6; }
+.vocabulaire dl { margin: 0.6rem 0 0; display: grid; gap: 0.45rem; }
+.vocabulaire dl div { display: grid; grid-template-columns: minmax(7rem, 40%) 1fr; gap: 0.6rem; align-items: baseline; }
+.vocabulaire dt { margin: 0; font-size: 1.05rem; }
+.vocabulaire dt small { color: var(--encre-douce); font-size: 0.8rem; }
+.vocabulaire dd { margin: 0; color: var(--encre-douce); font-size: 0.92rem; }
+.paragraphe { gap: 0.7rem; }
+.paragraphe.en-lecture { border-color: var(--encre-douce); }
+.texte-article { margin: 0; font-size: 1.15rem; line-height: 1.95; }
+.texte-article .ratee { background: color-mix(in srgb, var(--sceau) 14%, transparent); border-radius: 4px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.entendu { margin: 0; color: var(--encre-douce); font-size: 0.98rem; line-height: 1.7; border-top: 1px dashed var(--trait); padding-top: 0.5rem; }
+.paragraphe-pied { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap; }
+.paragraphe-boutons { display: flex; align-items: center; gap: 0.5rem; margin-left: auto; }
+.paragraphe-boutons .principal { padding: 0.7rem 1.1rem; }
+.phrase-cle { gap: 0.6rem; }
+.phrase-fr { margin: 0; font-size: 1.02rem; font-weight: 500; }
+.phrase-ja { margin: 0; font-size: 1.15rem; line-height: 1.7; }
+.structures-article { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.6rem; }
+.structures-article li { padding: 0.6rem 0.8rem; border-radius: 10px; background: var(--papier-2); border-left: 3px solid var(--encre); }
+.structures-article p { margin: 0.3rem 0 0; }
+.question-riho { gap: 0.8rem; }
+.question-tete { display: flex; flex-direction: column; align-items: flex-start; gap: 0.2rem; background: none; border: none; padding: 0; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.question-tete [lang='ja'] { font-size: 1.1rem; line-height: 1.6; }
+.champ.zone.courte { min-height: 5rem; }
+.correction-vue { display: flex; flex-direction: column; gap: 0.6rem; }
+.correction-vue .commentaire { margin: 0; line-height: 1.55; }
+.recit, .recit-fini { align-items: stretch; }
+.minuteur { margin: 0.4rem 0; text-align: center; font-size: 3rem; font-weight: 300; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
+.minuteur.presque { color: var(--sceau); }
+.tours-resultat { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; text-align: center; }
+.tours-resultat li { display: flex; flex-direction: column; padding: 0.6rem; border-radius: 12px; background: var(--papier-2); font-size: 0.85rem; color: var(--encre-douce); }
+.tours-resultat strong { font-size: 1.5rem; color: var(--encre); font-weight: 500; }

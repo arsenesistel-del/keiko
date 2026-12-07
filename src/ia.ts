@@ -179,13 +179,13 @@ export interface CorrectionJournal {
 }
 
 /** Le journal parlé : le texte corrigé, sa version naturelle et un commentaire. */
-export async function corrigerJournal(texte: string): Promise<CorrectionJournal | Echec> {
+export async function corrigerJournal(texte: string, contexte?: string): Promise<CorrectionJournal | Echec> {
   if (!iaActive()) return 'sans-ia';
   try {
     const r = await fetch(`${SERVEUR}/journal`, {
       method: 'POST',
       headers: entetes(),
-      body: JSON.stringify({ texte: texte.slice(0, 2000) }),
+      body: JSON.stringify({ texte: texte.slice(0, 3000), contexte: contexte?.slice(0, 1500) }),
       signal: AbortSignal.timeout(60_000),
     });
     if (r.status === 429) return 'plafond';
@@ -196,3 +196,41 @@ export async function corrigerJournal(texte: string): Promise<CorrectionJournal 
     return 'reseau';
   }
 }
+
+/** Un article de Riho préparé par le serveur (worker/src/article.ts). */
+export interface Article {
+  titre: string;
+  url?: string;
+  paragraphes: string[];
+  resume_fr: string;
+  vocabulaire: { mot: string; lecture: string; sens: string }[];
+  phrases_cles: { ja: string; fr: string; note: string }[];
+  structures: { forme: string; sens: string; exemple: string }[];
+  questions: { ja: string; fr: string }[];
+}
+
+export interface ArticleListe {
+  titre: string;
+  url: string;
+  date: string;
+}
+
+async function demander<T>(chemin: string, init: RequestInit, delai: number): Promise<T | Echec> {
+  if (!iaActive()) return 'sans-ia';
+  try {
+    const r = await fetch(`${SERVEUR}${chemin}`, { ...init, headers: entetes(), signal: AbortSignal.timeout(delai) });
+    if (r.status === 429) return 'plafond';
+    if (r.status === 401) return 'phrase';
+    if (!r.ok) return 'reseau';
+    return (await r.json()) as T;
+  } catch {
+    return 'reseau';
+  }
+}
+
+/** Les derniers articles « intermediate » de meikasensei.com. */
+export const listeArticles = () => demander<ArticleListe[]>('/articles', {}, 20_000);
+
+/** Prépare un article (lien, ou texte collé) : la première fois, l'IA l'analyse (une minute environ). */
+export const preparerArticle = (source: { url: string } | { texte: string }) =>
+  demander<Article>('/article', { method: 'POST', body: JSON.stringify(source) }, 180_000);

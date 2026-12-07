@@ -3,6 +3,7 @@
 import { anneau, OBJECTIF_SEMAINE, semaine, type Journee } from '../journal';
 import { composer, NOUVEAUX_PAR_JOUR } from '../kata/moteur';
 import { modePrefere } from '../mode';
+import { articleCourant } from '../riho';
 import { aller } from '../route';
 import type { Donnees } from '../stockage';
 import { cleJour, dateAffichee } from '../temps';
@@ -48,6 +49,7 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
   const exercices = items.filter((i) => i.type === 'ex');
   const presentes = items.flatMap((i) => (i.type === 'intro' ? [i.kata] : []));
   const dues = exercices.filter((i) => i.type === 'ex' && donnees.cartes[`kata:${i.ex.id}:${canal}`]).length;
+  const riho = articleCourant(donnees.riho);
   const nomsKata = [...new Set(exercices.map((i) => (i.type === 'ex' ? i.ex.kata.ja : '')))];
 
   return (
@@ -102,6 +104,18 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
           </>
         )}
       </section>
+
+      <button class="carte entree-journal" onClick={() => aller({ nom: 'article' })}>
+        <span lang="ja" class="entree-kanji">
+          読
+        </span>
+        <span>
+          <strong>L’article de Riho</strong>
+          <small class="doux" lang={riho ? 'ja' : undefined}>
+            {riho ? riho.article.titre : 'Le préparer pour le cours : lire, dire, raconter.'}
+          </small>
+        </span>
+      </button>
 
       <button class="carte entree-journal" onClick={() => aller({ nom: 'journal' })}>
         <span lang="ja" class="entree-kanji">

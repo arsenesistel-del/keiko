@@ -4,7 +4,8 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { corrigerJournal, iaActive, MESSAGE_ECHEC, type CorrectionJournal, type Echec } from '../ia';
 import { dire, sonSceau } from '../sons';
-import { sauverFautes, type Donnees, type Faute } from '../stockage';
+import { sauverFautes, type Donnees } from '../stockage';
+import { fautesDe } from '../ui/correction';
 import { Dictee } from '../ui/dictee';
 import { Sceau } from '../ui/ornements';
 import { CATEGORIES } from './fautes';
@@ -39,10 +40,7 @@ export function Journal({ setDonnees, onFin }: Props) {
     if (typeof r === 'string') return setEchec(r);
     setResultat(r);
     sonSceau();
-    const le = new Date().toISOString();
-    const nouvelles: Faute[] = r.corrections
-      .filter((c) => c.donne && c.correction && c.donne !== c.correction)
-      .map((c) => ({ ex: 'journal', le, donne: c.donne, correction: c.correction, explication: c.remarque || undefined, categorie: c.categorie }));
+    const nouvelles = fautesDe(r, 'journal');
     if (nouvelles.length)
       setDonnees((d) => {
         if (!d) return d;

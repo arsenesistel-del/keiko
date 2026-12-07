@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { extraireTexte, lireFlux } from './article';
 import { traiter, type Env } from './index';
 
 function kv() {
@@ -140,5 +141,46 @@ describe('serveur', () => {
     } as any;
     expect(await (await traiter(req('/journal', { texte: '今日は仕事に行った。' }, 'une longue phrase'), e, c)).json()).toMatchObject({ version_naturelle: 'v' });
     expect((await traiter(req('/journal', { texte: '' }, 'une longue phrase'), e, c)).status).toBe(400);
+  });
+
+  it('lit l’article de Riho : flux, page, analyse gardée', async () => {
+    const e = env();
+    await traiter(req('/reclamer', { phrase: 'une longue phrase' }), e);
+    const flux = `<rss><channel><item><title>七夕そうめん | Tanabata</title><link>https://meikasensei.com/beginners/tanabata/</link><pubDate>Fri, 10 Jul 2026 12:53:31 +0000</pubDate></item>
+      <item><title><![CDATA[七夕そうめん &#124; Tanabata]]></title><link>https://meikasensei.com/intermediate/tanabata-2/</link><pubDate>Fri, 10 Jul 2026 12:53:10 +0000</pubDate></item></channel></rss>`;
+    const page = `<html><head><meta property="og:title" content="日本レコード大賞 | Japan Record Awards | Meika Sensei" /></head><body><nav>ホーム</nav>
+      <div class="entry-content"><p>Furigana ON/OFF</p><p>みなさん、<ruby>日本<rt>にほん</rt></ruby>の「レコード<ruby>大賞<rp>(</rp><rt>たいしょう</rt><rp>)</rp></ruby>」を<ruby>知<rt>し</rt></ruby>っていますか。</p>
+      <p>This is English.</p><p>${'とても有名な音楽の賞です。'.repeat(5)}</p></div><footer>コメント</footer></body></html>`;
+    let pages = 0;
+    const recuperer = async (url: string) => {
+      pages++;
+      return new Response(url.endsWith('/feed/') ? flux : page);
+    };
+    let recu: any;
+    const article = { titre: 'T', paragraphes: ['p'], resume_fr: 'r', vocabulaire: [], phrases_cles: [], structures: [], questions: [] };
+    const c = {
+      messages: {
+        create: async (p: any) => {
+          recu = p;
+          return { stop_reason: 'end_turn', usage: { input_tokens: 3000, output_tokens: 2000 }, content: [{ type: 'text', text: JSON.stringify(article) }] };
+        },
+      },
+    } as any;
+    const liste = await (await traiter(req('/articles', undefined, 'une longue phrase'), e, c, recuperer)).json();
+    expect(liste).toEqual([{ titre: '七夕そうめん | Tanabata', url: 'https://meikasensei.com/intermediate/tanabata-2/', date: '2026-07-10' }]);
+    const url = 'https://meikasensei.com/intermediate/japan-record-awards-2/';
+    expect((await traiter(req('/article', { url: 'https://exemple.com/x' }, 'une longue phrase'), e, c, recuperer)).status).toBe(400);
+    expect(await (await traiter(req('/article', { url }, 'une longue phrase'), e, c, recuperer)).json()).toMatchObject({ titre: 'T', url });
+    expect(recu.messages[0].content).toContain('みなさん、日本の「レコード大賞」を知っていますか。');
+    expect(recu.messages[0].content).not.toContain('にほん');
+    await traiter(req('/article', { url }, 'une longue phrase'), e, c, recuperer);
+    expect(pages).toBe(2);
+  });
+
+  it('extrait le texte sans furigana ni anglais', () => {
+    const { titre, texte } = extraireTexte('<title>猫 | Cats | Meika Sensei</title><article><p><ruby>猫<rt>ねこ</rt></ruby>が<br>好き</p><p>Cats</p></article>');
+    expect(titre).toBe('猫 | Cats');
+    expect(texte).toBe('猫が\n好き');
+    expect(lireFlux('<item><link>http://meikasensei.com/intermediate/x/</link></item>')).toEqual([]);
   });
 });

@@ -4,8 +4,9 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { micro, microDisponible } from '../micro';
 
-export function Dictee({ texte, setTexte }: { texte: string; setTexte: (t: string) => void }) {
-  const [actif, setActif] = useState(false);
+/** auto : la dictée démarre d'elle-même (lecture à voix haute, 4/3/2). */
+export function Dictee({ texte, setTexte, auto }: { texte: string; setTexte: (t: string) => void; auto?: boolean }) {
+  const [actif, setActif] = useState(!!auto && microDisponible());
   const [refuse, setRefuse] = useState(micro.refuse);
   const base = useRef(texte);
   const courant = useRef(texte);

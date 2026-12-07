@@ -23,6 +23,7 @@ function origine(ex: string, detail: boolean): string | undefined {
   if (ex.startsWith('mission:')) return detail ? `会話 · ${situationDe(`kit-${ex.slice(8)}`)?.ja ?? ''}` : '会話';
   if (ex.startsWith('placer:')) return kataParId.get(ex.slice(7))?.ja ?? '使';
   if (ex === 'journal') return '日記';
+  if (ex === 'riho') return '読';
   return undefined;
 }
 
