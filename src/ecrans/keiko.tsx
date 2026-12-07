@@ -155,6 +155,11 @@ export function Keiko({ donnees, focus, encore, setDonnees, changerJournee, onFi
           mode={mode}
           retourDuRate={item.essai === 2}
           bequilles={bequilles(item.ex, donnees.cartes)}
+          bequillesApres={(resultat) => {
+            if (item.essai !== 1) return bequilles(item.ex, donnees.cartes);
+            const k = cleExercice(item.ex.id, mode);
+            return bequilles(item.ex, { ...donnees.cartes, [k]: noter(donnees.cartes[k], resultat, new Date()) });
+          }}
           apercu={(resultat) => {
             if (item.essai !== 1 || item.ex.kata.etiquette) return null;
             const k = cleExercice(item.ex.id, mode);
@@ -287,6 +292,8 @@ interface PropsEx {
   apercu: (r: Resultat) => Gagne | null;
   /** Béquilles montrées d'office (0 à 2). */
   bequilles: number;
+  /** Combien il en resterait après ce résultat (pour annoncer celle qui tombe). */
+  bequillesApres: (r: Resultat) => number;
   /** Enregistre le résultat et passe à la suite. */
   onValide: (r: Resultat, saisie: string, gagne: Gagne | null, temps: number | null, ia: Jugement | null) => void;
   onClavier: () => void;
@@ -318,7 +325,8 @@ function diagnostiquer(ex: Exercice, donne: string): string | null {
   return null;
 }
 
-function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, onValide, onClavier }: PropsEx) {
+function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, bequillesApres, onValide, onClavier }: PropsEx) {
+  const [restent, setRestent] = useState(nbBequilles);
   const [saisie, setSaisie] = useState('');
   const [nbIndices, setNbIndices] = useState(0);
   const [resultat, setResultat] = useState<Resultat | null>(null);
@@ -353,6 +361,7 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
     setTemps(t);
     const g = apercu(r);
     setGagne(g);
+    setRestent(bequillesApres(r));
     if (g) sonSceau();
     else if (r === 'faux') sonFaux();
     else sonJuste();
@@ -455,6 +464,12 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
   /** Ce qu'on montre comme bonne phrase : la sienne si l'IA l'accepte, sa correction, ou la réponse connue. */
   const montree = ia ? (ia.verdict === 'juste' ? saisie.trim() : ia.correction) : rep.ja;
   const autres = ex.reponses.filter((r) => normaliser(r.ja) !== normaliser(montree));
+  // À l'oral, après une faute, on entend la bonne phrase : l'oreille retient le modèle avant de redire.
+  useEffect(() => {
+    if (!(oral && resultat === 'faux')) return;
+    const t = setTimeout(() => dire(ex.palier === 1 ? phraseComplete : montree), 400);
+    return () => clearTimeout(t);
+  }, [resultat]);
 
   return (
     <>
@@ -650,6 +665,11 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
               </p>
             )}
             {diag && <p class="diagnostic">{diag}</p>}
+            {resultat !== 'faux' && restent < nbBequilles && (
+              <p class="bequille-tombe">
+                <span lang="ja">杖</span> {restent === 0 ? 'Dernière béquille tombée : la prochaine fois, sans aide.' : 'Une béquille tombe.'}
+              </p>
+            )}
             {gagne && (
               <p class="palier-gagne">
                 <Sceau texte={PALIERS[gagne.palier - 1].ja} taille={44} pose />
@@ -916,8 +936,10 @@ function EcouteItem({ phrase, mode, onFait }: { phrase: PhraseDictee; mode: Cana
 
   function finir(n: Note) {
     setNote(n);
-    if (n === 'faux') sonFaux();
-    else sonJuste();
+    if (n === 'faux') {
+      sonFaux();
+      setTimeout(() => dire(phrase.ja, 0.8), 400);
+    } else sonJuste();
   }
 
   function ecouterMaintenant() {

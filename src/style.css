@@ -1151,3 +1151,8 @@ kbd { display: inline-block; min-width: 1.6em; text-align: center; padding: 0.1r
 .pour-finir-ja { font-size: 1.8rem; line-height: 1; }
 .pour-finir-ligne b { display: block; }
 .pour-finir-ligne small { display: block; opacity: 0.8; }
+.bequille-tombe { margin: 0.35rem 0 0; font-size: 0.88rem; font-weight: 800; color: var(--matcha, #5f8a35); animation: bequille-tombe 0.5s ease both; }
+.bequille-tombe span { display: inline-block; margin-right: 0.3rem; animation: bequille-chute 0.7s ease both; }
+@keyframes bequille-tombe { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@keyframes bequille-chute { 0% { transform: rotate(0); } 60% { transform: rotate(80deg) translateY(2px); } 100% { transform: rotate(90deg) translateY(3px); opacity: 0.6; } }
+@media (prefers-reduced-motion: reduce) { .bequille-tombe, .bequille-tombe span { animation: none; } }

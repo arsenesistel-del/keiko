@@ -210,6 +210,23 @@ for (const [nom, taille] of Object.entries(formats)) {
   await ctx.close();
 }
 
+// Béquilles : un kata neuf les montre ; une réussite en fait tomber une.
+{
+  const ctx = await navigateur.newContext({ viewport: formats.telephone, deviceScaleFactor: 2, reducedMotion: 'reduce' });
+  await ctx.addInitScript(() => localStorage.setItem('keiko.mode', 'ecrit'));
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => erreurs.push(`béquilles : ${e.message}`));
+  await page.goto(`${base}?ambiance=jour#/keiko/kamoshirenai`, { waitUntil: 'networkidle' });
+  await page.click("text=C'est parti");
+  await page.waitForSelector('.bequilles-aide');
+  await page.fill('.champ', 'ふるかもしれない');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('.verdict.juste');
+  verifier(await page.$('.bequille-tombe'), 'béquilles : aucune ne tombe après une réussite');
+  await page.screenshot({ path: 'captures/telephone-jour-16b-bequille-tombe.png' });
+  await ctx.close();
+}
+
 // Palier 3 avec l'IA (serveur simulé) : réponse inconnue jugée « presque », puis le carnet de fautes.
 {
   const ctx = await navigateur.newContext({ viewport: formats.telephone, deviceScaleFactor: 2, reducedMotion: 'reduce', serviceWorkers: 'block' });
