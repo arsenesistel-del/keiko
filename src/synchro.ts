@@ -53,6 +53,8 @@ export function fusionnerJournal(a: Record<string, Journee>, b: Record<string, J
       nouvelles: Math.max(m.nouvelles, j.nouvelles),
       caracteres: Math.max(m.caracteres, j.caracteres),
       dites: Math.max(m.dites ?? 0, j.dites ?? 0),
+      dictees: Math.max(m.dictees ?? 0, j.dictees ?? 0),
+      dicteesJustes: Math.max(m.dicteesJustes ?? 0, j.dicteesJustes ?? 0),
       reactions: plusLongues,
     };
   }

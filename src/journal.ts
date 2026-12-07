@@ -15,6 +15,9 @@ export interface Journee {
   caracteres: number;
   /** Exercices faits au micro. */
   dites?: number;
+  /** Dictées faites, et justes au mot près. */
+  dictees?: number;
+  dicteesJustes?: number;
   /** Temps avant de commencer à répondre (ms), réponses justes. */
   reactions?: number[];
 }

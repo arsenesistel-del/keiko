@@ -489,6 +489,28 @@ for (const [nom, taille] of Object.entries(formats)) {
   await page.click('.fermer');
   await page.waitForSelector('.heros');
   verifier(await page.isVisible('text=日本レコード大賞'), 'riho : l’article en cours n’apparaît pas sur Aujourd’hui');
+
+  // 聞 Dictée : une phrase tapée (fausse), une abandonnée, puis on va au bilan.
+  await page.click('.entree.sora');
+  await page.waitForSelector('.dictee-ecran .lancer');
+  await page.click('.dictee-ecran .lancer');
+  await page.waitForSelector('.dictee-carte .champ');
+  await page.fill('.dictee-carte .champ', 'あめ');
+  await page.click('text=Vérifier');
+  await page.waitForSelector('.verdict-dictee');
+  await page.screenshot({ path: 'captures/telephone-jour-36-dictee.png', fullPage: true });
+  for (let n = 1; n < 8; n++) {
+    await page.click('text=Suivante');
+    await page.click('text=Je n’ai pas compris');
+  }
+  await page.click('text=Voir le bilan');
+  await page.waitForSelector('.dictee-bilan');
+  await page.clock.runFor(1000);
+  await page.screenshot({ path: 'captures/telephone-jour-37-dictee-bilan.png', fullPage: true });
+  await page.click('text=Terminer');
+  await page.waitForSelector('.heros');
+  verifier((await page.textContent('.entree.sora')).includes('0 / 8'), 'dictée : le compte du jour n’apparaît pas');
+  await page.screenshot({ path: 'captures/telephone-jour-38-aujourdhui-dictee.png', fullPage: true });
   await ctx.close();
 }
 
