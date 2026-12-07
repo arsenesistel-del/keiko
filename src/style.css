@@ -842,3 +842,40 @@ button:disabled { opacity: 0.45; }
 .case-kit [lang='ja'] { font-weight: 800; }
 .entete-espace h1 { font-weight: 800; border: 2px solid var(--encre); border-bottom-width: 5px; border-radius: 16px; background: var(--papier); }
 .espace-titre { font-weight: 900; }
+
+/* ——— 2e passe : l'exercice posé sur le papier, l'étiquette à la couleur de la famille ——— */
+[data-famille] { --fam: var(--encre-douce); --fam-c: var(--papier-2); }
+[data-famille='supposer'], [data-famille='condition'] { --fam: var(--ai); --fam-c: var(--ai-c); }
+[data-famille='regretter'], [data-famille='relation'] { --fam: var(--sakura); --fam-c: var(--sakura-c); }
+[data-famille='decider'], [data-famille='kit'] { --fam: var(--cha); --fam-c: var(--cha-c); }
+[data-famille='changer'], [data-famille='rapporter'] { --fam: var(--sora); --fam-c: var(--sora-c); }
+[data-famille='moment'] { --fam: var(--yamabuki); --fam-c: var(--yamabuki-c); }
+[data-famille='nuancer'] { --fam: var(--fuji); --fam-c: var(--fuji-c); }
+[data-famille='cause'] { --fam: var(--matcha); --fam-c: var(--matcha-c); }
+
+.keiko .carte.exercice { background: transparent; border: none; padding: 0.4rem 0.1rem 0.2rem; gap: 1.1rem; }
+.kata-etiquette .kata-nom {
+  padding: 0.3rem 0.75rem; border-radius: 12px; background: var(--fam-c); color: var(--fam);
+  border: 2px solid var(--fam); font-size: 1rem;
+}
+.kata-etiquette .palier-pastille { background: transparent; border: none; padding: 0; font-weight: 900; font-size: 0.78rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--encre-douce); }
+.keiko .phrase { font-size: 1.75rem; line-height: 1.85; }
+.keiko .trou { border: 2px dashed var(--sceau); border-radius: 12px; background: var(--papier); min-height: 1.6em; vertical-align: middle; }
+.keiko .fr, .keiko .idee { font-weight: 700; color: var(--encre-douce); }
+.keiko .idee { font-size: 1.1rem; color: var(--encre); }
+.keiko .saisie { margin-top: auto; }
+.keiko .carte.exercice.juste .cible, .keiko .carte.exercice.aide .cible { color: var(--sceau); }
+.verdict.juste p, .verdict.aide p { color: var(--sceau); font-weight: 900; }
+.solution, .indices { border-top: 2px dashed var(--trait); }
+.presentation { border-color: var(--fam); background: var(--papier); position: relative; overflow: hidden; }
+.presentation::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 8px; background: var(--fam); }
+.presentation .presentation-ja { font-weight: 800; color: var(--encre); }
+.presentation .surtitre { color: var(--fam); }
+.presentation .jointures li { border-left-color: var(--fam); }
+.fin .sceaux-gagnes li { background: var(--papier); border: 2px solid var(--trait); border-bottom-width: 5px; border-radius: 20px; padding: 0.9rem 1.1rem; }
+.bascule-mode { width: 2.8rem; height: 2.8rem; border-radius: 14px; border: 2px solid var(--encre); border-bottom-width: 4px; background: var(--papier); font-family: var(--serif); font-weight: 800; }
+.bascule-mode:active { transform: translateY(2px); border-bottom-width: 2px; }
+.retour { font-weight: 900; }
+.detail-entete h1 { color: var(--encre); }
+.paliers li { border-bottom: 2px dashed var(--trait); padding: 0.6rem 0; }
+.paliers li:last-child { border-bottom: none; }
