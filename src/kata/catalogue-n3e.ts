@@ -183,7 +183,7 @@ export const KATA_N3E: Kata[] = [
     jointures: ['V-ます sans ます + きる (食べる → 食べきる)', 'Impossible : ～きれない'],
     exemple: ['一日でこの本を読みきった。', "J'ai lu ce livre en entier en une journée."],
     note: '～きれない est très courant : trop pour en venir à bout (食べきれない).',
-    cherche: ['きった', 'きれない', 'きる', '切った', '切れない'],
+    cherche: ['きった', 'きれない', '切った', '切れない', 'きれる'],
     p1: [
       ['一日でこの本を', '読む', '。', "J'ai lu ce livre en entier en une journée.", '読みきった|よみきった / 読み切った|よみきった'],
       ['量が多すぎて', '食べる', '。', "C'est trop copieux, je n'arrive pas à tout manger.", '食べきれない|たべきれない / 食べ切れない|たべきれない'],

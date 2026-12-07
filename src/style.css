@@ -1092,3 +1092,18 @@ kbd { display: inline-block; min-width: 1.6em; text-align: center; padding: 0.1r
 .aide-raccourcis li { display: flex; align-items: center; gap: 0.7rem; }
 .aide-raccourcis kbd { min-width: 4.2em; }
 .rangee { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+
+/* ——— 物 La Saga ——— */
+.entree.cha { background: var(--cha-c); border-color: var(--cha); color: var(--cha); }
+.saga-ecran { --fam: var(--cha); --fam-c: var(--cha-c); }
+.saga-coller { border-left-color: var(--cha); border-color: color-mix(in srgb, var(--cha) 35%, var(--trait)); }
+.saga-tete { gap: 0.3rem; border-left: 5px solid var(--cha); }
+.saga-titre { margin: 0; font-family: var(--serif); font-size: 2rem; font-weight: 700; color: var(--encre); }
+.saga-keiko { gap: 0.7rem; }
+.saga-keiko p { margin: 0; }
+.kata-saga { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.puce-kata { display: inline-flex; align-items: baseline; gap: 0.3rem; padding: 0.4rem 0.8rem; border-radius: 999px; border: 1.5px solid var(--trait); background: var(--papier); color: var(--encre); font-size: 1rem; }
+.puce-kata small { color: var(--encre-douce); font-size: 0.75rem; }
+.saga-mots { gap: 0.6rem; border-top: none; }
+.nouveautes { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.3rem; }
+.saga-mots dl div { grid-template-columns: minmax(9.5rem, 50%) 1fr; }

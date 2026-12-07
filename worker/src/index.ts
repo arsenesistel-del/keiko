@@ -5,6 +5,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { estIdVideo, sousTitres } from './video';
 import { abonner, clesVapid, desabonner, envoyer, estAbonnement, rappelDuSoir } from './push';
+import { analyserSaga } from './saga';
 import { analyserArticle, estUrlArticle, extraireTexte, lireFlux, nettoyerColle, SITE } from './article';
 
 export interface Env {
@@ -443,6 +444,27 @@ export async function traiter(
       }
       await ajouterDepense(env, (a.entree * PRIX_CONVERSATION.entree + a.sortie * PRIX_CONVERSATION.sortie) / 1e6);
       const corps = JSON.stringify({ ...a.article, url: estUrlArticle(url) ? url : undefined });
+      await env.KEIKO.put(cle, corps, { expirationTtl: 60 * 60 * 24 * 365 });
+      return new Response(corps, { headers: { 'content-type': 'application/json', ...cors } });
+    }
+
+    if (req.method === 'POST' && chemin === '/saga') {
+      if (!(await autorise(req, env))) throw new Erreur(401, 'phrase-secrete');
+      const { texte } = ((await req.json().catch(() => ({}))) ?? {}) as { texte?: unknown };
+      if (!texteValide(texte, 30000)) throw new Erreur(400, 'demande-invalide');
+      const cle = `saga:${await empreinte(texte)}`;
+      const connu = await env.KEIKO.get(cle);
+      if (connu) return new Response(connu, { headers: { 'content-type': 'application/json', ...cors } });
+      if ((await depense(env)) >= Number(env.PLAFOND_USD)) throw new Erreur(429, 'plafond');
+      let a;
+      try {
+        a = await analyserSaga(texte, client ?? new Anthropic({ apiKey: env.ANTHROPIC_API_KEY }), MODELE_CONVERSATION);
+      } catch (e) {
+        if (e instanceof Anthropic.APIError) throw e;
+        throw new Erreur(502, 'reponse-incomplete');
+      }
+      await ajouterDepense(env, (a.entree * PRIX_CONVERSATION.entree + a.sortie * PRIX_CONVERSATION.sortie) / 1e6);
+      const corps = JSON.stringify(a.analyse);
       await env.KEIKO.put(cle, corps, { expirationTtl: 60 * 60 * 24 * 365 });
       return new Response(corps, { headers: { 'content-type': 'application/json', ...cors } });
     }

@@ -9,12 +9,14 @@ import { DicteeEcran } from './ecrans/dictee';
 import { Journal } from './ecrans/journal';
 import { Trajet } from './ecrans/trajet';
 import { EcouteVideo } from './ecrans/video';
+import { SagaEcran } from './ecrans/saga';
+import { exercicesEpisode } from './saga';
 import { Mission } from './ecrans/mission';
 import { Aujourdhui } from './ecrans/aujourdhui';
 import { journeeVide, type Journee } from './journal';
 import { aller, espaceDe, retour, useRoute } from './route';
 import { iaActive } from './ia';
-import { cleSaut } from './kata/moteur';
+import { cleSaut, enregistrer } from './kata/moteur';
 import { charger, sauverCarte, sauverJournee, sauverTout, type Donnees } from './stockage';
 import { fusionner, synchroniser } from './synchro';
 import { ambianceA, cleJour, type Ambiance } from './temps';
@@ -44,7 +46,7 @@ export function App() {
 
   useEffect(() => {
     const id = setInterval(() => setMaintenant(new Date()), 60_000);
-    charger().then(setDonnees, () => setDonnees({ phrases: [], cartes: {}, journal: {}, ecrites: [], fautes: [], riho: [] }));
+    charger().then(setDonnees, () => setDonnees({ phrases: [], cartes: {}, journal: {}, ecrites: [], fautes: [], riho: [], saga: [] }));
     return () => clearInterval(id);
   }, []);
 
@@ -104,6 +106,8 @@ export function App() {
   }, []);
 
   if (!donnees) return <main class="page" />;
+  // Les phrases de la Saga : le carnet de fautes et les révisions doivent les retrouver.
+  enregistrer(donnees.saga.flatMap(exercicesEpisode));
 
   if (route.nom === 'import')
     return (
@@ -155,6 +159,19 @@ export function App() {
     );
 
   if (route.nom === 'video') return <EcouteVideo onFin={retour} />;
+
+  if (route.nom === 'saga')
+    return (
+      <SagaEcran
+        donnees={donnees}
+        setDonnees={setDonnees}
+        changerJournee={changerJournee}
+        onFin={() => {
+          setTimeout(lancerSynchro, 0);
+          retour();
+        }}
+      />
+    );
 
   if (route.nom === 'trajet')
     return (

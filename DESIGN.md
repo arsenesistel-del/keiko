@@ -154,6 +154,8 @@ Le soir, une minute : il raconte sa journée à voix haute (ou au clavier). L'IA
 
 Il colle le texte du jour ; l'IA en tire les structures intéressantes et cinq phrases à construire, qui entrent dans le 稽古 du jour.
 
+Format collé (export de la Saga) : une en-tête « Saga 5 · Épisode NN · titre · date », le texte brut, puis éventuellement les mots et tournures nouveaux. Coller l'épisode coche la Saga dans l'anneau. Trois questions sur l'épisode (palier 4) s'ajoutent aux cinq phrases ; au plus cinq de ces exercices par séance, en plus des kata. Les kata du catalogue présents dans le texte sont signalés, et les mots nouveaux se copient pour Anki (mot, lecture, sens, phrase, épisode, séparés par des tabulations).
+
 ## 13. Les bilans
 
 **La semaine** (dimanche ou lundi) : jours, minutes parlées, kata montés d'un palier, temps de réaction moyen et sa courbe, fautes en baisse. **Le cycle Riho** : progrès sur l'article, blocages, et une **fiche pour Riho** à lui montrer en début de cours.
@@ -221,7 +223,7 @@ Une séance par fil, sur sa branche, fusionnée dans `main` à la fin. À partir
 | 9 | Cycle Riho 2 : simulation du vendredi, débrief, fiche pour Riho | Une semaine de cours |
 | 10 | Écoute des vidéos YouTube | Fait (7/12) : 観 une vidéo, sous-titres japonais cherchés par le serveur (ou transcription collée, ou tranches de 10 s), passages en boucle, vitesse ×0.75 et ×0.5, dictée du passage. À vérifier avec une vraie vidéo |
 | 11 | Dictées et mode trajet | Dictées faites (7/12) : 8 phrases (kata, Anki, Riho), correction en kana, bouton plus lent. Mode mains libres fait (7/12) : à voix haute (micro juge) ou discret (réponse après 7 s) |
-| 12 | Saga en relais, passerelle vers Anki (étiquettes, AnkiConnect sur PC) | Un texte de la Saga |
+| 12 | Saga en relais, passerelle vers Anki (étiquettes, AnkiConnect sur PC) | Fait : écran 物 La Saga (coller l’export, coche l’anneau), /saga (Sonnet) : tournures, 5 phrases et 3 questions dans le 稽古, kata repérés, mots copiés pour Anki (TSV). AnkiConnect plus tard |
 | 13 | Bilans, courbes, missions, défi de la semaine | Deux semaines d'usage |
 | 14 | Vraie appli : installation soignée, raccourcis, notifications douces, hors ligne complet, APK si utile | En partie (7/12) : bouton Installer (Carnet), raccourcis de l'icône, raccourcis clavier PC (?), dictionnaire gardé hors ligne, rappel du soir à 20 h (Web Push, cron du Worker, seulement si rien fait). Reste : APK si utile |
 | 15 | Catalogue N2 complet, voix de qualité | Rien |

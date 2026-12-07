@@ -1,10 +1,11 @@
 // 今日 : qu'est-ce que je fais maintenant ? Un bouton pour le 稽古 du jour, l'anneau, la semaine.
 
 import { anneau, OBJECTIF_SEMAINE, semaine, type Journee } from '../journal';
-import { composer, NOUVEAUX_PAR_JOUR } from '../kata/moteur';
+import { composer, enregistrer, NOUVEAUX_PAR_JOUR } from '../kata/moteur';
 import { modePrefere } from '../mode';
 import { articleCourant } from '../riho';
 import { aller } from '../route';
+import { episodeCourant, exercicesRecents, SAGA_PAR_SEANCE } from '../saga';
 import type { Donnees } from '../stockage';
 import { cleJour, dateAffichee } from '../temps';
 import { Sceau } from '../ui/ornements';
@@ -45,12 +46,15 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
   const faits = sem.filter((s) => s.pratique).length;
 
   const canal = modePrefere();
-  const items = composer(donnees.cartes, { maintenant, canal, nouveaux: NOUVEAUX_PAR_JOUR - (j?.nouvelles ?? 0) });
+  const saga = exercicesRecents(donnees.saga);
+  enregistrer(saga);
+  const items = composer(donnees.cartes, { maintenant, canal, nouveaux: NOUVEAUX_PAR_JOUR - (j?.nouvelles ?? 0), extra: saga, extraMax: SAGA_PAR_SEANCE });
+  const episode = episodeCourant(donnees.saga);
   const exercices = items.filter((i) => i.type === 'ex');
   const presentes = items.flatMap((i) => (i.type === 'intro' ? [i.kata] : []));
   const dues = exercices.filter((i) => i.type === 'ex' && donnees.cartes[`kata:${i.ex.id}:${canal}`]).length;
   const riho = articleCourant(donnees.riho);
-  const nomsKata = [...new Set(exercices.map((i) => (i.type === 'ex' ? i.ex.kata.ja : '')))];
+  const nomsKata = [...new Set(exercices.map((i) => (i.type === 'ex' ? (i.ex.kata.saga ? `物 ${i.ex.kata.saga}` : i.ex.kata.ja) : '')))];
 
   return (
     <main class="page aujourdhui">
@@ -149,6 +153,17 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
         </div>
       </section>
       <div class="entrees">
+        <button class="entree cha entree-large" onClick={() => aller({ nom: 'saga' })}>
+          <span lang="ja" class="entree-kanji">
+            物
+          </span>
+          <span class="entree-texte">
+            <strong>La Saga</strong>
+            <small>
+              {episode && cleJour(new Date(episode.ajoute)) === jour ? <><span lang="ja">{episode.titre}</span> · dans ton 稽古</> : 'Colle l’épisode du jour'}
+            </small>
+          </span>
+        </button>
         <button class="entree ai" onClick={() => aller({ nom: 'article' })}>
           <span lang="ja" class="entree-kanji">
             読

@@ -177,6 +177,28 @@ describe('serveur', () => {
     expect(pages).toBe(2);
   });
 
+  it('prépare l’épisode de la Saga, une seule fois', async () => {
+    const e = env();
+    await traiter(req('/reclamer', { phrase: 'une longue phrase' }), e);
+    const analyse = { tournures: [], phrases: [{ fr: 'f', ja: 'j', kana: 'k', forme: '～はずだ' }], questions: [], mots: [] };
+    let appels = 0;
+    const c = {
+      messages: {
+        create: async (p: any) => {
+          appels++;
+          expect(p.messages[0].content).toContain('冬至');
+          return { stop_reason: 'end_turn', usage: { input_tokens: 3000, output_tokens: 1500 }, content: [{ type: 'text', text: JSON.stringify(analyse) }] };
+        },
+      },
+    } as any;
+    const texte = 'Saga 1 · Épisode 1 · 冬至\n明日は冬至です。';
+    expect((await traiter(req('/saga', { texte }), e, c)).status).toBe(401);
+    expect((await traiter(req('/saga', { texte: '' }, 'une longue phrase'), e, c)).status).toBe(400);
+    expect(await (await traiter(req('/saga', { texte }, 'une longue phrase'), e, c)).json()).toEqual(analyse);
+    await traiter(req('/saga', { texte }, 'une longue phrase'), e, c);
+    expect(appels).toBe(1);
+  });
+
   it('donne les sous-titres japonais d’une vidéo, et les garde', async () => {
     const e = env();
     await traiter(req('/reclamer', { phrase: 'une longue phrase' }), e);
