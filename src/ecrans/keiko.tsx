@@ -9,6 +9,7 @@ import type { Kata } from '../kata/catalogue';
 import { diagnostic, jugerDit, jugerKata } from '../kata/juge';
 import {
   cleExercice,
+  enregistrer,
   composer,
   etatKata,
   indices,
@@ -19,6 +20,7 @@ import {
   type Item,
 } from '../kata/moteur';
 import { chargerLecteur, lecteur } from '../lecture';
+import { exercicesRecents, SAGA_PAR_SEANCE } from '../saga';
 import { micro, microDisponible, type Entendu } from '../micro';
 import { modePrefere, retenirMode } from '../mode';
 import { dire, sonFaux, sonJuste, sonSceau } from '../sons';
@@ -51,10 +53,14 @@ const reflexe = (ex: Exercice) => (ex.kata.kit ? 2000 : REFLEXE);
 function construire(d: Donnees, focus: string | undefined, encore: boolean, canal: Canal): Item[] {
   const maintenant = new Date();
   const j = d.journal[cleJour(maintenant)];
+  const saga = exercicesRecents(d.saga);
+  enregistrer(saga);
   return composer(d.cartes, {
     maintenant,
     focus,
     canal,
+    extra: saga,
+    extraMax: SAGA_PAR_SEANCE,
     nouveaux: encore || focus ? Infinity : NOUVEAUX_PAR_JOUR - (j?.nouvelles ?? 0),
   });
 }
@@ -144,7 +150,7 @@ export function Keiko({ donnees, focus, encore, setDonnees, changerJournee, onFi
           mode={mode}
           retourDuRate={item.essai === 2}
           apercu={(resultat) => {
-            if (item.essai !== 1) return null;
+            if (item.essai !== 1 || item.ex.kata.saga) return null;
             const k = cleExercice(item.ex.id, mode);
             const cartes = { ...donnees.cartes, [k]: noter(donnees.cartes[k], resultat, new Date()) };
             const avant = etatKata(item.ex.kata, donnees.cartes).acquis;
@@ -431,7 +437,7 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, onValide, onClavier }: P
             {ex.kata.ja}
           </span>
           <span class="palier-pastille" title={palier.nom}>
-            {ex.kata.kit ? <span lang="ja">旅 {ex.kata.sens}</span> : palier.nom}
+            {ex.kata.kit ? <span lang="ja">旅 {ex.kata.sens}</span> : ex.kata.saga ? <span lang="ja">物 {ex.kata.saga}</span> : palier.nom}
           </span>
           {retourDuRate && <span class="palier-pastille doux">retour</span>}
         </p>
@@ -469,6 +475,8 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, onValide, onClavier }: P
             <p class="consigne">
               {ex.kata.kit ? (
                 'Dis-le en japonais, poliment'
+              ) : ex.kata.saga && ex.kata.ja === 'サガ' ? (
+                'Dis-le en japonais'
               ) : (
                 <>
                   Dis-le en japonais, avec <span lang="ja">{ex.kata.ja}</span>

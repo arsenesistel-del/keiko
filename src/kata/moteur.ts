@@ -80,6 +80,10 @@ function exercicesDe(k: Kata): Exercice[] {
 }
 
 export const EXERCICES = new Map([...CATALOGUE, ...KATA_KIT].flatMap(exercicesDe).map((e) => [e.id, e]));
+/** Ajoute des exercices venus d'ailleurs (la Saga) : le carnet de fautes et les révisions les retrouvent. */
+export function enregistrer(exs: Exercice[]) {
+  for (const e of exs) EXERCICES.set(e.id, e);
+}
 export const exercicesDuKata = (k: Kata) => [...EXERCICES.values()].filter((e) => e.kata === k);
 
 /** Clé de la carte FSRS d'un exercice. */
@@ -193,6 +197,9 @@ export interface Options {
   /** Au clavier ou au micro : chaque canal a ses cartes. */
   canal?: Canal;
   taille?: number;
+  /** Exercices neufs venus de la Saga : proposés d'abord, en plus des kata (au plus `extraMax`). */
+  extra?: Exercice[];
+  extraMax?: number;
 }
 
 /** Les kata qui reçoivent de nouveaux exercices : déjà commencés, puis les suivants du catalogue. */
@@ -227,8 +234,12 @@ export function composer(cartes: Record<string, EtatCarte>, o: Options): Item[] 
   for (let tour = 0; neufs.length < place && files.some((f) => f.length); tour++)
     for (const f of files) if (f.length && neufs.length < place) neufs.push(f.shift()!);
 
-  // Depuis la page d'un kata, s'il n'y a plus rien de dû ni de neuf : on revoit quand même.
-  if (o.focus && !dues.length && !neufs.length) {
+  const enPlus = (o.extra ?? []).filter((e) => dans(e) && !c(e)).slice(0, o.focus ? taille : (o.extraMax ?? Infinity));
+
+  // Depuis la page d'un kata (ou la Saga), s'il n'y a plus rien de dû ni de neuf : on revoit quand même.
+  if (o.focus && !dues.length && !neufs.length && !enPlus.length) {
+    if (o.focus === 'saga')
+      return (o.extra ?? []).slice(0, taille).map((ex) => ({ type: 'ex', ex, essai: 1 }));
     const k = kataParId.get(o.focus);
     if (k)
       return exercicesDuKata(k)
@@ -240,9 +251,9 @@ export function composer(cartes: Record<string, EtatCarte>, o: Options): Item[] 
 
   const items: Item[] = [];
   const presentes = new Set<string>();
-  for (const ex of [...dues, ...neufs]) {
+  for (const ex of [...dues, ...enPlus, ...neufs]) {
     const k = ex.kata;
-    if (!presentes.has(k.id) && !estCommence(etatKata(k, cartes))) items.push({ type: 'intro', kata: k });
+    if (!k.saga && !presentes.has(k.id) && !estCommence(etatKata(k, cartes))) items.push({ type: 'intro', kata: k });
     presentes.add(k.id);
     items.push({ type: 'ex', ex, essai: 1 });
   }

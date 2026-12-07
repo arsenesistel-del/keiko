@@ -244,3 +244,7 @@ export const listeArticles = () => demander<ArticleListe[]>('/articles', {}, 20_
 /** Prépare un article (lien, ou texte collé) : la première fois, l'IA l'analyse (une minute environ). */
 export const preparerArticle = (source: { url: string } | { texte: string }) =>
   demander<Article>('/article', { method: 'POST', body: JSON.stringify(source) }, 180_000);
+
+/** La Saga : tournures, phrases à construire, questions et mots de l'épisode collé. */
+export const preparerSaga = (texte: string) =>
+  demander<import('./saga').AnalyseSaga>('/saga', { method: 'POST', body: JSON.stringify({ texte: texte.slice(0, 30000) }) }, 120_000);

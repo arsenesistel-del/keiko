@@ -9,7 +9,7 @@ describe('synchro', () => {
     const a: EtatCarte = noter(undefined, 'juste', le(8));
     const b: EtatCarte = noter(noter(undefined, 'faux', le(7)), 'juste', new Date(2026, 11, 8, 9));
     const f = fusionner(
-      { cartes: { x: a, y: a }, journal: {}, fautes: [], riho: [] },
+      { cartes: { x: a, y: a }, journal: {}, fautes: [], riho: [], saga: [] },
       { cartes: { x: b, z: b }, journal: {}, fautes: [] },
     );
     expect(Object.keys(f.cartes).sort()).toEqual(['x', 'y', 'z']);
@@ -20,7 +20,7 @@ describe('synchro', () => {
   it('prend le plus grand compte du jour et réunit les fautes', () => {
     const j = { cartes: 4, justes: 2, nouvelles: 1, caracteres: 30 };
     const f = fusionner(
-      { cartes: {}, journal: { '2026-12-07': { ...j, anki: true } }, fautes: [{ ex: 'a', le: '1', donne: 'x', correction: 'y' }], riho: [] },
+      { cartes: {}, journal: { '2026-12-07': { ...j, anki: true } }, fautes: [{ ex: 'a', le: '1', donne: 'x', correction: 'y' }], riho: [], saga: [] },
       {
         cartes: {},
         journal: { '2026-12-07': { ...j, cartes: 9 }, '2026-12-06': j },

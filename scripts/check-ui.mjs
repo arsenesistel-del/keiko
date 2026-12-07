@@ -587,6 +587,71 @@ for (const [nom, taille] of Object.entries(formats)) {
   await ctx.close();
 }
 
+// Séance 12 : la Saga en relais (serveur simulé) : coller l'épisode, analyse, 稽古, mots pour Anki.
+{
+  const ctx = await navigateur.newContext({ viewport: formats.telephone, deviceScaleFactor: 2, reducedMotion: 'reduce', serviceWorkers: 'block' });
+  await ctx.addInitScript(() => {
+    localStorage.setItem('keiko.mode', 'ecrit');
+    localStorage.setItem('keiko.phrase', 'phrase d’essai');
+  });
+  const analyse = {
+    tournures: [
+      { forme: '～はずだ', sens: 'devrait (on s’y attend)', exemple: '明日は休みのはずだ。' },
+      { forme: '～ことにする', sens: 'décider de', exemple: '私は、早く帰ることにした。' },
+    ],
+    phrases: [
+      { fr: 'Le magasin devrait encore être ouvert.', ja: '店はまだ開いているはずだ。', kana: 'みせはまだあいているはずだ。', forme: '～はずだ' },
+      { fr: 'J’ai décidé de rentrer à pied.', ja: '歩いて帰ることにした。', kana: 'あるいてかえることにした。', forme: '～ことにする' },
+    ],
+    questions: [{ ja: '彼は何と言いましたか。', fr: 'Qu’a-t-il dit ?', consigne: 'Que demain, c’est congé.', reponse: '明日は休みだと言いました。', kana: 'あしたはやすみだといいました。' }],
+    mots: [{ mot: '除雪車', lecture: 'じょせつしゃ', sens: 'chasse-neige', phrase: '除雪車の音がした。' }, { mot: '峠', lecture: 'とうげ', sens: 'col (de montagne)', phrase: '峠のほうを見た。' }],
+  };
+  await ctx.route((u) => u.hostname.endsWith('.workers.dev'), (route) => {
+    const req = route.request();
+    const chemin = new URL(req.url()).pathname;
+    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+    const json = (corps) => route.fulfill({ status: 200, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify(corps) });
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+    if (chemin === '/saga') return json(analyse);
+    if (chemin === '/juger') return json({ verdict: 'juste', correction: '', explication: '', structure: true, categorie: 'aucune' });
+    if (chemin === '/sauvegarde') return json(null);
+    return json({ reclame: true, ok: true, depense: 0, plafond: 5 });
+  });
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => erreurs.push(`saga : ${e.message}`));
+  page.on('console', (m) => m.type() === 'error' && erreurs.push(`saga : ${m.text()}`));
+  await page.goto(`${base}?ambiance=jour#/`, { waitUntil: 'networkidle' });
+  await page.click('text=La Saga');
+  await page.waitForSelector('.saga-coller');
+  await page.screenshot({ path: 'captures/telephone-jour-46-saga-coller.png' });
+  await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: base });
+  await page.evaluate(() =>
+    navigator.clipboard.writeText('Saga 2 · Épisode 4 · 雪の夜 · 3 décembre 2026\n\n夜の十時に、私は店に入った。外は雪が降っていた。\n「明日は休みのはずだ」と彼は言った。私は、早く帰ることにした。\n\nMots nouveaux\n除雪車（じょせつしゃ） : chasse-neige'),
+  );
+  await page.click('text=Coller l’épisode');
+  await page.waitForSelector('.saga-keiko');
+  verifier((await page.textContent('.saga-titre')).includes('雪の夜'), 'saga : le titre de l’épisode manque');
+  verifier(await page.isVisible('.puce-kata >> text=～はずだ'), 'saga : le kata はず n’est pas repéré');
+  await page.screenshot({ path: 'captures/telephone-jour-47-saga.png', fullPage: true });
+  await page.click('text=Copier pour Anki');
+  const anki = await page.evaluate(() => navigator.clipboard.readText());
+  verifier(anki.split('\n')[0].startsWith('除雪車\tじょせつしゃ\tchasse-neige'), 'saga : la copie pour Anki est fausse');
+  await page.click('.saga-keiko .lancer');
+  await page.waitForSelector('.exercice');
+  verifier(await page.isVisible('text=物 雪の夜'), 'saga : l’exercice ne dit pas d’où il vient');
+  await page.screenshot({ path: 'captures/telephone-jour-48-saga-construire.png' });
+  await page.fill('.champ', '店はまだ開いているはずだ');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('.exercice.juste');
+  await page.click('.fermer');
+  await page.click('.fermer');
+  await page.waitForSelector('.heros');
+  verifier(await page.isVisible('.coche.faite >> text=Saga'), 'saga : coller l’épisode ne coche pas la Saga');
+  verifier(await page.isVisible('text=dans ton 稽古'), 'saga : l’entrée ne montre pas l’épisode du jour');
+  await page.screenshot({ path: 'captures/telephone-jour-49-aujourdhui-saga.png', fullPage: true });
+  await ctx.close();
+}
+
 // Le manifeste et le service worker existent.
 const page = await navigateur.newPage();
 await page.goto(base, { waitUntil: 'networkidle' });

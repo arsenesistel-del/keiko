@@ -154,6 +154,8 @@ Le soir, une minute : il raconte sa journée à voix haute (ou au clavier). L'IA
 
 Il colle le texte du jour ; l'IA en tire les structures intéressantes et cinq phrases à construire, qui entrent dans le 稽古 du jour.
 
+Format collé (export de la Saga) : une en-tête « Saga 5 · Épisode NN · titre · date », le texte brut, puis éventuellement les mots et tournures nouveaux. Coller l'épisode coche la Saga dans l'anneau. Trois questions sur l'épisode (palier 4) s'ajoutent aux cinq phrases ; au plus cinq de ces exercices par séance, en plus des kata. Les kata du catalogue présents dans le texte sont signalés, et les mots nouveaux se copient pour Anki (mot, lecture, sens, phrase, épisode, séparés par des tabulations).
+
 ## 13. Les bilans
 
 **La semaine** (dimanche ou lundi) : jours, minutes parlées, kata montés d'un palier, temps de réaction moyen et sa courbe, fautes en baisse. **Le cycle Riho** : progrès sur l'article, blocages, et une **fiche pour Riho** à lui montrer en début de cours.
@@ -213,7 +215,7 @@ Une séance par fil, sur sa branche, fusionnée dans `main` à la fin. À partir
 | 2 | **Refonte de l'interface** (cinq espaces, téléphone et PC, sceau, nouveau Aujourd'hui) et **kata** : catalogue de départ, carte des kata, paliers 1 et 2 au clavier, 稽古 du jour | Fait |
 | 3 | **Le micro** : tout à l'oral, kuromoji, temps de réaction, diagnostic des jointures, son et vibrations ; interface simplifiée (trois espaces tant que 聞 et 話 sont vides, clavier par défaut) | Fait |
 | 4 | **Le Worker et l'IA** : clé, plafond, synchro téléphone et PC ; palier 3 Construire jugé par l'IA ; carnet de fautes | Fait (serveur keiko.keiko-575990.workers.dev, Haiku 5.5, plafond 5 $/mois) |
-| 5 | Palier 4 Répondre (questions entendues), catalogue étendu à tout N3, placement initial | Fait : palier 4, placement, 60 kata (10 N3 en 5 bis, 10 au 2e lot : causatif, passif, てもらう, べき… ; 10 au 3e lot : ながら, ずに, しかない, によって, わけだ… ; 10 au 4e lot : ようと思う, かわりに, 最中に, はずがない, ばいい…) ; le reste du N3 viendra par lots |
+| 5 | Palier 4 Répondre (questions entendues), catalogue étendu à tout N3, placement initial | Fait : palier 4, placement, 70 kata (10 N3 en 5 bis, 10 au 2e lot : causatif, passif, てもらう, べき… ; 10 au 3e lot : ながら, ずに, しかない, によって, わけだ… ; 10 au 4e lot : ようと思う, かわりに, 最中に, はずがない, ばいい… ; 10 au 5e lot : によると, にとって, として, わりに, っけ…) ; le reste du N3 viendra par lots |
 | 6 | Kit Japon | Fait : 9 situations, 90 phrases, conversations à mission (Sonnet 5.5) |
 | 7 | Conversations à mission (palier 5) et journal parlé | Fait : palier 5 « Placer » (2 conversations), 日記 journal parlé, dictée au micro |
 | 7 bis | **Finition visuelle, niveau vraie appli** : système de design revu (typo, espacements, icônes, couleurs), transitions et micro-animations, états vides et chargements, retours tactiles, écrans revus un par un sur téléphone et PC, comparés à des applis de référence | Fait : piste « encre + vif » choisie le 7/12, 4 passes (couleurs, typo, relief, familles ; exercice ; conversations, article, journal, Carnet, PC ; mouvements, attentes, états vides) |
@@ -221,7 +223,7 @@ Une séance par fil, sur sa branche, fusionnée dans `main` à la fin. À partir
 | 9 | Cycle Riho 2 : simulation du vendredi, débrief, fiche pour Riho | Une semaine de cours |
 | 10 | Écoute des vidéos YouTube | Fait (7/12) : 観 une vidéo, sous-titres japonais cherchés par le serveur (ou transcription collée, ou tranches de 10 s), passages en boucle, vitesse ×0.75 et ×0.5, dictée du passage. À vérifier avec une vraie vidéo |
 | 11 | Dictées et mode trajet | Dictées faites (7/12) : 8 phrases (kata, Anki, Riho), correction en kana, bouton plus lent. Mode mains libres fait (7/12) : à voix haute (micro juge) ou discret (réponse après 7 s) |
-| 12 | Saga en relais, passerelle vers Anki (étiquettes, AnkiConnect sur PC) | Un texte de la Saga |
+| 12 | Saga en relais, passerelle vers Anki (étiquettes, AnkiConnect sur PC) | Fait : écran 物 La Saga (coller l’export, coche l’anneau), /saga (Sonnet) : tournures, 5 phrases et 3 questions dans le 稽古, kata repérés, mots copiés pour Anki (TSV). AnkiConnect plus tard |
 | 13 | Bilans, courbes, missions, défi de la semaine | Deux semaines d'usage |
 | 14 | Vraie appli : installation soignée, raccourcis, notifications douces, hors ligne complet, APK si utile | En partie (7/12) : bouton Installer (Carnet), raccourcis de l'icône, raccourcis clavier PC (?), dictionnaire gardé hors ligne, rappel du soir à 20 h (Web Push, cron du Worker, seulement si rien fait). Reste : APK si utile |
 | 15 | Catalogue N2 complet, voix de qualité | Rien |

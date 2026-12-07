@@ -50,6 +50,8 @@ export interface Kata {
   p2: Ex2[];
   /** Situation du kit Japon : seulement des phrases à construire, hors carte des kata. */
   kit?: boolean;
+  /** Phrase tirée d'un épisode de la Saga (son titre) : hors carte des kata, sans présentation. */
+  saga?: string;
 }
 
 export const CATALOGUE: Kata[] = [
