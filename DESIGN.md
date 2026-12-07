@@ -204,6 +204,16 @@ Même moteur, langue en paramètre, catalogue de kata espagnols (ser/estar, subj
 
 Gacha, monnaie, série qui casse, notifications culpabilisantes, contenu générique sans lien avec son japonais, exercices qui recopient Anki.
 
+## 18 bis. Simplification (décidée le 7/12 au soir)
+
+Arsène, après un premier essai : trop de cases à l'ouverture, des îlots qui ne se tiennent pas, un mur en production. Ce qui change, dans l'ordre :
+
+1. **Accueil épuré** (fait, PR #31) : le 稽古 du jour, la trace du jour (Anki, Saga, Keiko ; vidéo et texte en plus, pour la trace de l'effort), la semaine, et au plus une proposition selon la semaine type. Le reste va dans **道 Outils**. La Saga sort du 稽古 (elle fait déjà ses cartes Anki).
+2. **L'oral d'abord** : le micro par défaut ; on parle, on relit, on envoie soi-même (PR #30). L'écrit vient après.
+3. **Les béquilles** : au début d'un kata, l'aide est déjà affichée (jointure, début de la réponse), puis elle tombe à mesure des réussites sans aide ; on voit combien il en reste.
+4. **Le lien automatique** : la semaine du cours, les phrases de l'article de Riho entrent seules dans la séance ; le jour vidéo, l'accueil la propose.
+5. **Le compagnon** (fin du plan) : un petit personnage en pixel art qui se balade dans l'écran pendant les séances, habille l'appli et évolue avec les performances (montée en puissance très poussée, beaucoup d'animation). Pas d'élève de judo ni de chemin façon Duolingo. Une place lui est gardée sur l'accueil.
+
 ## 18. Plan des séances
 
 Une séance par fil, sur sa branche, fusionnée dans `main` à la fin. À partir de la séance 3, ses retours passent avant le plan, et une séance sur trois commence par eux.
