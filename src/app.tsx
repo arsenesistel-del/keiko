@@ -7,6 +7,7 @@ import { Keiko } from './ecrans/keiko';
 import { ArticleRiho } from './ecrans/article';
 import { DicteeEcran } from './ecrans/dictee';
 import { Journal } from './ecrans/journal';
+import { Trajet } from './ecrans/trajet';
 import { Mission } from './ecrans/mission';
 import { Aujourdhui } from './ecrans/aujourdhui';
 import { journeeVide, type Journee } from './journal';
@@ -144,6 +145,18 @@ export function App() {
       <ArticleRiho
         donnees={donnees}
         setDonnees={setDonnees}
+        onFin={() => {
+          setTimeout(lancerSynchro, 0);
+          retour();
+        }}
+      />
+    );
+
+  if (route.nom === 'trajet')
+    return (
+      <Trajet
+        donnees={donnees}
+        changerJournee={changerJournee}
         onFin={() => {
           setTimeout(lancerSynchro, 0);
           retour();

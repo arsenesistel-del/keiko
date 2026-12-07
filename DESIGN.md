@@ -220,7 +220,7 @@ Une séance par fil, sur sa branche, fusionnée dans `main` à la fin. À partir
 | 8 | Cycle Riho 1 : article, lecture suivie, phrases clés, 4/3/2 | Fait : articles de meikasensei.com (flux + lien), analyse Sonnet, lecture suivie au micro, phrases clés, questions probables, 4/3/2 corrigé |
 | 9 | Cycle Riho 2 : simulation du vendredi, débrief, fiche pour Riho | Une semaine de cours |
 | 10 | Écoute des vidéos YouTube | Un lien de vidéo |
-| 11 | Dictées et mode trajet | Dictées faites (7/12) : 8 phrases (kata, Anki, Riho), correction en kana, bouton plus lent. Mode trajet : à faire |
+| 11 | Dictées et mode trajet | Dictées faites (7/12) : 8 phrases (kata, Anki, Riho), correction en kana, bouton plus lent. Mode mains libres fait (7/12) : à voix haute (micro juge) ou discret (réponse après 7 s) |
 | 12 | Saga en relais, passerelle vers Anki (étiquettes, AnkiConnect sur PC) | Un texte de la Saga |
 | 13 | Bilans, courbes, missions, défi de la semaine | Deux semaines d'usage |
 | 14 | Vraie appli : installation soignée, raccourcis, notifications douces, hors ligne complet, APK si utile | Un essai d'installation |
