@@ -1007,3 +1007,33 @@ button:disabled { opacity: 0.45; }
 .etat-vide { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0.3rem; padding: 1.2rem 1rem; border: 2px dashed var(--trait); border-radius: 20px; }
 .etat-vide [lang='ja'] { font-family: var(--serif); font-weight: 800; font-size: 2.6rem; color: var(--encre-pale); line-height: 1; }
 .etat-vide p { margin: 0; max-width: 26em; }
+
+/* ——— 聞 Dictée (séance 11) ——— */
+.dictee-ecran { --fam: var(--sora); --fam-c: var(--sora-c); }
+.entree.sora { background: var(--sora-c); border-color: var(--sora); color: var(--sora); }
+.entree-large { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 0.9rem; }
+.entree-large .entree-kanji { margin: 0; }
+.entree-texte { display: flex; flex-direction: column; min-width: 0; gap: 0.1rem; }
+.dictee-carte { gap: 1.2rem; }
+.dictee-ecoute { display: flex; align-items: center; gap: 0.8rem; }
+.haut-parleur {
+  width: 4.6rem; height: 4.6rem; border-radius: 50%; border: 2px solid var(--sora); border-bottom-width: 6px;
+  background: var(--sora-c); color: var(--sora); font-size: 1.9rem; font-weight: 900;
+}
+.haut-parleur:active { transform: translateY(4px); border-bottom-width: 2px; }
+.dictee-ecoute .source { margin-left: auto; font-family: var(--serif); font-weight: 800; color: var(--encre-pale); font-size: 1.2rem; }
+.dictee-carte .saisie { display: flex; flex-direction: column; gap: 0.6rem; }
+.verdict-dictee { display: flex; flex-direction: column; gap: 0.5rem; }
+.verdict-mot { margin: 0; font-weight: 900; font-size: 1.1rem; animation: rebond 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.4) both; transform-origin: left center; }
+.verdict-mot.juste { color: var(--sceau); }
+.verdict-mot.presque { color: var(--yamabuki); }
+.verdict-mot.faux { color: var(--encre-douce); }
+.dictee-phrase { margin: 0; font-family: var(--serif); font-size: 1.6rem; line-height: 1.6; }
+.dictee-lecture { margin: 0; font-family: var(--serif); font-size: 1.1rem; letter-spacing: 0.04em; color: var(--encre-douce); }
+.dictee-lecture .manque { color: var(--sceau); background: color-mix(in srgb, var(--sceau) 14%, transparent); border-bottom: 2px solid var(--sceau); border-radius: 3px; }
+.dictee-carte.juste { border-color: var(--sceau); }
+.dictee-carte.presque { border-color: var(--yamabuki); }
+.dictee-bilan { list-style: none; padding: 0; margin: 0.6rem 0; display: flex; flex-direction: column; gap: 0.45rem; width: 100%; max-width: 460px; text-align: left; }
+.dictee-bilan li { display: flex; align-items: center; gap: 0.6rem; padding: 0.45rem 0.7rem; border-radius: 14px; border: 2px solid var(--trait); background: var(--papier); font-family: var(--serif); }
+.dictee-bilan li.juste { border-color: var(--sceau); }
+.dictee-bilan li.presque { border-color: var(--yamabuki); }
