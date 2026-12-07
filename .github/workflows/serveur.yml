@@ -48,6 +48,18 @@ jobs:
           sed -i "s/KV_ID/$ID/" wrangler.toml
           echo "KV_ID=$ID" >> "$GITHUB_ENV"
 
+      - name: Sous-domaine workers.dev (créé s'il manque)
+        run: |
+          API="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain"
+          H="Authorization: Bearer $CLOUDFLARE_API_TOKEN"
+          ACTUEL=$(curl -s -H "$H" "$API" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{process.stdout.write(JSON.parse(s).result?.subdomain??"")}catch{}})')
+          if [ -z "$ACTUEL" ]; then
+            NOM="keiko-$(printf '%s' "$CLOUDFLARE_ACCOUNT_ID" | sha256sum | cut -c1-6)"
+            curl -s -X PUT -H "$H" -H 'Content-Type: application/json' --data "{\"subdomain\":\"$NOM\"}" "$API" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const r=JSON.parse(s);console.log(r.success?"créé : "+r.result.subdomain:JSON.stringify(r.errors));if(!r.success)process.exit(1)})'
+          else
+            echo "déjà là : $ACTUEL"
+          fi
+
       - name: Mise en ligne
         run: npx wrangler deploy
 
