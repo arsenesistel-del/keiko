@@ -163,14 +163,19 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
           <strong>Ta journée</strong>
           <small>Quelques lignes, corrigées</small>
         </button>
-        <button class="entree sora entree-large" onClick={() => aller({ nom: 'dictee' })}>
+        <button class="entree sora" onClick={() => aller({ nom: 'dictee' })}>
           <span lang="ja" class="entree-kanji">
             聞
           </span>
-          <span class="entree-texte">
-            <strong>Dictée</strong>
-            <small>{j?.dictees ? `${j.dicteesJustes ?? 0} / ${j.dictees} justes aujourd’hui` : 'Huit phrases à reconnaître à l’oreille'}</small>
+          <strong>Dictée</strong>
+          <small>{j?.dictees ? `${j.dicteesJustes ?? 0} / ${j.dictees} justes aujourd’hui` : 'Huit phrases à l’oreille'}</small>
+        </button>
+        <button class="entree matcha" onClick={() => aller({ nom: 'trajet' })}>
+          <span lang="ja" class="entree-kanji">
+            行
           </span>
+          <strong>Mains libres</strong>
+          <small>La voix demande, tu réponds</small>
         </button>
       </div>
     </main>

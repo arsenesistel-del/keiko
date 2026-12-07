@@ -1037,3 +1037,27 @@ button:disabled { opacity: 0.45; }
 .dictee-bilan li { display: flex; align-items: center; gap: 0.6rem; padding: 0.45rem 0.7rem; border-radius: 14px; border: 2px solid var(--trait); background: var(--papier); font-family: var(--serif); }
 .dictee-bilan li.juste { border-color: var(--sceau); }
 .dictee-bilan li.presque { border-color: var(--yamabuki); }
+
+/* ——— 行 Mains libres ——— */
+.entree.matcha { background: var(--matcha-c); border-color: var(--matcha); color: var(--matcha); }
+.trajet { --fam: var(--matcha); --fam-c: var(--matcha-c); }
+.choix-trajet { display: grid; gap: 0.8rem; }
+@media (min-width: 700px) { .choix-trajet { grid-template-columns: 1fr 1fr; } }
+.trajet-mode { align-items: flex-start; text-align: left; gap: 0.3rem; border-bottom-width: 5px; }
+.trajet-mode:active:not(:disabled) { transform: translateY(3px); border-bottom-width: 2px; margin-bottom: 3px; }
+.trajet-mode:first-child { border-color: var(--matcha); }
+.trajet-kanji { font-family: var(--serif); font-weight: 800; font-size: 2rem; color: var(--matcha); line-height: 1.1; }
+.trajet-mode small { color: var(--encre-douce); font-weight: 700; line-height: 1.45; }
+.trajet.en-cours { gap: 1rem; }
+.trajet-scene { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 0.9rem; padding: 1rem 0; }
+.trajet-scene .kata-nom { padding: 0.3rem 0.75rem; border-radius: 12px; background: var(--fam-c); color: var(--fam); border: 2px solid var(--fam); margin: 0; }
+.trajet-question { margin: 0; font-family: var(--serif); font-weight: 700; font-size: 1.7rem; line-height: 1.5; }
+.trajet-question.fr { font-family: var(--sans); font-weight: 900; font-size: 1.45rem; }
+.trajet-consigne { margin: 0; font-weight: 700; color: var(--encre-douce); }
+.trajet-etat { min-height: 9rem; display: flex; flex-direction: column; align-items: center; gap: 0.4rem; }
+.trajet-etat p { margin: 0; }
+.trajet-reste { font-family: var(--serif); font-weight: 800; font-size: 3.2rem; color: var(--matcha); line-height: 1; }
+.trajet-reponse { font-family: var(--serif); font-weight: 700; font-size: 1.5rem; color: var(--encre); }
+.trajet-scene.juste .trajet-reponse { color: var(--sceau); }
+.trajet-commandes { display: grid; grid-template-columns: 2fr 1fr; gap: 0.6rem; }
+.trajet-commandes button { padding: 1rem; font-size: 1.05rem; }

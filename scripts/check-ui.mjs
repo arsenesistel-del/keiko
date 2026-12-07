@@ -511,6 +511,22 @@ for (const [nom, taille] of Object.entries(formats)) {
   await page.waitForSelector('.heros');
   verifier((await page.textContent('.entree.sora')).includes('0 / 8'), 'dictée : le compte du jour n’apparaît pas');
   await page.screenshot({ path: 'captures/telephone-jour-38-aujourdhui-dictee.png', fullPage: true });
+
+  // 行 Mains libres, en mode discret : la voix demande, attend, donne la réponse, enchaîne.
+  await page.click('.entree.matcha');
+  await page.waitForSelector('.trajet-mode');
+  await page.screenshot({ path: 'captures/telephone-jour-39-trajet-choix.png' });
+  await page.click('text=Discret');
+  await page.waitForSelector('.trajet-scene');
+  for (let n = 0; n < 6 && !(await page.isVisible('.trajet-reste')); n++) await page.clock.runFor(1000);
+  await page.screenshot({ path: 'captures/telephone-jour-40-trajet-ecoute.png' });
+  for (let n = 0; n < 20 && !(await page.isVisible('.trajet-reponse')); n++) await page.clock.runFor(1000);
+  verifier(await page.isVisible('.trajet-reponse'), 'mains libres : la réponse ne vient pas');
+  await page.screenshot({ path: 'captures/telephone-jour-41-trajet-reponse.png' });
+  for (let n = 0; n < 400 && !(await page.isVisible('.trajet.fin')); n++) await page.clock.runFor(1000);
+  verifier(await page.isVisible('.trajet.fin'), 'mains libres : la série ne se termine pas');
+  await page.click('text=Terminer');
+  await page.waitForSelector('.heros');
   await ctx.close();
 }
 

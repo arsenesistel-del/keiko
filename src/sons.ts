@@ -54,19 +54,22 @@ export function sonSceau() {
 
 /** Dit une phrase avec la voix japonaise du système. */
 /** Lit un texte japonais ; la promesse se résout quand la voix se tait. */
-export function dire(texte: string, vitesse = 0.95): Promise<void> {
+export function dire(texte: string, vitesse = 0.95, langue = 'ja-JP'): Promise<void> {
   if (typeof speechSynthesis === 'undefined') return Promise.resolve();
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(texte);
-  u.lang = 'ja-JP';
+  u.lang = langue;
   u.rate = vitesse;
-  const voix = speechSynthesis.getVoices().find((v) => v.lang.replace('_', '-').startsWith('ja'));
+  const voix = speechSynthesis.getVoices().find((v) => v.lang.replace('_', '-').startsWith(langue.slice(0, 2)));
   if (voix) u.voice = voix;
   return new Promise((ok) => {
     u.onend = () => ok();
     u.onerror = () => ok();
     speechSynthesis.speak(u);
     // Sans voix japonaise, onend peut ne jamais venir.
-    setTimeout(ok, 1500 + (texte.length * 250) / vitesse);
+    setTimeout(ok, 1500 + (texte.length * (langue.startsWith('ja') ? 250 : 90)) / vitesse);
   });
 }
+
+/** Une phrase en français (consignes du mode mains libres). */
+export const direFr = (texte: string) => dire(texte, 1.05, 'fr-FR');
