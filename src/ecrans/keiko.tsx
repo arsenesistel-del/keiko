@@ -208,7 +208,7 @@ function Presentation({ kata, onSuite, onConnu }: { kata: Kata; onSuite: () => v
   useEffect(() => bouton.current?.focus(), []);
   return (
     <>
-      <section class="carte presentation">
+      <section class="carte presentation" data-famille={kata.kit ? 'kit' : kata.famille}>
         <p class="surtitre">
           {kata.kit ? (
             <>
@@ -425,7 +425,7 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, onValide, onClavier }: P
 
   return (
     <>
-      <section class={`carte exercice${resultat ? ` ${resultat}` : ''}`}>
+      <section class={`carte exercice${resultat ? ` ${resultat}` : ''}`} data-famille={ex.kata.kit ? 'kit' : ex.kata.famille}>
         <p class="kata-etiquette">
           <span lang="ja" class="kata-nom">
             {ex.kata.ja}
