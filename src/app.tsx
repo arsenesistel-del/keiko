@@ -8,6 +8,7 @@ import { ArticleRiho } from './ecrans/article';
 import { DicteeEcran } from './ecrans/dictee';
 import { Journal } from './ecrans/journal';
 import { Trajet } from './ecrans/trajet';
+import { EcouteVideo } from './ecrans/video';
 import { Mission } from './ecrans/mission';
 import { Aujourdhui } from './ecrans/aujourdhui';
 import { journeeVide, type Journee } from './journal';
@@ -151,6 +152,8 @@ export function App() {
         }}
       />
     );
+
+  if (route.nom === 'video') return <EcouteVideo onFin={retour} />;
 
   if (route.nom === 'trajet')
     return (

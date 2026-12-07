@@ -177,6 +177,29 @@ describe('serveur', () => {
     expect(pages).toBe(2);
   });
 
+  it('donne les sous-titres japonais d’une vidéo, et les garde', async () => {
+    const e = env();
+    await traiter(req('/reclamer', { phrase: 'une longue phrase' }), e);
+    const appels: string[] = [];
+    const recuperer = async (url: string) => {
+      appels.push(url);
+      if (url.includes('/player'))
+        return Response.json({
+          videoDetails: { title: 'カジュアルな日本語' },
+          captions: { playerCaptionsTracklistRenderer: { captionTracks: [{ baseUrl: 'https://www.youtube.com/api/timedtext?v=A8GE2aUMzco&lang=en', languageCode: 'en' }, { baseUrl: 'https://www.youtube.com/api/timedtext?v=A8GE2aUMzco&lang=ja&kind=asr', languageCode: 'ja', kind: 'asr' }] } },
+        });
+      return Response.json({ events: [{ tStartMs: 0, dDurationMs: 4000, segs: [{ utf8: 'みなさん' }, { utf8: 'こんにちは' }] }, { tStartMs: 3000, segs: [{ utf8: '\n' }] }, { tStartMs: 3500, dDurationMs: 2000, segs: [{ utf8: '今日は' }] }] });
+    };
+    expect((await traiter(req('/sous-titres?v=court', undefined, 'une longue phrase'), e, undefined, recuperer)).status).toBe(400);
+    const st = await (await traiter(req('/sous-titres?v=A8GE2aUMzco', undefined, 'une longue phrase'), e, undefined, recuperer)).json();
+    expect(st).toMatchObject({ titre: 'カジュアルな日本語', auto: true, lignes: [{ debut: 0, fin: 3.5, texte: 'みなさんこんにちは' }, { debut: 3.5, fin: 5.5, texte: '今日は' }] });
+    expect(appels[1]).toContain('lang=ja');
+    expect(appels[1]).toContain('fmt=json3');
+    await traiter(req('/sous-titres?v=A8GE2aUMzco', undefined, 'une longue phrase'), e, undefined, recuperer);
+    expect(appels).toHaveLength(2);
+    expect((await traiter(req('/sous-titres?v=A8GE2aUMzco'), env(), undefined, recuperer)).status).toBe(401);
+  });
+
   it('extrait le texte sans furigana ni anglais', () => {
     const { titre, texte } = extraireTexte('<title>猫 | Cats | Meika Sensei</title><article><p><ruby>猫<rt>ねこ</rt></ruby>が<br>好き</p><p>Cats</p></article>');
     expect(titre).toBe('猫 | Cats');

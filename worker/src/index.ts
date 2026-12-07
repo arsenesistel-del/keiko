@@ -3,6 +3,7 @@
 // DESIGN.md, section « IA ». Déployé par .github/workflows/serveur.yml.
 
 import Anthropic from '@anthropic-ai/sdk';
+import { estIdVideo, sousTitres } from './video';
 import { analyserArticle, estUrlArticle, extraireTexte, lireFlux, nettoyerColle, SITE } from './article';
 
 export interface Env {
@@ -376,6 +377,20 @@ export async function traiter(
       const { journal, usd } = await corrigerJournal(texte, client ?? new Anthropic({ apiKey: env.ANTHROPIC_API_KEY }), contexte);
       await ajouterDepense(env, usd);
       return enJson(journal, 200, cors);
+    }
+
+    if (req.method === 'GET' && chemin === '/sous-titres') {
+      if (!(await autorise(req, env))) throw new Erreur(401, 'phrase-secrete');
+      const v = new URL(req.url).searchParams.get('v');
+      if (!estIdVideo(v)) throw new Erreur(400, 'demande-invalide');
+      const cle = `video:${v}`;
+      const connu = await env.KEIKO.get(cle);
+      if (connu) return new Response(connu, { headers: { 'content-type': 'application/json', ...cors } });
+      const st = await sousTitres(v, recuperer ?? fetch).catch(() => null);
+      if (!st) throw new Erreur(404, 'sans-sous-titres');
+      const corps = JSON.stringify(st);
+      await env.KEIKO.put(cle, corps, { expirationTtl: 60 * 60 * 24 * 60 });
+      return new Response(corps, { headers: { 'content-type': 'application/json', ...cors } });
     }
 
     if (req.method === 'GET' && chemin === '/articles') {

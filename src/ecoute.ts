@@ -13,7 +13,7 @@ export interface PhraseDictee {
   ja: string;
   fr?: string;
   /** D'où elle vient : 型 kata, 暗 Anki, 読 Riho. */
-  source: '型' | '暗' | '読';
+  source: '型' | '暗' | '読' | '聞';
   /** Lecture en kana si on la connaît (sinon kuromoji). */
   kana?: string;
 }
