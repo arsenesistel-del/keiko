@@ -31,9 +31,12 @@ import { Pinceau, Sceau } from '../ui/ornements';
 import { aller } from '../route';
 import { corrigerDictee, type Note, type PhraseDictee } from '../ecoute';
 import { procheDe } from '../riho';
-import { force as calculerForce, rangDe } from '../rang';
+import { force as calculerForce, etapeDe, rangDe } from '../rang';
 import { GainForce, Promotion } from '../ui/rang';
-import { Compagnon, signaler } from '../ui/compagnon';
+import { signaler } from '../familier/familier';
+import { noterSerie, nouveautes, stats } from '../familier/garde-robe';
+import { Deblocage } from '../familier/deblocage';
+import { etapeForcee } from '../familier/formes';
 
 interface Props {
   donnees: Donnees;
@@ -94,6 +97,7 @@ export function Keiko({ donnees, focus, encore, setDonnees, changerJournee, onFi
   if (!item)
     return (
       <Fin
+        donnees={donnees}
         bilan={bilan}
         gagnes={gagnes}
         meilleure={meilleure}
@@ -233,6 +237,8 @@ export function Keiko({ donnees, focus, encore, setDonnees, changerJournee, onFi
               const s2 = resultat === 'juste' ? serie + 1 : 0;
               setSerie(s2);
               setMeilleure((m) => Math.max(m, s2));
+              noterSerie(s2);
+              signaler('serie', { n: s2 });
             }
             const copie = [...file];
             if (resultat === 'faux' && item.essai === 1)
@@ -246,9 +252,7 @@ export function Keiko({ donnees, focus, encore, setDonnees, changerJournee, onFi
           onClavier={() => setMode('ecrit')}
         />
       )}
-      <div class="compagnon-sol">
-        <Compagnon force={forceAvant} mode="balade" serie={serie} />
-      </div>
+      <div class="compagnon-sol" />
     </main>
   );
 }
@@ -288,7 +292,7 @@ function Presentation({ kata, onSuite, onConnu }: { kata: Kata; onSuite: () => v
         </blockquote>
         {kata.note && <p class="note">{kata.note}</p>}
       </section>
-      <div class="actions bas colonne">
+      <div class="actions bas colonne" data-sol>
         <button ref={bouton} class="principal" onClick={onSuite}>
           C'est parti
         </button>
@@ -445,6 +449,7 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
     setEntendu('');
     setEssai2(null);
     setParle(true);
+    signaler('ecoute');
     micro.armer((e) => {
       const texte = e.fin + e.inter;
       if (texte.trim() && premier.current == null) premier.current = performance.now() - depart.current;
@@ -457,6 +462,7 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
     const e = dernier.current;
     micro.desarmer();
     setParle(false);
+    signaler('ecoute-fin');
     if (!e || !(e.fin + e.inter).trim()) return;
     const lire = lecteur() ?? (await chargerLecteur().catch(() => null));
     const ok = jugerDit(e.cands, ex.reponses, ex.palier, lire ?? undefined);
@@ -665,7 +671,7 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
         )}
       </section>
 
-      <form class={`saisie${resultat ? ` tranche ${resultat === 'faux' ? 'faux' : 'juste'}` : ''}`} onSubmit={envoyer}>
+      <form data-sol class={`saisie${resultat ? ` tranche ${resultat === 'faux' ? 'faux' : 'juste'}` : ''}`} onSubmit={envoyer}>
         {resultat && (
           <div class={`verdict ${resultat}`}>
             <Pastille juste={resultat !== 'faux'} />
@@ -759,7 +765,7 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
             autocapitalize="off"
             spellcheck={false}
             enterKeyHint={resultat ? 'next' : 'done'}
-            onInput={(e) => setSaisie(e.currentTarget.value)}
+            onInput={(e) => (setSaisie(e.currentTarget.value), signaler('frappe'))}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && (e.isComposing || e.keyCode === 229)) e.preventDefault();
             }}
@@ -890,6 +896,7 @@ function Pastille({ juste }: { juste: boolean }) {
 }
 
 function Fin({
+  donnees,
   bilan,
   gagnes,
   meilleure,
@@ -899,6 +906,7 @@ function Fin({
   onFin,
   suggestion,
 }: {
+  donnees: Donnees;
   bilan: { exercices: number; justes: number; reflexes: number };
   gagnes: Gagne[];
   meilleure: number;
@@ -913,6 +921,18 @@ function Fin({
   useEffect(() => {
     if (gagnes.length) setTimeout(sonSceau, 250);
   }, []);
+  // 解放 : ce que la séance a débloqué pour le familier, après le rang s'il y en a un.
+  const [pret, setPret] = useState(false);
+  const [ceremonie, setCeremonie] = useState<string[] | null>(null);
+  const ref = useRef(donnees);
+  ref.current = donnees;
+  useEffect(() => {
+    const t = setTimeout(() => setPret(true), 2300);
+    return () => clearTimeout(t);
+  }, []);
+  useEffect(() => {
+    if (pret && !promotion && ceremonie === null) setCeremonie(nouveautes(stats(ref.current)));
+  }, [pret, promotion]);
   const taux = bilan.exercices ? Math.round((bilan.justes / bilan.exercices) * 100) : 0;
   return (
     <main class="page plein fin">
@@ -925,10 +945,11 @@ function Fin({
           }}
         />
       )}
+      {ceremonie && ceremonie.length > 0 && !promotion && (
+        <Deblocage ids={ceremonie} etape={etapeForcee() ?? etapeDe(rangDe(forceApres))} onFin={() => setCeremonie([])} />
+      )}
       <h2 lang="ja">お疲れさま</h2>
-      <div class="compagnon-fin">
-        <Compagnon force={promotion || vue ? forceApres : forceAvant} mode="balade" serie={meilleure} />
-      </div>
+      <div class="compagnon-fin" data-sol="bas" />
       <ul class="fin-chiffres">
         <li>
           <b>{bilan.exercices}</b>
@@ -961,7 +982,7 @@ function Fin({
           sonSceau();
           setTimeout(sonSceau, 420);
           setPromotion(true);
-          setTimeout(() => signaler('rang'), 50);
+          setTimeout(() => signaler('rang', { n: forceApres }), 50);
         }}
       />
       {bilan.reflexes > 0 && (
@@ -1046,6 +1067,7 @@ function EcouteItem({ phrase, mode, onFait }: { phrase: PhraseDictee; mode: Cana
     dernier.current = null;
     setEntendu('');
     setParle(true);
+    signaler('ecoute');
     micro.armer((e) => {
       dernier.current = e;
       setEntendu(e.fin + e.inter);
@@ -1056,6 +1078,7 @@ function EcouteItem({ phrase, mode, onFait }: { phrase: PhraseDictee; mode: Cana
     const e = dernier.current;
     micro.desarmer();
     setParle(false);
+    signaler('ecoute-fin');
     if (!e || !(e.fin + e.inter).trim()) return;
     const lire = lecteur() ?? (await chargerLecteur().catch(() => null)) ?? ((x: string) => x);
     const cands = e.cands.length ? e.cands : [e.fin + e.inter];
@@ -1104,7 +1127,7 @@ function EcouteItem({ phrase, mode, onFait }: { phrase: PhraseDictee; mode: Cana
           <p class="consigne">{oral ? 'Écoute, puis redis la phrase.' : 'Écoute, puis tape la phrase comme tu l’entends.'}</p>
         )}
       </section>
-      <form class={`saisie${note ? ` tranche ${note === 'faux' ? 'faux' : 'juste'}` : ''}`} onSubmit={envoyer}>
+      <form data-sol class={`saisie${note ? ` tranche ${note === 'faux' ? 'faux' : 'juste'}` : ''}`} onSubmit={envoyer}>
         {note && (
           <div class={`verdict ${note === 'faux' ? 'faux' : 'juste'}`}>
             <Pastille juste={note !== 'faux'} />
@@ -1139,7 +1162,7 @@ function EcouteItem({ phrase, mode, onFait }: { phrase: PhraseDictee; mode: Cana
             autocomplete="off"
             autocapitalize="off"
             spellcheck={false}
-            onInput={(e) => setSaisie(e.currentTarget.value)}
+            onInput={(e) => (setSaisie(e.currentTarget.value), signaler('frappe'))}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && (e.isComposing || e.keyCode === 229)) e.preventDefault();
             }}

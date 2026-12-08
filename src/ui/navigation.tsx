@@ -1,6 +1,7 @@
 // Les espaces : barre du bas sur téléphone, colonne à gauche sur PC.
 
 import type { ComponentChildren } from 'preact';
+import { signaler } from '../familier/familier';
 import { aller, type Espace } from '../route';
 
 export const ESPACES: { id: Espace; ja: string; fr: string }[] = [
@@ -12,7 +13,7 @@ export const ESPACES: { id: Espace; ja: string; fr: string }[] = [
 export function Coquille({ actif, children }: { actif: Espace; children: ComponentChildren }) {
   return (
     <div class="coquille">
-      <nav class="navigation" aria-label="Espaces">
+      <nav class="navigation" aria-label="Espaces" data-sol-nav>
         <p class="marque" lang="ja" aria-hidden="true">
           稽古
         </p>
@@ -24,6 +25,8 @@ export function Coquille({ actif, children }: { actif: Espace; children: Compone
             aria-current={e.id === actif ? 'page' : undefined}
             onClick={(ev) => {
               ev.preventDefault();
+              const r = ev.currentTarget.getBoundingClientRect();
+              signaler('onglet', { x: r.left + r.width / 2 });
               aller({ nom: e.id }, true);
             }}
           >
@@ -33,7 +36,7 @@ export function Coquille({ actif, children }: { actif: Espace; children: Compone
             <span class="onglet-fr">{e.fr}</span>
           </a>
         ))}
-        <p class="astuce-clavier">
+        <p class="astuce-clavier" data-sol-pc>
           <kbd>?</kbd> raccourcis
         </p>
       </nav>

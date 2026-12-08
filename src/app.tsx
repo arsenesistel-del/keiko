@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Bientot } from './ecrans/bientot';
 import { Carnet } from './ecrans/carnet';
 import { Import } from './ecrans/import';
@@ -12,11 +12,15 @@ import { EcouteVideo } from './ecrans/video';
 import { SagaEcran } from './ecrans/saga';
 import { Outils } from './ecrans/outils';
 import { RangEcran } from './ecrans/rang';
+import { FamilierEcran } from './ecrans/familier';
+import { Familier } from './familier/familier';
+import { nouveautes, stats } from './familier/garde-robe';
+import { bilanForce } from './rang';
 import { exercicesEpisode } from './saga';
 import { exercicesRihoTous } from './seance';
 import { Mission } from './ecrans/mission';
 import { Aujourdhui } from './ecrans/aujourdhui';
-import { journeeVide, type Journee } from './journal';
+import { estPratique, journeeVide, type Journee } from './journal';
 import { aller, espaceDe, retour, useRoute } from './route';
 import { iaActive } from './ia';
 import { cleSaut, enregistrer } from './kata/moteur';
@@ -39,9 +43,7 @@ export function App() {
   const route = useRoute();
   const [maintenant, setMaintenant] = useState(() => new Date());
   const [donnees, setDonnees] = useState<Donnees | null>(null);
-  const [preference, setPreferenceBrute] = useState<Preference>(
-    () => (localStorage.getItem(CLE_AMBIANCE) as Preference | null) ?? 'auto',
-  );
+  const [preference, setPreferenceBrute] = useState<Preference>(() => (localStorage.getItem(CLE_AMBIANCE) as Preference | null) ?? 'auto');
   const setPreference = (p: Preference) => {
     localStorage.setItem(CLE_AMBIANCE, p);
     setPreferenceBrute(p);
@@ -108,151 +110,164 @@ export function App() {
     });
   }, []);
 
+  const force = useMemo(() => (donnees ? bilanForce(donnees.cartes).force : 0), [donnees?.cartes]);
+  // Un pelage ou un accessoire débloqué hors séance : le familier le fait savoir.
+  const nouveau = useMemo(() => !!donnees && route.nom !== 'keiko' && nouveautes(stats(donnees)).length > 0, [donnees, route.nom]);
   if (!donnees) return <main class="page" />;
-  // Les phrases de la Saga : le carnet de fautes et les révisions doivent les retrouver.
-  enregistrer([...donnees.saga.flatMap(exercicesEpisode), ...exercicesRihoTous(donnees.riho)]);
-
-  if (route.nom === 'import')
-    return (
-      <Import
-        onFin={async (recharger) => {
-          if (recharger) setDonnees(await charger());
-          retour({ nom: 'carnet' });
-        }}
-      />
-    );
-
-  if (route.nom === 'mission')
-    return (
-      <Mission
-        key={route.id}
-        id={route.id}
-        setDonnees={setDonnees}
-        onFin={() => {
-          setTimeout(lancerSynchro, 0);
-          retour({ nom: 'kata' });
-        }}
-      />
-    );
-
-  if (route.nom === 'placer')
-    return (
-      <Mission
-        key={`p${route.id}`}
-        id={route.id}
-        placer
-        setDonnees={setDonnees}
-        onFin={() => {
-          setTimeout(lancerSynchro, 0);
-          retour({ nom: 'kata-detail', id: route.id });
-        }}
-      />
-    );
-
-  if (route.nom === 'article')
-    return (
-      <ArticleRiho
-        donnees={donnees}
-        setDonnees={setDonnees}
-        onFin={() => {
-          setTimeout(lancerSynchro, 0);
-          retour();
-        }}
-      />
-    );
-
-  if (route.nom === 'video') return <EcouteVideo onFin={retour} />;
-
-  if (route.nom === 'rang') return <RangEcran donnees={donnees} />;
-
-  if (route.nom === 'saga')
-    return (
-      <SagaEcran
-        donnees={donnees}
-        setDonnees={setDonnees}
-        changerJournee={changerJournee}
-        onFin={() => {
-          setTimeout(lancerSynchro, 0);
-          retour();
-        }}
-      />
-    );
-
-  if (route.nom === 'trajet')
-    return (
-      <Trajet
-        donnees={donnees}
-        changerJournee={changerJournee}
-        onFin={() => {
-          setTimeout(lancerSynchro, 0);
-          retour();
-        }}
-      />
-    );
-
-  if (route.nom === 'dictee')
-    return (
-      <DicteeEcran
-        donnees={donnees}
-        changerJournee={changerJournee}
-        onFin={() => {
-          setTimeout(lancerSynchro, 0);
-          retour();
-        }}
-      />
-    );
-
-  if (route.nom === 'journal')
-    return (
-      <Journal
-        setDonnees={setDonnees}
-        onFin={() => {
-          setTimeout(lancerSynchro, 0);
-          retour();
-        }}
-      />
-    );
-
-  if (route.nom === 'keiko')
-    return (
-      <Keiko
-        key={`${route.focus ?? ''}${route.encore ? '+' : ''}`}
-        donnees={donnees}
-        focus={route.focus}
-        encore={!!route.encore}
-        setDonnees={setDonnees}
-        changerJournee={changerJournee}
-        sauter={sauter}
-        onFin={() => {
-          setMaintenant(new Date());
-          setTimeout(lancerSynchro, 0);
-          retour();
-        }}
-      />
-    );
-
-  const espace = espaceDe(route) ?? 'aujourdhui';
+  // Le familier vit au-dessus de tous les écrans ; il n'a pas de sol sur sa garde-robe et le 段位.
+  const dort = route.nom === 'aujourdhui' && !estPratique(donnees.journal[cleJour(maintenant)]);
   return (
-    <Coquille actif={espace}>
-      <Raccourcis />
-      {route.nom === 'aujourdhui' && (
-        <Aujourdhui donnees={donnees} maintenant={maintenant} changerJournee={changerJournee} />
-      )}
-      {route.nom === 'kata' && <CarteKata donnees={donnees} />}
-      {route.nom === 'kata-detail' && <DetailKata id={route.id} donnees={donnees} sauter={sauter} />}
-      {route.nom === 'outils' && <Outils donnees={donnees} />}
-      {route.nom === 'ecoute' && <Bientot espace="ecoute" />}
-      {route.nom === 'parole' && <Bientot espace="parole" />}
-      {route.nom === 'carnet' && (
-        <Carnet
-          donnees={donnees}
-          maintenant={maintenant}
-          preference={preference}
-          setPreference={setPreference}
-          importer={() => aller({ nom: 'import' })}
-          synchroniser={lancerSynchro}
-        />
-      )}
-    </Coquille>
+    <>
+      {ecran(donnees)}
+      {route.nom !== 'familier' && route.nom !== 'rang' && <Familier force={force} dort={dort} ecran={route.nom} nouveau={nouveau} />}
+    </>
   );
+
+  function ecran(donnees: Donnees) {
+    // Les phrases de la Saga : le carnet de fautes et les révisions doivent les retrouver.
+    enregistrer([...donnees.saga.flatMap(exercicesEpisode), ...exercicesRihoTous(donnees.riho)]);
+
+    if (route.nom === 'import')
+      return (
+        <Import
+          onFin={async (recharger) => {
+            if (recharger) setDonnees(await charger());
+            retour({ nom: 'carnet' });
+          }}
+        />
+      );
+
+    if (route.nom === 'mission')
+      return (
+        <Mission
+          key={route.id}
+          id={route.id}
+          setDonnees={setDonnees}
+          onFin={() => {
+            setTimeout(lancerSynchro, 0);
+            retour({ nom: 'kata' });
+          }}
+        />
+      );
+
+    if (route.nom === 'placer')
+      return (
+        <Mission
+          key={`p${route.id}`}
+          id={route.id}
+          placer
+          setDonnees={setDonnees}
+          onFin={() => {
+            setTimeout(lancerSynchro, 0);
+            retour({ nom: 'kata-detail', id: route.id });
+          }}
+        />
+      );
+
+    if (route.nom === 'article')
+      return (
+        <ArticleRiho
+          donnees={donnees}
+          setDonnees={setDonnees}
+          onFin={() => {
+            setTimeout(lancerSynchro, 0);
+            retour();
+          }}
+        />
+      );
+
+    if (route.nom === 'video') return <EcouteVideo onFin={retour} />;
+
+    if (route.nom === 'rang') return <RangEcran donnees={donnees} />;
+    if (route.nom === 'familier') return <FamilierEcran donnees={donnees} />;
+
+    if (route.nom === 'saga')
+      return (
+        <SagaEcran
+          donnees={donnees}
+          setDonnees={setDonnees}
+          changerJournee={changerJournee}
+          onFin={() => {
+            setTimeout(lancerSynchro, 0);
+            retour();
+          }}
+        />
+      );
+
+    if (route.nom === 'trajet')
+      return (
+        <Trajet
+          donnees={donnees}
+          changerJournee={changerJournee}
+          onFin={() => {
+            setTimeout(lancerSynchro, 0);
+            retour();
+          }}
+        />
+      );
+
+    if (route.nom === 'dictee')
+      return (
+        <DicteeEcran
+          donnees={donnees}
+          changerJournee={changerJournee}
+          onFin={() => {
+            setTimeout(lancerSynchro, 0);
+            retour();
+          }}
+        />
+      );
+
+    if (route.nom === 'journal')
+      return (
+        <Journal
+          setDonnees={setDonnees}
+          onFin={() => {
+            setTimeout(lancerSynchro, 0);
+            retour();
+          }}
+        />
+      );
+
+    if (route.nom === 'keiko')
+      return (
+        <Keiko
+          key={`${route.focus ?? ''}${route.encore ? '+' : ''}`}
+          donnees={donnees}
+          focus={route.focus}
+          encore={!!route.encore}
+          setDonnees={setDonnees}
+          changerJournee={changerJournee}
+          sauter={sauter}
+          onFin={() => {
+            setMaintenant(new Date());
+            setTimeout(lancerSynchro, 0);
+            retour();
+          }}
+        />
+      );
+
+    const espace = espaceDe(route) ?? 'aujourdhui';
+    return (
+      <Coquille actif={espace}>
+        <Raccourcis />
+        {route.nom === 'aujourdhui' && <Aujourdhui donnees={donnees} maintenant={maintenant} changerJournee={changerJournee} />}
+        {route.nom === 'kata' && <CarteKata donnees={donnees} />}
+        {route.nom === 'kata-detail' && <DetailKata id={route.id} donnees={donnees} sauter={sauter} />}
+        {route.nom === 'outils' && <Outils donnees={donnees} />}
+        {route.nom === 'ecoute' && <Bientot espace="ecoute" />}
+        {route.nom === 'parole' && <Bientot espace="parole" />}
+        {route.nom === 'carnet' && (
+          <Carnet
+            donnees={donnees}
+            maintenant={maintenant}
+            preference={preference}
+            setPreference={setPreference}
+            importer={() => aller({ nom: 'import' })}
+            synchroniser={lancerSynchro}
+          />
+        )}
+      </Coquille>
+    );
+  }
 }
