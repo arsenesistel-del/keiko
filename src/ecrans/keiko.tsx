@@ -10,8 +10,9 @@ import { diagnostic, jugerDit, jugerKata } from '../kata/juge';
 import {
   aidesBequilles,
   bequilles,
-  BEQUILLES_MAX,
+  bequillesMax,
   cleExercice,
+  enVrac,
   etatKata,
   indices,
   PALIERS,
@@ -19,7 +20,7 @@ import {
   type Exercice,
   type Item,
 } from '../kata/moteur';
-import { chargerLecteur, lecteur } from '../lecture';
+import { chargerLecteur, lecteur, morceaux } from '../lecture';
 import { composerSeance, suggestionDuJour, type Suggestion } from '../seance';
 import { micro, microDisponible, type Entendu } from '../micro';
 import { modePrefere, retenirMode } from '../mode';
@@ -374,6 +375,22 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
   const champ = useRef<HTMLTextAreaElement>(null);
   const lesIndices = useMemo(() => indices(ex), [ex]);
   const rep = reponsePrincipale(ex);
+  // Troisième béquille (Construire, Répondre) : les morceaux de la réponse, en vrac.
+  const [dicoPret, setDicoPret] = useState(() => !!lecteur());
+  const avecVrac = !resultat && nbBequilles >= 3;
+  useEffect(() => {
+    if (avecVrac && !dicoPret)
+      chargerLecteur().then(
+        () => setDicoPret(true),
+        () => null,
+      );
+  }, [avecVrac, dicoPret]);
+  const vrac = useMemo(() => {
+    if (!avecVrac || !dicoPret) return null;
+    const m = morceaux(rep.ja);
+    return m && m.length > 1 ? enVrac(m, ex.id) : [];
+  }, [avecVrac, dicoPret, rep.ja, ex.id]);
+  const [pris, setPris] = useState<number[]>([]);
   const palier = PALIERS[ex.palier - 1];
   const oral = mode === 'oral' && !refuse;
   const depart = useRef(performance.now());
@@ -601,19 +618,64 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
           <div class="bequilles-aide">
             <p class="bequilles-jauge">
               Béquilles
-              {Array.from({ length: BEQUILLES_MAX }, (_, k) => (
+              {Array.from({ length: bequillesMax(ex) }, (_, k) => (
                 <i key={k} class={k < nbBequilles ? 'on' : undefined} />
               ))}
-              <small>{nbBequilles === BEQUILLES_MAX ? 'elles tombent quand tu réussis' : 'plus qu’une'}</small>
+              <small>{nbBequilles === 1 ? 'plus qu’une' : 'elles tombent quand tu réussis'}</small>
             </p>
             <ul lang="ja">
               {aidesBequilles(ex)
                 .slice(0, nbBequilles)
                 .map((t, k) => (
                   <li key={k}>
-                    <span class="etiquette">{k === 0 ? 'Jointure' : 'Commence par'}</span> {t}
+                    <span class="etiquette">{k === 0 ? 'Jointure' : ex.palier >= 3 ? 'Modèle' : 'Commence par'}</span> {t}
+                    {k === 1 && ex.palier >= 3 && (
+                      <small class="modele-fr" lang="fr">
+                        {ex.kata.exemple[1]}
+                      </small>
+                    )}
                   </li>
                 ))}
+              {nbBequilles >= 3 && (!vrac || vrac.length > 0) && (
+                <li class="vrac-ligne">
+                  <span class="etiquette">Les morceaux, en vrac</span>
+                  {vrac ? (
+                    <span class="vrac">
+                      {vrac.map((m, k) => (
+                        <button
+                          type="button"
+                          key={k}
+                          class={`tuile${pris.includes(k) ? ' prise' : ''}`}
+                          disabled={pris.includes(k)}
+                          onClick={() => {
+                            if (oral) return dire(m);
+                            setPris([...pris, k]);
+                            setSaisie((v) => v + m);
+                            signaler('frappe');
+                          }}
+                        >
+                          {m}
+                        </button>
+                      ))}
+                      {!oral && pris.length > 0 && (
+                        <button
+                          type="button"
+                          class="tuile efface"
+                          aria-label="Effacer"
+                          onClick={() => {
+                            setPris([]);
+                            setSaisie('');
+                          }}
+                        >
+                          ⌫
+                        </button>
+                      )}
+                    </span>
+                  ) : (
+                    <span class="doux">…</span>
+                  )}
+                </li>
+              )}
             </ul>
           </div>
         )}

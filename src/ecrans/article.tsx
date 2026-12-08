@@ -822,6 +822,59 @@ function Trame({ article, tour }: { article: Article; tour: number }) {
   );
 }
 
+/** Les cadres d'un récit : on en touche un pendant le tour, son début s'écrit, on finit la phrase. */
+const GABARITS: [string, string][] = [
+  ['この記事は〜について書いてあります。', 'Cet article parle de…'],
+  ['まず、〜。', 'D’abord, …'],
+  ['筆者によると、〜そうです。', 'D’après l’auteur, il paraît que…'],
+  ['例えば、〜。', 'Par exemple, …'],
+  ['でも、〜。', 'Mais …'],
+  ['つまり、〜ということです。', 'Bref, …'],
+  ['私は〜と思いました。', 'Moi, j’ai trouvé que…'],
+];
+
+function Gabarits({ tour, inserer }: { tour: number; inserer: ((t: string) => void) | null }) {
+  if (tour >= 2) return null;
+  return (
+    <div class="gabarits">
+      <p class="trame-titre">
+        <span lang="ja">型</span> {inserer ? 'Touche un début de phrase, puis finis-la' : 'Les débuts de phrase (touche pour écouter)'}
+      </p>
+      <p class="gabarits-liste">
+        {GABARITS.map(([ja, fr]) => (
+          <button type="button" key={ja} class="gabarit" onClick={() => (inserer ? inserer(ja.split('〜')[0]) : dire(ja.replace('〜', '')))}>
+            <span lang="ja">{ja}</span>
+            {tour === 0 && <small>{fr}</small>}
+          </button>
+        ))}
+      </p>
+    </div>
+  );
+}
+
+/** Au premier tour : les phrases clés de l'article, à réutiliser telles quelles. */
+function PhrasesAReutiliser({ article }: { article: Article }) {
+  if (!article.phrases_cles?.length) return null;
+  return (
+    <details class="a-reutiliser">
+      <summary>
+        <span lang="ja">借</span> Phrases de l’article à réutiliser
+      </summary>
+      <ul>
+        {article.phrases_cles.slice(0, 6).map((p) => (
+          <li key={p.ja}>
+            <button type="button" class="voix" onClick={() => dire(p.ja)} aria-label="Écouter">
+              ♪
+            </button>
+            <span lang="ja">{p.ja}</span>
+            <small>{p.fr}</small>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
 function Raconter({ suivi, changer, ajouterFautes }: { suivi: SuiviArticle; changer: Changer; ajouterFautes: (f: Faute[]) => void }) {
   const a = suivi.article;
   const [tour, setTour] = useState(0);
@@ -933,6 +986,8 @@ function Raconter({ suivi, changer, ajouterFautes }: { suivi: SuiviArticle; chan
       </p>
       <AjouterBequilles suivi={suivi} changer={changer} />
       <Trame article={a} tour={tour} />
+      {phase !== 'parle' && <Gabarits tour={tour} inserer={null} />}
+      {tour === 0 && <PhrasesAReutiliser article={a} />}
       <p class={`minuteur${phase === 'parle' && reste <= 10 ? ' presque' : ''}`} aria-live="polite">
         {mmss(reste)}
       </p>
@@ -950,6 +1005,7 @@ function Raconter({ suivi, changer, ajouterFautes }: { suivi: SuiviArticle; chan
             />
             <Dictee texte={texte} setTexte={setTexte} auto />
           </div>
+          <Gabarits tour={tour} inserer={(t) => setTexte((v) => (v && !/[。、\s]$/.test(v) ? v + '。' : v) + t)} />
           <button class="secondaire large" onClick={terminerTour}>
             J’ai fini ce tour
           </button>

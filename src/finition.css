@@ -576,3 +576,40 @@ html[data-morph='renard'] .scene-renard { view-transition-name: renard-vitrine; 
 .lecteur-voix-pos { font-size: 0.72rem; font-weight: 700; opacity: 0.7; padding: 0 0.3rem; font-variant-numeric: tabular-nums; }
 .texte-article .en-voix { background: color-mix(in srgb, var(--or) 26%, transparent); border-radius: 6px; box-shadow: 0 0 0 3px color-mix(in srgb, var(--or) 26%, transparent); transition: background 0.3s ease; }
 .texte-article .saute { cursor: pointer; }
+
+/* ——— Béquille « les morceaux en vrac » (Construire, Répondre) ——— */
+.bequilles-aide .vrac-ligne { display: grid; gap: 0.35rem; margin-top: 0.15rem; }
+.vrac { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.tuile {
+  font: inherit; font-size: 1.05rem; padding: 0.35rem 0.7rem; border-radius: 10px; cursor: pointer;
+  background: var(--papier); color: var(--encre); border: 1.5px solid var(--matcha, #5f8a35);
+  box-shadow: 0 2px 0 var(--matcha, #5f8a35); transition: transform 0.12s, box-shadow 0.12s, opacity 0.2s;
+}
+.tuile:active { transform: translateY(2px); box-shadow: 0 0 0 var(--matcha, #5f8a35); }
+.tuile.prise { opacity: 0.3; box-shadow: none; transform: translateY(2px); }
+.tuile.efface { border-style: dashed; box-shadow: none; color: var(--encre-douce); }
+@media (prefers-reduced-motion: no-preference) {
+  .vrac .tuile { animation: tuile-arrive 0.35s cubic-bezier(0.2, 1.4, 0.4, 1) backwards; animation-delay: calc(sibling-index() * 40ms); }
+}
+@keyframes tuile-arrive { from { opacity: 0; transform: translateY(6px) scale(0.9); } }
+.bequilles-aide .modele-fr { display: block; font-family: var(--sans); font-size: 0.8rem; color: var(--encre-douce); }
+
+/* ——— Raconter : débuts de phrase et phrases à réutiliser ——— */
+.gabarits { margin-top: 0.7rem; padding: 0.8rem 0.9rem; border-radius: 18px; background: var(--papier-2); border: 2px dashed var(--trait); }
+.gabarits-liste { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0; }
+.gabarit {
+  display: inline-flex; flex-direction: column; align-items: flex-start; gap: 0.05rem; text-align: left;
+  font: inherit; padding: 0.35rem 0.6rem; border-radius: 10px; cursor: pointer;
+  background: var(--papier); color: var(--encre); border: 1.5px solid var(--trait); box-shadow: 0 2px 0 var(--trait);
+  transition: transform 0.12s, box-shadow 0.12s;
+}
+.gabarit:active { transform: translateY(2px); box-shadow: none; }
+.gabarit [lang='ja'] { font-family: var(--serif); font-size: 0.95rem; }
+.gabarit small { font-size: 0.7rem; color: var(--encre-douce); }
+.a-reutiliser { margin-top: 0.7rem; padding: 0.6rem 0.9rem; border-radius: 18px; border: 2px solid var(--trait); background: var(--papier); }
+.a-reutiliser summary { cursor: pointer; font-weight: 800; font-size: 0.85rem; color: var(--encre-douce); }
+.a-reutiliser summary [lang='ja'] { font-family: var(--serif); color: var(--sceau); margin-right: 0.2rem; }
+.a-reutiliser ul { list-style: none; margin: 0.5rem 0 0; padding: 0; display: grid; gap: 0.45rem; }
+.a-reutiliser li { display: grid; grid-template-columns: auto 1fr; gap: 0 0.5rem; align-items: baseline; }
+.a-reutiliser li [lang='ja'] { font-family: var(--serif); }
+.a-reutiliser li small { grid-column: 2; font-size: 0.75rem; color: var(--encre-douce); }

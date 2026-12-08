@@ -39,15 +39,17 @@ export function chargerLecteur(dicPath = `${import.meta.env.BASE_URL}dict/`): Pr
   chargement ??= import('kuromoji/build/kuromoji.js').then(
     (k) =>
       new Promise<Lecteur>((ok, ko) =>
-        ((k as { default?: typeof import('kuromoji') }).default ?? (k as unknown as typeof import('kuromoji'))).builder({ dicPath }).build((err, t) => {
-          if (err) {
-            chargement = null;
-            return ko(err);
-          }
-          tk = t;
-          pret = lecteurDe(t);
-          ok(pret);
-        }),
+        ((k as { default?: typeof import('kuromoji') }).default ?? (k as unknown as typeof import('kuromoji')))
+          .builder({ dicPath })
+          .build((err, t) => {
+            if (err) {
+              chargement = null;
+              return ko(err);
+            }
+            tk = t;
+            pret = lecteurDe(t);
+            ok(pret);
+          }),
       ),
   );
   return chargement;
@@ -55,3 +57,38 @@ export function chargerLecteur(dicPath = `${import.meta.env.BASE_URL}dict/`): Pr
 
 /** Le lecteur s'il est déjà chargé. */
 export const lecteur = () => pret;
+
+/** Un mot de kuromoji réduit à ce qu'il faut pour couper une phrase en morceaux. */
+export interface Jeton {
+  surface: string;
+  pos: string;
+  detail: string;
+}
+
+const AUTONOMES = new Set(['名詞', '動詞', '形容詞', '副詞', '連体詞', '接続詞', '感動詞', '接頭詞', 'フィラー']);
+
+/**
+ * Coupe une phrase en morceaux de sens (à peu près des bunsetsu) : un mot plein suivi de ses
+ * particules, auxiliaires et suffixes. Sert de béquille « les mots en vrac ». La ponctuation saute.
+ */
+export function grouper(jetons: Jeton[]): string[] {
+  const out: string[] = [];
+  let prefixe = false;
+  let sahen = false;
+  for (const j of jetons) {
+    if (j.pos === '記号') continue;
+    // 勉強 + する : un seul morceau.
+    const colle = !AUTONOMES.has(j.pos) || j.detail === '非自立' || j.detail === '接尾' || (j.pos === '動詞' && sahen);
+    if (out.length && (colle || prefixe)) out[out.length - 1] += j.surface;
+    else out.push(j.surface);
+    prefixe = j.pos === '接頭詞';
+    sahen = j.pos === '名詞' && j.detail === 'サ変接続';
+  }
+  return out;
+}
+
+/** Les morceaux d'une phrase, ou null tant que le dictionnaire n'est pas chargé. */
+export function morceaux(texte: string): string[] | null {
+  if (!tk) return null;
+  return grouper(tk.tokenize(texte.normalize('NFKC')).map((m) => ({ surface: m.surface_form, pos: m.pos, detail: m.pos_detail_1 })));
+}
