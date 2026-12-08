@@ -560,3 +560,19 @@ html[data-morph='renard'] .scene-renard { view-transition-name: renard-vitrine; 
 @media (prefers-reduced-motion: reduce) {
   .aujourdhui > *, .carnet > *, .rang-page > section, .garde-robe > *, .grille-kata li, .vestiaire li, .onglet.actif .onglet-ja { animation: none; }
 }
+
+/* ——— ♪ Le lecteur de l'article ——— */
+.lecteur-voix {
+  position: sticky; bottom: calc(env(safe-area-inset-bottom) + 0.8rem); z-index: 30; align-self: center;
+  display: flex; align-items: center; gap: 0.3rem; padding: 0.4rem 0.5rem; border-radius: 22px;
+  background: var(--encre); color: var(--fond); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28); animation: lecteur-monte 0.3s var(--ressort) both;
+}
+@keyframes lecteur-monte { from { opacity: 0; transform: translateY(16px) scale(0.96); } }
+.lecteur-voix button { min-width: 2.6rem; height: 2.6rem; border: none; border-radius: 14px; background: transparent; color: inherit; font-size: 1rem; font-weight: 800; }
+.lecteur-voix button:disabled { opacity: 0.35; }
+.lecteur-voix button:active { background: color-mix(in srgb, var(--fond) 18%, transparent); }
+.lecteur-voix-principal { background: var(--sceau) !important; color: #fff !important; min-width: 3.2rem !important; }
+.lecteur-voix-vitesse { font-size: 0.75rem !important; padding: 0 0.5rem; border: 1.5px solid color-mix(in srgb, var(--fond) 35%, transparent) !important; }
+.lecteur-voix-pos { font-size: 0.72rem; font-weight: 700; opacity: 0.7; padding: 0 0.3rem; font-variant-numeric: tabular-nums; }
+.texte-article .en-voix { background: color-mix(in srgb, var(--or) 26%, transparent); border-radius: 6px; box-shadow: 0 0 0 3px color-mix(in srgb, var(--or) 26%, transparent); transition: background 0.3s ease; }
+.texte-article .saute { cursor: pointer; }
