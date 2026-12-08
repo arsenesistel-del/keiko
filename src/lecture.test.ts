@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { grouper } from './lecture';
 
 const tk = await new Promise<kuromoji.Tokenizer<kuromoji.IpadicFeatures>>((ok, ko) =>
-  kuromoji.builder({ dicPath: 'public/dict/' }).build((e, t) => (e ? ko(e) : ok(t))),
+  kuromoji.builder({ dicPath: 'node_modules/kuromoji/dict/' }).build((e, t) => (e ? ko(e) : ok(t))),
 );
 const couper = (s: string) => grouper(tk.tokenize(s).map((m) => ({ surface: m.surface_form, pos: m.pos, detail: m.pos_detail_1 })));
 
