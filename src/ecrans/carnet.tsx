@@ -10,6 +10,8 @@ import { compteurs } from '../compteurs';
 import { semaine, totaux } from '../journal';
 import type { Donnees } from '../stockage';
 import { Fautes } from './fautes';
+import { BandeRang } from '../ui/rang';
+import { force } from '../rang';
 import { ReglageIA } from './reglage-ia';
 
 const nb = (n: number) => n.toLocaleString('fr-FR');
@@ -39,6 +41,8 @@ export function Carnet({ donnees, maintenant, preference, setPreference, importe
           <p class="doux">Ce que tu as construit. Rien ne redescend.</p>
         </div>
       </header>
+
+      <BandeRang force={force(donnees.cartes)} />
 
       <section class="tuiles">
         <div class="tuile">

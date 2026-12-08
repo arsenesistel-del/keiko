@@ -11,6 +11,7 @@ import { Trajet } from './ecrans/trajet';
 import { EcouteVideo } from './ecrans/video';
 import { SagaEcran } from './ecrans/saga';
 import { Outils } from './ecrans/outils';
+import { RangEcran } from './ecrans/rang';
 import { exercicesEpisode } from './saga';
 import { exercicesRihoTous } from './seance';
 import { Mission } from './ecrans/mission';
@@ -161,6 +162,8 @@ export function App() {
     );
 
   if (route.nom === 'video') return <EcouteVideo onFin={retour} />;
+
+  if (route.nom === 'rang') return <RangEcran donnees={donnees} />;
 
   if (route.nom === 'saga')
     return (

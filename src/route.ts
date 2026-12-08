@@ -17,7 +17,8 @@ export type Route =
   | { nom: 'video' }
   | { nom: 'saga' }
   | { nom: 'article' }
-  | { nom: 'import' };
+  | { nom: 'import' }
+  | { nom: 'rang' };
 
 export function lire(hash: string): Route {
   const [a, b] = hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
@@ -35,6 +36,7 @@ export function lire(hash: string): Route {
     case 'trajet':
     case 'video':
     case 'saga':
+    case 'rang':
       return { nom: a };
     case 'outils':
     case 'ecoute':
@@ -80,12 +82,47 @@ export function retour(sinon: Route = { nom: 'aujourdhui' }) {
   else aller(sinon, true);
 }
 
+/** Les écrans pleins (séance, conversation…) montent du bas ; les autres glissent de côté. */
+const plein = (r: Route) => espaceDe(r) === null;
+
+/**
+ * Le passage d'un écran à l'autre, par l'API View Transitions quand le navigateur la connaît
+ * (Chrome sur Android et PC) : on glisse vers la droite en avançant, vers la gauche en
+ * revenant, et les écrans pleins montent du bas. Sinon, rien : l'écran change d'un coup.
+ */
+function transition(avant: Route, apres: Route, recule: boolean, changer: () => void) {
+  const doc = document as Document & { startViewTransition?: (f: () => Promise<void>) => unknown };
+  if (!doc.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return changer();
+  const sens = plein(apres) && !plein(avant) ? 'monte' : plein(avant) && !plein(apres) ? 'descend' : recule ? 'arriere' : 'avant';
+  document.documentElement.dataset.passage = sens;
+  try {
+    doc.startViewTransition(
+      () =>
+        new Promise<void>((ok) => {
+          changer();
+          setTimeout(ok, 0);
+        }),
+    );
+  } catch {
+    changer();
+  }
+}
+
 export function useRoute(): Route {
   const [r, setR] = useState(() => lire(location.hash));
   useEffect(() => {
+    let actuelle = lire(location.hash);
+    let k = profondeur();
     const f = () => {
-      setR(lire(location.hash));
-      window.scrollTo(0, 0);
+      const suivante = lire(location.hash);
+      const recule = profondeur() < k;
+      k = profondeur();
+      const avant = actuelle;
+      actuelle = suivante;
+      transition(avant, suivante, recule, () => {
+        setR(suivante);
+        window.scrollTo(0, 0);
+      });
     };
     addEventListener('hashchange', f);
     return () => removeEventListener('hashchange', f);
@@ -107,6 +144,7 @@ export const espaceDe = (r: Route): Espace | null =>
           r.nom === 'dictee' ||
           r.nom === 'trajet' ||
           r.nom === 'video' ||
-          r.nom === 'saga'
+          r.nom === 'saga' ||
+          r.nom === 'rang'
         ? null
         : r.nom;
