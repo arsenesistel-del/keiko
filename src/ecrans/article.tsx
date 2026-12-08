@@ -3,11 +3,34 @@
 // aux questions probables, et le raconter en 4/3/2.
 
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { corrigerJournal, iaActive, type Article, listeArticles, MESSAGE_ECHEC, preparerArticle, type ArticleListe, type CorrectionJournal, type Echec } from '../ia';
+import {
+  corrigerJournal,
+  iaActive,
+  type Article,
+  listeArticles,
+  MESSAGE_ECHEC,
+  preparerArticle,
+  type ArticleListe,
+  type CorrectionJournal,
+  type Echec,
+} from '../ia';
 import { caracteresJaponais } from '../kana';
 import { chargerLecteur, lecteur } from '../lecture';
 import { microDisponible } from '../micro';
-import { amorceDe, articleCourant, cleArticle, fusionnerRiho, trameDe, nouveauSuivi, phrasesDe, procheDe, sourceCollee, suivreLecture, TOURS, type SuiviArticle } from '../riho';
+import {
+  amorceDe,
+  articleCourant,
+  cleArticle,
+  fusionnerRiho,
+  trameDe,
+  nouveauSuivi,
+  phrasesDe,
+  procheDe,
+  sourceCollee,
+  suivreLecture,
+  TOURS,
+  type SuiviArticle,
+} from '../riho';
 import { dire, sonJuste, sonSceau } from '../sons';
 import { sauverFautes, sauverRiho, type Donnees, type Faute } from '../stockage';
 import { cleJour } from '../temps';
@@ -72,7 +95,10 @@ export function ArticleRiho({ donnees, setDonnees, onFin }: Props) {
             if (!d) return d;
             const deja = d.riho.find((s) => s.cle === cleArticle(a));
             const s = deja ? { ...deja, article: a, ajoute: new Date().toISOString() } : nouveauSuivi(a);
-            const riho = fusionnerRiho(d.riho.filter((x) => x.cle !== s.cle), [s]);
+            const riho = fusionnerRiho(
+              d.riho.filter((x) => x.cle !== s.cle),
+              [s],
+            );
             sauverRiho(riho);
             return { ...d, riho };
           });
@@ -181,7 +207,11 @@ function Choix({ onFin, onChoisi }: { onFin: () => void; onChoisi: (a: import('.
         <section class="carte attente-article">
           <Sceau texte="読" taille={56} />
           <p>Keiko prépare l’article : texte, mots, phrases clés et questions. Une minute environ.</p>
-          <span class="points"><i /><i /><i /></span>
+          <span class="points">
+            <i />
+            <i />
+            <i />
+          </span>
         </section>
       ) : (
         <>
@@ -250,23 +280,50 @@ function Lire({ suivi, changer }: { suivi: SuiviArticle; changer: Changer }) {
   const [lecture, setLecture] = useState<number | null>(null);
   const [entendu, setEntendu] = useState('');
   const debut = useRef(0);
-  const [enLecture, setEnLecture] = useState(false);
-  const arret = useRef(false);
+  // ♪ Le lecteur : l'article phrase par phrase, avec pause, reprise, phrase précédente ou
+  // suivante, vitesse, et arrêt. La pause coupe la voix et reprend au début de la phrase
+  // (la vraie pause de la synthèse vocale ne marche pas sur Android).
+  const phrasesTout = a.paragraphes.flatMap((p, n) => phrasesDe(p).map((texte, i) => ({ n, i, texte })));
+  const [voix, setVoix] = useState<{ k: number; pause: boolean } | null>(null);
+  const [vitesse, setVitesse] = useState(() => Number(localStorage.getItem('keiko.riho.vitesse')) || 0.95);
+  const jeton = useRef(0);
+  const vitesseRef = useRef(vitesse);
+  vitesseRef.current = vitesse;
 
+  async function jouer(depuis: number) {
+    const j = ++jeton.current;
+    for (let k = Math.max(0, depuis); k < phrasesTout.length; k++) {
+      if (j !== jeton.current) return;
+      setVoix({ k, pause: false });
+      await dire(phrasesTout[k].texte, vitesseRef.current);
+      if (j !== jeton.current) return;
+      await new Promise((ok) => setTimeout(ok, 180));
+    }
+    if (j === jeton.current) setVoix(null);
+  }
+  function couper() {
+    jeton.current++;
+    if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
+  }
+  const pause = () => {
+    couper();
+    setVoix((v) => v && { ...v, pause: true });
+  };
+  const arreter = () => {
+    couper();
+    setVoix(null);
+  };
+  useEffect(() => couper, []);
+  // La phrase lue reste à l'écran.
+  useEffect(() => {
+    if (voix && !voix.pause) document.querySelector('.texte-article .en-voix')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }, [voix?.k]);
   const furi = useFurigana();
   const derniere = (n: number) => [...suivi.lectures].reverse().find((l) => l.paragraphe === n);
-
-  async function toutEcouter() {
-    arret.current = false;
-    setEnLecture(true);
-    for (const p of a.paragraphes) {
-      if (arret.current) break;
-      await dire(p);
-    }
-    setEnLecture(false);
-  }
+  const indexDe = (n: number, i: number) => phrasesTout.findIndex((x) => x.n === n && x.i === i);
 
   function commencer(n: number) {
+    arreter();
     setLecture(n);
     setEntendu('');
     debut.current = 0;
@@ -294,18 +351,8 @@ function Lire({ suivi, changer }: { suivi: SuiviArticle; changer: Changer }) {
       <section class="bloc">
         <ChoixFurigana />
         <div class="petites-actions">
-          {enLecture ? (
-            <button
-              class="secondaire"
-              onClick={() => {
-                arret.current = true;
-                speechSynthesis.cancel();
-              }}
-            >
-              ■ Arrêter
-            </button>
-          ) : (
-            <button class="secondaire" onClick={toutEcouter}>
+          {!voix && (
+            <button class="secondaire" onClick={() => jouer(0)}>
               ♪ Écouter tout l’article
             </button>
           )}
@@ -315,9 +362,7 @@ function Lire({ suivi, changer }: { suivi: SuiviArticle; changer: Changer }) {
           <p>{a.resume_fr}</p>
         </details>
         <details class="vocabulaire">
-          <summary>
-            {a.vocabulaire.length} mots à connaître
-          </summary>
+          <summary>{a.vocabulaire.length} mots à connaître</summary>
           <dl>
             {a.vocabulaire.map((v) => (
               <div key={v.mot}>
@@ -338,7 +383,19 @@ function Lire({ suivi, changer }: { suivi: SuiviArticle; changer: Changer }) {
           <section key={n} class={`carte paragraphe${lecture === n ? ' en-lecture' : ''}`}>
             <p lang="ja" class={`texte-article furi-${furi}`}>
               {phrases.map((ph, i) => (
-                <span key={i} class={l?.ratees.includes(i) ? 'ratee' : undefined}>
+                <span
+                  key={i}
+                  class={
+                    [
+                      l?.ratees.includes(i) && 'ratee',
+                      voix && phrasesTout[voix.k]?.n === n && phrasesTout[voix.k]?.i === i && 'en-voix',
+                      voix && 'saute',
+                    ]
+                      .filter(Boolean)
+                      .join(' ') || undefined
+                  }
+                  onClick={voix ? () => jouer(indexDe(n, i)) : undefined}
+                >
                   <TexteJa texte={ph} mode={furi} />
                 </span>
               ))}
@@ -355,7 +412,7 @@ function Lire({ suivi, changer }: { suivi: SuiviArticle; changer: Changer }) {
                 </small>
               )}
               <span class="paragraphe-boutons">
-                <button type="button" class="voix" onClick={() => dire(p)} aria-label="Écouter le paragraphe">
+                <button type="button" class="voix" onClick={() => jouer(indexDe(n, 0))} aria-label="Écouter à partir de ce paragraphe">
                   ♪
                 </button>
                 {microDisponible() &&
@@ -376,6 +433,43 @@ function Lire({ suivi, changer }: { suivi: SuiviArticle; changer: Changer }) {
           </section>
         );
       })}
+      {voix && (
+        <div class="lecteur-voix" role="region" aria-label="Lecture de l’article">
+          <span class="lecteur-voix-pos">
+            {voix.k + 1}/{phrasesTout.length}
+          </span>
+          <button type="button" onClick={() => jouer(voix.k - 1)} disabled={voix.k === 0} aria-label="Phrase précédente">
+            ⏮
+          </button>
+          {voix.pause ? (
+            <button type="button" class="lecteur-voix-principal" onClick={() => jouer(voix.k)} aria-label="Reprendre">
+              ▶
+            </button>
+          ) : (
+            <button type="button" class="lecteur-voix-principal" onClick={pause} aria-label="Pause">
+              ❚❚
+            </button>
+          )}
+          <button type="button" onClick={() => jouer(voix.k + 1)} disabled={voix.k + 1 >= phrasesTout.length} aria-label="Phrase suivante">
+            ⏭
+          </button>
+          <button
+            type="button"
+            class="lecteur-voix-vitesse"
+            onClick={() => {
+              const v = vitesse >= 1.05 ? 0.7 : vitesse >= 0.9 ? 1.1 : 0.95;
+              setVitesse(v);
+              localStorage.setItem('keiko.riho.vitesse', String(v));
+            }}
+            aria-label="Vitesse"
+          >
+            {vitesse >= 1.05 ? 'Rapide' : vitesse >= 0.9 ? 'Normal' : 'Lent'}
+          </button>
+          <button type="button" onClick={arreter} aria-label="Arrêter">
+            ■
+          </button>
+        </div>
+      )}
     </>
   );
 }
@@ -387,7 +481,12 @@ function Phrases({ suivi, changer }: { suivi: SuiviArticle; changer: Changer }) 
     <>
       <p class="doux intro-onglet">Dis chaque phrase en japonais, au clavier ou au micro, puis compare.</p>
       {a.phrases_cles.map((p, i) => (
-        <PhraseCle key={i} p={p} faite={suivi.phrases.includes(`${i}|${jour}`)} reussie={() => changer((s) => ({ ...s, phrases: [...new Set([...s.phrases, `${i}|${jour}`])] }))} />
+        <PhraseCle
+          key={i}
+          p={p}
+          faite={suivi.phrases.includes(`${i}|${jour}`)}
+          reussie={() => changer((s) => ({ ...s, phrases: [...new Set([...s.phrases, `${i}|${jour}`])] }))}
+        />
       ))}
       {a.structures.length > 0 && (
         <section class="bloc">
@@ -459,7 +558,14 @@ function PhraseCle({ p, faite, reussie }: { p: { ja: string; fr: string; note: s
           }}
         >
           <div class="ligne-saisie">
-            <ChampAuto lang="ja" value={saisie} placeholder="En japonais" autocomplete="off" spellcheck={false} onInput={(e) => setSaisie(e.currentTarget.value)} />
+            <ChampAuto
+              lang="ja"
+              value={saisie}
+              placeholder="En japonais"
+              autocomplete="off"
+              spellcheck={false}
+              onInput={(e) => setSaisie(e.currentTarget.value)}
+            />
             <Dictee texte={saisie} setTexte={setSaisie} />
           </div>
           <div class="petites-actions">
@@ -513,7 +619,9 @@ function Questions({ suivi, changer, ajouterFautes }: { suivi: SuiviArticle; cha
   const [ouverte, setOuverte] = useState<number | null>(null);
   return (
     <>
-      <p class="doux intro-onglet">Ce que Riho pourrait te demander. Réponds comme en cours (au micro ou au clavier), l’IA corrige. Si tu bloques, prends une béquille.</p>
+      <p class="doux intro-onglet">
+        Ce que Riho pourrait te demander. Réponds comme en cours (au micro ou au clavier), l’IA corrige. Si tu bloques, prends une béquille.
+      </p>
       <AjouterBequilles suivi={suivi} changer={changer} />
       {a.questions.map((q, i) => (
         <section key={i} class={`carte question-riho${ouverte === i ? ' ouverte' : ''}`}>
@@ -537,12 +645,11 @@ function Bequilles({ q, article, inserer }: { q: Question; article: Article; ins
   const amorce = q.amorce || amorceDe(q.ja);
   const mots = q.mots?.length
     ? q.mots
-    : [...article.structures.slice(0, 2).map((s) => `${s.forme} : ${s.sens}`), ...article.vocabulaire.slice(0, 3).map((v) => `${v.mot}（${v.lecture}）: ${v.sens}`)];
-  const etapes = [
-    { ja: '始め方', fr: 'Pour commencer' },
-    { ja: '言葉', fr: 'Des mots' },
-    ...(q.exemple ? [{ ja: '例', fr: 'Un exemple' }] : []),
-  ];
+    : [
+        ...article.structures.slice(0, 2).map((s) => `${s.forme} : ${s.sens}`),
+        ...article.vocabulaire.slice(0, 3).map((v) => `${v.mot}（${v.lecture}）: ${v.sens}`),
+      ];
+  const etapes = [{ ja: '始め方', fr: 'Pour commencer' }, { ja: '言葉', fr: 'Des mots' }, ...(q.exemple ? [{ ja: '例', fr: 'Un exemple' }] : [])];
   return (
     <div class="bequilles-riho">
       <div class="bequilles-tete">
@@ -616,7 +723,10 @@ function Reponse({ q, article, ajouterFautes }: { q: Question; article: Article;
   async function envoyer() {
     setAttente(true);
     setEchec(null);
-    const c = await corrigerJournal(texte.trim(), `Au cours de conversation, la professeure lui demande, à propos de l'article « ${article.titre} » : ${q.ja}`);
+    const c = await corrigerJournal(
+      texte.trim(),
+      `Au cours de conversation, la professeure lui demande, à propos de l'article « ${article.titre} » : ${q.ja}`,
+    );
     setAttente(false);
     if (typeof c === 'string') return setEchec(c);
     setR(c);
@@ -640,10 +750,28 @@ function Reponse({ q, article, ajouterFautes }: { q: Question; article: Article;
       </p>
       <Bequilles q={q} article={article} inserer={(s) => setTexte((x) => (x ? `${x}${s}` : s))} />
       <div class="ligne-saisie haute">
-        <ChampAuto lang="ja" class="champ zone courte" multiligne lignesMin={3} value={texte} placeholder="Ta réponse" spellcheck={false} onInput={(e) => setTexte(e.currentTarget.value)} />
+        <ChampAuto
+          lang="ja"
+          class="champ zone courte"
+          multiligne
+          lignesMin={3}
+          value={texte}
+          placeholder="Ta réponse"
+          spellcheck={false}
+          onInput={(e) => setTexte(e.currentTarget.value)}
+        />
         <Dictee texte={texte} setTexte={setTexte} />
       </div>
-      {attente && <p class="doux attente-ia">Keiko relit <span class="points"><i /><i /><i /></span></p>}
+      {attente && (
+        <p class="doux attente-ia">
+          Keiko relit{' '}
+          <span class="points">
+            <i />
+            <i />
+            <i />
+          </span>
+        </p>
+      )}
       {echec && <p class="note">{message(echec)}</p>}
       <button type="submit" class="principal plein-large" disabled={!texte.trim() || attente || !iaActive()}>
         Faire corriger
@@ -743,7 +871,10 @@ function Raconter({ suivi, changer, ajouterFautes }: { suivi: SuiviArticle; chan
   async function corriger() {
     setAttente(true);
     setEchec(null);
-    const c = await corrigerJournal(textes[textes.length - 1], `Il raconte de mémoire, à l'oral et en une minute, l'article « ${a.titre} ». Résumé de l'article : ${a.resume_fr}`);
+    const c = await corrigerJournal(
+      textes[textes.length - 1],
+      `Il raconte de mémoire, à l'oral et en une minute, l'article « ${a.titre} ». Résumé de l'article : ${a.resume_fr}`,
+    );
     setAttente(false);
     if (typeof c === 'string') return setEchec(c);
     setR(c);
@@ -797,7 +928,8 @@ function Raconter({ suivi, changer, ajouterFautes }: { suivi: SuiviArticle; chan
         Tour {tour + 1} sur 3 · {mmss(TOURS[tour])}
       </p>
       <p class="doux">
-        Raconte l’article de mémoire, comme à Riho. Trois fois, de plus en plus vite : 2 min, 1 min 30, 1 min. Les béquilles tombent à chaque tour ; on corrige seulement à la fin.
+        Raconte l’article de mémoire, comme à Riho. Trois fois, de plus en plus vite : 2 min, 1 min 30, 1 min. Les béquilles tombent à chaque tour ;
+        on corrige seulement à la fin.
       </p>
       <AjouterBequilles suivi={suivi} changer={changer} />
       <Trame article={a} tour={tour} />
@@ -807,7 +939,15 @@ function Raconter({ suivi, changer, ajouterFautes }: { suivi: SuiviArticle; chan
       {phase === 'parle' ? (
         <>
           <div class="ligne-saisie haute">
-            <ChampAuto lang="ja" class="champ zone" multiligne lignesMin={5} value={texte} spellcheck={false} onInput={(e) => setTexte(e.currentTarget.value)} />
+            <ChampAuto
+              lang="ja"
+              class="champ zone"
+              multiligne
+              lignesMin={5}
+              value={texte}
+              spellcheck={false}
+              onInput={(e) => setTexte(e.currentTarget.value)}
+            />
             <Dictee texte={texte} setTexte={setTexte} auto />
           </div>
           <button class="secondaire large" onClick={terminerTour}>
