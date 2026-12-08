@@ -298,3 +298,26 @@ html[data-passage='descend']::view-transition-new(root) { animation-name: vt-rev
 .voix-choix { padding: 0.5rem 0.8rem; border-radius: 14px; border: 2px solid var(--trait); border-bottom-width: 4px; background: var(--papier); font-weight: 700; font-size: 0.85rem; }
 .voix-choix.actif { border-color: var(--encre); }
 .voix-choix:active { transform: translateY(2px); border-bottom-width: 2px; }
+
+/* ——— Le compagnon ——— */
+.compagnon canvas { display: block; image-rendering: pixelated; image-rendering: crisp-edges; }
+.compagnon.balade { position: absolute; left: 0; right: 0; bottom: 100%; pointer-events: none; display: flex; align-items: flex-end; }
+.compagnon.vitrine { display: grid; place-items: center; margin-bottom: -0.4rem; }
+/* Sur l'accueil, il marche sur le bord haut du 稽古. */
+.aujourdhui .heros { position: relative; margin-top: 3rem; }
+.aujourdhui .heros .compagnon.balade { left: 1rem; right: 1rem; bottom: calc(100% + 1px); }
+@media (min-width: 900px) { .aujourdhui .heros { margin-top: 0; } .aujourdhui .bande-rang, .aujourdhui .heros { margin-top: 2.6rem; } }
+/* Pendant la séance : une bande au-dessus de la réponse, où il se promène. */
+.keiko > .compagnon-sol { order: 1; position: relative; height: 0.5rem; margin-top: auto; flex: none; }
+.keiko > .saisie, .keiko > .actions { order: 2; }
+.keiko:has(> .compagnon-sol) > .saisie, .keiko:has(> .compagnon-sol) > .saisie.tranche { margin-top: 3.2rem; }
+.keiko > .compagnon-sol .compagnon.balade { bottom: auto; top: auto; bottom: -3.2rem; }
+.keiko:has(.saisie.tranche) > .compagnon-sol .compagnon.balade { bottom: -3.2rem; }
+.compagnon-fin { position: relative; height: 4.6rem; margin: -0.6rem -1.25rem 0; }
+.compagnon-fin .compagnon.balade { bottom: 0; }
+.forme-nom { margin: 0; font-weight: 800; font-size: 0.8rem; letter-spacing: 0.12em; color: var(--or); }
+.forme-nom [lang='ja'] { font-size: 1rem; margin-right: 0.3rem; }
+.formes-liste { list-style: none; margin: 0.8rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(8, 1fr); gap: 0.35rem; }
+.formes-liste li { display: grid; place-items: center; padding: 0.5rem 0; border-radius: 10px; border: 1.5px solid var(--trait); background: var(--papier-2); color: var(--encre-pale); font-size: 0.8rem; font-weight: 800; }
+.formes-liste .atteint { color: var(--encre); border-color: color-mix(in srgb, var(--or) 40%, var(--trait)); }
+.formes-liste .actuel { color: #1a120a; background: var(--or); border-color: var(--or); box-shadow: 0 0 14px color-mix(in srgb, var(--or) 50%, transparent); }

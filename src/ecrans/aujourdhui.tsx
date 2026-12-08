@@ -1,6 +1,7 @@
 // 今日 : qu'est-ce que je fais maintenant ? Un bouton pour le 稽古 du jour, l'anneau, la semaine.
 
-import { anneau, OBJECTIF_SEMAINE, semaine, type Journee } from '../journal';
+import { anneau, estPratique, OBJECTIF_SEMAINE, semaine, type Journee } from '../journal';
+import { Compagnon } from '../ui/compagnon';
 import { useMemo } from 'preact/hooks';
 import { composerSeance, suggestionDuJour } from '../seance';
 import { modePrefere } from '../mode';
@@ -71,6 +72,7 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
       <BandeRang force={force} />
 
       <section class="heros">
+        <Compagnon force={force} mode="balade" dort={!estPratique(j)} />
         <p class="surtitre" lang="ja">
           今日の稽古
         </p>
@@ -173,8 +175,6 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
           </span>
         </button>
       )}
-      {/* Place du compagnon (pixel art, fin du plan). */}
-      <div class="compagnon-place" aria-hidden="true" />
     </main>
   );
 }
