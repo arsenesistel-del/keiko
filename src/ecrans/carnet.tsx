@@ -12,6 +12,7 @@ import { semaine, totaux } from '../journal';
 import type { Donnees } from '../stockage';
 import { Fautes } from './fautes';
 import { BandeRang } from '../ui/rang';
+import { compagnonActif, reglerCompagnon } from '../ui/compagnon';
 import { force } from '../rang';
 import { ReglageIA } from './reglage-ia';
 
@@ -181,6 +182,7 @@ export function Carnet({ donnees, maintenant, preference, setPreference, importe
           ))}
         </div>
         <ChoixVoix />
+        <ChoixCompagnon />
       </section>
       <p class="note version">Version du {__VERSION__} (UTC)</p>
     </main>
@@ -217,6 +219,38 @@ function ChoixVoix() {
             }}
           >
             {v.name.replace(/^Microsoft |^Google /, '').replace(/ - Japanese \(Japan\)| \(Japanese.*\)$/, '')}
+          </button>
+        ))}
+      </div>
+    </>
+  );
+}
+
+function ChoixCompagnon() {
+  const [oui, setOui] = useState(compagnonActif);
+  return (
+    <>
+      <h2 class="section-titre">
+        <span lang="ja">狐</span> Le compagnon
+      </h2>
+      <div class="choix" role="radiogroup" aria-label="Compagnon">
+        {(
+          [
+            [true, 'Visible'],
+            [false, 'Caché'],
+          ] as const
+        ).map(([v, l]) => (
+          <button
+            key={l}
+            role="radio"
+            aria-checked={oui === v}
+            class={oui === v ? 'actif' : ''}
+            onClick={() => {
+              reglerCompagnon(v);
+              setOui(v);
+            }}
+          >
+            {l}
           </button>
         ))}
       </div>

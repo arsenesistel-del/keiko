@@ -8,7 +8,8 @@ import { PALIERS } from '../kata/moteur';
 import { bilanForce, RANGS, versSuivant } from '../rang';
 import { aller, retour } from '../route';
 import type { Donnees } from '../stockage';
-import { Compagnon } from '../ui/compagnon';
+import { Compagnon, FORMES, formeSuivante } from '../ui/compagnon';
+import { etapeDe } from '../rang';
 import { Compteur, SceauRang } from '../ui/rang';
 
 const nb = (n: number) => n.toLocaleString('fr-FR');
@@ -31,7 +32,10 @@ export function RangEcran({ donnees }: { donnees: Donnees }) {
 
       <section class="rang-heros">
         <Compagnon force={b.force} mode="vitrine" />
-        <SceauRang rang={v.rang} taille={112} pose />
+        <p class="forme-nom">
+          <span lang="ja">{FORMES[etapeDe(v.rang)].ja}</span> {FORMES[etapeDe(v.rang)].nom}
+        </p>
+        <SceauRang rang={v.rang} taille={96} pose />
         <h1 class="rang-nom">
           <span lang="ja">{v.rang.ja}</span>
           <small>{v.rang.lu}</small>
@@ -51,6 +55,27 @@ export function RangEcran({ donnees }: { donnees: Donnees }) {
             'Le plus haut rang. Le mur peut encore se remplir.'
           )}
         </p>
+      </section>
+
+      <section class="formes">
+        <h2 class="section-titre">
+          Ton compagnon <span lang="ja">狐</span>
+        </h2>
+        <p class="doux">
+          {FORMES[etapeDe(v.rang)].dit}{' '}
+          {formeSuivante(v.rang) ? (
+            <>
+              Prochaine forme, <span lang="ja">{formeSuivante(v.rang)!.forme.ja}</span>, au rang <span lang="ja">{formeSuivante(v.rang)!.rang.ja}</span>.
+            </>
+          ) : null}
+        </p>
+        <ol class="formes-liste">
+          {FORMES.map((f, k) => (
+            <li key={f.ja} class={k < etapeDe(v.rang) ? 'atteint' : k === etapeDe(v.rang) ? 'actuel' : 'a-venir'}>
+              <span lang="ja">{k <= etapeDe(v.rang) ? f.ja : '？'}</span>
+            </li>
+          ))}
+        </ol>
       </section>
 
       <section class="rang-sources">

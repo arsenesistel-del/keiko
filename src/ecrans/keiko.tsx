@@ -33,6 +33,7 @@ import { corrigerDictee, type Note, type PhraseDictee } from '../ecoute';
 import { procheDe } from '../riho';
 import { force as calculerForce, rangDe } from '../rang';
 import { GainForce, Promotion } from '../ui/rang';
+import { Compagnon, signaler } from '../ui/compagnon';
 
 interface Props {
   donnees: Donnees;
@@ -245,6 +246,9 @@ export function Keiko({ donnees, focus, encore, setDonnees, changerJournee, onFi
           onClavier={() => setMode('ecrit')}
         />
       )}
+      <div class="compagnon-sol">
+        <Compagnon force={forceAvant} mode="balade" serie={serie} />
+      </div>
     </main>
   );
 }
@@ -388,6 +392,7 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
     if (g) sonSceau();
     else if (r === 'faux') sonFaux();
     else sonJuste();
+    signaler(g ? 'palier' : r === 'faux' ? 'faux' : 'juste');
     if (r === 'faux') setSaisie(donne);
   }
 
@@ -921,6 +926,9 @@ function Fin({
         />
       )}
       <h2 lang="ja">お疲れさま</h2>
+      <div class="compagnon-fin">
+        <Compagnon force={promotion || vue ? forceApres : forceAvant} mode="balade" serie={meilleure} />
+      </div>
       <ul class="fin-chiffres">
         <li>
           <b>{bilan.exercices}</b>
@@ -953,6 +961,7 @@ function Fin({
           sonSceau();
           setTimeout(sonSceau, 420);
           setPromotion(true);
+          setTimeout(() => signaler('rang'), 50);
         }}
       />
       {bilan.reflexes > 0 && (
@@ -1025,6 +1034,7 @@ function EcouteItem({ phrase, mode, onFait }: { phrase: PhraseDictee; mode: Cana
 
   function finir(n: Note) {
     setNote(n);
+    signaler(n === 'faux' ? 'faux' : 'juste');
     if (n === 'faux') {
       sonFaux();
       setTimeout(() => dire(phrase.ja, 0.8), 400);
