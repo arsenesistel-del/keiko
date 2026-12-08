@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { aller } from '../route';
 import {
   dessinerEmote,
+  dessinerFumee,
   dessinerGrain,
   dessinerRenard,
   grainDe,
@@ -175,6 +176,13 @@ export function Familier({ force, dort, ecran, nouveau = false }: Props) {
       /** ドロン : caché dans sa fumée jusqu'à ce moment, le temps que l'écran change. */
       cache: 0,
       revient: false,
+      fumees: [] as { x: number; y: number; debut: number; graine: number }[],
+      /** Salto en cours (ms restantes) et atterrissage écrasé. */
+      salto: 0,
+      atterrit: 0,
+      etaitEnLair: false,
+      solY: 0,
+      oreille: 0,
       /** Il est devant un bouton (sur la barre des onglets) : il s'efface et laisse passer le doigt. */
       gene: false,
       geneVu: 0,
@@ -213,34 +221,38 @@ export function Familier({ force, dort, ecran, nouveau = false }: Props) {
     const fumee = (px: number, py: number) => {
       if (immobile) return;
       const x = px / ECHELLE;
-      const y = py / ECHELLE - 7;
-      const soir = document.documentElement.dataset.ambiance === 'soir';
-      for (let k = 0; k < 11; k++) {
-        const a = (k / 11) * Math.PI * 2 + Math.random() * 0.4;
-        const v = 0.008 + Math.random() * 0.01;
+      const y = py / ECHELLE - 8;
+      s.fumees.push({ x, y, debut: s.t, graine: Math.random() * 100 });
+      for (let k = 0; k < 5; k++) {
+        const a = Math.random() * Math.PI * 2;
         s.grains.push({
-          x: x + Math.cos(a) * 3,
-          y: y + Math.sin(a) * 2,
-          vx: Math.cos(a) * v,
-          vy: Math.sin(a) * v * 0.6 - 0.004,
+          x: x + Math.cos(a) * 9,
+          y: y + Math.sin(a) * 6,
+          vx: Math.cos(a) * 0.012,
+          vy: Math.sin(a) * 0.008 - 0.006,
           vie: 0,
-          max: 420 + Math.random() * 260,
-          c: soir ? (k % 3 ? '#cfc4b4' : '#8f8578') : k % 3 ? '#ffffff' : '#d9d0c3',
-          forme: 'nuage',
-        });
-      }
-      for (let k = 0; k < 4; k++)
-        s.grains.push({
-          x: x + (Math.random() - 0.5) * 14,
-          y: y + (Math.random() - 0.5) * 8,
-          vx: 0,
-          vy: -0.01,
-          vie: 0,
-          max: 500,
+          max: 520,
           c: pelage.c.Y,
           forme: 'plus',
         });
-      s.grains.push({ x, y: y - 4, vx: (Math.random() - 0.5) * 0.02, vy: -0.025, vie: 0, max: 900, c: '#6f9a3a', forme: 'carre' });
+      }
+      s.grains.push({ x: x + 2, y: y - 6, vx: (Math.random() - 0.5) * 0.02, vy: -0.022, vie: 0, max: 950, c: '#6f9a3a', forme: 'carre' });
+    };
+    /** De la poussière sous les pattes (atterrissage, galop). */
+    const poussiere = (n: number, sens = 0) => {
+      if (immobile) return;
+      const soir = document.documentElement.dataset.ambiance === 'soir';
+      for (let k = 0; k < n; k++)
+        s.grains.push({
+          x: s.x / ECHELLE + (Math.random() - 0.5) * 14 - sens * 6,
+          y: s.solY / ECHELLE - 1,
+          vx: (Math.random() - 0.5) * 0.02 - sens * 0.012,
+          vy: -0.006 - Math.random() * 0.008,
+          vie: 0,
+          max: 380 + Math.random() * 200,
+          c: soir ? '#8f8578' : '#cdbfa8',
+          forme: 'point',
+        });
     };
     parler.current = (r, ms = 2400) => {
       setReplique({ r, fr: false, k: Math.random() });
@@ -269,14 +281,15 @@ export function Familier({ force, dort, ecran, nouveau = false }: Props) {
           dire('faux', 0.5);
           break;
         case 'palier':
-          sauter(800, 14);
+          faireSalto(720);
           eclats(28, ['#ffd36a', '#e5b24a', '#d0452b', '#ffffff'], 1.6);
           emote('etoile', 1500);
           dire('palier');
           break;
         case 'rang':
           if (d.n != null) s.forceMin = d.n;
-          sauter(900, 16);
+          faireSalto(760);
+          setTimeout(() => faireSalto(700), 820);
           s.flash = 700;
           eclats(50, ['#ffd36a', '#e5b24a', '#d0452b', '#ffffff'], 2);
           break;
@@ -285,6 +298,7 @@ export function Familier({ force, dort, ecran, nouveau = false }: Props) {
           if (s.serie === 5 || s.serie === 10 || s.serie === 15 || s.serie === 20) {
             dire('serie');
             emote('etoile', 1200);
+            faireSalto();
           }
           break;
         case 'onglet':
@@ -310,8 +324,8 @@ export function Familier({ force, dort, ecran, nouveau = false }: Props) {
           if (Math.random() < 0.12 && s.saut <= 0) sauter(300, 4);
           break;
         case 'anneau':
-          sauter(700, 14);
-          setTimeout(() => sauter(600, 10), 750);
+          faireSalto(700);
+          setTimeout(() => sauter(600, 10), 780);
           eclats(30, ['#ffd36a', '#d0452b', '#ffffff'], 1.6);
           dire('anneau');
           break;
@@ -396,8 +410,9 @@ export function Familier({ force, dort, ecran, nouveau = false }: Props) {
         dire('agace');
         s.touches = [];
       } else if (s.touches.length === 3) {
-        s.action = { nom: 'tourne', fin: s.t + 1000 };
-        sauter(400, 6);
+        // Trois touches rapides : un salto.
+        faireSalto();
+        emote('etoile', 900);
       } else {
         sauter(450, 8);
         emote(Math.random() < 0.5 ? 'coeur' : 'note', 1000);
@@ -416,6 +431,32 @@ export function Familier({ force, dort, ecran, nouveau = false }: Props) {
       if (dx * dx + dy * dy < 220 * 220) s.regard = { x: e.clientX, jusqua: s.t + 1500 };
     };
     addEventListener('pointermove', curseur);
+    // Partout ailleurs : il regarde où on touche, et parfois il y court.
+    const ailleurs = (e: PointerEvent) => {
+      if ((e.target as Element | null)?.closest?.('.familier')) return;
+      s.calme = 0;
+      if (s.action?.nom === 'sieste') s.action = null;
+      s.regard = { x: e.clientX, jusqua: s.t + 1200 };
+      s.oreille = 300;
+      if (Math.random() < 0.18 && !s.action && Math.abs(e.clientY - s.y) < 260) {
+        s.cible = e.clientX;
+        s.joie = 900;
+        s.pause = 0;
+      }
+    };
+    addEventListener('pointerdown', ailleurs, { passive: true });
+    // On fait défiler vite : il s'accroche, les oreilles en arrière.
+    let dernierDefil = scrollY;
+    const defile = () => {
+      const d = Math.abs(scrollY - dernierDefil);
+      dernierDefil = scrollY;
+      if (d > 40 && !immobile && s.saut <= 0) {
+        s.atterrit = 160;
+        s.oreille = 0;
+        s.action = s.action?.nom === 'sieste' ? s.action : { nom: 'triste', fin: s.t + 250 };
+      }
+    };
+    addEventListener('scroll', defile, { passive: true });
 
     // ——— Le sol de l'écran ———
     const trouverSol = (): Element | null => {
@@ -425,6 +466,17 @@ export function Familier({ force, dort, ecran, nouveau = false }: Props) {
       return document.querySelector('[data-sol-nav]');
     };
 
+    function dessinerFumees() {
+      const soir = document.documentElement.dataset.ambiance === 'soir';
+      s.fumees = s.fumees.filter((f) => s.t - f.debut < 560);
+      for (const f of s.fumees) dessinerFumee(ctx, Math.round(f.x), Math.round(f.y), (s.t - f.debut) / 560, f.graine, soir);
+    }
+    const faireSalto = (ms = 620) => {
+      if (immobile) return;
+      s.salto = ms;
+      sauter(ms, 15);
+    };
+
     function choisirAction() {
       const { dort } = vivant.current;
       if (dort && s.eveil <= 0) return;
@@ -432,6 +484,17 @@ export function Familier({ force, dort, ecran, nouveau = false }: Props) {
       const r = Math.random();
       if (s.calme > 25_000 && !enSeance) {
         s.action = { nom: 'sieste', fin: s.t + 15_000 };
+        return;
+      }
+      const heure = new Date().getHours();
+      if (heure >= 22 && r < 0.12) {
+        s.action = { nom: 'baille', fin: s.t + 1300 };
+        return;
+      }
+      if (r > 0.9 && !enSeance) {
+        // On joue ? La courbette, puis un petit bond.
+        s.action = { nom: 'courbette', fin: s.t + 900 };
+        emote('note', 800);
         return;
       }
       if (r < 0.22) s.action = { nom: 'assis', fin: s.t + 2500 + Math.random() * 3500 };
@@ -466,7 +529,8 @@ export function Familier({ force, dort, ecran, nouveau = false }: Props) {
         parler.current(DIT.evolution[0], 3000);
       }
       s.etape = etapeVraie;
-      for (const k of ['saut', 'hoche', 'joie', 'frappe', 'eveil', 'flash'] as const) if (s[k] > 0) s[k] = Math.max(0, s[k] - dt);
+      for (const k of ['saut', 'hoche', 'joie', 'frappe', 'eveil', 'flash', 'salto', 'atterrit', 'oreille'] as const)
+        if (s[k] > 0) s[k] = Math.max(0, s[k] - dt);
 
       // Une nouveauté l'attend : il le signale de temps en temps.
       if (vivant.current.nouveau && !s.emote && !dort && s.t % 5000 < dt) {
@@ -498,6 +562,15 @@ export function Familier({ force, dort, ecran, nouveau = false }: Props) {
         if (!s.salue && sol?.classList.contains('heros')) {
           s.salue = true;
           if (!vivant.current.dort) setTimeout(() => parler.current(salut()), 900);
+          // Le matin, la première fois : il s'étire.
+          const jour = new Date().toDateString();
+          if (new Date().getHours() < 11 && localStorage.getItem('keiko.familier.etire') !== jour && !vivant.current.dort) {
+            localStorage.setItem('keiko.familier.etire', jour);
+            setTimeout(() => {
+              s.action = { nom: 'courbette', fin: s.t + 1500 };
+              setTimeout(() => (s.action = { nom: 'baille', fin: s.t + 1200 }), 1700);
+            }, 600);
+          }
         }
       }
       ctx.clearRect(0, 0, W, H);
@@ -510,6 +583,7 @@ export function Familier({ force, dort, ecran, nouveau = false }: Props) {
         }
         s.grains = s.grains.filter((g) => g.vie < g.max);
         for (const g of s.grains) dessinerGrain(ctx, g);
+        dessinerFumees();
         hit.style.display = 'none';
         if (bulle.current) bulle.current.style.opacity = '0';
         dernierSol = rect ?? null;
@@ -537,6 +611,7 @@ export function Familier({ force, dort, ecran, nouveau = false }: Props) {
       // Ce qu'il fait.
       const endormi = (dort && s.eveil <= 0) || s.action?.nom === 'sieste';
       if (s.action && s.t > s.action.fin) {
+        if (s.action.nom === 'courbette') sauter(420, 8);
         s.action = null;
         s.pause = 600 + Math.random() * 1800;
       }
@@ -581,21 +656,41 @@ export function Familier({ force, dort, ecran, nouveau = false }: Props) {
       else if (s.regard && s.t >= s.regard.jusqua) s.regard = null;
       if (s.saut > 0) y -= Math.sin((1 - s.saut / s.sautMax) * Math.PI) * s.hautSaut * ECHELLE;
       s.y = y;
+      s.solY = solY;
+      // L'atterrissage : un instant écrasé, un peu de poussière.
+      const enLair = s.saut > 0 || !!s.bond;
+      if (s.etaitEnLair && !enLair && !immobile) {
+        s.atterrit = s.sautMax >= 500 ? 130 : 80;
+        poussiere(s.sautMax >= 500 ? 6 : 3);
+      }
+      s.etaitEnLair = enLair;
 
+      const galope = vitesse > 0 && s.joie > 0;
       const pose: Pose = endormi
         ? 'couche'
-        : s.bond || s.saut > 0
-          ? 'saut'
-          : s.action?.nom === 'assis' || s.action?.nom === 'baille' || s.action?.nom === 'triste' || s.action?.nom === 'ecoute'
-            ? 'assis'
-            : s.action?.nom === 'renifle'
-              ? 'renifle'
-              : vitesse > 0 && Math.floor(s.t / (s.joie > 0 ? 90 : 150)) % 2
-                ? 'marche'
-                : 'debout';
+        : s.atterrit > 0
+          ? 'accroupi'
+          : s.bond || s.saut > 0
+            ? 'saut'
+            : s.action?.nom === 'courbette'
+              ? 'courbette'
+              : s.action?.nom === 'assis' || s.action?.nom === 'baille' || s.action?.nom === 'triste' || s.action?.nom === 'ecoute'
+                ? 'assis'
+                : s.action?.nom === 'renifle'
+                  ? 'renifle'
+                  : galope
+                    ? Math.floor(s.t / 85) % 2
+                      ? 'galop1'
+                      : 'galop2'
+                    : vitesse > 0 && Math.floor(s.t / 150) % 2
+                      ? 'marche'
+                      : 'debout';
+      if (galope && Math.random() < 0.15) poussiere(1, s.dir);
       s.pose = pose;
       const yeux: Yeux = endormi || s.action?.nom === 'baille' ? 'fermes' : s.action?.nom === 'caresse' || s.joie > 1000 ? 'heureux' : 'ouverts';
-      const oreilles: Oreilles = s.ecoute || s.frappe > 0 || s.regard ? 'dressees' : s.action?.nom === 'triste' ? 'basses' : 'normales';
+      if (!endormi && Math.random() < dt / 4000) s.oreille = 160;
+      const oreilles: Oreilles =
+        s.ecoute || s.frappe > 0 || s.regard || s.oreille > 0 ? 'dressees' : s.action?.nom === 'triste' ? 'basses' : 'normales';
       const aura = (s.etape >= 6 ? 0.45 : 0) + Math.min(0.8, Math.max(0, s.serie - 1) * 0.16) + (s.joie > 0 ? 0.12 : 0) + (s.flash > 0 ? 0.8 : 0);
 
       const ox = Math.round(x / ECHELLE - LARGEUR / 2) + (s.hoche > 0 && !immobile ? Math.round(Math.sin(s.t / 40)) : 0);
@@ -647,8 +742,10 @@ export function Familier({ force, dort, ecran, nouveau = false }: Props) {
         yeux,
         oreilles,
         vitesse,
+        tourne: s.salto > 0 ? Math.min(3, Math.floor((1 - s.salto / 620) * 4.4)) : 0,
       });
       for (const g of s.grains) dessinerGrain(ctx, g);
+      dessinerFumees();
       if (endormi) dessinerEmote(ctx, ox + (s.dir === 1 ? 19 : 0), oy + 2, 'zz', s.t, soir);
       else if (s.emote && s.t < s.emote.fin)
         dessinerEmote(ctx, ox + (s.dir === 1 ? 16 : 3), oy - 9 - Math.round(((s.emote.fin - s.t) / 1200) * 2), s.emote.e, s.t, soir);
@@ -708,6 +805,8 @@ export function Familier({ force, dort, ecran, nouveau = false }: Props) {
       removeEventListener('keiko-compagnon', surSignal);
       removeEventListener('keiko-familier-choix', surChoix);
       removeEventListener('pointermove', curseur);
+      removeEventListener('pointerdown', ailleurs);
+      removeEventListener('scroll', defile);
       document.removeEventListener('visibilitychange', visibilite);
       hit.removeEventListener('pointerdown', down);
       hit.removeEventListener('pointermove', move);
