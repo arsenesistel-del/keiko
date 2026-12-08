@@ -1,8 +1,8 @@
 // 今日 : qu'est-ce que je fais maintenant ? Un bouton pour le 稽古 du jour, l'anneau, la semaine.
 
-import { anneau, estPratique, OBJECTIF_SEMAINE, semaine, type Journee } from '../journal';
-import { Compagnon } from '../ui/compagnon';
-import { useMemo } from 'preact/hooks';
+import { anneau, OBJECTIF_SEMAINE, semaine, type Journee } from '../journal';
+import { signaler } from '../familier/familier';
+import { useEffect, useMemo } from 'preact/hooks';
 import { composerSeance, suggestionDuJour } from '../seance';
 import { modePrefere } from '../mode';
 import { aller } from '../route';
@@ -55,6 +55,15 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
   const presentes = items.flatMap((i) => (i.type === 'intro' ? [i.kata] : []));
   const dues = exercices.filter((i) => i.type === 'ex' && donnees.cartes[`kata:${i.ex.id}:${canal}`]).length;
   const force = useMemo(() => calculerForce(donnees.cartes), [donnees.cartes]);
+  // L'anneau bouclé : le familier fête ça, une fois par jour.
+  useEffect(() => {
+    if (!a.complet || localStorage.getItem('keiko.anneauFete') === jour) return;
+    const id = setTimeout(() => {
+      localStorage.setItem('keiko.anneauFete', jour);
+      signaler('anneau');
+    }, 1400);
+    return () => clearTimeout(id);
+  }, [a.complet, jour]);
   const nomsKata = [...new Set(exercices.map((i) => (i.type === 'ex' ? (i.ex.kata.etiquette ?? i.ex.kata.ja) : '')))];
 
   return (
@@ -71,8 +80,7 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
 
       <BandeRang force={force} />
 
-      <section class="heros">
-        <Compagnon force={force} mode="balade" dort={!estPratique(j)} />
+      <section class="heros" data-sol>
         <p class="surtitre" lang="ja">
           今日の稽古
         </p>

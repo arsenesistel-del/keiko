@@ -8,7 +8,9 @@ import { PALIERS } from '../kata/moteur';
 import { bilanForce, RANGS, versSuivant } from '../rang';
 import { aller, retour } from '../route';
 import type { Donnees } from '../stockage';
-import { Compagnon, FORMES, formeSuivante } from '../ui/compagnon';
+import { FORMES, etapeForcee, formeSuivante } from '../familier/formes';
+import { choix } from '../familier/garde-robe';
+import { estSoir, Vitrine } from '../familier/vitrine';
 import { etapeDe } from '../rang';
 import { Compteur, SceauRang } from '../ui/rang';
 
@@ -31,7 +33,17 @@ export function RangEcran({ donnees }: { donnees: Donnees }) {
       </header>
 
       <section class="rang-heros">
-        <Compagnon force={b.force} mode="vitrine" />
+        <button class="vers-familier" onClick={() => aller({ nom: 'familier' })} aria-label="Ouvrir sa garde-robe">
+          <Vitrine
+            pelage={choix().pelage}
+            accessoire={choix().accessoire}
+            etape={etapeForcee() ?? etapeDe(v.rang)}
+            echelle={5}
+            largeur={56}
+            hauteur={34}
+            soir={estSoir()}
+          />
+        </button>
         <p class="forme-nom">
           <span lang="ja">{FORMES[etapeDe(v.rang)].ja}</span> {FORMES[etapeDe(v.rang)].nom}
         </p>
@@ -59,16 +71,21 @@ export function RangEcran({ donnees }: { donnees: Donnees }) {
 
       <section class="formes">
         <h2 class="section-titre">
-          Ton compagnon <span lang="ja">狐</span>
+          {choix().nom || 'Ton familier'} <span lang="ja">狐</span>
         </h2>
         <p class="doux">
           {FORMES[etapeDe(v.rang)].dit}{' '}
           {formeSuivante(v.rang) ? (
             <>
-              Prochaine forme, <span lang="ja">{formeSuivante(v.rang)!.forme.ja}</span>, au rang <span lang="ja">{formeSuivante(v.rang)!.rang.ja}</span>.
+              Prochaine forme, <span lang="ja">{formeSuivante(v.rang)!.forme.ja}</span>, au rang{' '}
+              <span lang="ja">{formeSuivante(v.rang)!.rang.ja}</span>.
             </>
           ) : null}
         </p>
+        <button class="lien-familier" onClick={() => aller({ nom: 'familier' })}>
+          <span lang="ja">狐の間</span> Sa garde-robe : pelages et accessoires à débloquer
+          <span aria-hidden="true">›</span>
+        </button>
         <ol class="formes-liste">
           {FORMES.map((f, k) => (
             <li key={f.ja} class={k < etapeDe(v.rang) ? 'atteint' : k === etapeDe(v.rang) ? 'actuel' : 'a-venir'}>

@@ -1,0 +1,649 @@
+// Le familier vivant : un seul renard pour toute l'appli, dessiné sur une couche transparente
+// au-dessus des écrans. Il marche sur un « sol » que chaque écran désigne (l'élément marqué
+// data-sol : le 稽古 sur l'accueil, la réponse pendant la séance ; sinon la barre des onglets),
+// et bondit de l'un à l'autre quand on change d'écran. On peut le toucher (il réagit et parle),
+// le caresser (glisser le doigt dessus), le garder appuyé pour ouvrir sa garde-robe ; sur PC il
+// regarde le curseur. Il réagit à la séance : juste, faux, série, micro, clavier, palier, rang.
+
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { aller } from '../route';
+import {
+  dessinerEmote,
+  dessinerGrain,
+  dessinerRenard,
+  grainDe,
+  HAUTEUR,
+  LARGEUR,
+  type Emote,
+  type Grain,
+  type Oreilles,
+  type Pose,
+  type Yeux,
+} from './dessin';
+import { choix, pelageDe } from './garde-robe';
+import { compagnonActif, etapeForcee } from './formes';
+import { etapeDe, rangDe } from '../rang';
+
+export type Signal = 'juste' | 'faux' | 'palier' | 'rang' | 'onglet' | 'ecoute' | 'ecoute-fin' | 'frappe' | 'serie' | 'anneau' | 'reveil';
+export interface DetailSignal {
+  type: Signal;
+  x?: number;
+  n?: number;
+}
+export const signaler = (type: Signal, extra: Omit<DetailSignal, 'type'> = {}) =>
+  dispatchEvent(new CustomEvent<DetailSignal>('keiko-compagnon', { detail: { type, ...extra } }));
+
+/** Ce qu'il dit : du japonais simple, la traduction en touchant la bulle. */
+type Replique = [string, string];
+const DIT: Record<string, Replique[]> = {
+  juste: [
+    ['いいね！', 'Bien !'],
+    ['すごい！', 'Génial !'],
+    ['その調子！', 'Continue comme ça !'],
+    ['完璧！', 'Parfait !'],
+    ['ナイス！', 'Joli !'],
+    ['さすが！', 'Comme prévu, bravo !'],
+  ],
+  serie: [
+    ['連続だ！', 'Une série !'],
+    ['止まらない！', 'Plus rien ne t’arrête !'],
+    ['燃えてる！', 'Tu es en feu !'],
+  ],
+  faux: [
+    ['どんまい！', 'C’est rien !'],
+    ['もう一回！', 'Encore une fois !'],
+    ['惜しい！', 'Presque !'],
+    ['大丈夫、大丈夫', 'Ça va, ça va'],
+  ],
+  palier: [
+    ['強くなった！', 'Tu es devenu plus fort !'],
+    ['新しい段階だ！', 'Un nouveau palier !'],
+  ],
+  evolution: [['進化した！', 'J’ai évolué !']],
+  toucher: [
+    ['なに？', 'Quoi ?'],
+    ['くすぐったい！', 'Ça chatouille !'],
+    ['へへっ', 'Héhé'],
+    ['稽古しよう！', 'On s’entraîne ?'],
+    ['がんばって！', 'Courage !'],
+    ['お腹すいた…', 'J’ai faim…'],
+    ['元気？', 'Ça va ?'],
+    ['一緒にがんばろう！', 'On s’y met ensemble !'],
+  ],
+  agace: [
+    ['もう、やめて！', 'Arrête, enfin !'],
+    ['目が回る〜', 'J’ai la tête qui tourne…'],
+  ],
+  caresse: [
+    ['気持ちいい…', 'Que c’est bon…'],
+    ['もっと！', 'Encore !'],
+    ['ふふっ', 'Hihi'],
+  ],
+  reveil: [['おはよう！稽古する？', 'Bonjour ! On s’entraîne ?']],
+  ecoute: [['聞いてるよ', 'Je t’écoute']],
+  anneau: [['おめでとう！', 'Félicitations !']],
+  fini: [['お疲れさま！', 'Beau travail !']],
+};
+const auHasard = <T,>(xs: T[]) => xs[Math.floor(Math.random() * xs.length)];
+function salut(): Replique {
+  const h = new Date().getHours();
+  if (h < 4) return ['まだ起きてるの？', 'Tu ne dors pas encore ?'];
+  if (h < 11) return ['おはよう！', 'Bonjour !'];
+  if (h < 18) return ['こんにちは！', 'Salut !'];
+  return ['こんばんは！', 'Bonsoir !'];
+}
+
+interface Props {
+  force: number;
+  /** Rien de fait aujourd'hui : il dort sur l'accueil. */
+  dort: boolean;
+  /** Clé de l'écran : quand elle change, il cherche son nouveau sol. */
+  ecran: string;
+  /** Quelque chose de neuf l'attend dans sa garde-robe. */
+  nouveau?: boolean;
+}
+
+const ECHELLE = 3;
+
+export function Familier({ force, dort, ecran, nouveau = false }: Props) {
+  const toile = useRef<HTMLCanvasElement>(null);
+  const touche = useRef<HTMLDivElement>(null);
+  const bulle = useRef<HTMLDivElement>(null);
+  const [replique, setReplique] = useState<{ r: Replique; fr: boolean; k: number } | null>(null);
+  const [actif, setActif] = useState(compagnonActif);
+  const vivant = useRef({ force, dort, ecran, nouveau });
+  vivant.current = { force, dort, ecran, nouveau };
+  const parler = useRef<(r: Replique, ms?: number) => void>(() => {});
+
+  useEffect(() => {
+    const f = () => setActif(compagnonActif());
+    addEventListener('keiko-familier-choix', f);
+    return () => removeEventListener('keiko-familier-choix', f);
+  }, []);
+
+  useEffect(() => {
+    if (!actif) return;
+    const c = toile.current!;
+    const ctx = c.getContext('2d')!;
+    const immobile = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let W = 0;
+    let H = 0;
+    const taille = () => {
+      W = Math.ceil(innerWidth / ECHELLE);
+      H = Math.ceil(innerHeight / ECHELLE);
+      c.width = W;
+      c.height = H;
+      c.style.width = `${W * ECHELLE}px`;
+      c.style.height = `${H * ECHELLE}px`;
+    };
+    taille();
+    addEventListener('resize', taille);
+
+    let pelage = pelageDe(choix().pelage);
+    let accessoire = choix().accessoire;
+    const surChoix = () => {
+      pelage = pelageDe(choix().pelage);
+      accessoire = choix().accessoire;
+    };
+    addEventListener('keiko-familier-choix', surChoix);
+
+    // ——— L'état du renard (en px CSS) ———
+    const s = {
+      x: innerWidth * 0.6,
+      y: -1,
+      dir: 1 as 1 | -1,
+      cible: innerWidth * 0.5,
+      vitesse: 0,
+      pose: 'debout' as Pose,
+      action: null as null | { nom: string; fin: number },
+      pause: 1200,
+      t: 0,
+      saut: 0,
+      sautMax: 1,
+      hautSaut: 9,
+      hoche: 0,
+      joie: 0,
+      serie: 0,
+      ecoute: false,
+      frappe: 0,
+      eveil: 0,
+      etape: -1,
+      flash: 0,
+      emote: null as null | { e: Emote; fin: number },
+      sol: null as Element | null,
+      bond: null as null | { x0: number; y0: number; debut: number; duree: number },
+      calme: 0,
+      touches: [] as number[],
+      regard: null as null | { x: number; jusqua: number },
+      grains: [] as Grain[],
+      ongletX: null as number | null,
+      salue: false,
+      forceMin: 0,
+    };
+    const emote = (e: Emote, ms = 1200) => (s.emote = { e, fin: s.t + ms });
+    const sauter = (ms = 520, haut = 9) => {
+      if (immobile) return;
+      s.saut = s.sautMax = ms;
+      s.hautSaut = haut;
+    };
+    const eclats = (n: number, couleurs: string[], force = 1) => {
+      if (immobile) return;
+      for (let k = 0; k < n; k++) {
+        const a = Math.random() * Math.PI * 2;
+        const v = (0.012 + Math.random() * 0.016) * force;
+        s.grains.push({
+          x: s.x / ECHELLE,
+          y: s.y / ECHELLE - 8,
+          vx: Math.cos(a) * v,
+          vy: Math.sin(a) * v - 0.012,
+          vie: 0,
+          max: 600 + Math.random() * 500,
+          c: couleurs[k % couleurs.length],
+          forme: Math.random() < 0.3 ? 'plus' : 'point',
+        });
+      }
+    };
+    parler.current = (r, ms = 2400) => {
+      setReplique({ r, fr: false, k: Math.random() });
+      clearTimeout(minuterieBulle);
+      minuterieBulle = setTimeout(() => setReplique(null), ms);
+    };
+    let minuterieBulle: ReturnType<typeof setTimeout> | undefined;
+    const dire = (cle: string, proba = 1) => Math.random() < proba && parler.current(auHasard(DIT[cle]));
+
+    const surSignal = (ev: Event) => {
+      const d = (ev as CustomEvent<DetailSignal>).detail;
+      s.calme = 0;
+      switch (d.type) {
+        case 'juste':
+          sauter();
+          s.joie = 1600;
+          s.action = null;
+          eclats(10, [pelage.c.Y, pelage.c.O, '#d0452b']);
+          if (s.serie < 4) dire('juste', 0.45);
+          break;
+        case 'faux':
+          s.hoche = 500;
+          s.pause = 1400;
+          s.action = { nom: 'triste', fin: s.t + 1400 };
+          emote('goutte', 1200);
+          dire('faux', 0.5);
+          break;
+        case 'palier':
+          sauter(800, 14);
+          eclats(28, ['#ffd36a', '#e5b24a', '#d0452b', '#ffffff'], 1.6);
+          emote('etoile', 1500);
+          dire('palier');
+          break;
+        case 'rang':
+          if (d.n != null) s.forceMin = d.n;
+          sauter(900, 16);
+          s.flash = 700;
+          eclats(50, ['#ffd36a', '#e5b24a', '#d0452b', '#ffffff'], 2);
+          break;
+        case 'serie':
+          s.serie = d.n ?? 0;
+          if (s.serie === 5 || s.serie === 10 || s.serie === 15 || s.serie === 20) {
+            dire('serie');
+            emote('etoile', 1200);
+          }
+          break;
+        case 'onglet':
+          if (d.x != null) {
+            s.ongletX = d.x;
+            s.cible = d.x;
+            s.joie = 1200;
+            s.pause = 0;
+            s.action = null;
+          }
+          break;
+        case 'ecoute':
+          s.ecoute = true;
+          s.action = { nom: 'ecoute', fin: s.t + 60_000 };
+          emote('exclam', 700);
+          break;
+        case 'ecoute-fin':
+          s.ecoute = false;
+          s.action = null;
+          break;
+        case 'frappe':
+          s.frappe = 700;
+          if (Math.random() < 0.12 && s.saut <= 0) sauter(300, 4);
+          break;
+        case 'anneau':
+          sauter(700, 14);
+          setTimeout(() => sauter(600, 10), 750);
+          eclats(30, ['#ffd36a', '#d0452b', '#ffffff'], 1.6);
+          dire('anneau');
+          break;
+        case 'reveil':
+          s.eveil = 60_000;
+          break;
+      }
+    };
+    addEventListener('keiko-compagnon', surSignal);
+
+    // ——— Le toucher ———
+    let appui: { x: number; y: number; debut: number; bouge: number; long: ReturnType<typeof setTimeout> } | null = null;
+    const hit = touche.current!;
+    const down = (e: PointerEvent) => {
+      e.preventDefault();
+      hit.setPointerCapture(e.pointerId);
+      appui = {
+        x: e.clientX,
+        y: e.clientY,
+        debut: performance.now(),
+        bouge: 0,
+        long: setTimeout(() => {
+          if (appui && appui.bouge < 30) {
+            appui = null;
+            emote('coeur', 900);
+            aller({ nom: 'familier' });
+          }
+        }, 650),
+      };
+    };
+    const move = (e: PointerEvent) => {
+      if (!appui) return;
+      appui.bouge += Math.abs(e.movementX) + Math.abs(e.movementY);
+      if (appui.bouge > 30) {
+        clearTimeout(appui.long);
+        // Caresse.
+        s.action = { nom: 'caresse', fin: s.t + 900 };
+        if (Math.random() < 0.08)
+          s.grains.push({
+            x: s.x / ECHELLE + (Math.random() - 0.5) * 10,
+            y: s.y / ECHELLE - 18,
+            vx: 0,
+            vy: -0.01,
+            vie: 0,
+            max: 900,
+            c: '#ff8fa8',
+            forme: 'plus',
+          });
+        if (appui.bouge > 400 && !s.emote) {
+          emote('coeur', 1000);
+          dire('caresse', 0.6);
+          appui.bouge = 31;
+        }
+      }
+    };
+    const up = () => {
+      if (!appui) return;
+      clearTimeout(appui.long);
+      const court = performance.now() - appui.debut < 400 && appui.bouge < 30;
+      appui = null;
+      if (!court) return;
+      s.calme = 0;
+      const { dort } = vivant.current;
+      if (dort && s.eveil <= 0 && s.pose === 'couche') {
+        s.eveil = 60_000;
+        sauter(600, 10);
+        emote('exclam', 800);
+        dire('reveil');
+        return;
+      }
+      if (vivant.current.nouveau) {
+        sauter(500, 10);
+        emote('etoile', 900);
+        parler.current(['新しい衣装！', 'Une nouvelle tenue !'], 1400);
+        setTimeout(() => aller({ nom: 'familier' }), 900);
+        return;
+      }
+      s.touches = [...s.touches.filter((t) => s.t - t < 2500), s.t];
+      if (s.touches.length >= 5) {
+        s.action = { nom: 'tourne', fin: s.t + 1400 };
+        emote('colere', 1400);
+        dire('agace');
+        s.touches = [];
+      } else if (s.touches.length === 3) {
+        s.action = { nom: 'tourne', fin: s.t + 1000 };
+        sauter(400, 6);
+      } else {
+        sauter(450, 8);
+        emote(Math.random() < 0.5 ? 'coeur' : 'note', 1000);
+        dire('toucher', 0.7);
+      }
+    };
+    hit.addEventListener('pointerdown', down);
+    hit.addEventListener('pointermove', move);
+    hit.addEventListener('pointerup', up);
+    hit.addEventListener('pointercancel', () => (appui = null));
+    // Sur PC : il tourne la tête vers le curseur quand il passe près.
+    const curseur = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse') return;
+      const dx = e.clientX - s.x;
+      const dy = e.clientY - s.y;
+      if (dx * dx + dy * dy < 220 * 220) s.regard = { x: e.clientX, jusqua: s.t + 1500 };
+    };
+    addEventListener('pointermove', curseur);
+
+    // ——— Le sol de l'écran ———
+    const trouverSol = (): Element | null => {
+      const marque = document.querySelector('[data-sol]');
+      if (marque) return marque;
+      if (innerWidth >= 900) return document.querySelector('[data-sol-pc]');
+      return document.querySelector('[data-sol-nav]');
+    };
+
+    function choisirAction() {
+      const { dort } = vivant.current;
+      if (dort && s.eveil <= 0) return;
+      const enSeance = !!document.querySelector('.keiko, .fin');
+      const r = Math.random();
+      if (s.calme > 25_000 && !enSeance) {
+        s.action = { nom: 'sieste', fin: s.t + 15_000 };
+        return;
+      }
+      if (r < 0.22) s.action = { nom: 'assis', fin: s.t + 2500 + Math.random() * 3500 };
+      else if (r < 0.34) s.action = { nom: 'renifle', fin: s.t + 1300 };
+      else if (r < 0.42) {
+        s.action = { nom: 'baille', fin: s.t + 1100 };
+      } else if (r < 0.48 && !enSeance) s.action = { nom: 'tourne', fin: s.t + 1100 };
+      else if (r < 0.54) {
+        s.action = { nom: 'regarde', fin: s.t + 1600 };
+        emote(Math.random() < 0.5 ? 'note' : 'question', 900);
+      } else {
+        s.action = null;
+        s.pause = 0;
+      }
+    }
+
+    let avant = performance.now();
+    let id = 0;
+    let dernierSol: DOMRect | null = null;
+    function pas(maintenant: number) {
+      const dt = Math.min(64, maintenant - avant);
+      avant = maintenant;
+      s.t += dt;
+      s.calme += dt;
+      const { force, dort } = vivant.current;
+      const etapeVraie = etapeForcee() ?? etapeDe(rangDe(Math.max(force, s.forceMin)));
+      if (s.etape >= 0 && etapeVraie > s.etape) {
+        // Il évolue sous nos yeux.
+        s.flash = 900;
+        sauter(900, 16);
+        eclats(50, ['#ffd36a', '#e5b24a', '#ffffff', pelage.c.O], 2);
+        parler.current(DIT.evolution[0], 3000);
+      }
+      s.etape = etapeVraie;
+      for (const k of ['saut', 'hoche', 'joie', 'frappe', 'eveil', 'flash'] as const) if (s[k] > 0) s[k] = Math.max(0, s[k] - dt);
+
+      // Une nouveauté l'attend : il le signale de temps en temps.
+      if (vivant.current.nouveau && !s.emote && !dort && s.t % 5000 < dt) {
+        emote('exclam', 1400);
+        sauter(380, 5);
+      }
+
+      // Le sol.
+      const sol = trouverSol();
+      const rect = sol?.getBoundingClientRect();
+      const visible = !!rect && rect.width > 0 && rect.top > 30 && rect.top < innerHeight + 4;
+      if (sol !== s.sol) {
+        if (s.sol && rect && s.y > 0 && !immobile) s.bond = { x0: s.x, y0: s.y, debut: s.t, duree: 560 };
+        s.sol = sol;
+        s.ecoute = false;
+        if (s.action?.nom === 'ecoute') s.action = null;
+        if (rect && s.ongletX != null && sol?.hasAttribute('data-sol-nav')) s.cible = s.ongletX;
+        else if (rect) s.cible = Math.min(rect.right - 30, Math.max(rect.left + 30, s.x));
+        s.ongletX = null;
+        if (!s.salue && sol?.classList.contains('heros')) {
+          s.salue = true;
+          if (!vivant.current.dort) setTimeout(() => parler.current(salut()), 900);
+        }
+      }
+      ctx.clearRect(0, 0, W, H);
+      if (!rect || !visible) {
+        hit.style.display = 'none';
+        if (bulle.current) bulle.current.style.opacity = '0';
+        dernierSol = rect ?? null;
+        id = requestAnimationFrame(pas);
+        return;
+      }
+      const xmin = rect.left + 24;
+      const xmax = Math.max(xmin + 1, rect.right - 24);
+      const solY = (sol as HTMLElement).dataset.sol === 'bas' ? rect.bottom - 2 : rect.top + 1;
+      if (s.y < 0) {
+        s.y = solY;
+        s.x = Math.min(xmax, Math.max(xmin, s.x));
+      }
+      dernierSol = rect;
+      void dernierSol;
+
+      // Ce qu'il fait.
+      const endormi = (dort && s.eveil <= 0) || s.action?.nom === 'sieste';
+      if (s.action && s.t > s.action.fin) {
+        s.action = null;
+        s.pause = 600 + Math.random() * 1800;
+      }
+      let vitesse = 0;
+      if (!endormi && !s.bond && !immobile) {
+        if (s.action) {
+          if (s.action.nom === 'tourne' && Math.floor(s.t / 110) % 2) s.dir = (s.dir * -1) as 1 | -1;
+        } else if (s.pause > 0) {
+          s.pause -= dt;
+          if (s.pause <= 0 && Math.random() < 0.55) choisirAction();
+        } else {
+          const v = (s.joie > 0 ? 0.16 : 0.045) * dt;
+          const d = s.cible - s.x;
+          if (Math.abs(d) <= v) {
+            s.x = s.cible;
+            s.pause = s.joie > 0 ? 150 : 700 + Math.random() * 2600;
+            s.cible = xmin + Math.random() * (xmax - xmin);
+          } else {
+            s.dir = d > 0 ? 1 : -1;
+            s.x += Math.sign(d) * v;
+            vitesse = v / dt;
+          }
+        }
+      }
+      s.cible = Math.min(xmax, Math.max(xmin, s.cible));
+      s.x = Math.min(xmax, Math.max(xmin, s.x));
+      s.vitesse = vitesse;
+
+      // Le bond d'un sol à l'autre.
+      let x = s.x;
+      let y = solY;
+      if (s.bond) {
+        const k = Math.min(1, (s.t - s.bond.debut) / s.bond.duree);
+        x = s.bond.x0 + (s.x - s.bond.x0) * k;
+        y = s.bond.y0 + (solY - s.bond.y0) * k - Math.sin(k * Math.PI) * 70;
+        if (k >= 1) {
+          s.bond = null;
+          eclats(6, ['#ffffff', pelage.c.Y]);
+        }
+      }
+      if (s.regard && s.t < s.regard.jusqua && !s.bond && s.pause > 0) s.dir = s.regard.x >= s.x ? 1 : -1;
+      else if (s.regard && s.t >= s.regard.jusqua) s.regard = null;
+      if (s.saut > 0) y -= Math.sin((1 - s.saut / s.sautMax) * Math.PI) * s.hautSaut * ECHELLE;
+      s.y = y;
+
+      const pose: Pose = endormi
+        ? 'couche'
+        : s.bond || s.saut > 0
+          ? 'saut'
+          : s.action?.nom === 'assis' || s.action?.nom === 'baille' || s.action?.nom === 'triste' || s.action?.nom === 'ecoute'
+            ? 'assis'
+            : s.action?.nom === 'renifle'
+              ? 'renifle'
+              : vitesse > 0 && Math.floor(s.t / (s.joie > 0 ? 90 : 150)) % 2
+                ? 'marche'
+                : 'debout';
+      s.pose = pose;
+      const yeux: Yeux = endormi || s.action?.nom === 'baille' ? 'fermes' : s.action?.nom === 'caresse' || s.joie > 1000 ? 'heureux' : 'ouverts';
+      const oreilles: Oreilles = s.ecoute || s.frappe > 0 || s.regard ? 'dressees' : s.action?.nom === 'triste' ? 'basses' : 'normales';
+      const aura = (s.etape >= 6 ? 0.45 : 0) + Math.min(0.8, Math.max(0, s.serie - 1) * 0.16) + (s.joie > 0 ? 0.12 : 0) + (s.flash > 0 ? 0.8 : 0);
+
+      const ox = Math.round(x / ECHELLE - LARGEUR / 2) + (s.hoche > 0 && !immobile ? Math.round(Math.sin(s.t / 40)) : 0);
+      const oy = Math.round(y / ECHELLE) - HAUTEUR;
+      const soir = document.documentElement.dataset.ambiance === 'soir';
+
+      // Les particules du pelage.
+      if (!immobile && pelage.particule) {
+        const marche = vitesse > 0;
+        const freq = {
+          neige: marche ? 0.25 : 0.05,
+          petales: marche ? 0.2 : 0.03,
+          feuilles: marche ? 0.15 : 0.02,
+          etoiles: 0.05,
+          eclairs: 0.05,
+          fumee: 0.12,
+          braises: 0.14,
+          paillettes: 0.08,
+          lucioles: 0.02,
+        }[pelage.particule];
+        if (Math.random() < freq * (dt / 16)) s.grains.push(grainDe(pelage.particule, ox + 2, oy + 4));
+      }
+      for (const g of s.grains) {
+        g.vie += dt;
+        g.x += g.vx * dt;
+        g.y += g.vy * dt;
+        if (g.forme === 'point' && g.c.startsWith('#') && g.vy < 0 && pelage.particule !== 'braises') g.vy += 0.00003 * dt;
+      }
+      s.grains = s.grains.filter((g) => g.vie < g.max);
+
+      if (s.flash > 0) {
+        ctx.fillStyle = `rgba(255,240,200,${(s.flash / 900) * 0.5})`;
+        ctx.beginPath();
+        ctx.arc(ox + LARGEUR / 2, oy + 8, 14 + (1 - s.flash / 900) * 10, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      const boite = dessinerRenard({
+        ctx,
+        ox,
+        oy,
+        dir: s.dir,
+        t: immobile ? 0 : s.t,
+        pose,
+        etape: s.etape,
+        pelage,
+        accessoire,
+        soir,
+        aura,
+        yeux,
+        oreilles,
+        vitesse,
+      });
+      for (const g of s.grains) dessinerGrain(ctx, g);
+      if (endormi) dessinerEmote(ctx, ox + (s.dir === 1 ? 19 : 0), oy + 2, 'zz', s.t, soir);
+      else if (s.emote && s.t < s.emote.fin)
+        dessinerEmote(ctx, ox + (s.dir === 1 ? 16 : 3), oy - 9 - Math.round(((s.emote.fin - s.t) / 1200) * 2), s.emote.e, s.t, soir);
+      else s.emote = null;
+
+      // La zone qu'on peut toucher, et la bulle.
+      hit.style.display = 'block';
+      hit.style.transform = `translate(${(boite.x + 2) * ECHELLE}px, ${(boite.y + 2) * ECHELLE}px)`;
+      hit.style.width = `${(boite.w - 4) * ECHELLE}px`;
+      hit.style.height = `${(boite.h - 2) * ECHELLE}px`;
+      if (bulle.current) {
+        const bw = bulle.current.offsetWidth;
+        const bx = Math.min(innerWidth - bw - 8, Math.max(8, x - bw / 2));
+        bulle.current.style.transform = `translate(${bx}px, ${oy * ECHELLE - bulle.current.offsetHeight - 14}px)`;
+        bulle.current.style.opacity = '1';
+        bulle.current.style.setProperty('--pointe', `${Math.min(bw - 16, Math.max(16, x - bx))}px`);
+      }
+      id = requestAnimationFrame(pas);
+    }
+    id = requestAnimationFrame(pas);
+    const visibilite = () => {
+      cancelAnimationFrame(id);
+      if (document.visibilityState === 'visible') {
+        avant = performance.now();
+        id = requestAnimationFrame(pas);
+      }
+    };
+    document.addEventListener('visibilitychange', visibilite);
+    function nettoyer() {
+      cancelAnimationFrame(id);
+      removeEventListener('resize', taille);
+      removeEventListener('keiko-compagnon', surSignal);
+      removeEventListener('keiko-familier-choix', surChoix);
+      removeEventListener('pointermove', curseur);
+      document.removeEventListener('visibilitychange', visibilite);
+      hit.removeEventListener('pointerdown', down);
+      hit.removeEventListener('pointermove', move);
+      hit.removeEventListener('pointerup', up);
+      clearTimeout(minuterieBulle);
+    }
+    return nettoyer;
+  }, [actif]);
+
+  // Quand rien n'est fait mais qu'on revient sur l'accueil plus tard : il se rendort.
+  useEffect(() => {
+    if (ecran !== 'aujourdhui') setReplique(null);
+  }, [ecran]);
+
+  if (!actif) return null;
+  return (
+    <div class="familier" aria-hidden="true">
+      <canvas ref={toile} class="familier-toile" />
+      <div ref={touche} class="familier-touche" title="Touche-le, caresse-le, ou garde le doigt appuyé pour sa garde-robe" />
+      {replique && (
+        <div ref={bulle} key={replique.k} class="familier-bulle" style={{ opacity: 0 }} onClick={() => setReplique((r) => r && { ...r, fr: !r.fr })}>
+          <span lang="ja">{replique.r[0]}</span>
+          {replique.fr && <small>{replique.r[1]}</small>}
+        </div>
+      )}
+    </div>
+  );
+}

@@ -12,7 +12,7 @@ import { semaine, totaux } from '../journal';
 import type { Donnees } from '../stockage';
 import { Fautes } from './fautes';
 import { BandeRang } from '../ui/rang';
-import { compagnonActif, reglerCompagnon } from '../ui/compagnon';
+import { compagnonActif, reglerCompagnon } from '../familier/formes';
 import { force } from '../rang';
 import { ReglageIA } from './reglage-ia';
 
@@ -231,9 +231,13 @@ function ChoixCompagnon() {
   return (
     <>
       <h2 class="section-titre">
-        <span lang="ja">狐</span> Le compagnon
+        <span lang="ja">狐</span> Le familier
       </h2>
-      <div class="choix" role="radiogroup" aria-label="Compagnon">
+      <button class="lien-familier" onClick={() => aller({ nom: 'familier' })}>
+        <span lang="ja">狐の間</span> Pelages, accessoires, son nom
+        <span aria-hidden="true">›</span>
+      </button>
+      <div class="choix" role="radiogroup" aria-label="Familier">
         {(
           [
             [true, 'Visible'],
