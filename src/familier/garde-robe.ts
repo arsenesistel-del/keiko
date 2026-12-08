@@ -2,6 +2,7 @@
 // (jours de pratique, paliers, phrases dites, réflexes, séries, rang). Rien ne s'achète,
 // rien ne se perd : tout se recalcule à partir des données, seul le choix est gardé.
 
+import { defisReleves } from '../bilan';
 import { anneau, totaux } from '../journal';
 import { bilanForce, rangDe } from '../rang';
 import type { Donnees } from '../stockage';
@@ -19,6 +20,21 @@ export interface Stats {
   ecoutes: number;
   riho: number;
   rang: number;
+  /** Défis de la semaine relevés. */
+  defis: number;
+  /** Passages de vidéo compris. */
+  videos: number;
+  /** Kata commencés. */
+  kata: number;
+}
+
+/** Passages compris dans les vidéos suivies (gardées sur l'appareil). */
+function passagesCompris(): number {
+  try {
+    return (JSON.parse(localStorage.getItem('keiko.videos') ?? '[]') as { compris?: number[] }[]).reduce((n, v) => n + (v.compris?.length ?? 0), 0);
+  } catch {
+    return 0;
+  }
 }
 
 const CLE_SERIE = 'keiko.serieMax';
@@ -45,10 +61,27 @@ export function stats(d: Pick<Donnees, 'cartes' | 'journal' | 'riho'>): Stats {
     ecoutes: js.reduce((n, j) => n + (j.dicteesJustes ?? 0), 0),
     riho: d.riho.length,
     rang: rangDe(b.force).n,
+    defis: defisReleves(d.journal, new Date()),
+    videos: passagesCompris(),
+    kata: b.commences,
   };
 }
 
-export type Particule = 'neige' | 'petales' | 'etoiles' | 'eclairs' | 'fumee' | 'braises' | 'feuilles' | 'paillettes' | 'lucioles' | null;
+export type Particule =
+  | 'neige'
+  | 'petales'
+  | 'etoiles'
+  | 'eclairs'
+  | 'fumee'
+  | 'braises'
+  | 'feuilles'
+  | 'paillettes'
+  | 'lucioles'
+  | 'nuages'
+  | 'bulles'
+  | 'lune'
+  | 'arcenciel'
+  | null;
 
 export interface Pelage {
   id: string;
@@ -205,6 +238,62 @@ export const PELAGES: Pelage[] = [
   },
 ];
 
+PELAGES.push(
+  {
+    id: 'kumo',
+    ja: '雲',
+    nom: 'Kumo',
+    dit: 'Gris perle, il traîne de petits nuages derrière lui.',
+    c: { B: '#dfe4ea', D: '#8e9aab', W: '#ffffff', M: '#a9b6c8', E: '#3b4a63', N: '#3b4a63', O: '#cfe3ff', Y: '#ffffff' },
+    contour: 'rgba(50,60,80,0.6)',
+    particule: 'nuages',
+    aura: ['rgba(200,215,235,0.6)', 'rgba(255,255,255,0.6)'],
+    condition: 'Un défi de la semaine relevé',
+    cle: 'defis',
+    seuil: 1,
+  },
+  {
+    id: 'umi',
+    ja: '海',
+    nom: 'Umi',
+    dit: 'Bleu d’océan et crête d’écume, des bulles montent quand il passe.',
+    c: { B: '#2368a8', D: '#123a66', W: '#e8f6ff', M: '#7fd3f0', E: '#fff6c8', N: '#0b2440', O: '#5fd0ff', Y: '#e8fbff' },
+    contour: 'rgba(8,30,60,0.65)',
+    particule: 'bulles',
+    aura: ['rgba(95,208,255,0.55)', 'rgba(232,251,255,0.55)'],
+    condition: '10 passages de vidéo compris',
+    cle: 'videos',
+    seuil: 10,
+  },
+  {
+    id: 'tsuki',
+    ja: '月',
+    nom: 'Tsuki',
+    dit: 'Argent de lune, yeux bleu glacier, une poussière de lune flotte autour.',
+    c: { B: '#c9ccd6', D: '#7b8194', W: '#f7f8ff', M: '#9fb7ff', E: '#4aa8ff', N: '#2a2f40', O: '#bcd0ff', Y: '#ffffff' },
+    soir: { B: '#d9dcea' },
+    contour: 'rgba(30,34,50,0.6)',
+    particule: 'lune',
+    aura: ['rgba(188,208,255,0.6)', 'rgba(255,255,255,0.55)'],
+    condition: '60 kata commencés',
+    cle: 'kata',
+    seuil: 60,
+  },
+  {
+    id: 'niji',
+    ja: '虹',
+    nom: 'Niji',
+    dit: 'Son pelage passe par toutes les couleurs, il laisse une traînée d’arc-en-ciel.',
+    c: { B: '#e85d75', D: '#7a2a52', W: '#ffffff', M: '#ffd36a', E: '#2b2420', N: '#2b2420', O: '#7fe0ff', Y: '#fff6c8' },
+    contour: 'rgba(40,20,40,0.6)',
+    particule: 'arcenciel',
+    aura: ['rgba(255,120,160,0.55)', 'rgba(120,220,255,0.55)'],
+    condition: '5 défis de la semaine relevés',
+    cle: 'defis',
+    seuil: 5,
+  },
+);
+
 export type Accroche = 'tete' | 'cou' | 'cote';
 
 export interface Accessoire {
@@ -292,6 +381,36 @@ export const ACCESSOIRES: Accessoire[] = [
     seuil: 50,
   },
 ];
+
+ACCESSOIRES.push(
+  {
+    id: 'fude',
+    ja: '筆',
+    nom: 'Pinceau',
+    dit: 'Un pinceau de calligraphe tenu dans la gueule.',
+    condition: '3 000 caractères japonais tapés',
+    cle: 'caracteres',
+    seuil: 3000,
+  },
+  {
+    id: 'kasa',
+    ja: '和傘',
+    nom: 'Ombrelle',
+    dit: 'Une ombrelle rouge en papier huilé, qui tourne quand il court.',
+    condition: '3 défis de la semaine relevés',
+    cle: 'defis',
+    seuil: 3,
+  },
+  {
+    id: 'zukin',
+    ja: '頭巾',
+    nom: 'Capuche de ninja',
+    dit: 'Le capuchon noir des shinobi, ses pans flottent au vent.',
+    condition: '20 passages de vidéo compris',
+    cle: 'videos',
+    seuil: 20,
+  },
+);
 
 export const estDebloque = (x: { cle: keyof Stats; seuil: number }, s: Stats) => s[x.cle] >= x.seuil;
 export const avancee = (x: { cle: keyof Stats; seuil: number }, s: Stats) => (x.seuil ? Math.min(1, s[x.cle] / x.seuil) : 1);
