@@ -182,3 +182,20 @@ export function ecart(maintenant: number, avant: number): string {
   const d = Math.round(maintenant - avant);
   return d === 0 ? '=' : d > 0 ? `+${d}` : `−${-d}`;
 }
+
+/** Les défis relevés depuis le début (semaine en cours comprise) : pour la garde-robe du familier. */
+export function defisReleves(journal: Record<string, Journee>, maintenant: Date): number {
+  const cles = Object.keys(journal).sort();
+  if (!cles.length) return 0;
+  const fin = midi(lundiDe(maintenant));
+  const d = midi(lundiDe(midi(cles[0])));
+  let n = 0;
+  for (let garde = 0; d <= fin && garde < 520; garde++) {
+    const dimanche = new Date(d);
+    dimanche.setDate(d.getDate() + 6);
+    dimanche.setHours(20);
+    if (defiReleve(defiDeLaSemaine(journal, d.getTime() === fin.getTime() ? maintenant : dimanche))) n++;
+    d.setDate(d.getDate() + 7);
+  }
+  return n;
+}

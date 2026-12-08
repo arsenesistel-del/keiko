@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { avancementDefi, defiDeLaSemaine, defiReleve, ecart, joursEcoules, lundiDe, memePeriode, semaines } from './bilan';
+import { avancementDefi, defiDeLaSemaine, defiReleve, defisReleves, ecart, joursEcoules, lundiDe, memePeriode, semaines } from './bilan';
 import type { Journee } from './journal';
 
 const j = (o: Partial<Journee> = {}): Journee => ({ cartes: 10, justes: 8, nouvelles: 2, caracteres: 50, ...o });
@@ -38,6 +38,14 @@ describe('bilan de la semaine', () => {
     const m = new Date(2026, 11, 8, 10); // mardi
     expect(joursEcoules(m)).toBe(2);
     expect(memePeriode(journal, m)).toMatchObject({ jours: 2, exercices: 20 });
+  });
+
+  it('compte les défis relevés, semaine après semaine', () => {
+    const journal: Record<string, Journee> = {};
+    // Semaine du 23/11 : 5 jours (constance relevée).
+    for (let d = 23; d <= 27; d++) journal[`2026-11-${d}`] = j();
+    expect(defisReleves(journal, new Date(2026, 11, 9, 10))).toBe(1);
+    expect(defisReleves({}, new Date(2026, 11, 9, 10))).toBe(0);
   });
 
   it('écrit l’écart court', () => {

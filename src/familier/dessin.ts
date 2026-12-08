@@ -189,14 +189,16 @@ export function dessinerRenard(r: Renard): { x: number; y: number; w: number; h:
     const theta = ((base + Math.sin(t / 520 + q * 0.9) * ampleur) * Math.PI) / 180;
     const ux = -dir * Math.cos(theta);
     const uy = -Math.sin(theta);
-    const bord = q % 2 ? pal.D : pal.B;
+    const niji = pelage.id === 'niji';
+    const teinte = (k: number) => Math.round((t / 8 + q * 40 + k * 120) % 360);
+    const bord = niji ? `hsl(${teinte(0)} 60% 38%)` : q % 2 ? pal.D : pal.B;
     const points: [number, number, number, string][] = [];
     for (let k = 0; k <= 1.001; k += 0.05) {
       const plie = Math.sin(k * Math.PI) * 2.4 + k * k * 2.2;
       const x = ax + ux * long * k - uy * plie * dir * 0.6;
       const y = ay + uy * long * k - Math.abs(ux) * plie * 0.6 - k * k * 1.5;
       const rr = k > 0.92 ? 1 : 0.9 + 1.7 * Math.pow(Math.sin(Math.min(1, k * 1.15) * Math.PI * 0.95), 0.7);
-      const col = k > 0.72 ? (etape >= 3 ? (k > 0.88 ? pal.Y : pal.O) : pal.W) : pal.B;
+      const col = k > 0.72 ? (etape >= 3 ? (k > 0.88 ? pal.Y : pal.O) : pal.W) : niji ? `hsl(${teinte(k)} 85% 64%)` : pal.B;
       points.push([x, y, rr, col]);
     }
     for (const [x, y, rr] of points)
@@ -224,6 +226,12 @@ export function dessinerRenard(r: Renard): { x: number; y: number; w: number; h:
       // Pelages vivants : étoiles qui clignent, flammes qui courent.
       if (ch === 'B' && pelage.particule === 'etoiles' && Math.sin(t / 200 + x * 7.3 + y * 3.1) > 0.97) col = '#ffffff';
       if (ch === 'B' && pelage.id === 'homura' && Math.sin(t / 110 + x * 1.7 - y * 2.3) > 0.75) col = pal.O;
+      // Niji : des bandes de couleur qui défilent le long du corps.
+      if ((ch === 'B' || ch === 'M') && pelage.id === 'niji')
+        col = `hsl(${Math.round((t / 8 + x * 14 + y * 6) % 360)} ${ch === 'M' ? 95 : 80}% ${ch === 'M' ? 70 : 62}%)`;
+      if (ch === 'D' && pelage.id === 'niji') col = `hsl(${Math.round((t / 8 + x * 14) % 360)} 60% 35%)`;
+      // Umi : l'écume court sur le dos.
+      if (ch === 'B' && pelage.id === 'umi' && y <= 8 && Math.sin(t / 160 - x * 0.9) > 0.85) col = pal.W;
       s(x, y, col);
     }),
   );
@@ -400,6 +408,44 @@ function accessoire(r: Renard, s: (x: number, y: number, c: string) => void, pal
     s(25, 6 + dy + b, fonce);
     for (let y = 7; y <= 9; y++) for (let x = 23; x <= 25; x++) s(x, y + dy + b, x === 24 && y === 8 ? '#ffe9a8' : rouge);
     s(24, 10 + dy + b, fonce);
+  } else if (a === 'fude') {
+    // Le pinceau, en travers de la gueule : manche de bambou, pointe d'encre.
+    const bambou = '#c9a25a';
+    for (let x = 17; x <= 23; x++) s(x, 6 + dy, bambou);
+    s(20, 6 + dy, '#8a6a2a');
+    s(24, 6 + dy, '#f3e6cf');
+    s(25, 6 + dy, '#2b2420');
+    s(25, 7 + dy, '#2b2420');
+    if (Math.sin(t / 700) > 0.92) s(25, 8 + dy, '#2b2420');
+  } else if (a === 'kasa') {
+    // L'ombrelle, tenue au-dessus de la tête ; elle tourne avec la vitesse.
+    const tour = Math.floor(t / (v > 0.2 ? 90 : 600)) % 2;
+    const papier = '#c4391f';
+    const clair = '#e0583c';
+    for (let x = 10; x <= 24; x++) {
+      const bord = Math.abs(x - 17);
+      const h = bord > 6 ? 0 : bord > 4 ? 1 : 2;
+      for (let y = -6 + (2 - h); y <= -5; y++) s(x, y + dy, (x + tour) % 3 === 0 ? clair : papier);
+      if (bord <= 7) s(x, -4 + dy, (x + tour) % 2 ? '#8f2d1a' : papier);
+    }
+    s(17, -7 + dy, '#2b2420');
+    for (let y = -3; y <= 1; y++) s(13, y + dy, '#8a6a2a');
+  } else if (a === 'zukin') {
+    // La capuche noire : couvre la tête, laisse une fente pour les yeux, deux pans qui flottent.
+    const tissu = '#1d1a22';
+    const pli = '#3a3340';
+    for (let y = 0; y <= 6; y++)
+      for (let x = 13; x <= 21; x++) {
+        if (y === 4 && x >= 16 && x <= 19) continue; // la fente
+        if (y === 0 && (x < 15 || x > 19 || x === 17)) continue;
+        if (y === 6 && x > 19) continue;
+        s(x, y + dy, (x + y) % 5 === 0 ? pli : tissu);
+      }
+    const l = 2 + Math.round(v * 3);
+    for (let k = 1; k <= l; k++) {
+      s(13 - k, 2 + dy - Math.round((k * v) / 2) + (k > 1 ? vent : 0), tissu);
+      s(13 - k, 3 + dy - Math.round((k * v) / 2) + (k > 2 ? vent : 0), k % 2 ? pli : tissu);
+    }
   } else if (a === 'kabuto') {
     const fer = '#3a3340';
     for (let y = 0; y <= 2; y++) for (let x = 14; x <= 20; x++) s(x, y + dy, fer);
@@ -451,7 +497,7 @@ export interface Grain {
   vie: number;
   max: number;
   c: string;
-  forme: 'point' | 'carre' | 'plus' | 'eclair' | 'nuage';
+  forme: 'point' | 'carre' | 'plus' | 'eclair' | 'nuage' | 'bulle' | 'petitnuage';
 }
 export function grainDe(type: NonNullable<Pelage['particule']>, x: number, y: number): Grain {
   const r = Math.random;
@@ -517,6 +563,42 @@ export function grainDe(type: NonNullable<Pelage['particule']>, x: number, y: nu
       };
     case 'paillettes':
       return { x: x + r() * 26 - 2, y: y + r() * 14 - 4, vx: 0, vy: -0.002, vie: 0, max: 700, c: '#fff1a8', forme: 'plus' };
+    case 'nuages':
+      return { x: x + 4 + r() * 14, y: y - 2 + r() * 6, vx: -0.004 - r() * 0.003, vy: -0.0015, vie: 0, max: 2600, c: '#ffffff', forme: 'petitnuage' };
+    case 'bulles':
+      return {
+        x: x + r() * 22,
+        y: y + 8 + r() * 6,
+        vx: (r() - 0.5) * 0.004,
+        vy: -0.01 - r() * 0.008,
+        vie: 0,
+        max: 1500,
+        c: '#bfefff',
+        forme: 'bulle',
+      };
+    case 'lune':
+      return {
+        x: x + r() * 30 - 4,
+        y: y + r() * 14 - 6,
+        vx: (r() - 0.5) * 0.002,
+        vy: -0.002,
+        vie: 0,
+        max: 1600,
+        c: r() < 0.5 ? '#e6ecff' : '#9fb7ff',
+        forme: r() < 0.3 ? 'plus' : 'point',
+      };
+    case 'arcenciel':
+      // Une traînée : chaque grain prend la couleur du moment, il reste où il est né.
+      return {
+        x: x + 2 + r() * 6,
+        y: y + 6 + r() * 6,
+        vx: 0,
+        vy: 0,
+        vie: 0,
+        max: 700,
+        c: `hsl(${(performance.now() / 6) % 360} 90% 65%)`,
+        forme: 'carre',
+      };
     case 'lucioles':
       return {
         x: x + r() * 30 - 4,
@@ -542,6 +624,33 @@ export function dessinerGrain(ctx: CanvasRenderingContext2D, g: Grain) {
     const r = Math.round(1 + k * 4);
     ctx.globalAlpha = Math.max(0, 1 - k * k) * 0.9;
     for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) if (i * i + j * j <= r * r + 1) ctx.fillRect(x + i, y + j, 1, 1);
+    ctx.globalAlpha = 1;
+    return;
+  }
+  if (g.forme === 'bulle') {
+    // Un petit anneau, avec un reflet.
+    for (const [i, j] of [
+      [0, -1],
+      [1, -1],
+      [-1, 0],
+      [2, 0],
+      [-1, 1],
+      [2, 1],
+      [0, 2],
+      [1, 2],
+    ])
+      ctx.fillRect(x + i, y + j, 1, 1);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(x, y, 1, 1);
+    ctx.globalAlpha = 1;
+    return;
+  }
+  if (g.forme === 'petitnuage') {
+    ctx.globalAlpha = Math.sin((g.vie / g.max) * Math.PI) * 0.9;
+    ctx.fillRect(x, y, 4, 1);
+    ctx.fillRect(x + 1, y - 1, 2, 1);
+    ctx.fillStyle = '#c9d3e0';
+    ctx.fillRect(x, y + 1, 4, 1);
     ctx.globalAlpha = 1;
     return;
   }

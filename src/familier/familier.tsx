@@ -25,7 +25,7 @@ import { choix, pelageDe } from './garde-robe';
 import { compagnonActif, etapeForcee } from './formes';
 import { etapeDe, rangDe } from '../rang';
 
-export type Signal = 'juste' | 'faux' | 'palier' | 'rang' | 'onglet' | 'ecoute' | 'ecoute-fin' | 'frappe' | 'serie' | 'anneau' | 'reveil';
+export type Signal = 'juste' | 'faux' | 'palier' | 'rang' | 'onglet' | 'ecoute' | 'ecoute-fin' | 'frappe' | 'serie' | 'anneau' | 'reveil' | 'defi';
 export interface DetailSignal {
   type: Signal;
   x?: number;
@@ -83,6 +83,10 @@ const DIT: Record<string, Replique[]> = {
   reveil: [['おはよう！稽古する？', 'Bonjour ! On s’entraîne ?']],
   ecoute: [['聞いてるよ', 'Je t’écoute']],
   anneau: [['おめでとう！', 'Félicitations !']],
+  defi: [
+    ['達成！', 'Défi relevé !'],
+    ['やったね、今週も！', 'On l’a fait, cette semaine encore !'],
+  ],
   fini: [['お疲れさま！', 'Beau travail !']],
 };
 const auHasard = <T,>(xs: T[]) => xs[Math.floor(Math.random() * xs.length)];
@@ -331,6 +335,16 @@ export function Familier({ force, dort, ecran, nouveau = false }: Props) {
           break;
         case 'reveil':
           s.eveil = 60_000;
+          break;
+        case 'defi':
+          // Trois bonds, un salto au milieu, une pluie d'or.
+          sauter(420, 8);
+          setTimeout(() => faireSalto(700), 480);
+          setTimeout(() => sauter(420, 8), 1260);
+          s.flash = 600;
+          eclats(44, ['#ffd36a', '#e5b24a', '#ffffff', pelage.c.O], 1.8);
+          emote('etoile', 2200);
+          dire('defi');
           break;
       }
     };
@@ -710,6 +724,10 @@ export function Familier({ force, dort, ecran, nouveau = false }: Props) {
           braises: 0.14,
           paillettes: 0.08,
           lucioles: 0.02,
+          nuages: marche ? 0.06 : 0.015,
+          bulles: marche ? 0.18 : 0.04,
+          lune: 0.05,
+          arcenciel: marche ? 0.6 : 0.04,
         }[pelage.particule];
         if (Math.random() < freq * (dt / 16)) s.grains.push(grainDe(pelage.particule, ox + 2, oy + 4));
       }

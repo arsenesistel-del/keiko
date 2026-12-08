@@ -4,7 +4,7 @@ import { anneau, OBJECTIF_SEMAINE, semaine, type Journee } from '../journal';
 import { signaler } from '../familier/familier';
 import { useEffect, useMemo } from 'preact/hooks';
 import { videosSuivies } from '../video';
-import { defiDeLaSemaine, defiReleve } from '../bilan';
+import { defiDeLaSemaine, defiReleve, lundiDe } from '../bilan';
 import { composerSeance, suggestionDuJour } from '../seance';
 import { modePrefere } from '../mode';
 import { aller } from '../route';
@@ -68,6 +68,20 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
     }, 1400);
     return () => clearTimeout(id);
   }, [a.complet, jour]);
+  // Le défi de la semaine relevé : le familier le fête, une fois par semaine.
+  const releve = defiReleve(defi);
+  useEffect(() => {
+    const semaine = `${defi.id}:${lundiDe(maintenant)}`;
+    if (!releve || localStorage.getItem('keiko.defiFete') === semaine) return;
+    const id = setTimeout(
+      () => {
+        localStorage.setItem('keiko.defiFete', semaine);
+        signaler('defi');
+      },
+      a.complet && localStorage.getItem('keiko.anneauFete') !== jour ? 3200 : 1400,
+    );
+    return () => clearTimeout(id);
+  }, [releve]);
   const nomsKata = [...new Set(exercices.map((i) => (i.type === 'ex' ? (i.ex.kata.etiquette ?? i.ex.kata.ja) : '')))];
 
   return (
