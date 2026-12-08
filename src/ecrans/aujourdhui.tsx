@@ -4,6 +4,7 @@ import { anneau, OBJECTIF_SEMAINE, semaine, type Journee } from '../journal';
 import { signaler } from '../familier/familier';
 import { useEffect, useMemo } from 'preact/hooks';
 import { videosSuivies } from '../video';
+import { defiDeLaSemaine, defiReleve } from '../bilan';
 import { composerSeance, suggestionDuJour } from '../seance';
 import { modePrefere } from '../mode';
 import { aller } from '../route';
@@ -51,6 +52,7 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
   const canal = modePrefere();
   const items = useMemo(() => composerSeance(donnees, { maintenant, canal, videos: videosSuivies() }), [donnees, maintenant, canal]);
   const aLoreille = items.filter((i) => i.type === 'ecoute').length;
+  const defi = useMemo(() => defiDeLaSemaine(donnees.journal, maintenant), [donnees.journal, maintenant]);
   const passageVideo = items.some((i) => i.type === 'video');
   const suggestion = suggestionDuJour(maintenant, donnees, j);
   const exercices = items.filter((i) => i.type === 'ex');
@@ -177,6 +179,11 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
               </li>
             ))}
           </ol>
+          <button class={`defi-mini${defiReleve(defi) ? ' releve' : ''}`} onClick={() => aller({ nom: 'semaine' })}>
+            <span lang="ja">{defi.ja}</span> {defi.titre}
+            <small>{defi.id === 'reflexe' ? (defi.fait ? `${defi.fait} s` : '…') : `${defi.fait}/${defi.but}`}</small>
+            <i aria-hidden="true">›</i>
+          </button>
         </div>
       </section>
       {suggestion && (

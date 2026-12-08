@@ -19,6 +19,7 @@ export type Route =
   | { nom: 'article' }
   | { nom: 'import' }
   | { nom: 'rang' }
+  | { nom: 'semaine' }
   | { nom: 'familier' };
 
 export function lire(hash: string): Route {
@@ -38,6 +39,7 @@ export function lire(hash: string): Route {
     case 'video':
     case 'saga':
     case 'rang':
+    case 'semaine':
     case 'familier':
       return { nom: a };
     case 'outils':
@@ -163,6 +165,7 @@ export const espaceDe = (r: Route): Espace | null =>
           r.nom === 'video' ||
           r.nom === 'saga' ||
           r.nom === 'rang' ||
+          r.nom === 'semaine' ||
           r.nom === 'familier'
         ? null
         : r.nom;

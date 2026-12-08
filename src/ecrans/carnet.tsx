@@ -46,6 +46,11 @@ export function Carnet({ donnees, maintenant, preference, setPreference, importe
 
       <BandeRang force={force(donnees.cartes)} />
 
+      <button class="defi-mini carnet-semaine" onClick={() => aller({ nom: 'semaine' })}>
+        <span lang="ja">週</span> Ta semaine : le défi, les écarts, huit semaines en courbe
+        <i aria-hidden="true">›</i>
+      </button>
+
       <section class="tuiles">
         <div class="tuile">
           <span lang="ja">型</span>
