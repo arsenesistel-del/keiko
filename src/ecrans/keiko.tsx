@@ -1,6 +1,7 @@
 // Le 稽古 : une suite d'exercices de kata, au micro ou au clavier. Présentation d'un kata
 // nouveau, puis palier 1 (remettre la structure dans la phrase) ou 2 (transformer la phrase).
 
+import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { juger, MESSAGE_ECHEC, type Echec, type Jugement } from '../ia';
 import type { Journee } from '../journal';
@@ -39,6 +40,8 @@ import { signaler } from '../familier/familier';
 import { noterSerie, nouveautes, stats } from '../familier/garde-robe';
 import { Deblocage } from '../familier/deblocage';
 import { etapeForcee } from '../familier/formes';
+import { creerLecteur, type LecteurYT } from '../ui/youtube';
+import { garderVideo, videosSuivies } from '../video';
 
 interface Props {
   donnees: Donnees;
@@ -61,7 +64,8 @@ const REFLEXE = 3000;
 /** Au kit Japon, une phrase de voyage doit partir en moins de 2 secondes. */
 const reflexe = (ex: Exercice) => (ex.kata.kit ? 2000 : REFLEXE);
 
-const construire = (d: Donnees, focus: string | undefined, encore: boolean, canal: Canal): Item[] => composerSeance(d, { focus, encore, canal });
+const construire = (d: Donnees, focus: string | undefined, encore: boolean, canal: Canal): Item[] =>
+  composerSeance(d, { focus, encore, canal, videos: videosSuivies() });
 
 export function Keiko({ donnees, focus, encore, setDonnees, changerJournee, onFin, sauter }: Props) {
   const [mode, setModeBrut] = useState<Canal>(modePrefere);
@@ -158,6 +162,22 @@ export function Keiko({ donnees, focus, encore, setDonnees, changerJournee, onFi
             sauter(item.kata.id, 2);
             const reste = file.filter((x, j) => j <= i || x.type !== 'ex' || x.ex.kata.id !== item.kata.id);
             setFile(reste);
+            setI(i + 1);
+          }}
+        />
+      ) : item.type === 'video' ? (
+        <VideoItem
+          key={`${i}-video-${mode}`}
+          id={item.id}
+          n={item.n}
+          mode={mode}
+          onFait={(note) => {
+            if (note)
+              changerJournee((j) => ({
+                ...j,
+                dictees: (j.dictees ?? 0) + 1,
+                dicteesJustes: (j.dicteesJustes ?? 0) + (note === 'faux' ? 0 : 1),
+              }));
             setI(i + 1);
           }}
         />
@@ -1094,7 +1114,25 @@ function Fin({
  * 聞 Répète : une phrase connue (kata, Anki, Riho), entendue d'abord. Au micro on la redit,
  * au clavier on la tape comme on l'entend. Pas de carte : une trace dans la journée.
  */
-function EcouteItem({ phrase, mode, onFait }: { phrase: PhraseDictee; mode: Canal; onFait: (n: Note) => void }) {
+function EcouteItem({
+  phrase,
+  mode,
+  onFait,
+  jouer: jouerSource,
+  cadre,
+  titre = 'Répète ce que tu entends',
+  nom = '聞',
+}: {
+  phrase: PhraseDictee;
+  mode: Canal;
+  onFait: (n: Note) => void;
+  /** Une autre source que la voix de synthèse (la vidéo) ; sans elle, Keiko lit la phrase. */
+  jouer?: ((vitesse?: number) => void) | null;
+  cadre?: ComponentChildren;
+  titre?: string;
+  nom?: string;
+}) {
+  const jouer = jouerSource === undefined ? (v = 1) => dire(phrase.ja, v) : (v = 1) => jouerSource?.(v);
   const [note, setNote] = useState<Note | null>(null);
   const [saisie, setSaisie] = useState('');
   const [parle, setParle] = useState(false);
@@ -1105,7 +1143,7 @@ function EcouteItem({ phrase, mode, onFait }: { phrase: PhraseDictee; mode: Cana
   const oral = mode === 'oral' && !refuse;
 
   useEffect(() => {
-    dire(phrase.ja);
+    if (jouerSource === undefined) dire(phrase.ja);
     return () => micro.desarmer();
   }, [phrase]);
   useEffect(() => micro.ecouter(() => setRefuse(micro.refuse)), []);
@@ -1118,7 +1156,7 @@ function EcouteItem({ phrase, mode, onFait }: { phrase: PhraseDictee; mode: Cana
     signaler(n === 'faux' ? 'faux' : 'juste');
     if (n === 'faux') {
       sonFaux();
-      setTimeout(() => dire(phrase.ja, 0.8), 400);
+      setTimeout(() => jouer(0.8), 400);
     } else sonJuste();
   }
 
@@ -1159,15 +1197,16 @@ function EcouteItem({ phrase, mode, onFait }: { phrase: PhraseDictee; mode: Cana
       <section class={`carte exercice ecoute-item${note ? ` ${note === 'faux' ? 'faux' : 'juste'}` : ''}`} data-famille="ecoute">
         <p class="kata-etiquette">
           <span lang="ja" class="kata-nom">
-            聞
+            {nom}
           </span>
-          <span class="palier-pastille">Répète ce que tu entends</span>
+          <span class="palier-pastille">{titre}</span>
         </p>
+        {cadre}
         <div class="question">
-          <button type="button" class="voix grande" onClick={() => dire(phrase.ja)} aria-label="Réécouter">
+          <button type="button" class="voix grande" onClick={() => jouer()} disabled={jouerSource === null} aria-label="Écouter">
             ♪
           </button>
-          <button type="button" class="discret" onClick={() => dire(phrase.ja, 0.7)}>
+          <button type="button" class="discret" onClick={() => jouer(0.7)} disabled={jouerSource === null}>
             Plus lent
           </button>
         </div>
@@ -1247,5 +1286,81 @@ function EcouteItem({ phrase, mode, onFait }: { phrase: PhraseDictee; mode: Cana
         )}
       </form>
     </>
+  );
+}
+
+/**
+ * 観 Un passage de sa dernière vidéo, dans la séance : la vraie voix de la youtubeuse, coupée au
+ * passage. Il le redit ou l'écrit ; juste, le passage compte comme compris et la vidéo avance.
+ * Sans réseau, la voix de synthèse prend le relais.
+ */
+function VideoItem({ id, n, mode, onFait }: { id: string; n: number; mode: Canal; onFait: (n: Note | null) => void }) {
+  const video = useMemo(() => videosSuivies().find((v) => v.id === id), [id]);
+  const p = video?.passages[n];
+  const cadre = useRef<HTMLDivElement>(null);
+  const yt = useRef<LecteurYT | null>(null);
+  const arret = useRef<number | null>(null);
+  const [pret, setPret] = useState(false);
+  const [erreur, setErreur] = useState(false);
+
+  useEffect(() => {
+    if (!p) return onFait(null);
+    let fini = false;
+    creerLecteur(cadre.current!, id).then(
+      (l) => {
+        if (fini) return l.destroy();
+        yt.current = l;
+        setPret(true);
+      },
+      () => setErreur(true),
+    );
+    // Si YouTube ne répond pas, la synthèse vocale.
+    const delai = setTimeout(() => !fini && !yt.current && setErreur(true), 8000);
+    return () => {
+      fini = true;
+      clearTimeout(delai);
+      if (arret.current) clearInterval(arret.current);
+      yt.current?.destroy();
+    };
+  }, [id]);
+
+  if (!video || !p) return null;
+
+  function jouer(vitesse = 1) {
+    const l = yt.current;
+    if (!l) return dire(p!.texte, vitesse);
+    if (arret.current) clearInterval(arret.current);
+    l.setPlaybackRate(vitesse >= 1 ? 1 : vitesse >= 0.75 ? 0.75 : 0.5);
+    l.seekTo(p!.debut, true);
+    l.playVideo();
+    arret.current = window.setInterval(() => {
+      if (l.getCurrentTime() >= p!.fin) {
+        l.pauseVideo();
+        if (arret.current) clearInterval(arret.current);
+      }
+    }, 100);
+  }
+
+  return (
+    <EcouteItem
+      phrase={{ ja: p.texte, source: '聞' }}
+      mode={mode}
+      nom="観"
+      titre={`Un passage de ta vidéo · ${n + 1}/${video.passages.length}`}
+      jouer={pret || erreur ? jouer : null}
+      cadre={
+        <div class="cadre-video seance-video">
+          <div ref={cadre} />
+          {!pret && !erreur && <p class="doux attente-video">Chargement de la vidéo…</p>}
+          {erreur && <p class="doux attente-video">Vidéo injoignable : Keiko lit le passage.</p>}
+        </div>
+      }
+      onFait={(note) => {
+        const v = videosSuivies().find((x) => x.id === id) ?? video;
+        const compris = note === 'faux' ? v.compris : [...new Set([...v.compris, n])].sort((a, b) => a - b);
+        garderVideo({ ...v, compris, position: note === 'faux' ? n : Math.max(v.position, n + 1) });
+        onFait(note);
+      }}
+    />
   );
 }

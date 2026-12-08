@@ -3,6 +3,7 @@
 import { anneau, OBJECTIF_SEMAINE, semaine, type Journee } from '../journal';
 import { signaler } from '../familier/familier';
 import { useEffect, useMemo } from 'preact/hooks';
+import { videosSuivies } from '../video';
 import { composerSeance, suggestionDuJour } from '../seance';
 import { modePrefere } from '../mode';
 import { aller } from '../route';
@@ -48,8 +49,9 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
   const faits = sem.filter((s) => s.pratique).length;
 
   const canal = modePrefere();
-  const items = useMemo(() => composerSeance(donnees, { maintenant, canal }), [donnees, maintenant, canal]);
+  const items = useMemo(() => composerSeance(donnees, { maintenant, canal, videos: videosSuivies() }), [donnees, maintenant, canal]);
   const aLoreille = items.filter((i) => i.type === 'ecoute').length;
+  const passageVideo = items.some((i) => i.type === 'video');
   const suggestion = suggestionDuJour(maintenant, donnees, j);
   const exercices = items.filter((i) => i.type === 'ex');
   const presentes = items.flatMap((i) => (i.type === 'intro' ? [i.kata] : []));
@@ -106,6 +108,11 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
               {aLoreille > 0 && (
                 <li class="doux">
                   <span lang="ja">聞</span> {aLoreille} phrases à répéter
+                </li>
+              )}
+              {passageVideo && (
+                <li class="doux">
+                  <span lang="ja">観</span> un passage de ta vidéo
                 </li>
               )}
             </ul>

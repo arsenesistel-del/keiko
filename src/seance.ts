@@ -12,6 +12,7 @@ import { cleJour } from './temps';
 import { articleCourant, type SuiviArticle } from './riho';
 import type { Route } from './route';
 import { hache } from './srs';
+import { passageDuJour, type VideoSuivie } from './video';
 import type { Donnees } from './stockage';
 
 /** Phrases de l'article par séance, et phrases à répéter. */
@@ -75,6 +76,14 @@ export function avecEcoute(items: Item[], phrases: PhraseDictee[]): Item[] {
   return res;
 }
 
+/** Glisse le passage vidéo du jour vers la fin, avant les deux derniers exercices. */
+export function avecVideo(items: Item[], choix: { video: VideoSuivie; n: number } | null): Item[] {
+  if (!choix || items.length < 4) return items;
+  const res = [...items];
+  res.splice(Math.max(1, res.length - 2), 0, { type: 'video', id: choix.video.id, n: choix.n });
+  return res;
+}
+
 export interface Suggestion {
   route: Route;
   ja: string;
@@ -133,6 +142,8 @@ export function composerSeance(
     encore?: boolean;
     canal: Canal;
     ecoute?: boolean;
+    /** Les vidéos suivies (localStorage) : un passage de la dernière entre dans la séance. */
+    videos?: VideoSuivie[];
   },
 ): Item[] {
   const maintenant = o.maintenant ?? new Date();
@@ -149,5 +160,5 @@ export function composerSeance(
     extraMax: o.focus ? SAGA_PAR_SEANCE : RIHO_PAR_SEANCE,
     nouveaux: o.encore || o.focus ? Infinity : NOUVEAUX_PAR_JOUR - (j?.nouvelles ?? 0),
   });
-  return o.focus || o.ecoute === false ? items : avecEcoute(items, phrasesEcoute(d));
+  return o.focus || o.ecoute === false ? items : avecVideo(avecEcoute(items, phrasesEcoute(d)), passageDuJour(o.videos ?? []));
 }

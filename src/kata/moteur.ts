@@ -202,7 +202,9 @@ export type Item =
   | { type: 'intro'; kata: Kata }
   | { type: 'ex'; ex: Exercice; essai: 1 | 2 }
   /** 聞 Une phrase connue, entendue puis répétée (séance du jour). */
-  | { type: 'ecoute'; phrase: PhraseDictee };
+  | { type: 'ecoute'; phrase: PhraseDictee }
+  /** 観 Un passage de sa dernière vidéo YouTube, à répéter ou à écrire (séance du jour). */
+  | { type: 'video'; id: string; n: number };
 
 export interface Options {
   maintenant: Date;
