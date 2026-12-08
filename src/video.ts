@@ -89,3 +89,16 @@ export function garderVideo(v: VideoSuivie) {
   const autres = videosSuivies().filter((x) => x.id !== v.id);
   localStorage.setItem(CLE, JSON.stringify([v, ...autres].slice(0, VIDEOS_MAX)));
 }
+
+/** Le passage glissé dans la séance du jour : celui où il en est dans sa dernière vidéo, s'il a du texte. */
+export function passageDuJour(videos: VideoSuivie[]): { video: VideoSuivie; n: number } | null {
+  for (const v of videos) {
+    const ok = (k: number) => {
+      const t = v.passages[k]?.texte.trim() ?? '';
+      return !v.compris.includes(k) && [...t].length >= 4 && [...t].length <= 60;
+    };
+    for (let k = Math.max(0, v.position); k < v.passages.length; k++) if (ok(k)) return { video: v, n: k };
+    for (let k = 0; k < Math.min(v.position, v.passages.length); k++) if (ok(k)) return { video: v, n: k };
+  }
+  return null;
+}

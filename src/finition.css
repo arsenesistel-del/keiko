@@ -613,3 +613,7 @@ html[data-morph='renard'] .scene-renard { view-transition-name: renard-vitrine; 
 .a-reutiliser li { display: grid; grid-template-columns: auto 1fr; gap: 0 0.5rem; align-items: baseline; }
 .a-reutiliser li [lang='ja'] { font-family: var(--serif); }
 .a-reutiliser li small { grid-column: 2; font-size: 0.75rem; color: var(--encre-douce); }
+
+/* ——— 観 Le passage vidéo dans la séance ——— */
+.seance-video { margin: 0.4rem 0 0.6rem; max-height: 34vh; }
+.seance-video .attente-video { position: absolute; inset: auto 0 0.6rem; text-align: center; color: #f3e6cf; margin: 0; font-size: 0.8rem; }

@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { Article } from './ia';
 import type { Item } from './kata/moteur';
 import { nouveauSuivi } from './riho';
-import { avecEcoute, exercicesRiho, suggestionDuJour } from './seance';
+import { avecEcoute, avecVideo, exercicesRiho, suggestionDuJour } from './seance';
+import { passageDuJour, type VideoSuivie } from './video';
 
 const article = (): Article =>
   ({
@@ -28,9 +29,35 @@ describe('séance composée', () => {
     expect(exercicesRiho([s], new Date('2026-12-20T09:00:00Z'))).toHaveLength(0);
   });
 
+  it('un passage de la dernière vidéo entre vers la fin, là où il en est', () => {
+    const v: VideoSuivie = {
+      id: 'abc',
+      titre: 't',
+      passages: [
+        { debut: 0, fin: 5, texte: 'こんにちは、みなさん。' },
+        { debut: 5, fin: 9, texte: '' },
+        { debut: 9, fin: 14, texte: '今日は京都に来ました。' },
+        { debut: 14, fin: 18, texte: 'お寺を見ます。' },
+      ],
+      compris: [2],
+      position: 1,
+      ajoute: '2026-12-07T09:00:00Z',
+    };
+    expect(passageDuJour([v])).toEqual({ video: v, n: 3 });
+    expect(passageDuJour([{ ...v, compris: [2, 3] }])?.n).toBe(0);
+    expect(passageDuJour([{ ...v, compris: [0, 2, 3] }])).toBeNull();
+    const items = Array.from({ length: 6 }, (_, i) => ({ type: 'intro', kata: { id: `k${i}` } }) as unknown as Item);
+    const res = avecVideo(items, { video: v, n: 3 });
+    expect(res.findIndex((i) => i.type === 'video')).toBe(4);
+    expect(avecVideo(items, null)).toHaveLength(6);
+  });
+
   it('les phrases à répéter se glissent au tiers et aux deux tiers', () => {
     const items = Array.from({ length: 9 }, (_, i) => ({ type: 'intro', kata: { id: `k${i}` } }) as unknown as Item);
-    const res = avecEcoute(items, [{ ja: 'あ', source: '型' }, { ja: 'い', source: '型' }]);
+    const res = avecEcoute(items, [
+      { ja: 'あ', source: '型' },
+      { ja: 'い', source: '型' },
+    ]);
     expect(res).toHaveLength(11);
     expect(res.findIndex((i) => i.type === 'ecoute')).toBe(3);
     expect(res[0].type).toBe('intro');
