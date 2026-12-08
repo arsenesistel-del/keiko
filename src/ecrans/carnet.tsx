@@ -5,7 +5,8 @@ import { aller } from '../route';
 import { Installation } from '../ui/installation';
 import { Rappel } from '../ui/rappel';
 import type { Preference } from '../app';
-import { reglerSon, sonActif } from '../sons';
+import { choisirVoix, dire, reglerSon, sonActif, voixChoisie, voixDisponibles } from '../sons';
+import { useEffect } from 'preact/hooks';
 import { compteurs } from '../compteurs';
 import { semaine, totaux } from '../journal';
 import type { Donnees } from '../stockage';
@@ -179,8 +180,46 @@ export function Carnet({ donnees, maintenant, preference, setPreference, importe
             </button>
           ))}
         </div>
+        <ChoixVoix />
       </section>
       <p class="note version">Version du {__VERSION__} (UTC)</p>
     </main>
+  );
+}
+
+/** La voix japonaise : la meilleure du système par défaut, ou celle qu'on choisit (sur PC, Edge a des voix neuronales). */
+function ChoixVoix() {
+  const [voix, setVoix] = useState(() => voixDisponibles());
+  const [choisie, setChoisie] = useState(voixChoisie);
+  useEffect(() => {
+    const f = () => setVoix(voixDisponibles());
+    speechSynthesis?.addEventListener?.('voiceschanged', f);
+    return () => speechSynthesis?.removeEventListener?.('voiceschanged', f);
+  }, []);
+  if (voix.length < 2) return null;
+  const actuelle = choisie && voix.some((v) => v.voiceURI === choisie) ? choisie : voix[0].voiceURI;
+  return (
+    <>
+      <h2 class="section-titre">
+        <span lang="ja">声</span> Voix japonaise
+      </h2>
+      <div class="liste-voix" role="radiogroup" aria-label="Voix japonaise">
+        {voix.slice(0, 6).map((v) => (
+          <button
+            key={v.voiceURI}
+            role="radio"
+            aria-checked={actuelle === v.voiceURI}
+            class={`voix-choix${actuelle === v.voiceURI ? ' actif' : ''}`}
+            onClick={() => {
+              choisirVoix(v.voiceURI);
+              setChoisie(v.voiceURI);
+              dire('今日も稽古を頑張りましょう。');
+            }}
+          >
+            {v.name.replace(/^Microsoft |^Google /, '').replace(/ - Japanese \(Japan\)| \(Japanese.*\)$/, '')}
+          </button>
+        ))}
+      </div>
+    </>
   );
 }

@@ -292,3 +292,9 @@ html[data-passage='descend']::view-transition-new(root) { animation-name: vt-rev
   .pastille-verdict.juste path { stroke-dashoffset: 0; }
   .jauge-plein::after, .lancer::after { display: none; }
 }
+
+/* ——— Le choix de la voix ——— */
+.liste-voix { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.voix-choix { padding: 0.5rem 0.8rem; border-radius: 14px; border: 2px solid var(--trait); border-bottom-width: 4px; background: var(--papier); font-weight: 700; font-size: 0.85rem; }
+.voix-choix.actif { border-color: var(--encre); }
+.voix-choix:active { transform: translateY(2px); border-bottom-width: 2px; }

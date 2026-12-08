@@ -52,7 +52,32 @@ export function sonSceau() {
   vibrer([18, 60, 28]);
 }
 
-/** Dit une phrase avec la voix japonaise du système. */
+const CLE_VOIX = 'keiko.voix';
+
+/** Les voix du système pour une langue, les plus naturelles d'abord (voix neuronales d'Edge, Google, « Premium »). */
+export function voixDisponibles(langue = 'ja'): SpeechSynthesisVoice[] {
+  if (typeof speechSynthesis === 'undefined') return [];
+  const note = (v: SpeechSynthesisVoice) =>
+    (/natural|neural|online/i.test(v.name) ? 40 : 0) +
+    (/premium|enhanced|amélior/i.test(v.name) ? 30 : 0) +
+    (/google/i.test(v.name) ? 20 : 0) +
+    (/nanami|keita|kyoko|otoya|o-ren/i.test(v.name) ? 5 : 0) +
+    (v.localService ? 0 : 2);
+  return speechSynthesis
+    .getVoices()
+    .filter((v) => v.lang.replace('_', '-').toLowerCase().startsWith(langue))
+    .sort((a, b) => note(b) - note(a));
+}
+
+/** La voix choisie dans le Carnet, sinon la meilleure trouvée. */
+export function voixDe(langue = 'ja'): SpeechSynthesisVoice | undefined {
+  const toutes = voixDisponibles(langue);
+  const choisie = langue === 'ja' ? localStorage.getItem(CLE_VOIX) : null;
+  return toutes.find((v) => v.voiceURI === choisie) ?? toutes[0];
+}
+export const choisirVoix = (uri: string) => localStorage.setItem(CLE_VOIX, uri);
+export const voixChoisie = () => localStorage.getItem(CLE_VOIX);
+
 /** Lit un texte japonais ; la promesse se résout quand la voix se tait. */
 export function dire(texte: string, vitesse = 0.95, langue = 'ja-JP'): Promise<void> {
   if (typeof speechSynthesis === 'undefined') return Promise.resolve();
@@ -60,7 +85,7 @@ export function dire(texte: string, vitesse = 0.95, langue = 'ja-JP'): Promise<v
   const u = new SpeechSynthesisUtterance(texte);
   u.lang = langue;
   u.rate = vitesse;
-  const voix = speechSynthesis.getVoices().find((v) => v.lang.replace('_', '-').startsWith(langue.slice(0, 2)));
+  const voix = voixDe(langue.slice(0, 2));
   if (voix) u.voice = voix;
   return new Promise((ok) => {
     u.onend = () => ok();
