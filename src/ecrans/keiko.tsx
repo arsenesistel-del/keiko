@@ -33,6 +33,7 @@ import { corrigerDictee, type Note, type PhraseDictee } from '../ecoute';
 import { procheDe } from '../riho';
 import { force as calculerForce, etapeDe, rangDe } from '../rang';
 import { GainForce, Promotion } from '../ui/rang';
+import { ChampAuto } from '../ui/champ';
 import { signaler } from '../familier/familier';
 import { noterSerie, nouveautes, stats } from '../familier/garde-robe';
 import { Deblocage } from '../familier/deblocage';
@@ -370,7 +371,7 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
   const [ia, setIa] = useState<Jugement | null>(null);
   const [echec, setEchec] = useState<Echec | null>(null);
   const [attente, setAttente] = useState(false);
-  const champ = useRef<HTMLInputElement>(null);
+  const champ = useRef<HTMLTextAreaElement>(null);
   const lesIndices = useMemo(() => indices(ex), [ex]);
   const rep = reponsePrincipale(ex);
   const palier = PALIERS[ex.palier - 1];
@@ -754,8 +755,8 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
             </div>
           ) : null
         ) : (
-          <input
-            ref={champ}
+          <ChampAuto
+            champRef={champ}
             lang="ja"
             class="champ"
             value={saisie}
@@ -764,11 +765,8 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
             autocomplete="off"
             autocapitalize="off"
             spellcheck={false}
-            enterKeyHint={resultat ? 'next' : 'done'}
+            enterkeyhint={resultat ? 'next' : 'done'}
             onInput={(e) => (setSaisie(e.currentTarget.value), signaler('frappe'))}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && (e.isComposing || e.keyCode === 229)) e.preventDefault();
-            }}
           />
         )}
         {mode === 'oral' && refuse && !resultat && (
@@ -1041,7 +1039,7 @@ function EcouteItem({ phrase, mode, onFait }: { phrase: PhraseDictee; mode: Cana
   const [entendu, setEntendu] = useState('');
   const [refuse, setRefuse] = useState(micro.refuse);
   const dernier = useRef<Entendu | null>(null);
-  const champ = useRef<HTMLInputElement>(null);
+  const champ = useRef<HTMLTextAreaElement>(null);
   const oral = mode === 'oral' && !refuse;
 
   useEffect(() => {
@@ -1153,8 +1151,8 @@ function EcouteItem({ phrase, mode, onFait }: { phrase: PhraseDictee; mode: Cana
           </div>
         )}
         {!oral && !note && (
-          <input
-            ref={champ}
+          <ChampAuto
+            champRef={champ}
             lang="ja"
             class="champ"
             value={saisie}
@@ -1163,9 +1161,6 @@ function EcouteItem({ phrase, mode, onFait }: { phrase: PhraseDictee; mode: Cana
             autocapitalize="off"
             spellcheck={false}
             onInput={(e) => (setSaisie(e.currentTarget.value), signaler('frappe'))}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && (e.isComposing || e.keyCode === 229)) e.preventDefault();
-            }}
           />
         )}
         {note ? (

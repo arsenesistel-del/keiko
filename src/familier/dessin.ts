@@ -407,7 +407,7 @@ export interface Grain {
   vie: number;
   max: number;
   c: string;
-  forme: 'point' | 'carre' | 'plus' | 'eclair';
+  forme: 'point' | 'carre' | 'plus' | 'eclair' | 'nuage';
 }
 export function grainDe(type: NonNullable<Pelage['particule']>, x: number, y: number): Grain {
   const r = Math.random;
@@ -492,6 +492,15 @@ export function dessinerGrain(ctx: CanvasRenderingContext2D, g: Grain) {
   ctx.fillStyle = g.c;
   const x = Math.round(g.x);
   const y = Math.round(g.y);
+  if (g.forme === 'nuage') {
+    // Une bouffée de fumée (ドロン) : un disque qui gonfle et s'efface.
+    const k = g.vie / g.max;
+    const r = Math.round(1 + k * 4);
+    ctx.globalAlpha = Math.max(0, 1 - k * k) * 0.9;
+    for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) if (i * i + j * j <= r * r + 1) ctx.fillRect(x + i, y + j, 1, 1);
+    ctx.globalAlpha = 1;
+    return;
+  }
   if (g.forme === 'carre') ctx.fillRect(x, y, 2, 1);
   else if (g.forme === 'plus') {
     ctx.fillRect(x, y, 1, 1);

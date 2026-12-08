@@ -88,6 +88,20 @@ export function retour(sinon: Route = { nom: 'aujourdhui' }) {
 const plein = (r: Route) => espaceDe(r) === null;
 
 /**
+ * Ce qui se transforme d'un écran à l'autre (un élément partagé, nommé dans le CSS) : la carte
+ * du 稽古 devient la séance, le nom d'un kata devient le titre de sa fiche, le sceau du rang
+ * grandit jusqu'à la page du 段位.
+ */
+function morphe(avant: Route, apres: Route): string {
+  const paire = (a: Route['nom'], b: Route['nom']) => (avant.nom === a && apres.nom === b) || (avant.nom === b && apres.nom === a);
+  if (paire('aujourdhui', 'keiko')) return 'seance';
+  if (paire('kata', 'kata-detail')) return 'kata';
+  if (paire('aujourdhui', 'rang') || paire('carnet', 'rang')) return 'sceau';
+  if (paire('rang', 'familier')) return 'renard';
+  return '';
+}
+
+/**
  * Le passage d'un écran à l'autre, par l'API View Transitions quand le navigateur la connaît
  * (Chrome sur Android et PC) : on glisse vers la droite en avançant, vers la gauche en
  * revenant, et les écrans pleins montent du bas. Sinon, rien : l'écran change d'un coup.
@@ -97,6 +111,7 @@ function transition(avant: Route, apres: Route, recule: boolean, changer: () => 
   if (!doc.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return changer();
   const sens = plein(apres) && !plein(avant) ? 'monte' : plein(avant) && !plein(apres) ? 'descend' : recule ? 'arriere' : 'avant';
   document.documentElement.dataset.passage = sens;
+  document.documentElement.dataset.morph = morphe(avant, apres);
   try {
     doc.startViewTransition(
       () =>

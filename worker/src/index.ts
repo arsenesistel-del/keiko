@@ -424,7 +424,7 @@ export async function traiter(
       if (!(await autorise(req, env))) throw new Erreur(401, 'phrase-secrete');
       const { url, texte } = ((await req.json().catch(() => ({}))) ?? {}) as { url?: unknown; texte?: unknown };
       if (!estUrlArticle(url) && !texteValide(texte, 40000)) throw new Erreur(400, 'demande-invalide');
-      const cle = `article:${await empreinte(estUrlArticle(url) ? url.replace(/\/?$/, '/') : (texte as string))}`;
+      const cle = `article2:${await empreinte(estUrlArticle(url) ? url.replace(/\/?$/, '/') : (texte as string))}`;
       const connu = await env.KEIKO.get(cle);
       if (connu) return new Response(connu, { headers: { 'content-type': 'application/json', ...cors } });
       if ((await depense(env)) >= Number(env.PLAFOND_USD)) throw new Erreur(429, 'plafond');
