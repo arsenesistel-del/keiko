@@ -393,7 +393,11 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
   const [echec, setEchec] = useState<Echec | null>(null);
   const [attente, setAttente] = useState(false);
   const champ = useRef<HTMLTextAreaElement>(null);
-  const lesIndices = useMemo(() => indices(ex), [ex]);
+  // Les indices ne répètent pas ce que les béquilles montrent déjà.
+  const lesIndices = useMemo(() => {
+    const deja = aidesBequilles(ex).slice(0, nbBequilles);
+    return indices(ex).filter((t) => !deja.includes(t));
+  }, [ex, nbBequilles]);
   const rep = reponsePrincipale(ex);
   // Troisième béquille (Construire, Répondre) : les morceaux de la réponse, en vrac.
   const [dicoPret, setDicoPret] = useState(() => !!lecteur());
@@ -411,6 +415,35 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
     return m && m.length > 1 ? enVrac(m, ex.id) : [];
   }, [avecVrac, dicoPret, rep.ja, ex.id]);
   const [pris, setPris] = useState<number[]>([]);
+  const prendre = (k: number) => {
+    if (!vrac || pris.includes(k) || k >= vrac.length) return;
+    if (oral) return dire(vrac[k]);
+    setPris([...pris, k]);
+    setSaisie((v) => v + vrac[k]);
+    signaler('frappe');
+  };
+
+  // Sur PC, des raccourcis avec Alt (la saisie japonaise garde toutes les autres touches).
+  useEffect(() => {
+    const touche = (e: KeyboardEvent) => {
+      if (!e.altKey || e.ctrlKey || e.metaKey || resultat) return;
+      if (e.code === 'KeyH') {
+        e.preventDefault();
+        setNbIndices((n) => Math.min(lesIndices.length, n + 1));
+      } else if (e.code === 'KeyS') {
+        e.preventDefault();
+        conclure('faux', oral ? entendu : saisie);
+      } else if (e.code === 'KeyL' && ex.palier === 4) {
+        e.preventDefault();
+        dire(ex.base!);
+      } else if (/^Digit[1-9]$/.test(e.code)) {
+        e.preventDefault();
+        prendre(Number(e.code.slice(5)) - 1);
+      }
+    };
+    addEventListener('keydown', touche);
+    return () => removeEventListener('keydown', touche);
+  });
   const palier = PALIERS[ex.palier - 1];
   const oral = mode === 'oral' && !refuse;
   const depart = useRef(performance.now());
@@ -667,12 +700,8 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
                           key={k}
                           class={`tuile${pris.includes(k) ? ' prise' : ''}`}
                           disabled={pris.includes(k)}
-                          onClick={() => {
-                            if (oral) return dire(m);
-                            setPris([...pris, k]);
-                            setSaisie((v) => v + m);
-                            signaler('frappe');
-                          }}
+                          onClick={() => prendre(k)}
+                          title={`Alt+${k + 1}`}
                         >
                           {m}
                         </button>
@@ -887,6 +916,21 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
                 </button>
               )}
             </div>
+            <p class="aide-pc">
+              <kbd>Entrée</kbd> valider · <kbd>Alt</kbd>+<kbd>H</kbd> indice · <kbd>Alt</kbd>+<kbd>S</kbd> je sèche
+              {ex.palier === 4 && (
+                <>
+                  {' '}
+                  · <kbd>Alt</kbd>+<kbd>L</kbd> réécouter
+                </>
+              )}
+              {vrac && vrac.length > 0 && (
+                <>
+                  {' '}
+                  · <kbd>Alt</kbd>+<kbd>1</kbd>…<kbd>{Math.min(9, vrac.length)}</kbd> morceaux
+                </>
+              )}
+            </p>
           </>
         ) : (
           <>

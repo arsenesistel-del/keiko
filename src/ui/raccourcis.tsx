@@ -14,6 +14,9 @@ export const RACCOURCIS: [string, string, Route][] = [
   ['V', 'Une vidéo', { nom: 'video' }],
   ['A', 'L’article de Riho', { nom: 'article' }],
   ['J', 'Ta journée (journal)', { nom: 'journal' }],
+  ['S', 'Ta semaine (défi, courbe)', { nom: 'semaine' }],
+  ['F', 'Le familier (garde-robe)', { nom: 'familier' }],
+  ['G', 'Ton rang (段位)', { nom: 'rang' }],
 ];
 
 const ESPACES = new Set(['aujourdhui', 'kata', 'carnet']);
@@ -54,7 +57,10 @@ export function Raccourcis() {
             <kbd>?</kbd> Afficher ou cacher cette liste
           </li>
         </ul>
-        <p class="doux petit">Dans un exercice : Entrée valide, R réécoute dans la dictée et les vidéos.</p>
+        <p class="doux petit">
+          Dans un exercice : Entrée valide, Alt+H indice, Alt+S je sèche, Alt+1 à 9 les morceaux en vrac, Alt+L réécoute la question. R réécoute dans
+          la dictée et les vidéos.
+        </p>
       </div>
     </div>
   );

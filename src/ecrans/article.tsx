@@ -275,6 +275,18 @@ function Choix({ onFin, onChoisi }: { onFin: () => void; onChoisi: (a: import('.
 
 type Changer = (f: (s: SuiviArticle) => SuiviArticle) => void;
 
+const LARGE = '(min-width: 1100px)';
+function useLarge() {
+  const [large, setLarge] = useState(() => matchMedia(LARGE).matches);
+  useEffect(() => {
+    const m = matchMedia(LARGE);
+    const f = () => setLarge(m.matches);
+    m.addEventListener('change', f);
+    return () => m.removeEventListener('change', f);
+  }, []);
+  return large;
+}
+
 function Lire({ suivi, changer }: { suivi: SuiviArticle; changer: Changer }) {
   const a = suivi.article;
   const [lecture, setLecture] = useState<number | null>(null);
@@ -346,8 +358,10 @@ function Lire({ suivi, changer }: { suivi: SuiviArticle; changer: Changer }) {
     changer((s) => ({ ...s, lectures: [...s.lectures, { le: new Date().toISOString(), paragraphe: n, cpm, ratees }] }));
   }
 
+  // Sur grand écran, le résumé et les mots restent ouverts à côté du texte.
+  const large = useLarge();
   return (
-    <>
+    <div class="lire-grille">
       <section class="bloc">
         <ChoixFurigana />
         <div class="petites-actions">
@@ -357,11 +371,11 @@ function Lire({ suivi, changer }: { suivi: SuiviArticle; changer: Changer }) {
             </button>
           )}
         </div>
-        <details class="resume">
+        <details class="resume" open={large}>
           <summary>En bref, en français</summary>
           <p>{a.resume_fr}</p>
         </details>
-        <details class="vocabulaire">
+        <details class="vocabulaire" open={large}>
           <summary>{a.vocabulaire.length} mots à connaître</summary>
           <dl>
             {a.vocabulaire.map((v) => (
@@ -470,7 +484,7 @@ function Lire({ suivi, changer }: { suivi: SuiviArticle; changer: Changer }) {
           </button>
         </div>
       )}
-    </>
+    </div>
   );
 }
 
