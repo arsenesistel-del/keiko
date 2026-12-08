@@ -114,3 +114,31 @@ export function sourceCollee(brut: string): { url: string } | { texte: string } 
   if (lien && t.replace(lien[0], '').trim().length < 200) return { url: lien[0].replace(/[)」』>]+$/, '') };
   return { texte: t.slice(0, 40000) };
 }
+
+/** Un début de réponse quand l'article n'en donne pas : selon la forme de la question. */
+export function amorceDe(question: string): string {
+  const q = question.replace(/[？?。\s]/g, '');
+  if (/フランス/.test(q)) return 'フランスでは～。日本と比べると、～。';
+  if (/(どう|と)思います?か|どう感じ|意見/.test(q)) return '私は～と思います。というのは、～からです。';
+  if (/(こと|の)が?ありますか/.test(q)) return 'はい、～ことがあります。そのとき、～。';
+  if (/たいですか|たいと思いますか/.test(q)) return '～たいです。なぜなら、～からです。';
+  if (/好きですか/.test(q)) return 'はい、好きです。特に～が好きです。';
+  if (/どうして|なぜ/.test(q)) return '～からだと思います。';
+  if (/どんな|どのような/.test(q)) return '～な～です。たとえば、～。';
+  if (/どこ/.test(q)) return '～に行きたいです／～です。そこで～。';
+  if (/いつ/.test(q)) return '～のときです。そのとき、～。';
+  if (/何|なに|なん/.test(q)) return 'そうですね、～です。たとえば、～。';
+  return 'そうですね……～。';
+}
+
+/** Le fil pour raconter, quand l'article n'en donne pas : un repère et ses mots par paragraphe. */
+export function trameDe(a: Article): { ja: string; fr: string; mots: string[] }[] {
+  return a.paragraphes.slice(0, 6).map((p) => {
+    const premiere = phrasesDe(p)[0] ?? p;
+    return {
+      ja: premiere.length > 18 ? `${premiere.slice(0, 16)}…` : premiere,
+      fr: '',
+      mots: a.vocabulaire.filter((v) => p.includes(v.mot)).slice(0, 3).map((v) => v.mot),
+    };
+  });
+}

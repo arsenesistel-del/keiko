@@ -3,16 +3,18 @@
 // aux questions probables, et le raconter en 4/3/2.
 
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { corrigerJournal, iaActive, listeArticles, MESSAGE_ECHEC, preparerArticle, type ArticleListe, type CorrectionJournal, type Echec } from '../ia';
+import { corrigerJournal, iaActive, type Article, listeArticles, MESSAGE_ECHEC, preparerArticle, type ArticleListe, type CorrectionJournal, type Echec } from '../ia';
 import { caracteresJaponais } from '../kana';
 import { chargerLecteur, lecteur } from '../lecture';
 import { microDisponible } from '../micro';
-import { articleCourant, cleArticle, fusionnerRiho, nouveauSuivi, phrasesDe, procheDe, sourceCollee, suivreLecture, TOURS, type SuiviArticle } from '../riho';
+import { amorceDe, articleCourant, cleArticle, fusionnerRiho, trameDe, nouveauSuivi, phrasesDe, procheDe, sourceCollee, suivreLecture, TOURS, type SuiviArticle } from '../riho';
 import { dire, sonJuste, sonSceau } from '../sons';
 import { sauverFautes, sauverRiho, type Donnees, type Faute } from '../stockage';
 import { cleJour } from '../temps';
 import { CorrectionVue, fautesDe } from '../ui/correction';
 import { Dictee } from '../ui/dictee';
+import { ChampAuto } from '../ui/champ';
+import { ChoixFurigana, TexteJa, useFurigana } from '../ui/furigana';
 import { Sceau } from '../ui/ornements';
 import { ReglageIA } from './reglage-ia';
 
@@ -106,7 +108,7 @@ export function ArticleRiho({ donnees, setDonnees, onFin }: Props) {
 
       {onglet === 'lire' && <Lire suivi={courant} changer={changer} />}
       {onglet === 'phrases' && <Phrases suivi={courant} changer={changer} />}
-      {onglet === 'questions' && <Questions suivi={courant} ajouterFautes={ajouterFautes} />}
+      {onglet === 'questions' && <Questions suivi={courant} changer={changer} ajouterFautes={ajouterFautes} />}
       {onglet === 'raconter' && <Raconter suivi={courant} changer={changer} ajouterFautes={ajouterFautes} />}
     </main>
   );
@@ -251,6 +253,7 @@ function Lire({ suivi, changer }: { suivi: SuiviArticle; changer: Changer }) {
   const [enLecture, setEnLecture] = useState(false);
   const arret = useRef(false);
 
+  const furi = useFurigana();
   const derniere = (n: number) => [...suivi.lectures].reverse().find((l) => l.paragraphe === n);
 
   async function toutEcouter() {
@@ -289,6 +292,7 @@ function Lire({ suivi, changer }: { suivi: SuiviArticle; changer: Changer }) {
   return (
     <>
       <section class="bloc">
+        <ChoixFurigana />
         <div class="petites-actions">
           {enLecture ? (
             <button
@@ -332,10 +336,10 @@ function Lire({ suivi, changer }: { suivi: SuiviArticle; changer: Changer }) {
         const phrases = phrasesDe(p);
         return (
           <section key={n} class={`carte paragraphe${lecture === n ? ' en-lecture' : ''}`}>
-            <p lang="ja" class="texte-article">
+            <p lang="ja" class={`texte-article furi-${furi}`}>
               {phrases.map((ph, i) => (
                 <span key={i} class={l?.ratees.includes(i) ? 'ratee' : undefined}>
-                  {ph}
+                  <TexteJa texte={ph} mode={furi} />
                 </span>
               ))}
             </p>
@@ -455,7 +459,7 @@ function PhraseCle({ p, faite, reussie }: { p: { ja: string; fr: string; note: s
           }}
         >
           <div class="ligne-saisie">
-            <input lang="ja" class="champ" value={saisie} placeholder="En japonais" autocomplete="off" spellcheck={false} onInput={(e) => setSaisie(e.currentTarget.value)} onKeyDown={(e) => e.key === 'Enter' && (e.isComposing || e.keyCode === 229) && e.preventDefault()} />
+            <ChampAuto lang="ja" value={saisie} placeholder="En japonais" autocomplete="off" spellcheck={false} onInput={(e) => setSaisie(e.currentTarget.value)} />
             <Dictee texte={saisie} setTexte={setSaisie} />
           </div>
           <div class="petites-actions">
@@ -472,39 +476,147 @@ function PhraseCle({ p, faite, reussie }: { p: { ja: string; fr: string; note: s
   );
 }
 
-function Questions({ suivi, ajouterFautes }: { suivi: SuiviArticle; ajouterFautes: (f: Faute[]) => void }) {
+type Question = Article['questions'][number];
+
+/** Les articles préparés avant le 8/12 n'ont pas de béquilles : on peut les redemander. */
+function AjouterBequilles({ suivi, changer }: { suivi: SuiviArticle; changer: Changer }) {
+  const [attente, setAttente] = useState(false);
+  const [echec, setEchec] = useState<string | null>(null);
+  const a = suivi.article;
+  if (a.trame && a.questions.some((q) => q.exemple)) return null;
+  return (
+    <div class="ajouter-bequilles">
+      <p class="doux petit">
+        <span lang="ja">杖</span> Cet article a été préparé avant les béquilles complètes (début de réponse, mots, exemple, fil du récit).
+      </p>
+      {echec && <p class="note">{echec}</p>}
+      <button
+        class="secondaire"
+        disabled={attente || !iaActive()}
+        onClick={async () => {
+          setAttente(true);
+          setEchec(null);
+          const r = await preparerArticle(a.url ? { url: a.url } : { texte: a.paragraphes.join('\n\n') });
+          setAttente(false);
+          if (typeof r === 'string') return setEchec(message(r));
+          changer((s) => ({ ...s, article: { ...s.article, questions: r.questions, trame: r.trame } }));
+        }}
+      >
+        {attente ? 'Keiko prépare (une minute)…' : 'Ajouter les béquilles'}
+      </button>
+    </div>
+  );
+}
+
+function Questions({ suivi, changer, ajouterFautes }: { suivi: SuiviArticle; changer: Changer; ajouterFautes: (f: Faute[]) => void }) {
   const a = suivi.article;
   const [ouverte, setOuverte] = useState<number | null>(null);
   return (
     <>
-      <p class="doux intro-onglet">Ce que Riho pourrait te demander. Réponds comme en cours, l’IA corrige.</p>
+      <p class="doux intro-onglet">Ce que Riho pourrait te demander. Réponds comme en cours (au micro ou au clavier), l’IA corrige. Si tu bloques, prends une béquille.</p>
+      <AjouterBequilles suivi={suivi} changer={changer} />
       {a.questions.map((q, i) => (
-        <section key={i} class="carte question-riho">
+        <section key={i} class={`carte question-riho${ouverte === i ? ' ouverte' : ''}`}>
           <button class="question-tete" onClick={() => setOuverte(ouverte === i ? null : i)} aria-expanded={ouverte === i}>
-            <span lang="ja">{q.ja}</span>
-            <small class="doux">{q.fr}</small>
+            <span class="question-num">{i + 1}</span>
+            <span class="question-textes">
+              <span lang="ja">{q.ja}</span>
+              <small class="doux">{q.fr}</small>
+            </span>
           </button>
-          {ouverte === i && <Reponse key={i} question={q.ja} titre={a.titre} ajouterFautes={ajouterFautes} />}
+          {ouverte === i && <Reponse key={i} q={q} article={a} ajouterFautes={ajouterFautes} />}
         </section>
       ))}
     </>
   );
 }
 
-function Reponse({ question, titre, ajouterFautes }: { question: string; titre: string; ajouterFautes: (f: Faute[]) => void }) {
+/** Les béquilles d'une question, de la plus légère à la plus forte : début, mots, exemple. */
+function Bequilles({ q, article, inserer }: { q: Question; article: Article; inserer: (s: string) => void }) {
+  const [n, setN] = useState(0);
+  const amorce = q.amorce || amorceDe(q.ja);
+  const mots = q.mots?.length
+    ? q.mots
+    : [...article.structures.slice(0, 2).map((s) => `${s.forme} : ${s.sens}`), ...article.vocabulaire.slice(0, 3).map((v) => `${v.mot}（${v.lecture}）: ${v.sens}`)];
+  const etapes = [
+    { ja: '始め方', fr: 'Pour commencer' },
+    { ja: '言葉', fr: 'Des mots' },
+    ...(q.exemple ? [{ ja: '例', fr: 'Un exemple' }] : []),
+  ];
+  return (
+    <div class="bequilles-riho">
+      <div class="bequilles-tete">
+        <span class="bequilles-ja" lang="ja">
+          杖
+        </span>
+        <span class="bequilles-jauge" aria-hidden="true">
+          {etapes.map((_, k) => (
+            <i key={k} class={k < n ? 'pris' : ''} />
+          ))}
+        </span>
+        {n < etapes.length && (
+          <button type="button" class="bequille-suivante" onClick={() => setN(n + 1)}>
+            <span lang="ja">{etapes[n].ja}</span> {etapes[n].fr}
+          </button>
+        )}
+      </div>
+      {n >= 1 && (
+        <div class="bequille amorce">
+          <p lang="ja">{amorce}</p>
+          <button type="button" class="discret" onClick={() => inserer(amorce.split('～')[0])}>
+            Partir de là
+          </button>
+        </div>
+      )}
+      {n >= 2 && (
+        <ul class="bequille mots-utiles">
+          {mots.map((m) => {
+            const ja = m.split(/[（(:：]/)[0].trim();
+            const lu = m.match(/[（(](.+?)[）)]/)?.[1];
+            const sens = m.split(/[:：]/).slice(1).join(':').trim();
+            return (
+              <li key={m}>
+                <button type="button" onClick={() => inserer(ja)} title="Ajouter à ta réponse">
+                  <span lang="ja">
+                    {ja} {lu && <small lang="ja">{lu}</small>}
+                  </span>
+                  {sens && <small>{sens}</small>}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {n >= 3 && q.exemple && (
+        <div class="bequille exemple-riho">
+          <p lang="ja">
+            {q.exemple}
+            <button type="button" class="voix" onClick={() => dire(q.exemple!)} aria-label="Écouter l’exemple">
+              ♪
+            </button>
+          </p>
+          <small class="doux">{q.exemple_fr}</small>
+          <p class="doux petit">Redis-le à ta façon : change un détail, mets ta vie dedans.</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Reponse({ q, article, ajouterFautes }: { q: Question; article: Article; ajouterFautes: (f: Faute[]) => void }) {
   const [texte, setTexte] = useState('');
   const [attente, setAttente] = useState(false);
   const [echec, setEchec] = useState<Echec | null>(null);
   const [r, setR] = useState<CorrectionJournal | null>(null);
 
   useEffect(() => {
-    dire(question);
+    dire(q.ja);
   }, []);
 
   async function envoyer() {
     setAttente(true);
     setEchec(null);
-    const c = await corrigerJournal(texte.trim(), `Au cours de conversation, la professeure lui demande, à propos de l'article « ${titre} » : ${question}`);
+    const c = await corrigerJournal(texte.trim(), `Au cours de conversation, la professeure lui demande, à propos de l'article « ${article.titre} » : ${q.ja}`);
     setAttente(false);
     if (typeof c === 'string') return setEchec(c);
     setR(c);
@@ -520,8 +632,15 @@ function Reponse({ question, titre, ajouterFautes }: { question: string; titre: 
         if (texte.trim() && !attente) envoyer();
       }}
     >
+      <p class="petites-actions reecouter">
+        <button type="button" class="voix" onClick={() => dire(q.ja)} aria-label="Réécouter la question">
+          ♪
+        </button>
+        <small class="doux">Réécouter</small>
+      </p>
+      <Bequilles q={q} article={article} inserer={(s) => setTexte((x) => (x ? `${x}${s}` : s))} />
       <div class="ligne-saisie haute">
-        <textarea lang="ja" class="champ zone courte" rows={3} value={texte} placeholder="Ta réponse" spellcheck={false} onInput={(e) => setTexte(e.currentTarget.value)} onKeyDown={(e) => e.key === 'Enter' && (e.ctrlKey || e.metaKey) && (e.preventDefault(), texte.trim() && envoyer())} />
+        <ChampAuto lang="ja" class="champ zone courte" multiligne lignesMin={3} value={texte} placeholder="Ta réponse" spellcheck={false} onInput={(e) => setTexte(e.currentTarget.value)} />
         <Dictee texte={texte} setTexte={setTexte} />
       </div>
       {attente && <p class="doux attente-ia">Keiko relit <span class="points"><i /><i /><i /></span></p>}
@@ -530,6 +649,48 @@ function Reponse({ question, titre, ajouterFautes }: { question: string; titre: 
         Faire corriger
       </button>
     </form>
+  );
+}
+
+const LIENS = ['まず', 'それから', 'そして', 'でも', 'つまり', '最後に'];
+
+/** Le fil du récit : complet au premier tour, les mots seuls au deuxième, rien au troisième. */
+function Trame({ article, tour }: { article: Article; tour: number }) {
+  const trame = article.trame?.length ? article.trame : trameDe(article);
+  if (tour >= 2)
+    return (
+      <p class="trame-tombee">
+        <span lang="ja">杖</span> Plus de béquille : tu l’as raconté deux fois, il est à toi.
+      </p>
+    );
+  return (
+    <div class={`trame${tour === 1 ? ' allegee' : ''}`}>
+      <p class="trame-titre">
+        <span lang="ja">筋</span> {tour === 0 ? 'Le fil de l’article' : 'Plus que les mots-clés'}
+      </p>
+      <ol>
+        {trame.map((e, k) => (
+          <li key={k} style={{ '--k': k }}>
+            {tour === 0 && (
+              <span class="trame-idee">
+                <span lang="ja">{e.ja}</span>
+                {e.fr && <small>{e.fr}</small>}
+              </span>
+            )}
+            <span class="trame-mots" lang="ja">
+              {e.mots.map((m) => (
+                <i key={m}>{m}</i>
+              ))}
+            </span>
+          </li>
+        ))}
+      </ol>
+      <p class="trame-liens" lang="ja">
+        {LIENS.map((l) => (
+          <i key={l}>{l}</i>
+        ))}
+      </p>
+    </div>
   );
 }
 
@@ -636,15 +797,17 @@ function Raconter({ suivi, changer, ajouterFautes }: { suivi: SuiviArticle; chan
         Tour {tour + 1} sur 3 · {mmss(TOURS[tour])}
       </p>
       <p class="doux">
-        Raconte l’article de mémoire, comme à Riho. Trois fois, de plus en plus vite : 2 min, 1 min 30, 1 min. On corrige seulement à la fin.
+        Raconte l’article de mémoire, comme à Riho. Trois fois, de plus en plus vite : 2 min, 1 min 30, 1 min. Les béquilles tombent à chaque tour ; on corrige seulement à la fin.
       </p>
+      <AjouterBequilles suivi={suivi} changer={changer} />
+      <Trame article={a} tour={tour} />
       <p class={`minuteur${phase === 'parle' && reste <= 10 ? ' presque' : ''}`} aria-live="polite">
         {mmss(reste)}
       </p>
       {phase === 'parle' ? (
         <>
           <div class="ligne-saisie haute">
-            <textarea lang="ja" class="champ zone" rows={5} value={texte} spellcheck={false} onInput={(e) => setTexte(e.currentTarget.value)} />
+            <ChampAuto lang="ja" class="champ zone" multiligne lignesMin={5} value={texte} spellcheck={false} onInput={(e) => setTexte(e.currentTarget.value)} />
             <Dictee texte={texte} setTexte={setTexte} auto />
           </div>
           <button class="secondaire large" onClick={terminerTour}>

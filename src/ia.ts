@@ -206,7 +206,10 @@ export interface Article {
   vocabulaire: { mot: string; lecture: string; sens: string }[];
   phrases_cles: { ja: string; fr: string; note: string }[];
   structures: { forme: string; sens: string; exemple: string }[];
-  questions: { ja: string; fr: string }[];
+  /** Béquilles (articles préparés depuis le 8/12) : pour commencer à répondre. */
+  questions: { ja: string; fr: string; amorce?: string; mots?: string[]; exemple?: string; exemple_fr?: string }[];
+  /** Le fil pour raconter l'article, étape par étape. */
+  trame?: { ja: string; fr: string; mots: string[] }[];
 }
 
 export interface ArticleListe {

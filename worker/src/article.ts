@@ -12,7 +12,18 @@ export interface ArticleListe {
   date: string;
 }
 
-const entites: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', '#8217': '’', '#8216': '‘', '#8211': '–', '#038': '&' };
+const entites: Record<string, string> = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  nbsp: ' ',
+  '#8217': '’',
+  '#8216': '‘',
+  '#8211': '–',
+  '#038': '&',
+};
 export const decoder = (s: string) =>
   s
     .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
@@ -48,9 +59,7 @@ const JAPONAIS = /[぀-ヿ㐀-鿿]/;
 
 /** Le texte de la page : sans furigana, sans balises, une ligne par bloc, seulement les lignes en japonais. */
 export function extraireTexte(html: string): { titre: string; texte: string } {
-  const titre = decoder(
-    html.match(/<meta property="og:title" content="([^"]*)"/)?.[1] ?? html.match(/<title>([\s\S]*?)<\/title>/)?.[1] ?? '',
-  )
+  const titre = decoder(html.match(/<meta property="og:title" content="([^"]*)"/)?.[1] ?? html.match(/<title>([\s\S]*?)<\/title>/)?.[1] ?? '')
     .replace(/\s*[|｜]\s*Meika Sensei.*$/i, '')
     .trim();
   // Le corps de l'article (WordPress), sinon <article>, sinon toute la page.
@@ -91,7 +100,9 @@ export interface Article {
   vocabulaire: { mot: string; lecture: string; sens: string }[];
   phrases_cles: { ja: string; fr: string; note: string }[];
   structures: { forme: string; sens: string; exemple: string }[];
-  questions: { ja: string; fr: string }[];
+  questions: { ja: string; fr: string; amorce: string; mots: string[]; exemple: string; exemple_fr: string }[];
+  /** Le fil pour raconter l'article : 4 à 6 étapes, dans l'ordre. */
+  trame: { ja: string; fr: string; mots: string[] }[];
 }
 
 const tableau = (props: Record<string, unknown>) => ({
@@ -109,9 +120,10 @@ const SCHEMA_ARTICLE = {
     vocabulaire: tableau({ mot: S, lecture: S, sens: S }),
     phrases_cles: tableau({ ja: S, fr: S, note: S }),
     structures: tableau({ forme: S, sens: S, exemple: S }),
-    questions: tableau({ ja: S, fr: S }),
+    questions: tableau({ ja: S, fr: S, amorce: S, mots: { type: 'array', items: S }, exemple: S, exemple_fr: S }),
+    trame: tableau({ ja: S, fr: S, mots: { type: 'array', items: S } }),
   },
-  required: ['titre', 'paragraphes', 'resume_fr', 'vocabulaire', 'phrases_cles', 'structures', 'questions'],
+  required: ['titre', 'paragraphes', 'resume_fr', 'vocabulaire', 'phrases_cles', 'structures', 'questions', 'trame'],
   additionalProperties: false,
 } as const;
 
@@ -124,7 +136,8 @@ Tu reçois le texte brut de la page (avec du bruit : menus, légendes, liens, pa
 - "vocabulaire" : 8 à 15 mots de l'article qu'il risque de ne pas connaître (niveau N2-N1 ou mots du sujet), avec leur lecture en hiragana et le sens en français, dans l'ordre du texte.
 - "phrases_cles" : 6 à 8 phrases courtes et naturelles, à l'oral, qu'il devrait savoir dire pour parler de l'article (résumer, réagir, donner son avis). "fr" : leur sens ; "note" : en français, ce qu'elles font travailler (une structure, une tournure).
 - "structures" : 3 à 5 structures grammaticales de l'article utiles au niveau N3-N2 ("forme" comme ～ばかりか, "sens" en français, "exemple" tiré de l'article).
-- "questions" : 8 questions que Riho poserait, à l'oral et en forme polie : d'abord 3 sur l'article, puis 5 qui bifurquent vers lui (son expérience, son avis, la France, des comparaisons). "fr" : leur traduction.`;
+- "questions" : 8 questions que Riho poserait, à l'oral et en forme polie : d'abord 3 sur l'article, puis 5 qui bifurquent vers lui (son expérience, son avis, la France, des comparaisons). "fr" : leur traduction. Il bloque souvent pour commencer à parler : donne-lui des béquilles. "amorce" : le début d'une réponse naturelle en japonais, à compléter, avec ～ là où il met sa part (ex. 「私は～と思います。というのは、～からです。」). "mots" : 3 ou 4 mots ou tournures utiles pour répondre, chacun sous la forme « 日本語（よみ）: sens en français ». "exemple" : une réponse modèle de deux phrases, simple, au niveau N3, à l'oral poli. "exemple_fr" : sa traduction.
+- "trame" : le fil pour raconter l'article de mémoire, 4 à 6 étapes dans l'ordre du texte. "ja" : l'idée de l'étape en une phrase japonaise très courte et simple (N4-N3), "fr" : sa traduction, "mots" : 2 ou 3 mots-clés japonais de l'étape, tels qu'il les dira.`;
 
 export async function analyserArticle(
   page: { titre: string; texte: string },

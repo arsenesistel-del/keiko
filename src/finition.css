@@ -20,6 +20,9 @@ html[data-passage='descend']::view-transition-old(root) { animation-name: vt-des
 html[data-passage='descend']::view-transition-new(root) { animation-name: vt-revenir; }
 .navigation { view-transition-name: navigation; }
 ::view-transition-group(navigation) { animation: none; }
+/* La barre des onglets part vite quand un écran plein arrive, et revient vite au retour. */
+::view-transition-old(navigation):only-child { animation: vt-fondu-sortie 0.14s ease both; }
+::view-transition-new(navigation):only-child { animation: vt-fondu-entree 0.2s ease 0.1s both; }
 @keyframes vt-sortir-gauche { to { opacity: 0; transform: translateX(-28px); } }
 @keyframes vt-entrer-droite { from { opacity: 0; transform: translateX(36px); } }
 @keyframes vt-sortir-droite { to { opacity: 0; transform: translateX(28px); } }
@@ -301,7 +304,7 @@ html[data-passage='descend']::view-transition-new(root) { animation-name: vt-rev
 
 /* ——— Le familier : un renard qui vit au-dessus de toute l'appli ——— */
 .familier { position: fixed; inset: 0; z-index: 40; pointer-events: none; view-transition-name: familier; }
-.familier-toile { position: absolute; left: 0; top: 0; image-rendering: pixelated; image-rendering: crisp-edges; }
+.familier-toile { position: absolute; left: 0; top: 0; transition: opacity 0.25s ease; image-rendering: pixelated; image-rendering: crisp-edges; }
 .familier-touche { position: absolute; left: 0; top: 0; pointer-events: auto; touch-action: none; cursor: grab; border-radius: 40%; -webkit-tap-highlight-color: transparent; }
 .familier-touche:active { cursor: grabbing; }
 .familier-bulle {
@@ -431,3 +434,129 @@ html[data-passage='descend']::view-transition-new(root) { animation-name: vt-rev
 }
 /* Sur PC, il se promène au pied de la colonne des espaces. */
 @media (min-width: 900px) { .navigation .astuce-clavier[data-sol-pc] { align-self: stretch; margin-top: auto; padding-top: 3.4rem; } }
+
+/* ——— Champs qui grandissent avec la phrase ——— */
+.champ.champ-auto { display: block; resize: none; overflow: hidden; line-height: 1.5; min-height: 0; transition: height 0.12s ease, border-color 0.2s ease; }
+.champ.champ-auto.zone { min-height: 5rem; line-height: 1.7; }
+
+/* ——— Furigana ——— */
+.texte-article ruby { ruby-position: over; }
+.texte-article rt { font-size: 0.5em; font-weight: 600; color: var(--encre-douce); letter-spacing: 0; transition: opacity 0.2s ease, transform 0.2s ease; }
+.texte-article.furi-oui, .texte-article.furi-toucher { line-height: 2.3; }
+.texte-article.furi-toucher .a-lire, .texte-article.furi-toucher ruby { cursor: pointer; border-radius: 4px; }
+.texte-article.furi-toucher .a-lire { text-decoration: underline dotted color-mix(in srgb, var(--encre-pale) 70%, transparent); text-underline-offset: 0.35em; }
+.texte-article.furi-toucher .a-lire:hover { background: color-mix(in srgb, var(--or) 14%, transparent); }
+.texte-article.furi-toucher ruby.vu rt { color: var(--sceau); animation: rt-apparait 0.25s var(--ressort) both; }
+@keyframes rt-apparait { from { opacity: 0; transform: translateY(4px); } }
+.choix-furigana { margin-bottom: 0.7rem; }
+.choix-furigana button[lang='ja'] { font-family: var(--serif); }
+
+/* ——— 杖 Les béquilles de Riho ——— */
+.question-tete { display: flex; align-items: flex-start; gap: 0.75rem; text-align: left; }
+.question-num { flex: none; width: 1.8rem; height: 1.8rem; display: grid; place-items: center; border-radius: 50%; background: var(--papier-2); border: 2px solid var(--trait); font-weight: 800; font-size: 0.8rem; color: var(--encre-douce); transition: background 0.2s ease, color 0.2s ease; }
+.question-riho.ouverte .question-num { background: var(--sceau); border-color: var(--sceau); color: #fff; }
+.question-textes { display: flex; flex-direction: column; gap: 0.2rem; }
+.reecouter { justify-content: flex-start; align-items: center; gap: 0.4rem; margin: 0; }
+.bequilles-riho { display: flex; flex-direction: column; gap: 0.55rem; padding: 0.7rem 0.8rem; border-radius: 16px; background: color-mix(in srgb, var(--matcha, #7a9a52) 9%, var(--papier)); border: 2px dashed color-mix(in srgb, var(--matcha, #7a9a52) 45%, var(--trait)); }
+.bequilles-tete { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+.bequilles-ja { font-family: var(--serif); font-weight: 800; font-size: 1.1rem; color: var(--matcha, #7a9a52); }
+.bequilles-jauge { display: flex; gap: 0.25rem; }
+.bequilles-jauge i { width: 1.1rem; height: 0.4rem; border-radius: 4px; background: var(--trait); transition: background 0.3s ease; }
+.bequilles-jauge i.pris { background: var(--matcha, #7a9a52); }
+.bequille-suivante { margin-left: auto; padding: 0.4rem 0.8rem; border-radius: 12px; border: 2px solid var(--trait); border-bottom-width: 4px; background: var(--papier); font-weight: 700; font-size: 0.8rem; color: var(--encre); }
+.bequille-suivante [lang='ja'] { font-family: var(--serif); color: var(--matcha, #7a9a52); margin-right: 0.2rem; }
+.bequille-suivante:active { transform: translateY(2px); border-bottom-width: 2px; }
+.bequille { animation: bequille-entre 0.35s cubic-bezier(0.3, 1.3, 0.5, 1) both; }
+@keyframes bequille-entre { from { opacity: 0; transform: translateY(-6px) scale(0.97); } }
+.bequille.amorce { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap; }
+.bequille.amorce p { margin: 0; font-family: var(--serif); font-size: 1.1rem; font-weight: 700; }
+.mots-utiles { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.mots-utiles button { display: flex; flex-direction: column; align-items: flex-start; gap: 0.05rem; padding: 0.35rem 0.65rem; border-radius: 12px; border: 1.5px solid var(--trait); background: var(--papier); text-align: left; }
+.mots-utiles [lang='ja'] { font-family: var(--serif); font-weight: 700; font-size: 1rem; }
+.mots-utiles [lang='ja'] small { font-size: 0.7rem; color: var(--encre-pale); margin-left: 0.15rem; }
+.mots-utiles > li > button > small { font-size: 0.68rem; color: var(--encre-douce); font-weight: 600; }
+.mots-utiles button:active { transform: scale(0.96); }
+.exemple-riho > p:first-child { margin: 0; font-family: var(--serif); font-size: 1.05rem; line-height: 1.7; }
+.ajouter-bequilles { display: flex; flex-direction: column; align-items: flex-start; gap: 0.4rem; padding: 0.7rem 0.9rem; border-radius: 16px; border: 2px dashed var(--trait); }
+
+.trame { padding: 0.8rem 0.9rem; border-radius: 18px; background: var(--papier-2); border: 2px solid var(--trait); }
+.trame-titre { margin: 0 0 0.5rem; font-weight: 800; font-size: 0.82rem; color: var(--encre-douce); }
+.trame-titre [lang='ja'] { font-family: var(--serif); color: var(--sceau); margin-right: 0.2rem; }
+.trame ol { margin: 0; padding: 0; list-style: none; counter-reset: etape; display: flex; flex-direction: column; gap: 0.45rem; }
+.trame li { counter-increment: etape; display: grid; grid-template-columns: 1.4rem 1fr; gap: 0.1rem 0.5rem; align-items: baseline; animation: bequille-entre 0.4s ease both; animation-delay: calc(var(--k) * 60ms); }
+.trame li::before { content: counter(etape); grid-row: span 2; font-weight: 800; font-size: 0.75rem; color: var(--encre-pale); }
+.trame-idee { display: flex; flex-direction: column; }
+.trame-idee [lang='ja'] { font-family: var(--serif); font-weight: 700; font-size: 1rem; }
+.trame-idee small { font-size: 0.72rem; color: var(--encre-douce); }
+.trame-mots { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+.trame-mots i, .trame-liens i { font-style: normal; font-family: var(--serif); font-size: 0.85rem; padding: 0.1rem 0.45rem; border-radius: 8px; background: var(--papier); border: 1px solid var(--trait); }
+.trame.allegee .trame-mots i { font-size: 0.95rem; }
+.trame-liens { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0.6rem 0 0; }
+.trame-liens i { color: var(--encre-douce); border-style: dashed; }
+.trame-tombee { margin: 0; padding: 0.7rem 0.9rem; border-radius: 16px; background: color-mix(in srgb, var(--or) 12%, var(--papier)); font-weight: 700; font-size: 0.85rem; }
+.trame-tombee [lang='ja'] { font-family: var(--serif); color: var(--or); }
+
+/* ═════════ Passages 2 (8/12 soir) : ce qui se transforme d'un écran à l'autre ═════════ */
+/* Le familier ne glisse pas avec la page : l'ancienne image disparaît, il part en fumée (ドロン)
+   et réapparaît sur le nouvel écran une fois celui-ci arrivé. */
+::view-transition-old(familier) { display: none; }
+::view-transition-new(familier) { animation: none; }
+
+/* L'onglet actif glisse d'un onglet à l'autre. */
+.onglet.actif .onglet-ja { view-transition-name: onglet-actif; }
+::view-transition-group(onglet-actif) { animation-duration: 0.42s; animation-timing-function: var(--ressort); }
+
+/* 稽古 → séance : la carte s'ouvre jusqu'à remplir l'écran (et se referme au retour). */
+html[data-morph='seance'] .aujourdhui .heros,
+html[data-morph='seance'] main.keiko,
+html[data-morph='seance'] main.fin { view-transition-name: seance; }
+::view-transition-group(seance) { animation-duration: 0.46s; animation-timing-function: cubic-bezier(0.25, 0.9, 0.25, 1); border-radius: 26px; overflow: clip; }
+::view-transition-old(seance), ::view-transition-new(seance) { height: 100%; width: 100%; object-fit: cover; object-position: top; }
+::view-transition-old(seance) { object-fit: none; object-position: top center; animation: vt-fondu-sortie 0.18s ease both; }
+::view-transition-new(seance) { animation: vt-fondu-entree 0.3s ease 0.1s both; }
+html[data-morph='seance']::view-transition-old(root) { animation: vt-reculer 0.36s var(--doux) both; }
+html[data-morph='seance']::view-transition-new(root) { animation: vt-fondu-entree 0.3s ease 0.15s both; }
+@keyframes vt-fondu-sortie { to { opacity: 0; } }
+@keyframes vt-fondu-entree { from { opacity: 0; } }
+
+/* Le nom d'un kata vole jusqu'au titre de sa fiche. */
+html[data-morph='kata'] .case-kata.choisie .case-ja,
+html[data-morph='kata'] .detail-entete h1 { view-transition-name: kata-ja; width: fit-content; }
+::view-transition-group(kata-ja) { animation-duration: 0.42s; animation-timing-function: var(--ressort); }
+::view-transition-old(kata-ja), ::view-transition-new(kata-ja) { height: 100%; object-fit: contain; }
+
+/* Le sceau du rang grandit jusqu'à la page du 段位, en tournant un peu. */
+html[data-morph='sceau'] .bande-rang .sceau-rang,
+html[data-morph='sceau'] .rang-heros .sceau-rang { view-transition-name: sceau-rang; }
+::view-transition-group(sceau-rang) { animation-duration: 0.55s; animation-timing-function: var(--ressort); z-index: 50; }
+::view-transition-new(sceau-rang) { animation: vt-sceau 0.55s var(--ressort) both; }
+::view-transition-old(sceau-rang) { animation: vt-fondu-sortie 0.25s ease both; }
+@keyframes vt-sceau { from { opacity: 0; rotate: -12deg; } 60% { opacity: 1; } }
+html[data-morph='sceau']::view-transition-new(root) { animation: vt-fondu-entree 0.35s ease both; }
+html[data-morph='sceau']::view-transition-old(root) { animation: vt-fondu-sortie 0.3s ease both; }
+
+/* Le renard du 段位 saute dans sa garde-robe. */
+html[data-morph='renard'] .vers-familier .vitrine,
+html[data-morph='renard'] .scene-renard { view-transition-name: renard-vitrine; }
+::view-transition-group(renard-vitrine) { animation-duration: 0.5s; animation-timing-function: var(--ressort); }
+
+/* ——— L'encre au toucher ——— */
+.encre-cadre { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; z-index: 0; }
+.encre-goutte { position: absolute; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, currentColor 26%, transparent) 0 40%, transparent 70%); transform: scale(0); animation: encre-etale 0.6s cubic-bezier(0.2, 0.7, 0.3, 1) forwards; }
+@keyframes encre-etale { 60% { opacity: 1; } to { transform: scale(1); opacity: 0; } }
+
+/* ——— Entrées en cascade ——— */
+.aujourdhui > *, .carnet > *, .rang-page > section, .garde-robe > * { animation: entrer 0.42s var(--doux) both; animation-delay: calc(min(sibling-index(), 8) * 45ms); }
+.grille-kata li, .vestiaire li { animation: entrer 0.36s var(--doux) both; animation-delay: calc(min(sibling-index(), 12) * 28ms); }
+.case-kata { transition: transform 0.15s var(--ressort), box-shadow 0.2s ease; }
+.case-kata:active { transform: scale(0.96); }
+@media (hover: hover) { .case-kata:hover { transform: translateY(-2px); } }
+
+/* ——— L'onglet qu'on vient de choisir rebondit ——— */
+.onglet.actif .onglet-ja { animation: onglet-pop 0.45s var(--ressort); }
+@keyframes onglet-pop { 0% { scale: 0.82; } 55% { scale: 1.08; } 100% { scale: 1; } }
+.onglet:active .onglet-ja { scale: 0.9; }
+
+@media (prefers-reduced-motion: reduce) {
+  .aujourdhui > *, .carnet > *, .rang-page > section, .garde-robe > *, .grille-kata li, .vestiaire li, .onglet.actif .onglet-ja { animation: none; }
+}

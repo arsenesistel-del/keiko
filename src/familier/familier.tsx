@@ -172,6 +172,12 @@ export function Familier({ force, dort, ecran, nouveau = false }: Props) {
       emote: null as null | { e: Emote; fin: number },
       sol: null as Element | null,
       bond: null as null | { x0: number; y0: number; debut: number; duree: number },
+      /** ドロン : caché dans sa fumée jusqu'à ce moment, le temps que l'écran change. */
+      cache: 0,
+      revient: false,
+      /** Il est devant un bouton (sur la barre des onglets) : il s'efface et laisse passer le doigt. */
+      gene: false,
+      geneVu: 0,
       calme: 0,
       touches: [] as number[],
       regard: null as null | { x: number; jusqua: number },
@@ -202,6 +208,39 @@ export function Familier({ force, dort, ecran, nouveau = false }: Props) {
           forme: Math.random() < 0.3 ? 'plus' : 'point',
         });
       }
+    };
+    /** ドロン : une bouffée de fumée et une feuille, comme les renards des contes. */
+    const fumee = (px: number, py: number) => {
+      if (immobile) return;
+      const x = px / ECHELLE;
+      const y = py / ECHELLE - 7;
+      const soir = document.documentElement.dataset.ambiance === 'soir';
+      for (let k = 0; k < 11; k++) {
+        const a = (k / 11) * Math.PI * 2 + Math.random() * 0.4;
+        const v = 0.008 + Math.random() * 0.01;
+        s.grains.push({
+          x: x + Math.cos(a) * 3,
+          y: y + Math.sin(a) * 2,
+          vx: Math.cos(a) * v,
+          vy: Math.sin(a) * v * 0.6 - 0.004,
+          vie: 0,
+          max: 420 + Math.random() * 260,
+          c: soir ? (k % 3 ? '#cfc4b4' : '#8f8578') : k % 3 ? '#ffffff' : '#d9d0c3',
+          forme: 'nuage',
+        });
+      }
+      for (let k = 0; k < 4; k++)
+        s.grains.push({
+          x: x + (Math.random() - 0.5) * 14,
+          y: y + (Math.random() - 0.5) * 8,
+          vx: 0,
+          vy: -0.01,
+          vie: 0,
+          max: 500,
+          c: pelage.c.Y,
+          forme: 'plus',
+        });
+      s.grains.push({ x, y: y - 4, vx: (Math.random() - 0.5) * 0.02, vy: -0.025, vie: 0, max: 900, c: '#6f9a3a', forme: 'carre' });
     };
     parler.current = (r, ms = 2400) => {
       setReplique({ r, fr: false, k: Math.random() });
@@ -440,12 +479,21 @@ export function Familier({ force, dort, ecran, nouveau = false }: Props) {
       const rect = sol?.getBoundingClientRect();
       const visible = !!rect && rect.width > 0 && rect.top > 30 && rect.top < innerHeight + 4;
       if (sol !== s.sol) {
-        if (s.sol && rect && s.y > 0 && !immobile) s.bond = { x0: s.x, y0: s.y, debut: s.t, duree: 560 };
+        const ancien = s.sol;
         s.sol = sol;
+        // Le même sol (la barre des onglets) : il court. Un autre : ドロン, il disparaît dans sa fumée
+        // et réapparaît sur le nouveau sol une fois l'écran arrivé, au lieu de traverser le passage.
+        if (ancien && rect && s.y > 0 && !immobile && s.t > s.cache) {
+          fumee(s.x, s.y);
+          s.cache = s.t + 400;
+          s.revient = true;
+          s.action = null;
+        }
         s.ecoute = false;
         if (s.action?.nom === 'ecoute') s.action = null;
         if (rect && s.ongletX != null && sol?.hasAttribute('data-sol-nav')) s.cible = s.ongletX;
         else if (rect) s.cible = Math.min(rect.right - 30, Math.max(rect.left + 30, s.x));
+        if (s.revient && rect) s.x = s.ongletX ?? rect.left + rect.width * (0.3 + Math.random() * 0.4);
         s.ongletX = null;
         if (!s.salue && sol?.classList.contains('heros')) {
           s.salue = true;
@@ -453,7 +501,15 @@ export function Familier({ force, dort, ecran, nouveau = false }: Props) {
         }
       }
       ctx.clearRect(0, 0, W, H);
-      if (!rect || !visible) {
+      const cache = s.t < s.cache;
+      if (!rect || !visible || cache) {
+        for (const g of s.grains) {
+          g.vie += dt;
+          g.x += g.vx * dt;
+          g.y += g.vy * dt;
+        }
+        s.grains = s.grains.filter((g) => g.vie < g.max);
+        for (const g of s.grains) dessinerGrain(ctx, g);
         hit.style.display = 'none';
         if (bulle.current) bulle.current.style.opacity = '0';
         dernierSol = rect ?? null;
@@ -466,6 +522,14 @@ export function Familier({ force, dort, ecran, nouveau = false }: Props) {
       if (s.y < 0) {
         s.y = solY;
         s.x = Math.min(xmax, Math.max(xmin, s.x));
+      }
+      if (s.revient) {
+        // Il réapparaît : bouffée de fumée et petit saut.
+        s.revient = false;
+        s.x = Math.min(xmax, Math.max(xmin, s.x));
+        fumee(s.x, solY);
+        sauter(420, 7);
+        s.pause = 500;
       }
       dernierSol = rect;
       void dernierSol;
@@ -590,8 +654,33 @@ export function Familier({ force, dort, ecran, nouveau = false }: Props) {
         dessinerEmote(ctx, ox + (s.dir === 1 ? 16 : 3), oy - 9 - Math.round(((s.emote.fin - s.t) / 1200) * 2), s.emote.e, s.t, soir);
       else s.emote = null;
 
+      // Devant un bouton ou un lien ? Alors il ne doit pas gêner : transparent au toucher.
+      if (s.t - s.geneVu > 300) {
+        s.geneVu = s.t;
+        hit.style.pointerEvents = 'none';
+        const cx = (boite.x + boite.w / 2) * ECHELLE;
+        const points: [number, number][] = [
+          [cx, (boite.y + boite.h * 0.7) * ECHELLE],
+          [(boite.x + 4) * ECHELLE, (boite.y + boite.h * 0.8) * ECHELLE],
+          [(boite.x + boite.w - 4) * ECHELLE, (boite.y + boite.h * 0.5) * ECHELLE],
+        ];
+        s.gene = points.some(([px, py]) => {
+          const el = document.elementFromPoint(px, py);
+          return (
+            !!el && !el.closest('.familier, [data-sol], [data-sol-nav], [data-sol-pc]') && !!el.closest('button, a, input, textarea, select, label')
+          );
+        });
+        hit.style.pointerEvents = '';
+        // Et il va voir plus loin s'il trouve une place libre.
+        if (s.gene && !s.action && s.pause > 0 && rect) {
+          s.pause = 0;
+          s.cible = xmin + Math.random() * (xmax - xmin);
+        }
+      }
+      c.style.opacity = s.gene ? '0.45' : '1';
+
       // La zone qu'on peut toucher, et la bulle.
-      hit.style.display = 'block';
+      hit.style.display = s.gene ? 'none' : 'block';
       hit.style.transform = `translate(${(boite.x + 2) * ECHELLE}px, ${(boite.y + 2) * ECHELLE}px)`;
       hit.style.width = `${(boite.w - 4) * ECHELLE}px`;
       hit.style.height = `${(boite.h - 2) * ECHELLE}px`;

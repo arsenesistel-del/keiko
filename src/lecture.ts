@@ -20,6 +20,18 @@ export function lecteurDe(t: Tokenizer<IpadicFeatures>): Lecteur {
 
 let chargement: Promise<Lecteur> | null = null;
 let pret: Lecteur | null = null;
+let tk: Tokenizer<IpadicFeatures> | null = null;
+
+/** Un mot et sa lecture en hiragana (vide si pas de lecture). */
+export interface Mot {
+  surface: string;
+  lecture: string;
+}
+/** Découpe un texte en mots avec leur lecture (dictionnaire chargé), pour les furigana. */
+export function mots(texte: string): Mot[] | null {
+  if (!tk) return null;
+  return tk.tokenize(texte).map((m) => ({ surface: m.surface_form, lecture: m.reading && m.reading !== '*' ? versHiragana(m.reading) : '' }));
+}
 
 /** Charge le dictionnaire (une seule fois). */
 export function chargerLecteur(dicPath = `${import.meta.env.BASE_URL}dict/`): Promise<Lecteur> {
@@ -32,6 +44,7 @@ export function chargerLecteur(dicPath = `${import.meta.env.BASE_URL}dict/`): Pr
             chargement = null;
             return ko(err);
           }
+          tk = t;
           pret = lecteurDe(t);
           ok(pret);
         }),

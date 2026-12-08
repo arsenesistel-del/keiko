@@ -1,5 +1,6 @@
 // 型 : la carte des kata, par familles, et la page de chaque kata.
 
+import { useLayoutEffect } from 'preact/hooks';
 import { phraseJa } from '../anki/notes';
 import { SITUATIONS } from '../japon/kit';
 import { CATALOGUE, FAMILLES, kataParId } from '../kata/catalogue';
@@ -11,7 +12,14 @@ import { Sceau, Traits } from '../ui/ornements';
 /** La première phrase du sens, pour les cases de la carte. */
 const court = (s: string) => s.split(/ : |\. /)[0].replace(/\.$/, '');
 
+/** Le dernier kata ouvert : sa case reçoit le titre de la fiche au retour. */
+let kataChoisi: string | null = null;
+
 export function CarteKata({ donnees }: { donnees: Donnees }) {
+  // Au retour d'une fiche, la case du kata revient à l'écran (son nom y revole).
+  useLayoutEffect(() => {
+    if (kataChoisi) document.querySelector('.case-kata.choisie')?.scrollIntoView({ block: 'center' });
+  }, []);
   const etats = new Map(CATALOGUE.map((k) => [k.id, etatKata(k, donnees.cartes)]));
   const commences = [...etats.values()].filter(estCommence).length;
   const paliers = [...etats.values()].reduce((n, e) => n + e.acquis, 0);
@@ -84,8 +92,15 @@ export function CarteKata({ donnees }: { donnees: Donnees }) {
                   <li key={k.id}>
                     <a
                       href={`#/kata/${k.id}`}
-                      class={`case-kata${estCommence(e) ? ' commence' : ''}${e.acquis >= PALIER_MAX ? ' acquis' : ''}`}
-                      onClick={(ev) => (ev.preventDefault(), aller({ nom: 'kata-detail', id: k.id }))}
+                      class={`case-kata${estCommence(e) ? ' commence' : ''}${e.acquis >= PALIER_MAX ? ' acquis' : ''}${k.id === kataChoisi ? ' choisie' : ''}`}
+                      onClick={(ev) => {
+                        ev.preventDefault();
+                        // Le nom du kata devient le titre de sa fiche (et revient à sa place au retour).
+                        document.querySelector('.case-kata.choisie')?.classList.remove('choisie');
+                        ev.currentTarget.classList.add('choisie');
+                        kataChoisi = k.id;
+                        aller({ nom: 'kata-detail', id: k.id });
+                      }}
                     >
                       <span class="case-ja" lang="ja">
                         {k.ja}
@@ -209,7 +224,7 @@ export function DetailKata({ id, donnees, sauter }: { id: string; donnees: Donne
         </section>
       )}
 
-      <div class="pied-action">
+      <div class="pied-action" data-sol>
         <button class="lancer" onClick={() => aller({ nom: 'keiko', focus: k.id })}>
           <span lang="ja">稽古する</span>
           <small>Travailler ce kata</small>
