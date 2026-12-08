@@ -3,7 +3,19 @@ import { aligner } from '../kana';
 import { noter, type EtatCarte } from '../srs';
 import { CATALOGUE, kataParId } from './catalogue';
 import { jugerDit, jugerKata, lireReponses } from './juge';
-import { aidesBequilles, bequilles, cleExercice, clePlacer, cleSaut, composer, etatKata, EXERCICES, exercicesDuKata, katasActifs } from './moteur';
+import {
+  aidesBequilles,
+  bequilles,
+  cleExercice,
+  enVrac,
+  clePlacer,
+  cleSaut,
+  composer,
+  etatKata,
+  EXERCICES,
+  exercicesDuKata,
+  katasActifs,
+} from './moteur';
 
 const le = (j: number, h = 20) => new Date(2026, 11, j, h);
 
@@ -28,9 +40,7 @@ describe('catalogue', () => {
   });
 
   it('la réponse du palier 1 n’est pas déjà écrite dans la phrase', () => {
-    for (const k of CATALOGUE)
-      for (const [avant, , apres, , r] of k.p1)
-        expect(avant + apres, k.id).not.toContain(lireReponses(r)[0].ja);
+    for (const k of CATALOGUE) for (const [avant, , apres, , r] of k.p1) expect(avant + apres, k.id).not.toContain(lireReponses(r)[0].ja);
   });
 });
 
@@ -150,8 +160,7 @@ describe('composition', () => {
 
   it('un kata épuisé laisse sa place au suivant', () => {
     const cartes: Record<string, EtatCarte> = {};
-    for (const e of exercicesDuKata(CATALOGUE[0]).filter((x) => x.palier === 1))
-      cartes[cleExercice(e.id)] = noter(undefined, 'faux', le(6));
+    for (const e of exercicesDuKata(CATALOGUE[0]).filter((x) => x.palier === 1)) cartes[cleExercice(e.id)] = noter(undefined, 'faux', le(6));
     expect(katasActifs(cartes).map((k) => k.id)).toEqual([CATALOGUE[1].id, CATALOGUE[2].id]);
   });
 
@@ -173,5 +182,20 @@ describe('composition', () => {
     expect(bequilles(p1[1], cartes)).toBe(1);
     for (const e of p1.slice(1, 3)) cartes[cleExercice(e.id)] = noter(undefined, 'juste', new Date('2026-12-01T10:00:00Z'));
     expect(bequilles(p1[3], cartes)).toBe(0);
+  });
+
+  it('Construire et Répondre ont trois béquilles, dont la phrase modèle', () => {
+    const k = kataParId.get('bayokatta')!;
+    const p3 = exercicesDuKata(k).filter((e) => e.palier === 3);
+    const cartes: Record<string, EtatCarte> = {};
+    expect(bequilles(p3[0], cartes)).toBe(3);
+    expect(aidesBequilles(p3[0])[1]).toBe(k.exemple[0]);
+    cartes[cleExercice(p3[0].id)] = noter(undefined, 'juste', new Date('2026-12-01T10:00:00Z'));
+    expect(bequilles(p3[1], cartes)).toBe(2);
+  });
+
+  it('le vrac ne garde jamais l’ordre de la réponse', () => {
+    expect(enVrac(['a', 'b'], 'x')).toEqual(['b', 'a']);
+    expect(enVrac(['a', 'b', 'c'], 'y').sort()).toEqual(['a', 'b', 'c']);
   });
 });

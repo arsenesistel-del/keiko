@@ -296,15 +296,32 @@ export function indices(e: Exercice): string[] {
  * comme nette : c'est ce qui les fait tomber. Seuls les indices demandés en plus comptent comme aide.
  */
 export const BEQUILLES_MAX = 2;
+/**
+ * Construire et Répondre (paliers 3 et 4), là où il bloque le plus, ont une béquille de plus :
+ * la jointure, la phrase modèle du kata, puis les morceaux de la réponse en vrac à remettre en ordre.
+ */
+export const bequillesMax = (e: Exercice) => (e.palier >= 3 ? 3 : BEQUILLES_MAX);
 export function bequilles(e: Exercice, cartes: Record<string, EtatCarte>): number {
   if (e.kata.kit || e.kata.etiquette || !e.kata.jointures.length) return 0;
   const n = etatKata(e.kata, cartes).nets[e.palier];
-  return n >= NETS_POUR_OUVRIR ? 0 : n >= 1 ? 1 : 2;
+  if (n >= NETS_POUR_OUVRIR) return 0;
+  return bequillesMax(e) - Math.min(n, bequillesMax(e) - 1);
 }
 export function aidesBequilles(e: Exercice): string[] {
   const r = reponsePrincipale(e);
+  if (e.palier >= 3) return [e.kata.jointures.join('　·　'), e.kata.exemple[0]];
   const debut = e.palier === 1 ? mores(r.kana ?? r.ja)[0] : [...r.ja].slice(0, Math.max(2, Math.ceil([...r.ja].length / 4))).join('');
   return [e.kata.jointures.join('　·　'), `${debut}…`];
+}
+
+/** Mélange stable (même ordre à chaque affichage d'un même exercice), jamais l'ordre de la réponse. */
+export function enVrac<T>(t: T[], graine: string): T[] {
+  let h = 2166136261;
+  for (const c of graine) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  const r = () => ((h = Math.imul(h ^ (h >>> 15), 2246822507) ^ Math.imul(h ^ (h >>> 13), 3266489909)), (h >>> 0) / 4294967296);
+  const out = t.map((v, i) => ({ v, i, k: r() })).sort((a, b) => a.k - b.k);
+  if (out.length > 1 && out.every((o, i) => o.i === i)) out.push(out.shift()!);
+  return out.map((o) => o.v);
 }
 
 /** Avancement dans le palier en cours, de 0 à 1 (pour le trait entamé). */
