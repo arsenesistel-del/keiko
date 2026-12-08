@@ -3,6 +3,7 @@ import { registerSW } from 'virtual:pwa-register';
 import { App } from './app';
 import './installer';
 import './style.css';
+import './finition.css';
 
 // La nouvelle version s'installe d'elle-même : on la cherche au lancement, au retour sur
 // l'appli et toutes les heures, puis la page se recharge (registerType autoUpdate).

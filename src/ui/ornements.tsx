@@ -57,9 +57,9 @@ export function Traits({ acquis, enCours = 0 }: { acquis: number; enCours?: numb
 }
 
 /** Barre de progression en trait de pinceau. */
-export function Pinceau({ part }: { part: number }) {
+export function Pinceau({ part, feu = false }: { part: number; feu?: boolean }) {
   return (
-    <div class="pinceau" aria-hidden="true">
+    <div class={`pinceau${feu ? ' feu' : ''}`} aria-hidden="true">
       <div style={{ width: `${Math.max(0, Math.min(1, part)) * 100}%` }} />
     </div>
   );

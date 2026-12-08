@@ -8,6 +8,8 @@ import { aller } from '../route';
 import type { Donnees } from '../stockage';
 import { cleJour, dateAffichee } from '../temps';
 import { Sceau } from '../ui/ornements';
+import { force as calculerForce } from '../rang';
+import { BandeRang } from '../ui/rang';
 
 interface Props {
   donnees: Donnees;
@@ -51,6 +53,7 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
   const exercices = items.filter((i) => i.type === 'ex');
   const presentes = items.flatMap((i) => (i.type === 'intro' ? [i.kata] : []));
   const dues = exercices.filter((i) => i.type === 'ex' && donnees.cartes[`kata:${i.ex.id}:${canal}`]).length;
+  const force = useMemo(() => calculerForce(donnees.cartes), [donnees.cartes]);
   const nomsKata = [...new Set(exercices.map((i) => (i.type === 'ex' ? (i.ex.kata.etiquette ?? i.ex.kata.ja) : '')))];
 
   return (
@@ -64,6 +67,8 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
           <span class="date-fr">{date.fr}</span>
         </p>
       </header>
+
+      <BandeRang force={force} />
 
       <section class="heros">
         <p class="surtitre" lang="ja">

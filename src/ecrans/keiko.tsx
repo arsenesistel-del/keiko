@@ -31,6 +31,8 @@ import { Pinceau, Sceau } from '../ui/ornements';
 import { aller } from '../route';
 import { corrigerDictee, type Note, type PhraseDictee } from '../ecoute';
 import { procheDe } from '../riho';
+import { force as calculerForce, rangDe } from '../rang';
+import { GainForce, Promotion } from '../ui/rang';
 
 interface Props {
   donnees: Donnees;
@@ -61,6 +63,11 @@ export function Keiko({ donnees, focus, encore, setDonnees, changerJournee, onFi
   const [i, setI] = useState(0);
   const [bilan, setBilan] = useState({ exercices: 0, justes: 0, reflexes: 0 });
   const [gagnes, setGagnes] = useState<Gagne[]>([]);
+  /** Le 力 au début de la séance : la fin montre ce qui a été gagné. */
+  const [forceAvant, setForceAvant] = useState(() => calculerForce(donnees.cartes));
+  /** Réponses justes d'affilée, du premier coup. */
+  const [serie, setSerie] = useState(0);
+  const [meilleure, setMeilleure] = useState(0);
   const setMode = (m: Canal) => {
     retenirMode(m);
     setModeBrut(m);
@@ -88,6 +95,9 @@ export function Keiko({ donnees, focus, encore, setDonnees, changerJournee, onFi
       <Fin
         bilan={bilan}
         gagnes={gagnes}
+        meilleure={meilleure}
+        forceAvant={forceAvant}
+        forceApres={calculerForce(donnees.cartes)}
         onEncore={() => {
           const suite = construire(donnees, focus, true, mode);
           if (!suite.length) return onFin();
@@ -95,6 +105,9 @@ export function Keiko({ donnees, focus, encore, setDonnees, changerJournee, onFi
           setI(0);
           setBilan({ exercices: 0, justes: 0, reflexes: 0 });
           setGagnes([]);
+          setForceAvant(calculerForce(donnees.cartes));
+          setSerie(0);
+          setMeilleure(0);
         }}
         onFin={onFin}
         suggestion={focus ? null : suggestionDuJour(new Date(), donnees, donnees.journal[cleJour(new Date())])}
@@ -107,10 +120,17 @@ export function Keiko({ donnees, focus, encore, setDonnees, changerJournee, onFi
         <button class="fermer" onClick={onFin} aria-label="Arrêter">
           ✕
         </button>
-        <Pinceau part={i / total} />
-        <span class="compte">
-          {i + 1} / {total}
-        </span>
+        <Pinceau part={i / total} feu={serie >= 3} />
+        {serie >= 2 ? (
+          <span key={serie} class={`serie${serie >= 5 ? ' feu' : ''}`} aria-label={`${serie} justes d'affilée`}>
+            <span lang="ja">連</span>
+            {serie}
+          </span>
+        ) : (
+          <span class="compte">
+            {i + 1} / {total}
+          </span>
+        )}
         {microDisponible() && (
           <button
             class="bascule-mode"
@@ -209,6 +229,9 @@ export function Keiko({ donnees, focus, encore, setDonnees, changerJournee, onFi
                 reflexes: b.reflexes + (mode === 'oral' && resultat === 'juste' && temps != null && temps < reflexe(item.ex) ? 1 : 0),
               }));
               if (gagne) setGagnes((x) => [...x, gagne]);
+              const s2 = resultat === 'juste' ? serie + 1 : 0;
+              setSerie(s2);
+              setMeilleure((m) => Math.max(m, s2));
             }
             const copie = [...file];
             if (resultat === 'faux' && item.essai === 1)
@@ -637,9 +660,10 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
         )}
       </section>
 
-      <form class="saisie" onSubmit={envoyer}>
+      <form class={`saisie${resultat ? ` tranche ${resultat === 'faux' ? 'faux' : 'juste'}` : ''}`} onSubmit={envoyer}>
         {resultat && (
           <div class={`verdict ${resultat}`}>
+            <Pastille juste={resultat !== 'faux'} />
             {resultat === 'faux' ? (
               ia?.verdict === 'presque' ? (
                 <p>
@@ -844,28 +868,93 @@ function Difference({ attendu, saisie, entendu }: { attendu: { ja: string; kana?
   );
 }
 
+/** Le rond du verdict : un trait d'encre qui coche, ou une vague pour « pas encore ». */
+function Pastille({ juste }: { juste: boolean }) {
+  return (
+    <span class={`pastille-verdict ${juste ? 'juste' : 'faux'}`} aria-hidden="true">
+      <svg viewBox="0 0 24 24">{juste ? <path d="M5 12.5l4.5 4.5L19 7.5" /> : <path d="M5 13c2.5-3 4.5-3 7 0s4.5 3 7 0" />}</svg>
+      {juste && (
+        <span class="eclats">
+          {Array.from({ length: 8 }, (_, k) => (
+            <i key={k} style={{ '--a': `${k * 45}deg` }} />
+          ))}
+        </span>
+      )}
+    </span>
+  );
+}
+
 function Fin({
   bilan,
   gagnes,
+  meilleure,
+  forceAvant,
+  forceApres,
   onEncore,
   onFin,
   suggestion,
 }: {
   bilan: { exercices: number; justes: number; reflexes: number };
   gagnes: Gagne[];
+  meilleure: number;
+  forceAvant: number;
+  forceApres: number;
   onEncore: () => void;
   onFin: () => void;
   suggestion: Suggestion | null;
 }) {
+  const [promotion, setPromotion] = useState(false);
+  const [vue, setVue] = useState(false);
   useEffect(() => {
     if (gagnes.length) setTimeout(sonSceau, 250);
   }, []);
+  const taux = bilan.exercices ? Math.round((bilan.justes / bilan.exercices) * 100) : 0;
   return (
     <main class="page plein fin">
+      {promotion && (
+        <Promotion
+          rang={rangDe(forceApres)}
+          onSuite={() => {
+            setPromotion(false);
+            setVue(true);
+          }}
+        />
+      )}
       <h2 lang="ja">お疲れさま</h2>
-      <p class="grand">
-        {bilan.exercices} exercice{bilan.exercices > 1 ? 's' : ''}, <b>{bilan.justes}</b> du premier coup sans indice.
-      </p>
+      <ul class="fin-chiffres">
+        <li>
+          <b>{bilan.exercices}</b>
+          <small>exercice{bilan.exercices > 1 ? 's' : ''}</small>
+        </li>
+        <li class="fort">
+          <b>{taux}%</b>
+          <small>du premier coup</small>
+        </li>
+        {meilleure >= 2 ? (
+          <li>
+            <b>
+              <span lang="ja">連</span>
+              {meilleure}
+            </b>
+            <small>d’affilée</small>
+          </li>
+        ) : (
+          <li>
+            <b>{bilan.justes}</b>
+            <small>sans indice</small>
+          </li>
+        )}
+      </ul>
+      <GainForce
+        avant={forceAvant}
+        apres={forceApres}
+        onMonte={() => {
+          if (vue) return;
+          sonSceau();
+          setTimeout(sonSceau, 420);
+          setPromotion(true);
+        }}
+      />
       {bilan.reflexes > 0 && (
         <p class="doux">
           <span lang="ja">反射</span> {bilan.reflexes} réponse
@@ -1005,9 +1094,10 @@ function EcouteItem({ phrase, mode, onFait }: { phrase: PhraseDictee; mode: Cana
           <p class="consigne">{oral ? 'Écoute, puis redis la phrase.' : 'Écoute, puis tape la phrase comme tu l’entends.'}</p>
         )}
       </section>
-      <form class="saisie" onSubmit={envoyer}>
+      <form class={`saisie${note ? ` tranche ${note === 'faux' ? 'faux' : 'juste'}` : ''}`} onSubmit={envoyer}>
         {note && (
           <div class={`verdict ${note === 'faux' ? 'faux' : 'juste'}`}>
+            <Pastille juste={note !== 'faux'} />
             <p>
               {note === 'faux' ? (
                 <>
