@@ -4,7 +4,7 @@
 
 import { accessoireDe, type Pelage } from './garde-robe';
 
-export type Pose = 'debout' | 'marche' | 'saut' | 'couche' | 'assis' | 'renifle';
+export type Pose = 'debout' | 'marche' | 'saut' | 'couche' | 'assis' | 'renifle' | 'accroupi' | 'galop1' | 'galop2' | 'courbette';
 export type Yeux = 'ouverts' | 'fermes' | 'heureux';
 export type Oreilles = 'normales' | 'dressees' | 'basses';
 export type Emote = 'coeur' | 'exclam' | 'question' | 'note' | 'zz' | 'goutte' | 'etoile' | 'colere';
@@ -53,7 +53,18 @@ const SPRITES: Record<Pose, string[]> = {
     '......DDDDDDD..DD.....',
   ],
   renifle: [],
+  // L'atterrissage : tout le corps s'écrase d'une ligne, pattes pliées.
+  accroupi: [VIDE, ...TETE, '...BBB.BB.....BB.BBB..', '...BB..BB.....BB..BB..', '...DD..DD.....DD..DD..'],
+  // Le galop, en deux temps : allongé, puis ramassé.
+  galop1: [...TETE, '...BB..........BBB....', '..BB.............BB...', '.BB...............BB..', '.DD................DD.'],
+  galop2: [...TETE, '.....BBBB...BBBB......', '......BB....BB........', '......BB....BB........', '......DD....DD........'],
+  courbette: [],
 };
+// La courbette (on joue ?) : l'avant du corps se baisse de trois lignes, l'arrière reste haut.
+SPRITES.courbette = SPRITES.debout.map((ligne, y) => {
+  const avant = y >= 3 ? SPRITES.debout[y - 3].slice(11) : '...........';
+  return ligne.slice(0, 11) + (y === 15 ? '...DD.DD...' : avant);
+});
 // Renifler : la tête descend de deux lignes.
 SPRITES.renifle = SPRITES.debout.map((ligne, y) => ligne.slice(0, 13) + (y < 2 ? '.........' : y < 9 ? TETE[y - 2].slice(13) : ligne.slice(13)));
 
@@ -67,9 +78,24 @@ const ATTACHE: Record<Pose, { x: number; y: number; bas?: boolean }> = {
   renifle: { x: 4, y: 8 },
   couche: { x: 4, y: 12, bas: true },
   assis: { x: 7, y: 13, bas: true },
+  accroupi: { x: 4, y: 9 },
+  galop1: { x: 4, y: 8 },
+  galop2: { x: 4, y: 8 },
+  courbette: { x: 4, y: 8 },
 };
 /** Décalage de la tête (pour les accessoires), selon la pose. */
-const TETE_DY: Record<Pose, number> = { debout: 0, marche: 0, saut: 0, assis: 0, renifle: 2, couche: 7 };
+const TETE_DY: Record<Pose, number> = {
+  debout: 0,
+  marche: 0,
+  saut: 0,
+  assis: 0,
+  renifle: 2,
+  couche: 7,
+  accroupi: 1,
+  galop1: 0,
+  galop2: 0,
+  courbette: 3,
+};
 
 export const QUEUES = [0, 1, 2, 3, 4, 5, 7, 9];
 
@@ -105,6 +131,8 @@ export interface Renard {
   oreilles?: Oreilles;
   /** Vitesse (pour les rubans et l'écharpe). */
   vitesse?: number;
+  /** Salto : quarts de tour (0 à 3), autour du centre du corps. */
+  tourne?: number;
 }
 
 export function couleurs(p: Pelage, soir: boolean, etape: number) {
@@ -211,8 +239,24 @@ export function dessinerRenard(r: Renard): { x: number; y: number; w: number; h:
   accessoire(r, s, pal, TETE_DY[pose]);
   return finir(r, px, pal, { x: ox, y: oy - 4, w: LARGEUR, h: HAUTEUR + 4 });
 
-  function finir(r: Renard, px: Map<number, string>, _pal: Record<string, string>, boite: { x: number; y: number; w: number; h: number }) {
+  function finir(r: Renard, pxBrut: Map<number, string>, _pal: Record<string, string>, boite: { x: number; y: number; w: number; h: number }) {
     const ctx = r.ctx;
+    // Le salto : on tourne chaque pixel d'un quart de tour (net, sans flou), autour du ventre.
+    let px = pxBrut;
+    const q = ((r.tourne ?? 0) % 4) * (r.dir === 1 ? 1 : 3);
+    if (q % 4) {
+      const cx = r.ox + LARGEUR / 2;
+      const cy = r.oy + 9;
+      px = new Map();
+      for (const [k, col] of pxBrut) {
+        let dx = (k % W) - cx;
+        let dy = Math.floor(k / W) - cy;
+        for (let i = 0; i < q % 4; i++) [dx, dy] = [-dy, dx];
+        const x = Math.round(cx + dx);
+        const y = Math.round(cy + dy);
+        if (x >= 0 && y >= 0 && x < W && y < HT) px.set(y * W + x, col);
+      }
+    }
     // Le liseré, puis l'aura, autour de la silhouette.
     const bords: [number, number][] = [];
     for (const k of px.keys()) {
@@ -516,5 +560,57 @@ export function dessinerGrain(ctx: CanvasRenderingContext2D, g: Grain) {
     ctx.fillRect(x, y + 2, 1, 1);
     ctx.fillRect(x + 1, y + 3, 1, 1);
   } else ctx.fillRect(x, y, 1, 1);
+  ctx.globalAlpha = 1;
+}
+
+/** ドロン : un nuage de fumée en pixel art (liseré net, ombre en bas), qui gonfle puis se troue. */
+export function dessinerFumee(ctx: CanvasRenderingContext2D, cx: number, cy: number, k: number, graine: number, soir: boolean) {
+  if (k >= 1) return;
+  const W = ctx.canvas.width;
+  const croit = k < 0.3 ? 0.35 + (k / 0.3) * 0.75 : 1.1 + (k - 0.3) * 0.35;
+  const ecart = k * 3.2;
+  const boules: [number, number, number][] = [
+    [0, 0, 4.2],
+    [-5, 1, 3.2],
+    [5, 1, 3.2],
+    [-3, -3, 3.2],
+    [3, -3, 3],
+    [0, -5, 2.6],
+    [-8, 2, 2],
+    [8, 2, 2],
+  ];
+  const masque = new Set<number>();
+  const trou = Math.max(0, (k - 0.42) * 1.9);
+  const bruit = (x: number, y: number) => {
+    const s = Math.sin(x * 12.9898 + y * 78.233 + graine * 37.719) * 43758.5453;
+    return s - Math.floor(s);
+  };
+  for (const [bx, by, br] of boules) {
+    const r = br * croit;
+    const x0 = Math.round(cx + bx * (1 + ecart / 6));
+    const y0 = Math.round(cy + by * (1 + ecart / 8) - k * 2);
+    for (let i = -Math.ceil(r); i <= Math.ceil(r); i++)
+      for (let j = -Math.ceil(r); j <= Math.ceil(r); j++)
+        if (i * i + j * j <= r * r + 0.5) {
+          const x = x0 + i;
+          const y = y0 + j;
+          if (x < 0 || y < 0 || x >= W || y >= ctx.canvas.height) continue;
+          if (bruit(Math.floor(x / 2), Math.floor(y / 2)) < trou) continue;
+          masque.add(y * W + x);
+        }
+  }
+  const liseré = soir ? '#f3e6cf' : '#2b2420';
+  const blanc = soir ? '#d9d0c3' : '#ffffff';
+  const ombre = soir ? '#9c9284' : '#d9d0c3';
+  const bords = new Set<number>();
+  for (const p of masque) for (const d of [1, -1, W, -W]) if (!masque.has(p + d)) bords.add(p + d);
+  ctx.fillStyle = liseré;
+  ctx.globalAlpha = k > 0.6 ? Math.max(0, 1 - (k - 0.6) * 2.5) : 1;
+  for (const p of bords) ctx.fillRect(p % W, Math.floor(p / W), 1, 1);
+  for (const p of masque) {
+    const y = Math.floor(p / W);
+    ctx.fillStyle = y > cy + 1 - k * 2 || !masque.has(p - W * 2) ? (y > cy + 1 - k * 2 ? ombre : blanc) : blanc;
+    ctx.fillRect(p % W, y, 1, 1);
+  }
   ctx.globalAlpha = 1;
 }
