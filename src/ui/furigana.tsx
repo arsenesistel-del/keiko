@@ -2,7 +2,7 @@
 // lecture apparaît sur le mot touché, la hauteur des lignes reste la même).
 
 import { useEffect, useState } from 'preact/hooks';
-import { furigana } from '../furigana';
+import { furigana, type Segment } from '../furigana';
 import { chargerLecteur, mots } from '../lecture';
 
 export type ModeFurigana = 'oui' | 'toucher' | 'non';
@@ -41,11 +41,31 @@ function useDico(besoin: boolean) {
   return pret;
 }
 
-export function TexteJa({ texte, mode }: { texte: string; mode: ModeFurigana }) {
+/**
+ * Les segments d'un début de phrase (« 日本語を勉… ») : lus dans la phrase entière, puis coupés,
+ * pour qu'un mot coupé garde sa vraie lecture. Le kanji coupé en plein mot n'a pas de lecture.
+ */
+function segmentsDe(texte: string, contexte?: string): Segment[] {
+  const debut = texte.replace(/…$/, '');
+  if (!contexte || debut === texte || !contexte.startsWith(debut)) return furigana(mots(texte) ?? []);
+  const out: Segment[] = [];
+  let reste = [...debut].length;
+  for (const sg of furigana(mots(contexte) ?? [])) {
+    if (reste <= 0) break;
+    const n = [...sg.texte].length;
+    if (n <= reste) out.push(sg);
+    else out.push({ texte: [...sg.texte].slice(0, reste).join('') });
+    reste -= n;
+  }
+  out.push({ texte: '…' });
+  return out;
+}
+
+export function TexteJa({ texte, mode, contexte }: { texte: string; mode: ModeFurigana; contexte?: string }) {
   const pret = useDico(mode !== 'non');
   const [vus, setVus] = useState<Set<number>>(new Set());
   if (mode === 'non' || !pret) return <>{texte}</>;
-  const segs = furigana(mots(texte) ?? []);
+  const segs = segmentsDe(texte, contexte);
   return (
     <>
       {segs.map((s, i) => {

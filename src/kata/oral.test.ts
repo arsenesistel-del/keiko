@@ -1,7 +1,7 @@
 import kuromoji from 'kuromoji';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { lecteurDe, type Lecteur } from '../lecture';
-import { diagnostic, jugerDit, lireReponses } from './juge';
+import { diagnostic, ecartOral, jugerDit, lireReponses } from './juge';
 import { EXERCICES } from './moteur';
 
 let lire: Lecteur;
@@ -36,6 +36,15 @@ describe('micro', () => {
     expect(jugerDit(['予約したらいい'], p2.reponses, 2, lire)).toBe(false);
   });
 
+  it('ce qui compte est le son : homophone, phrase sans lecture, chiffres', () => {
+    // Le micro choisit d'autres kanji pour le même son : juste.
+    expect(jugerDit(['友達に合いたい'], [{ ja: '友達に会いたい' }], 3, lire)).toBe(true);
+    // Une phrase de Riho n'a pas de lecture dans le catalogue : le dictionnaire la donne.
+    expect(jugerDit(['にほんごをべんきょうしています'], [{ ja: '日本語を勉強しています' }], 3, lire)).toBe(true);
+    expect(jugerDit(['3時に起きた'], [{ ja: '三時に起きた' }], 3, lire)).toBe(true);
+    expect(jugerDit(['友達に書いたい'], [{ ja: '友達に会いたい' }], 3, lire)).toBe(false);
+  });
+
   it('une variante de Chrome peut être la bonne', () => {
     expect(jugerDit(['出れば良か', '出ればよかった'], ex.reponses, 1, lire)).toBe(true);
   });
@@ -58,5 +67,17 @@ describe('diagnostic', () => {
 
   it('lit les réponses du catalogue', () => {
     expect(lireReponses('a|b / c')).toEqual([{ ja: 'a', kana: 'b' }, { ja: 'c' }]);
+  });
+});
+
+describe('écart à l’oral', () => {
+  it('un son proche peut venir du micro comme de la prononciation', () => {
+    expect(ecartOral('きょうと', 'きょと')?.genre).toBe('son');
+    expect(ecartOral('きって', 'きて')?.message).toContain('っ');
+    expect(ecartOral('かぎ', 'かき')?.genre).toBe('son');
+    expect(ecartOral('とうきょう', 'とうきょう')).toBeNull();
+  });
+  it('plusieurs sons différents : autre mot ou autre forme', () => {
+    expect(ecartOral('いけばよかった', 'いったらよかった')?.genre).toBe('mot');
   });
 });

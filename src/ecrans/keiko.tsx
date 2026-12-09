@@ -7,7 +7,8 @@ import { iaActive, juger, MESSAGE_ECHEC, type Echec, type Jugement } from '../ia
 import type { Journee } from '../journal';
 import { caracteresJaponais, difference, estKana, normaliser, toutKana } from '../kana';
 import type { Kata } from '../kata/catalogue';
-import { diagnostic, jugerDit, jugerKata } from '../kata/juge';
+import { diagnostic, ecartOral, jugerDit, jugerKata } from '../kata/juge';
+import { TexteJa, useFurigana } from '../ui/furigana';
 import {
   aidesBequilles,
   bequilles,
@@ -390,6 +391,8 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
   const [temps, setTemps] = useState<number | null>(null);
   const [refuse, setRefuse] = useState(micro.refuse);
   const [essai2, setEssai2] = useState<boolean | null>(null);
+  /** Ce que le micro a écrit quand c'est juste au son mais pas à l'écrit. */
+  const [memeSon, setMemeSon] = useState<string | null>(null);
   /** Palier 3 : le jugement de l'IA quand la réponse n'est pas dans les connues. */
   const [ia, setIa] = useState<Jugement | null>(null);
   const [echec, setEchec] = useState<Echec | null>(null);
@@ -398,6 +401,8 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
   // Les indices ne répètent pas ce que les béquilles montrent déjà.
   const lesIndices = useMemo(() => indices(ex, nbBequilles), [ex, nbBequilles]);
   const rep = reponsePrincipale(ex);
+  // Furigana de la phrase selon le réglage (au toucher par défaut) ; toujours sur les aides.
+  const furi = useFurigana();
   // Troisième béquille (Construire, Répondre) : les morceaux de la réponse, en vrac.
   const [dicoPret, setDicoPret] = useState(() => !!lecteur());
   const avecVrac = !resultat && nbBequilles >= 3;
@@ -542,8 +547,11 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
       if (ok) sonJuste();
       return;
     }
-    if (ok) conclure(indicesRef.current ? 'aide' : 'juste', e.cands[0], premier.current);
-    else if (ex.palier >= 3) await jugerLibre(e.cands[0], premier.current);
+    if (ok) {
+      // Juste au son, mais écrit autrement par le micro (homophone, autres kanji) : on le dit.
+      setMemeSon(jugerDit(e.cands, ex.reponses, ex.palier) ? null : e.cands[0]);
+      conclure(indicesRef.current ? 'aide' : 'juste', e.cands[0], premier.current);
+    } else if (ex.palier >= 3) await jugerLibre(e.cands[0], premier.current);
     else conclure('faux', e.cands[0], premier.current);
   }
 
@@ -597,7 +605,7 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
               </button>
               {questionVisible || resultat ? (
                 <p class="phrase" lang="ja">
-                  {ex.base}
+                  <TexteJa texte={ex.base ?? ''} mode={furi} />
                   <small class="doux question-fr">{ex.fr}</small>
                 </p>
               ) : (
@@ -639,15 +647,17 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
         ) : ex.palier === 1 ? (
           <>
             <p class="phrase" lang="ja">
-              {ex.avant}
+              <TexteJa texte={ex.avant ?? ''} mode={furi} />
               <span class={resultat ? `cible ${resultat}` : 'trou'} style={resultat ? undefined : { width: largeur }}>
                 {resultat ? rep.ja : ' '}
               </span>
-              {ex.apres}
+              <TexteJa texte={ex.apres ?? ''} mode={furi} />
             </p>
             {!resultat && (
               <p class="a-conjuguer">
-                <span lang="ja">{ex.mot}</span>
+                <span lang="ja">
+                  <TexteJa texte={ex.mot ?? ''} mode="oui" />
+                </span>
               </p>
             )}
             <p class="fr">{ex.fr}</p>
@@ -656,7 +666,7 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
           <>
             <p class="consigne">{ex.consigne}</p>
             <p class="phrase" lang="ja">
-              {ex.base}
+              <TexteJa texte={ex.base ?? ''} mode={furi} />
             </p>
             {resultat && (
               <p class={`phrase reponse cible ${resultat}`} lang="ja">
@@ -680,7 +690,8 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
                 .slice(0, nbBequilles)
                 .map((t, k) => (
                   <li key={k}>
-                    <span class="etiquette">{k === 0 ? 'Jointure' : ex.palier >= 3 ? 'Modèle' : 'Commence par'}</span> {t}
+                    <span class="etiquette">{k === 0 ? 'Jointure' : ex.palier >= 3 ? 'Modèle' : 'Commence par'}</span>{' '}
+                    <TexteJa texte={t} mode="oui" contexte={rep.ja} />
                     {k === 1 && ex.palier >= 3 && (
                       <small class="modele-fr" lang="fr">
                         {ex.kata.exemple[1]}
@@ -702,7 +713,7 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
                           onClick={() => prendre(k)}
                           title={`Alt+${k + 1}`}
                         >
-                          {m}
+                          <TexteJa texte={m} mode="oui" />
                         </button>
                       ))}
                       {!oral && pris.length > 0 && (
@@ -730,7 +741,9 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
         {!resultat && nbIndices > 0 && (
           <ol class="indices" lang="ja">
             {lesIndices.slice(0, nbIndices).map((t, k) => (
-              <li key={k}>{t}</li>
+              <li key={k}>
+                <TexteJa texte={t} mode="oui" contexte={rep.ja} />
+              </li>
             ))}
           </ol>
         )}
@@ -811,6 +824,11 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
               </p>
             )}
             {diag && <p class="diagnostic">{diag}</p>}
+            {resultat !== 'faux' && memeSon && (
+              <p class="meme-son">
+                Le micro a écrit <span lang="ja">{memeSon}</span> : ça se lit pareil, compté juste.
+              </p>
+            )}
             {resultat !== 'faux' && restent < nbBequilles && (
               <p class="bequille-tombe">
                 <span lang="ja">杖</span> {restent === 0 ? 'Dernière béquille tombée : la prochaine fois, sans aide.' : 'Une béquille tombe.'}
@@ -831,7 +849,9 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
             </p>
           </div>
         )}
-        {resultat === 'faux' && saisie.trim() && !ia && <Difference attendu={rep} saisie={saisie} entendu={oral} />}
+        {resultat === 'faux' && saisie.trim() && !ia && (
+          <Difference attendu={rep} saisie={saisie} entendu={oral} phrase={ex.palier === 1 ? { ja: phraseComplete } : undefined} />
+        )}
         {resultat === 'faux' && ia && (
           <p class="difference" lang="ja">
             <span class="etiquette">{oral ? 'Entendu' : 'Ta réponse'}</span>
@@ -985,20 +1005,45 @@ function BoutonsMicro({
 }
 
 /** Ta réponse face à l'attendu : en kana si tu as tapé en kana, sinon tel qu'écrit. */
-function Difference({ attendu, saisie, entendu }: { attendu: { ja: string; kana?: string }; saisie: string; entendu: boolean }) {
+function Difference({
+  attendu,
+  saisie,
+  entendu,
+  phrase,
+}: {
+  attendu: { ja: string; kana?: string };
+  saisie: string;
+  entendu: boolean;
+  /** Palier 1 : la phrase entière, quand c'est elle qui a été dite. */
+  phrase?: { ja: string; kana?: string };
+}) {
   const lu = entendu ? enKana(saisie) : null;
   const donne = lu ?? normaliser(saisie);
-  const kana = [...donne].every(estKana) && attendu.kana;
-  const cible = normaliser(kana ? attendu.kana! : attendu.ja);
+  const lecture = (r: { ja: string; kana?: string }) => (r.kana ? normaliser(r.kana) : entendu ? enKana(r.ja) : null);
+  // À l'oral, on compare des sons : la lecture de l'attendu contre celle de ce qui a été entendu.
+  let cible = entendu ? lecture(attendu) : [...donne].every(estKana) && attendu.kana ? normaliser(attendu.kana) : null;
+  if (entendu && phrase && cible && donne.length > cible.length + 3) cible = lecture(phrase) ?? cible;
+  cible ??= normaliser(attendu.ja);
+  const ecart = entendu && lu ? ecartOral(cible, donne) : null;
+  const ecrit = normaliser(saisie);
   return (
-    <p class="difference" lang="ja">
-      <span class="etiquette">{entendu ? 'Entendu' : 'Ta réponse'}</span>
-      {difference(cible, donne).map((m, k) => (
-        <span key={k} class={m.etat}>
-          {m.texte}
-        </span>
-      ))}
-    </p>
+    <div class="difference-bloc">
+      {entendu && ecrit !== donne && (
+        <p class="difference micro-ecrit" lang="ja">
+          <span class="etiquette">Le micro a écrit</span>
+          {saisie}
+        </p>
+      )}
+      <p class="difference" lang="ja">
+        <span class="etiquette">{entendu ? (ecrit !== donne ? 'Ce qui se lit' : 'Entendu') : 'Ta réponse'}</span>
+        {difference(cible, donne).map((m, k) => (
+          <span key={k} class={m.etat}>
+            {m.texte}
+          </span>
+        ))}
+      </p>
+      {ecart && <p class={`ecart-oral ${ecart.genre}`}>{ecart.message}</p>}
+    </div>
   );
 }
 
