@@ -19,6 +19,7 @@ import { CONSTRUIRE_N3J } from './catalogue-n3j';
 import { CONSTRUIRE_N3K } from './catalogue-n3k';
 import { CONSTRUIRE_N3L } from './catalogue-n3l';
 import { CONSTRUIRE_N3M } from './catalogue-n3m';
+import { CONSTRUIRE_N3N } from './catalogue-n3n';
 
 /** [idée en français, réponses]. */
 export type Ex3 = [string, string];
@@ -37,6 +38,7 @@ export const CONSTRUIRE: Record<string, Ex3[]> = {
   ...CONSTRUIRE_N3K,
   ...CONSTRUIRE_N3L,
   ...CONSTRUIRE_N3M,
+  ...CONSTRUIRE_N3N,
   ...CONSTRUIRE_KIT,
   bayokatta: [
     [
