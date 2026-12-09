@@ -254,6 +254,9 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [] }: 
       traces: [] as { x: number; y: number; t: number }[],
       traceSol: 0,
       dernierPas: 0,
+      /** Les images rémanentes quand il fonce, saute en salto ou plonge sur la souris. */
+      echos: [] as { ox: number; oy: number; pose: Pose; dir: 1 | -1; tourne: number; ne: number }[],
+      echoVu: 0,
     };
     const emote = (e: Emote, ms = 1200) => (s.emote = { e, fin: s.t + ms });
     const sauter = (ms = 520, haut = 9) => {
@@ -957,6 +960,34 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [] }: 
         ctx.arc(ox + LARGEUR / 2, oy + 8, 14 + (1 - s.flash / 900) * 10, 0, Math.PI * 2);
         ctx.fill();
       }
+      const tourne = s.salto > 0 ? Math.min(3, Math.floor((1 - s.salto / 620) * 4.4)) : 0;
+      const fonce = !immobile && ((galope && (s.feux.length >= 2 || s.etape >= 5)) || s.salto > 0 || s.mulot?.phase === 'vole');
+      if (fonce && s.t - s.echoVu > 50) {
+        s.echoVu = s.t;
+        s.echos.push({ ox, oy, pose, dir: s.dir, tourne, ne: s.t });
+      }
+      s.echos = s.echos.filter((e) => s.t - e.ne < 260);
+      for (const e of s.echos) {
+        ctx.globalAlpha = 0.32 * (1 - (s.t - e.ne) / 260);
+        dessinerRenard({
+          ctx,
+          ox: e.ox,
+          oy: e.oy,
+          dir: e.dir,
+          t: s.t,
+          pose: e.pose,
+          etape: s.etape,
+          pelage,
+          accessoire,
+          soir,
+          aura: 0,
+          yeux,
+          oreilles,
+          vitesse,
+          tourne: e.tourne,
+        });
+      }
+      ctx.globalAlpha = 1;
       const boite = dessinerRenard({
         ctx,
         ox,
@@ -972,7 +1003,7 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [] }: 
         yeux,
         oreilles,
         vitesse,
-        tourne: s.salto > 0 ? Math.min(3, Math.floor((1 - s.salto / 620) * 4.4)) : 0,
+        tourne,
       });
       dessinerFeux(true);
       for (const g of s.grains) dessinerGrain(ctx, g);
