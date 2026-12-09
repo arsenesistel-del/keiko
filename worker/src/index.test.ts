@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { extraireTexte, lireFlux, nettoyerColle } from './article';
-import { traiter, type Env } from './index';
+import { juger, traiter, type Env } from './index';
 
 function kv() {
   const m = new Map<string, string>();
@@ -229,5 +229,17 @@ describe('serveur', () => {
     expect(lireFlux('<item><link>http://meikasensei.com/intermediate/x/</link></item>')).toEqual([]);
     const colle = `${'今日きょうは雨あめです。'.repeat(30)}\n\nmeikasensei.com\nスポンサーリンク\n- Thank you for sharing! -\nOTHER POSTS`;
     expect(nettoyerColle(colle)).toBe(`${'今日きょうは雨あめです。'.repeat(30)}\n\nmeikasensei.com`);
+  });
+});
+
+describe('juger à l’oral', () => {
+  it('dit à l’IA que seul le son compte, et lui donne la lecture', async () => {
+    const vus: any[] = [];
+    const client = { messages: { create: async (x: any) => (vus.push(x), faux().messages.create()) } } as any;
+    await juger({ ...demande, reponse: 'ドリオに', oral: { lecture: 'どりおに' } }, client);
+    await juger(demande, client);
+    expect(vus[0].system).toContain('DITE À VOIX HAUTE');
+    expect(vus[0].messages[0].content).toContain('どりおに');
+    expect(vus[1].system).not.toContain('DITE À VOIX HAUTE');
   });
 });

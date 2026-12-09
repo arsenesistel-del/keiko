@@ -29,12 +29,31 @@ interface Reconnaissance {
   abort(): void;
 }
 
-const SR = (globalThis as unknown as { SpeechRecognition?: new () => Reconnaissance; webkitSpeechRecognition?: new () => Reconnaissance })
-  .SpeechRecognition ?? (globalThis as unknown as { webkitSpeechRecognition?: new () => Reconnaissance }).webkitSpeechRecognition;
+const SR =
+  (globalThis as unknown as { SpeechRecognition?: new () => Reconnaissance; webkitSpeechRecognition?: new () => Reconnaissance }).SpeechRecognition ??
+  (globalThis as unknown as { webkitSpeechRecognition?: new () => Reconnaissance }).webkitSpeechRecognition;
 
 export const microDisponible = () => !!SR;
 
 const court = (s: string) => s.replace(/[\s、。！？!?.,]/g, '');
+
+/**
+ * Recolle les morceaux d'une écoute. Chrome sur Android répète souvent ce qui précède dans le
+ * résultat suivant (« 同僚に », puis « 同僚にホット… ») : un morceau qui reprend tout ce qui est
+ * déjà là le remplace au lieu de s'y ajouter, et un morceau déjà présent à la fin n'est pas redoublé.
+ */
+export function recoller(morceaux: string[]): string {
+  let acc = '';
+  for (const m of morceaux) {
+    if (!m) continue;
+    const a = court(acc);
+    const b = court(m);
+    if (a && b.startsWith(a)) acc = m;
+    else if (a && a.endsWith(b)) continue;
+    else acc += m;
+  }
+  return acc;
+}
 
 class Micro {
   private rec: Reconnaissance | null = null;
@@ -60,6 +79,7 @@ class Micro {
     r.interimResults = true;
     r.maxAlternatives = 5;
     r.onstart = () => {
+      if (r !== this.rec) return;
       this.actif = true;
       this.base = this.longueur = 0;
       this.enCours = false;
@@ -67,6 +87,7 @@ class Micro {
       this.emettre();
     };
     r.onend = () => {
+      if (r !== this.rec) return;
       this.actif = false;
       this.enCours = false;
       this.emettre();
@@ -87,6 +108,7 @@ class Micro {
       }
     };
     r.onresult = (e) => {
+      if (r !== this.rec) return;
       this.longueur = e.results.length;
       let inter = '';
       let iEnCours = -1;
@@ -111,9 +133,11 @@ class Micro {
       this.iEnCours = iEnCours;
       this.lEnCours = lEnCours;
       if (!this.gestion) return;
-      const fin = fins.map((a) => a[0]).join('');
+      const fin = recoller(fins.map((a) => a[0]));
+      const tout = recoller([fin, inter]);
+      inter = tout.startsWith(fin) ? tout.slice(fin.length) : inter;
       const cands = [fin + inter];
-      fins.forEach((alts, i) => alts.slice(1).forEach((a) => cands.push(fins.map((b, k) => (k === i ? a : b[0])).join('') + inter)));
+      fins.forEach((alts, i) => alts.slice(1).forEach((a) => cands.push(recoller([...fins.map((b, k) => (k === i ? a : b[0])), inter]))));
       this.gestion({ fin, inter, cands, pose: !!fin && !inter });
     };
     this.veut = true;
@@ -122,6 +146,40 @@ class Micro {
     } catch {
       /* déjà lancé */
     }
+    return true;
+  }
+
+  /**
+   * Repart de zéro : l'écoute en cours est coupée et oubliée (ses derniers morceaux, qui
+   * arrivent parfois après coup, sont ignorés), une nouvelle commence. Pour « Parler » et
+   * « Recommencer » : on ne voit que ce qui est dit après l'appui.
+   */
+  relancer(): boolean {
+    if (!SR) return false;
+    const ancien = this.rec;
+    this.rec = null;
+    this.longueur = 0;
+    this.enCours = false;
+    this.iEnCours = this.iReport = -1;
+    this.actif = false;
+    this.emettre();
+    if (!ancien) return this.demarrer();
+    ancien.onresult = null;
+    let parti = false;
+    const partir = () => {
+      if (parti || this.rec) return;
+      parti = true;
+      this.demarrer();
+    };
+    ancien.onend = partir;
+    ancien.onerror = null;
+    try {
+      ancien.abort();
+    } catch {
+      /* déjà arrêtée */
+    }
+    // Certains navigateurs ne signalent pas la fin d'une écoute coupée.
+    setTimeout(partir, 350);
     return true;
   }
 

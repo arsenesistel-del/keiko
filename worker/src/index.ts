@@ -72,6 +72,8 @@ export interface DemandeJuger {
   /** Réponses connues comme justes. */
   attendues: string[];
   reponse: string;
+  /** Dit au micro : la réponse est une transcription automatique, avec sa lecture en kana. */
+  oral?: { lecture: string };
 }
 
 export interface Jugement {
@@ -86,7 +88,7 @@ export interface Jugement {
   categorie: (typeof CATEGORIES)[number];
 }
 
-const CATEGORIES = ['jointure', 'particule', 'conjugaison', 'registre', 'vocabulaire', 'ordre', 'sens', 'structure', 'aucune'] as const;
+const CATEGORIES = ['jointure', 'particule', 'conjugaison', 'registre', 'vocabulaire', 'ordre', 'sens', 'structure', 'prononciation', 'aucune'] as const;
 
 const SCHEMA = {
   type: 'object',
@@ -108,8 +110,17 @@ const CONSIGNE = `Tu es professeur de japonais. Un apprenant francophone de nive
 - "faux" : la structure imposée manque, le sens n'est pas le bon, ou il y a plusieurs fautes.
 
 "correction" : la phrase de l'apprenant corrigée en changeant le moins possible, en japonais. Si elle est juste, recopie-la.
-"explication" : en français, au tutoiement, une ou deux phrases courtes. Nomme la faute et la règle, sans compliment ni formule. Si c'est juste, dis seulement ce qui mérite d'être remarqué, ou laisse vide.
-"categorie" : le genre de la faute principale. "jointure" pour une faute dans la façon d'attacher la structure (forme du verbe ou de l'adjectif devant elle, な ou の oublié ou en trop), "particule", "conjugaison" (ailleurs que dans la jointure), "registre", "vocabulaire", "ordre" des mots, "sens" quand l'idée n'est pas la bonne, "structure" quand la structure imposée manque. "aucune" si c'est juste.`;
+"explication" : en français, au tutoiement, une ou deux phrases courtes. Nomme la faute et la règle, sans compliment ni formule. Si c'est juste, dis seulement ce qui mérite d'être remarqué, ou laisse vide. Toujours en français, même pour citer du japonais.
+"categorie" : le genre de la faute principale. "jointure" pour une faute dans la façon d'attacher la structure (forme du verbe ou de l'adjectif devant elle, な ou の oublié ou en trop), "particule", "conjugaison" (ailleurs que dans la jointure), "registre", "vocabulaire", "ordre" des mots, "sens" quand l'idée n'est pas la bonne, "structure" quand la structure imposée manque, "prononciation" (à l'oral seulement) quand un mot a été mal prononcé ou mal reconnu. "aucune" si c'est juste.`;
+
+/** À l'oral, la phrase vient de la reconnaissance vocale : seul le son compte. */
+const CONSIGNE_ORAL = `
+
+LA PHRASE A ÉTÉ DITE À VOIX HAUTE. Elle t'arrive par la reconnaissance vocale de Chrome, avec sa lecture en kana.
+- L'écriture n'a aucune importance : kanji, kana ou katakana, homophone ou kanji différent choisi par la reconnaissance (ゆずゆ pour ゆず湯, 合う pour 会う) ne sont jamais des fautes. Ne dis jamais « s'écrit ». Compare les sons, d'après la lecture en kana.
+- Un mot qui n'existe pas ou qui ne colle pas au sens mais sonne proche du bon mot (ドリオ pour 同僚 どうりょう, コイ pour コーヒー) vient d'une prononciation imprécise ou d'une erreur de reconnaissance. Ne le compte pas comme une faute de vocabulaire : si le reste est juste, le verdict est "juste" ou "presque" et la catégorie "prononciation". Dans l'explication, dis quel son travailler, en kana et en romaji (どうりょう dōryō : un o long, puis ryo en une seule syllabe), et précise que la reconnaissance a pu se tromper.
+- Les vraies fautes (forme du verbe, particule, structure, sens) restent des fautes.
+- "correction" : la phrase juste, écrite normalement (kanji usuels).`;
 
 export async function juger(d: DemandeJuger, client: Pick<Anthropic, 'messages'>): Promise<{ jugement: Jugement; usd: number }> {
   const demande = [
@@ -117,11 +128,12 @@ export async function juger(d: DemandeJuger, client: Pick<Anthropic, 'messages'>
     `Idée en français : ${d.idee}`,
     `Réponses connues : ${d.attendues.join(' / ')}`,
     `Phrase de l'apprenant : ${d.reponse}`,
+    ...(d.oral ? [`Lecture en kana de ce que la reconnaissance a entendu : ${d.oral.lecture}`] : []),
   ].join('\n');
   const r = await client.messages.create({
     model: MODELE,
     max_tokens: 2000,
-    system: CONSIGNE,
+    system: d.oral ? CONSIGNE + CONSIGNE_ORAL : CONSIGNE,
     messages: [{ role: 'user', content: demande }],
     output_config: { effort: 'low', format: { type: 'json_schema', schema: SCHEMA } },
   });
@@ -303,6 +315,7 @@ function lireDemande(x: any): DemandeJuger {
     reponse: x.reponse.trim(),
     attendues: x.attendues,
     kata: { ja: x.kata.ja, sens: x.kata.sens, jointures: x.kata.jointures },
+    ...(x.oral && typeof x.oral.lecture === 'string' ? { oral: { lecture: x.oral.lecture.slice(0, 400) } } : {}),
   };
 }
 
@@ -352,7 +365,7 @@ export async function traiter(
     if (req.method === 'POST' && chemin === '/juger') {
       if (!(await autorise(req, env))) throw new Erreur(401, 'phrase-secrete');
       const d = lireDemande(await req.json().catch(() => null));
-      const cle = `juge:${await empreinte(JSON.stringify([d.id, d.reponse, d.attendues]))}`;
+      const cle = `juge:${await empreinte(JSON.stringify(d.oral ? [d.id, d.reponse, d.attendues, 'oral'] : [d.id, d.reponse, d.attendues]))}`;
       const connu = await env.KEIKO.get(cle);
       if (connu) return enJson({ ...JSON.parse(connu), cache: true }, 200, cors);
       if ((await depense(env)) >= Number(env.PLAFOND_USD)) throw new Erreur(429, 'plafond');
