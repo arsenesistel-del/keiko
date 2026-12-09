@@ -724,3 +724,7 @@ html[data-morph='renard'] .scene-renard { view-transition-name: renard-vitrine; 
 .niveau-n2 .case-niveau { display: none; }
 .case-kata:has(.case-niveau) .case-ja { padding-right: 2rem; }
 .niveau-n2 .case-kata:has(.case-niveau) .case-ja { padding-right: 0; }
+
+/* Les jauges se remplissent à l'arrivée sur l'écran. */
+@starting-style { .jauge-plein { width: 0 !important; } }
+@media (prefers-reduced-motion: reduce) { .jauge-plein { transition: none; } }

@@ -75,7 +75,7 @@ export function SemaineEcran({ donnees, maintenant = new Date() }: { donnees: Do
 
       <p class="doux petit semaine-note">Les écarts comparent à la semaine d’avant, arrêtée au même jour.</p>
       <section class="semaine-tuiles">
-        {tuiles.map((t) => {
+        {tuiles.map((t, i) => {
           const e = ecart(t.val, t.avant);
           const sens = e === '=' ? 'egal' : e.startsWith('+') ? 'hausse' : 'baisse';
           return (
@@ -84,7 +84,7 @@ export function SemaineEcran({ donnees, maintenant = new Date() }: { donnees: Do
                 {t.ja}
               </span>
               <strong>
-                {nb(t.val)}
+                <Compteur de={0} a={t.val} duree={800} delai={i * 70} />
                 {t.unite}
               </strong>
               <small>{t.nom}</small>
