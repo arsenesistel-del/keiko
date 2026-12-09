@@ -17,6 +17,7 @@ import { REPONDRE_N3I } from './catalogue-n3i';
 import { REPONDRE_N3J } from './catalogue-n3j';
 import { REPONDRE_N3K } from './catalogue-n3k';
 import { REPONDRE_N3L } from './catalogue-n3l';
+import { REPONDRE_N3M } from './catalogue-n3m';
 
 /** [question en japonais, sa traduction, ce qu'on veut répondre, réponses]. */
 export type Ex4 = [string, string, string, string];
@@ -34,6 +35,7 @@ export const REPONDRE: Record<string, Ex4[]> = {
   ...REPONDRE_N3J,
   ...REPONDRE_N3K,
   ...REPONDRE_N3L,
+  ...REPONDRE_N3M,
   bayokatta: [
     [
       '試験はどうだった？',
