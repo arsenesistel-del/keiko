@@ -663,7 +663,16 @@ function Bequilles({ q, article, inserer }: { q: Question; article: Article; ins
         ...article.structures.slice(0, 2).map((s) => `${s.forme} : ${s.sens}`),
         ...article.vocabulaire.slice(0, 3).map((v) => `${v.mot}（${v.lecture}）: ${v.sens}`),
       ];
-  const etapes = [{ ja: '始め方', fr: 'Pour commencer' }, { ja: '言葉', fr: 'Des mots' }, ...(q.exemple ? [{ ja: '例', fr: 'Un exemple' }] : [])];
+  // Une béquille sans contenu n'est jamais proposée (pas de liste de mots vide).
+  const etapes = [
+    { cle: 'amorce', ja: '始め方', fr: 'Pour commencer' },
+    ...(mots.length ? [{ cle: 'mots', ja: '言葉', fr: 'Des mots' }] : []),
+    ...(q.exemple ? [{ cle: 'exemple', ja: '例', fr: 'Un exemple' }] : []),
+  ];
+  const ouvert = (cle: string) => {
+    const i = etapes.findIndex((e) => e.cle === cle);
+    return i >= 0 && i < n;
+  };
   return (
     <div class="bequilles-riho">
       <div class="bequilles-tete">
@@ -681,7 +690,7 @@ function Bequilles({ q, article, inserer }: { q: Question; article: Article; ins
           </button>
         )}
       </div>
-      {n >= 1 && (
+      {ouvert('amorce') && (
         <div class="bequille amorce">
           <p lang="ja">{amorce}</p>
           <button type="button" class="discret" onClick={() => inserer(amorce.split('～')[0])}>
@@ -689,7 +698,7 @@ function Bequilles({ q, article, inserer }: { q: Question; article: Article; ins
           </button>
         </div>
       )}
-      {n >= 2 && (
+      {ouvert('mots') && (
         <ul class="bequille mots-utiles">
           {mots.map((m) => {
             const ja = m.split(/[（(:：]/)[0].trim();
@@ -708,7 +717,7 @@ function Bequilles({ q, article, inserer }: { q: Question; article: Article; ins
           })}
         </ul>
       )}
-      {n >= 3 && q.exemple && (
+      {ouvert('exemple') && q.exemple && (
         <div class="bequille exemple-riho">
           <p lang="ja">
             {q.exemple}

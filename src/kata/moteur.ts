@@ -281,16 +281,39 @@ export function composer(cartes: Record<string, EtatCarte>, o: Options): Item[] 
 /** Ce qu'on tape : le trou (palier 1) ou la phrase entière (paliers 2 et 3). */
 export const reponsePrincipale = (e: Exercice) => e.reponses[0];
 
-/** Indices progressifs. */
-export function indices(e: Exercice): string[] {
+/**
+ * Indices progressifs, demandés un à un : chacun en dit plus que le précédent et que les
+ * béquilles déjà affichées (nb), jamais une ligne vide. La jointure d'abord quand le kata en a
+ * une (sauf au palier 1, où le début du mot aide plus vite), puis le début de la réponse,
+ * de plus en plus long. Les pseudo-kata (Riho, Saga…) n'ont pas toujours de jointure.
+ */
+export function indices(e: Exercice, nb = 0): string[] {
   const r = reponsePrincipale(e);
-  const lecture = r.kana ?? r.ja;
-  if (e.palier === 1) {
-    const ms = mores(lecture);
-    return [ms[0] + '…', ms[0] + '○'.repeat(Math.max(0, ms.length - 1)), e.kata.jointures.join('　·　')];
-  }
-  const ja = [...r.ja];
-  return [e.kata.jointures.join('　·　'), ja.slice(0, Math.ceil(ja.length / 2)).join('') + '…', ja.slice(0, -3).join('') + '…'];
+  const morceaux = e.palier === 1 ? mores(r.kana ?? r.ja) : [...r.ja];
+  const n = morceaux.length;
+  // Ce que les béquilles montrent déjà : la jointure, et au palier 1-2 le début de la réponse.
+  const deja = aidesBequilles(e).slice(0, nb);
+  const debutMontre = e.palier <= 2 && nb >= 2 ? longueurDebut(e) : 0;
+  const longueurs =
+    e.palier === 1
+      ? [1, Math.ceil(n / 2), n - 1]
+      : [Math.max(2, Math.ceil(n / 4)), Math.ceil(n / 2), n - Math.max(1, Math.min(3, Math.floor(n / 5)))];
+  const debuts = [...new Set(longueurs)]
+    .filter((k) => k > debutMontre && k > 0 && k < n)
+    .sort((a, b) => a - b)
+    .map((k) => morceaux.slice(0, k).join('') + '…');
+  const jointure = e.kata.jointures.join('　·　');
+  const tous = e.palier === 1 ? [...debuts.slice(0, 2), jointure, ...debuts.slice(2)] : [jointure, ...debuts];
+  const res = tous.filter((t, i) => t.replace(/[…○　·\s]/g, '') && !deja.includes(t) && tous.indexOf(t) === i).slice(0, 3);
+  // Réponse très courte (きた, さえ) : les béquilles ont déjà tout dit sauf la longueur.
+  if (!res.length && n > 1) res.push(`${morceaux[0]}${'○'.repeat(n - 1)}（${n} ${e.palier === 1 ? 'kana' : 'caractères'}）`);
+  return res;
+}
+
+/** Longueur du début de réponse montré par la béquille « Commence par » (paliers 1 et 2). */
+function longueurDebut(e: Exercice): number {
+  const r = reponsePrincipale(e);
+  return e.palier === 1 ? 1 : Math.max(2, Math.ceil([...r.ja].length / 4));
 }
 
 /**
@@ -313,7 +336,7 @@ export function bequilles(e: Exercice, cartes: Record<string, EtatCarte>): numbe
 export function aidesBequilles(e: Exercice): string[] {
   const r = reponsePrincipale(e);
   if (e.palier >= 3) return [e.kata.jointures.join('　·　'), e.kata.exemple[0]];
-  const debut = e.palier === 1 ? mores(r.kana ?? r.ja)[0] : [...r.ja].slice(0, Math.max(2, Math.ceil([...r.ja].length / 4))).join('');
+  const debut = e.palier === 1 ? mores(r.kana ?? r.ja)[0] : [...r.ja].slice(0, longueurDebut(e)).join('');
   return [e.kata.jointures.join('　·　'), `${debut}…`];
 }
 

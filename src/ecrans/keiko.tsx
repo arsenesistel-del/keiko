@@ -396,10 +396,7 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
   const [attente, setAttente] = useState(false);
   const champ = useRef<HTMLTextAreaElement>(null);
   // Les indices ne répètent pas ce que les béquilles montrent déjà.
-  const lesIndices = useMemo(() => {
-    const deja = aidesBequilles(ex).slice(0, nbBequilles);
-    return indices(ex).filter((t) => !deja.includes(t));
-  }, [ex, nbBequilles]);
+  const lesIndices = useMemo(() => indices(ex, nbBequilles), [ex, nbBequilles]);
   const rep = reponsePrincipale(ex);
   // Troisième béquille (Construire, Répondre) : les morceaux de la réponse, en vrac.
   const [dicoPret, setDicoPret] = useState(() => !!lecteur());
