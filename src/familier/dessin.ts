@@ -723,3 +723,59 @@ export function dessinerFumee(ctx: CanvasRenderingContext2D, cx: number, cy: num
   }
   ctx.globalAlpha = 1;
 }
+
+/** L'ombre sous ses pattes : elle rétrécit et pâlit quand il saute. */
+export function dessinerOmbre(ctx: CanvasRenderingContext2D, cx: number, sy: number, hauteur: number, soir: boolean) {
+  const k = Math.max(0, 1 - hauteur / 30);
+  if (k <= 0.05) return;
+  const w = Math.round(6 + 10 * k);
+  const x = Math.round(cx - w / 2);
+  ctx.fillStyle = soir ? `rgba(0,0,0,${0.32 * k})` : `rgba(60,40,20,${0.16 * k})`;
+  ctx.fillRect(x + 2, sy - 1, w - 4, 1);
+  ctx.fillStyle = soir ? `rgba(0,0,0,${0.18 * k})` : `rgba(60,40,20,${0.08 * k})`;
+  ctx.fillRect(x, sy - 1, 2, 1);
+  ctx.fillRect(x + w - 2, sy - 1, 2, 1);
+}
+
+/** 狐火 : une flamme follette en pixel art, qui vacille. Plus la série monte, plus il en a autour de lui. */
+export function dessinerFeu(ctx: CanvasRenderingContext2D, x: number, y: number, t: number, graine: number, taille: number, or: boolean) {
+  if (taille <= 0) return;
+  const ext = or ? '#e59a2b' : '#3a7bd5';
+  const mil = or ? '#ffd36a' : '#8fd8ff';
+  const px = Math.round(x);
+  const py = Math.round(y);
+  // Le halo.
+  ctx.fillStyle = or ? 'rgba(255,200,90,0.16)' : 'rgba(120,200,255,0.16)';
+  ctx.beginPath();
+  ctx.arc(px + 0.5, py + 1.5, Math.max(0.5, 5 * taille + Math.sin(t / 120 + graine) * 0.6), 0, Math.PI * 2);
+  ctx.fill();
+  if (taille < 0.6) {
+    ctx.fillStyle = mil;
+    ctx.fillRect(px, py + 1, 1, 1);
+    return;
+  }
+  const motif = FLAMMES[Math.floor(t / 90 + graine) % FLAMMES.length];
+  const couleur: Record<string, string> = { o: ext, m: mil, W: '#ffffff' };
+  motif.forEach((ligne, j) => {
+    for (let i = 0; i < ligne.length; i++) {
+      const k = ligne[i];
+      if (k === '.') continue;
+      ctx.fillStyle = couleur[k];
+      ctx.fillRect(px - 2 + i, py - 3 + j, 1, 1);
+    }
+  });
+}
+const FLAMMES = [
+  ['..o..', '.oo..', '.omo.', 'omWmo', 'omWmo', '.ooo.'],
+  ['..o..', '..oo.', '.omo.', 'omWmo', 'omWmo', '.ooo.'],
+  ['...o.', '..o..', '.omo.', 'omWmo', 'omWmo', '.ooo.'],
+  ['.o...', '..o..', '.omo.', 'omWmo', 'omWmo', '.ooo.'],
+];
+
+/** Ses empreintes dans la neige, qui s'effacent doucement. */
+export function dessinerTrace(ctx: CanvasRenderingContext2D, x: number, y: number, age: number, soir: boolean) {
+  const a = Math.max(0, 1 - age / 5000);
+  ctx.fillStyle = soir ? `rgba(160,180,210,${0.55 * a})` : `rgba(110,130,160,${0.45 * a})`;
+  ctx.fillRect(Math.round(x), Math.round(y), 1, 1);
+  ctx.fillRect(Math.round(x) + 2, Math.round(y), 1, 1);
+}
