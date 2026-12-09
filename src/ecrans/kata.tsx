@@ -18,7 +18,11 @@ let kataChoisi: string | null = null;
 /** Cases montrées par famille avant « Voir les autres ». */
 const PAR_FAMILLE = 6;
 
-type Filtre = 'tous' | 'encours' | Famille;
+type Filtre = 'tous' | 'encours' | 'N2' | Famille;
+
+/** Le N3, à travailler d'abord ; le N2 vient après, à part. */
+const N3 = CATALOGUE.filter((k) => !k.niveau);
+const N2 = CATALOGUE.filter((k) => k.niveau === 'N2');
 
 /** Ce qu'on a choisi sur la carte reste au retour d'une fiche. */
 const memoire: { filtre: Filtre; q: string; ouvertes: Set<Famille> } = { filtre: 'tous', q: '', ouvertes: new Set() };
@@ -53,7 +57,7 @@ export function CarteKata({ donnees }: { donnees: Donnees }) {
   memoire.ouvertes = ouvertes;
   // Le kata qu'on vient de quitter reste visible : sa famille s'ouvre.
   const choisi = kataChoisi ? kataParId.get(kataChoisi) : undefined;
-  if (choisi && !ouvertes.has(choisi.famille) && CATALOGUE.filter((k) => k.famille === choisi.famille).indexOf(choisi) >= PAR_FAMILLE)
+  if (choisi && !ouvertes.has(choisi.famille) && N3.filter((k) => k.famille === choisi.famille).indexOf(choisi) >= PAR_FAMILLE)
     ouvertes.add(choisi.famille);
   const cherche = q.trim().length > 0;
   const enCours = CATALOGUE.filter((k) => estCommence(etats.get(k.id)!));
@@ -78,6 +82,7 @@ export function CarteKata({ donnees }: { donnees: Donnees }) {
             {k.ja}
           </span>
           <span class="case-sens">{court(k.sens)}</span>
+          {k.niveau && <span class="case-niveau">{k.niveau}</span>}
           <Traits acquis={e.acquis} enCours={avancement(e)} />
           {e.acquis >= 2 && (
             <span class="case-sceau">
@@ -120,11 +125,16 @@ export function CarteKata({ donnees }: { donnees: Donnees }) {
               En cours <small>{enCours.length}</small>
             </button>
           )}
-          {FAMILLES.filter((f) => CATALOGUE.some((k) => k.famille === f.id)).map((f) => (
+          {FAMILLES.filter((f) => N3.some((k) => k.famille === f.id)).map((f) => (
             <button key={f.id} type="button" class={`filtre-famille${filtre === f.id ? ' actif' : ''}`} onClick={() => setFiltre(f.id)}>
               {f.fr}
             </button>
           ))}
+          {N2.length > 0 && (
+            <button type="button" class={`filtre-famille${filtre === 'N2' ? ' actif' : ''}`} onClick={() => setFiltre('N2')}>
+              N2 <small>{N2.length}</small>
+            </button>
+          )}
         </div>
       </div>
 
@@ -195,9 +205,10 @@ export function CarteKata({ donnees }: { donnees: Donnees }) {
 
       {!cherche &&
         filtre !== 'encours' &&
+        filtre !== 'N2' &&
         FAMILLES.map((f) => {
           if (filtre !== 'tous' && filtre !== f.id) return null;
-          const ks = CATALOGUE.filter((k) => k.famille === f.id);
+          const ks = N3.filter((k) => k.famille === f.id);
           if (!ks.length) return null;
           const tout = filtre === f.id || ouvertes.has(f.id);
           const vus = tout ? ks : ks.slice(0, PAR_FAMILLE);
@@ -215,6 +226,23 @@ export function CarteKata({ donnees }: { donnees: Donnees }) {
             </section>
           );
         })}
+
+      {!cherche && (filtre === 'tous' || filtre === 'N2') && N2.length > 0 && (
+        <section class="famille niveau-n2">
+          <h2 class="section-titre">
+            <span lang="ja">上級へ</span> N2 · après le N3
+          </h2>
+          {filtre === 'tous' && (
+            <p class="doux">Ces kata arrivent dans tes séances une fois tout le N3 commencé. Tu peux en ouvrir un quand tu veux.</p>
+          )}
+          <ul class="grille-kata">{(filtre === 'N2' ? N2 : N2.slice(0, PAR_FAMILLE)).map(caseKata)}</ul>
+          {filtre === 'tous' && N2.length > PAR_FAMILLE && (
+            <button type="button" class="voir-plus" onClick={() => setFiltre('N2')}>
+              Voir les {N2.length - PAR_FAMILLE} autres
+            </button>
+          )}
+        </section>
+      )}
     </main>
   );
 }

@@ -24,6 +24,7 @@ import { KATA_N3K } from './catalogue-n3k';
 import { KATA_N3L } from './catalogue-n3l';
 import { KATA_N3M } from './catalogue-n3m';
 import { KATA_N3N } from './catalogue-n3n';
+import { KATA_N2A } from './catalogue-n2a';
 
 export type Famille = 'supposer' | 'regretter' | 'decider' | 'changer' | 'moment' | 'nuancer' | 'rapporter' | 'cause' | 'condition' | 'relation';
 
@@ -63,6 +64,8 @@ export interface Kata {
   saga?: string;
   /** Exercice venu d'ailleurs (Saga, article de Riho) : son étiquette (« 物 冬至 »), pas de présentation ni de béquilles. */
   etiquette?: string;
+  /** Niveau JLPT quand ce n'est pas le N3 : les kata N2 viennent après tout le N3, à part sur la carte. */
+  niveau?: 'N2';
 }
 
 export const CATALOGUE: Kata[] = [
@@ -1174,6 +1177,7 @@ CATALOGUE.push(
   ...KATA_N3L,
   ...KATA_N3M,
   ...KATA_N3N,
+  ...KATA_N2A,
 );
 
 export const kataParId = new Map([...CATALOGUE, ...KATA_KIT].map((k) => [k.id, k]));
