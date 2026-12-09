@@ -77,6 +77,17 @@ const sansDa = (s: string) => (s.length > 2 && s.endsWith('だ') ? s.slice(0, -1
  * au palier 3, la phrase entière. Toujours même précédée d'une hésitation.
  */
 export function jugerDit(cands: string[], reponses: Reponse[], palier: 1 | 2 | 3 | 4, lire?: (s: string) => string): boolean {
+  // Ce qui compte à l'oral, c'est le son : chaque réponse est aussi comparée par sa lecture
+  // (celle du catalogue, ou celle du dictionnaire quand elle manque, phrases de Riho par exemple).
+  // Un homophone écrit autrement par le micro (会う pour 合う) est donc juste.
+  if (lire)
+    reponses = [
+      ...reponses,
+      ...reponses.flatMap((r) => {
+        const l = normaliser(r.kana ?? lire(r.ja));
+        return l && l !== normaliser(r.ja) ? [{ ja: l }] : [];
+      }),
+    ];
   for (const c of cands) {
     const formes = [...new Set([normaliser(c), lire ? normaliser(lire(c)) : ''].filter(Boolean))];
     for (const f of formes) {
@@ -117,4 +128,80 @@ export function diagnostic(attendu: string, donne: string): string | null {
     if (manque && trop && [...manque].length <= 3 && [...trop].length <= 3) return `${trop} au lieu de ${manque}.`;
   }
   return null;
+}
+
+/** Sons faciles à confondre à l'oreille (ou pour le micro) : voyelle longue, っ, ん, dakuten, petits kana. */
+const VOYELLES_LONGUES = new Set(['う', 'お', 'い', 'え', 'あ', 'ー']);
+const DAKUTEN: Record<string, string> = {};
+for (const [a, b] of [
+  'かが',
+  'きぎ',
+  'くぐ',
+  'けげ',
+  'こご',
+  'さざ',
+  'しじ',
+  'すず',
+  'せぜ',
+  'そぞ',
+  'ただ',
+  'ちぢ',
+  'つづ',
+  'てで',
+  'とど',
+  'はば',
+  'ひび',
+  'ふぶ',
+  'へべ',
+  'ほぼ',
+  'ぱば',
+  'ぴび',
+  'ぷぶ',
+  'ぺべ',
+  'ぽぼ',
+  'やゃ',
+  'ゆゅ',
+  'よょ',
+  'つっ',
+])
+  ((DAKUTEN[a] = b), (DAKUTEN[b] = a));
+
+export interface EcartOral {
+  /** 'son' : un ou deux sons proches ; 'mot' : autre chose qu'un son. */
+  genre: 'son' | 'mot';
+  message: string;
+}
+
+/**
+ * D'où vient l'écart entre ce qui était attendu et ce que le micro a entendu, les deux en kana.
+ * Un son proche (voyelle longue, っ, dakuten…) peut venir de la prononciation comme du micro ;
+ * plusieurs sons différents, c'est plutôt un autre mot ou une autre forme.
+ */
+export function ecartOral(attendu: string, entendu: string): EcartOral | null {
+  const a = normaliser(attendu);
+  const e = normaliser(entendu);
+  if (!a || !e || a === e) return null;
+  const ms = difference(a, e).filter((m) => m.etat !== 'pareil');
+  const nb = ms.reduce((n, m) => n + [...m.texte].length, 0);
+  const sons = ms.map((m) => m.texte);
+  const proche =
+    nb <= 3 &&
+    ms.length <= 2 &&
+    (ms.every((m) => [...m.texte].every((c) => VOYELLES_LONGUES.has(c) || c === 'っ' || c === 'ん')) ||
+      (ms.length === 2 && [...ms[0].texte].length === 1 && DAKUTEN[ms[0].texte] === ms[1].texte));
+  if (proche) {
+    const quoi = sons.some((s) => s === 'っ')
+      ? 'un petit っ (la pause avant la consonne)'
+      : sons.some((s) => DAKUTEN[s])
+        ? `${sons.join(' / ')} (son sourd ou sonore)`
+        : sons.some((s) => s === 'ん')
+          ? 'un ん'
+          : `une voyelle longue (${sons.join(' / ')})`;
+    return {
+      genre: 'son',
+      message: `Un seul son diffère : ${quoi}. Ça peut venir de ta prononciation comme du micro. Écoute le modèle ♪ et redis-la ; si tu es sûr de toi, « C'était juste ».`,
+    };
+  }
+  if (nb <= 4) return { genre: 'mot', message: 'Quelques sons diffèrent : sans doute une forme ou une particule différente, pas juste le micro.' };
+  return { genre: 'mot', message: 'Ce n’est pas la même phrase : regarde la différence ci-dessus.' };
 }

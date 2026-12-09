@@ -826,3 +826,21 @@ html.secousse body { animation: secousse 0.4s ease both; }
   .pinceau .pointe { display: none; }
   .pinceau.feu > div { animation: none; }
 }
+
+/* Furigana dans les exercices : toujours sur les aides (indices, béquilles, morceaux), selon le réglage sur la phrase. */
+.keiko ruby { ruby-position: over; }
+.keiko rt { font-size: 0.5em; font-weight: 600; color: var(--encre-douce); letter-spacing: 0; }
+.keiko .phrase .a-lire { cursor: pointer; text-decoration: underline dotted color-mix(in srgb, var(--encre-pale) 70%, transparent); text-underline-offset: 0.35em; }
+.keiko .phrase ruby.vu { cursor: pointer; }
+.keiko .phrase ruby.vu rt { color: var(--sceau); }
+.indices li, .bequilles-aide li { line-height: 2.1; }
+.vrac .tuile rt { font-size: 0.55em; }
+
+/* À l'oral, d'où vient l'écart : ce que le micro a écrit, ce qui se lit, et un mot d'explication. */
+.difference-bloc { display: flex; flex-direction: column; gap: 0.35rem; }
+.difference.micro-ecrit { font-size: 1rem; color: var(--encre-douce); }
+.ecart-oral { margin: 0; font-size: 0.92rem; line-height: 1.45; padding: 0.5rem 0.75rem; border-radius: 10px; background: var(--papier-2); color: var(--encre); }
+.ecart-oral.son { border-left: 3px solid var(--or); }
+.ecart-oral.mot { border-left: 3px solid var(--trait); }
+.verdict .meme-son { margin: 0; font-size: 0.92rem; color: var(--encre-douce); }
+.verdict .meme-son [lang='ja'] { font-size: 1rem; }

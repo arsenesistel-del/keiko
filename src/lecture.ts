@@ -7,12 +7,31 @@ import { versHiragana } from './kana';
 
 export type Lecteur = (texte: string) => string;
 
+const CHIFFRES = '〇一二三四五六七八九';
+/** 2026 → 二千二十六 : le micro écrit les nombres en chiffres, que le dictionnaire ne sait pas lire. */
+export function nombreEnKanji(n: number): string {
+  if (n === 0) return '〇';
+  let r = '';
+  for (const [v, u] of [
+    [10000, '万'],
+    [1000, '千'],
+    [100, '百'],
+    [10, '十'],
+  ] as const) {
+    const q = Math.floor(n / v);
+    if (q) r += (v === 10000 ? nombreEnKanji(q) : q > 1 ? CHIFFRES[q] : '') + u;
+    n %= v;
+  }
+  return r + (n ? CHIFFRES[n] : '');
+}
+const sansChiffres = (s: string) => s.replace(/\d{1,8}/g, (d) => nombreEnKanji(Number(d)));
+
 /** Lecture en hiragana : chaque mot par sa lecture, sinon tel qu'écrit. */
 export function lecteurDe(t: Tokenizer<IpadicFeatures>): Lecteur {
   return (texte) =>
     versHiragana(
       t
-        .tokenize(texte.normalize('NFKC'))
+        .tokenize(sansChiffres(texte.normalize('NFKC')))
         .map((m) => (m.reading && m.reading !== '*' ? m.reading : m.surface_form))
         .join(''),
     );
