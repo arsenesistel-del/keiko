@@ -1,9 +1,9 @@
 // 型 : la carte des kata, par familles, et la page de chaque kata.
 
-import { useLayoutEffect } from 'preact/hooks';
+import { useLayoutEffect, useState } from 'preact/hooks';
 import { phraseJa } from '../anki/notes';
 import { SITUATIONS } from '../japon/kit';
-import { CATALOGUE, FAMILLES, kataParId } from '../kata/catalogue';
+import { CATALOGUE, FAMILLES, kataParId, type Famille, type Kata } from '../kata/catalogue';
 import { avancement, estCommence, etatKata, PALIER_MAX, PALIERS, PLACER_POUR_ACQUERIR, type PalierEx } from '../kata/moteur';
 import { aller, retour } from '../route';
 import type { Donnees } from '../stockage';
@@ -15,6 +15,28 @@ const court = (s: string) => s.split(/ : |\. /)[0].replace(/\.$/, '');
 /** Le dernier kata ouvert : sa case reçoit le titre de la fiche au retour. */
 let kataChoisi: string | null = null;
 
+/** Cases montrées par famille avant « Voir les autres ». */
+const PAR_FAMILLE = 6;
+
+type Filtre = 'tous' | 'encours' | Famille;
+
+/** Ce qu'on a choisi sur la carte reste au retour d'une fiche. */
+const memoire: { filtre: Filtre; q: string; ouvertes: Set<Famille> } = { filtre: 'tous', q: '', ouvertes: new Set() };
+
+/** Pour chercher sans accents ni majuscules, en français, en japonais ou en rōmaji (id). */
+const plat = (s: string) =>
+  s
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[～~・（）()]/g, '');
+
+export function trouveKata(k: Kata, q: string): boolean {
+  const m = plat(q.trim());
+  if (!m) return true;
+  return [k.id, k.ja, k.sens, k.exemple[1], ...k.cherche].some((t) => plat(t).includes(m));
+}
+
 export function CarteKata({ donnees }: { donnees: Donnees }) {
   // Au retour d'une fiche, la case du kata revient à l'écran (son nom y revole).
   useLayoutEffect(() => {
@@ -23,6 +45,50 @@ export function CarteKata({ donnees }: { donnees: Donnees }) {
   const etats = new Map(CATALOGUE.map((k) => [k.id, etatKata(k, donnees.cartes)]));
   const commences = [...etats.values()].filter(estCommence).length;
   const paliers = [...etats.values()].reduce((n, e) => n + e.acquis, 0);
+  const [filtre, setFiltre] = useState<Filtre>(memoire.filtre);
+  const [q, setQ] = useState(memoire.q);
+  const [ouvertes, setOuvertes] = useState(memoire.ouvertes);
+  memoire.filtre = filtre;
+  memoire.q = q;
+  memoire.ouvertes = ouvertes;
+  // Le kata qu'on vient de quitter reste visible : sa famille s'ouvre.
+  const choisi = kataChoisi ? kataParId.get(kataChoisi) : undefined;
+  if (choisi && !ouvertes.has(choisi.famille) && CATALOGUE.filter((k) => k.famille === choisi.famille).indexOf(choisi) >= PAR_FAMILLE)
+    ouvertes.add(choisi.famille);
+  const cherche = q.trim().length > 0;
+  const enCours = CATALOGUE.filter((k) => estCommence(etats.get(k.id)!));
+
+  const caseKata = (k: Kata) => {
+    const e = etats.get(k.id)!;
+    return (
+      <li key={k.id}>
+        <a
+          href={`#/kata/${k.id}`}
+          class={`case-kata${estCommence(e) ? ' commence' : ''}${e.acquis >= PALIER_MAX ? ' acquis' : ''}${k.id === kataChoisi ? ' choisie' : ''}`}
+          onClick={(ev) => {
+            ev.preventDefault();
+            // Le nom du kata devient le titre de sa fiche (et revient à sa place au retour).
+            document.querySelector('.case-kata.choisie')?.classList.remove('choisie');
+            ev.currentTarget.classList.add('choisie');
+            kataChoisi = k.id;
+            aller({ nom: 'kata-detail', id: k.id });
+          }}
+        >
+          <span class="case-ja" lang="ja">
+            {k.ja}
+          </span>
+          <span class="case-sens">{court(k.sens)}</span>
+          <Traits acquis={e.acquis} enCours={avancement(e)} />
+          {e.acquis >= 2 && (
+            <span class="case-sceau">
+              <Sceau texte={PALIERS[e.acquis - 1].ja} taille={26} />
+            </span>
+          )}
+        </a>
+      </li>
+    );
+  };
+  const trouves = cherche ? CATALOGUE.filter((k) => trouveKata(k, q)) : [];
 
   return (
     <main class="page carte-kata">
@@ -36,90 +102,119 @@ export function CarteKata({ donnees }: { donnees: Donnees }) {
         </div>
       </header>
 
-      <section class="famille kit">
-        <h2 class="section-titre">
-          <span lang="ja">旅</span> Kit Japon · les phrases du voyage, à sortir en moins de 2 s
-        </h2>
-        <ul class="grille-kit">
-          {SITUATIONS.map((s) => {
-            const e = etatKata(kataParId.get(`kit-${s.id}`)!, donnees.cartes);
-            return (
-              <li key={s.id}>
-                <a
-                  href={`#/keiko/kit-${s.id}`}
-                  class={`case-kit${e.vus ? ' commence' : ''}`}
-                  onClick={(ev) => (ev.preventDefault(), aller({ nom: 'keiko', focus: `kit-${s.id}` }))}
-                >
-                  <span lang="ja">{s.ja}</span>
-                  <small>{s.fr}</small>
-                  <small class="doux">
-                    {e.nets[3]} / {e.total}
-                  </small>
-                </a>
-              </li>
-            );
-          })}
-        </ul>
-        <p class="kit-missions">
-          <span class="etiquette">
-            <span lang="ja">会話</span> Conversation à mission
-          </span>
-          {SITUATIONS.map((s) => (
-            <a
-              key={s.id}
-              href={`#/mission/${s.id}`}
-              class="pastille doux"
-              onClick={(ev) => (ev.preventDefault(), aller({ nom: 'mission', id: s.id }))}
-            >
-              {s.fr}
-            </a>
+      <div class="filtres-kata">
+        <input
+          type="search"
+          class="cherche-kata"
+          placeholder="Chercher : « même si », ても, temo…"
+          value={q}
+          onInput={(ev) => setQ((ev.currentTarget as HTMLInputElement).value)}
+          aria-label="Chercher un kata"
+        />
+        <div class="puces-kata" role="tablist">
+          <button type="button" class={`filtre-famille${filtre === 'tous' ? ' actif' : ''}`} onClick={() => setFiltre('tous')}>
+            Tous
+          </button>
+          {enCours.length > 0 && (
+            <button type="button" class={`filtre-famille${filtre === 'encours' ? ' actif' : ''}`} onClick={() => setFiltre('encours')}>
+              En cours <small>{enCours.length}</small>
+            </button>
+          )}
+          {FAMILLES.filter((f) => CATALOGUE.some((k) => k.famille === f.id)).map((f) => (
+            <button key={f.id} type="button" class={`filtre-famille${filtre === f.id ? ' actif' : ''}`} onClick={() => setFiltre(f.id)}>
+              {f.fr}
+            </button>
           ))}
-        </p>
-      </section>
+        </div>
+      </div>
 
-      {FAMILLES.map((f) => {
-        const ks = CATALOGUE.filter((k) => k.famille === f.id);
-        if (!ks.length) return null;
-        return (
-          <section key={f.id} class="famille" data-famille={f.id}>
-            <h2 class="section-titre">
-              <span lang="ja">{f.ja}</span> {f.fr}
-            </h2>
-            <ul class="grille-kata">
-              {ks.map((k) => {
-                const e = etats.get(k.id)!;
-                return (
-                  <li key={k.id}>
-                    <a
-                      href={`#/kata/${k.id}`}
-                      class={`case-kata${estCommence(e) ? ' commence' : ''}${e.acquis >= PALIER_MAX ? ' acquis' : ''}${k.id === kataChoisi ? ' choisie' : ''}`}
-                      onClick={(ev) => {
-                        ev.preventDefault();
-                        // Le nom du kata devient le titre de sa fiche (et revient à sa place au retour).
-                        document.querySelector('.case-kata.choisie')?.classList.remove('choisie');
-                        ev.currentTarget.classList.add('choisie');
-                        kataChoisi = k.id;
-                        aller({ nom: 'kata-detail', id: k.id });
-                      }}
-                    >
-                      <span class="case-ja" lang="ja">
-                        {k.ja}
-                      </span>
-                      <span class="case-sens">{court(k.sens)}</span>
-                      <Traits acquis={e.acquis} enCours={avancement(e)} />
-                      {e.acquis >= 2 && (
-                        <span class="case-sceau">
-                          <Sceau texte={PALIERS[e.acquis - 1].ja} taille={26} />
-                        </span>
-                      )}
-                    </a>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        );
-      })}
+      {cherche && (
+        <section class="famille">
+          <h2 class="section-titre">
+            {trouves.length} kata pour « {q.trim()} »
+          </h2>
+          {trouves.length ? (
+            <ul class="grille-kata">{trouves.map(caseKata)}</ul>
+          ) : (
+            <p class="doux">Rien trouvé. Essaie un mot du sens, ou la structure en kana.</p>
+          )}
+        </section>
+      )}
+
+      {!cherche && filtre === 'encours' && (
+        <section class="famille">
+          <h2 class="section-titre">
+            <span lang="ja">稽古中</span> En cours
+          </h2>
+          <ul class="grille-kata">{enCours.map(caseKata)}</ul>
+        </section>
+      )}
+
+      {!cherche && filtre === 'tous' && (
+        <section class="famille kit">
+          <h2 class="section-titre">
+            <span lang="ja">旅</span> Kit Japon · les phrases du voyage, à sortir en moins de 2 s
+          </h2>
+          <ul class="grille-kit">
+            {SITUATIONS.map((s) => {
+              const e = etatKata(kataParId.get(`kit-${s.id}`)!, donnees.cartes);
+              return (
+                <li key={s.id}>
+                  <a
+                    href={`#/keiko/kit-${s.id}`}
+                    class={`case-kit${e.vus ? ' commence' : ''}`}
+                    onClick={(ev) => (ev.preventDefault(), aller({ nom: 'keiko', focus: `kit-${s.id}` }))}
+                  >
+                    <span lang="ja">{s.ja}</span>
+                    <small>{s.fr}</small>
+                    <small class="doux">
+                      {e.nets[3]} / {e.total}
+                    </small>
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+          <p class="kit-missions">
+            <span class="etiquette">
+              <span lang="ja">会話</span> Conversation à mission
+            </span>
+            {SITUATIONS.map((s) => (
+              <a
+                key={s.id}
+                href={`#/mission/${s.id}`}
+                class="pastille doux"
+                onClick={(ev) => (ev.preventDefault(), aller({ nom: 'mission', id: s.id }))}
+              >
+                {s.fr}
+              </a>
+            ))}
+          </p>
+        </section>
+      )}
+
+      {!cherche &&
+        filtre !== 'encours' &&
+        FAMILLES.map((f) => {
+          if (filtre !== 'tous' && filtre !== f.id) return null;
+          const ks = CATALOGUE.filter((k) => k.famille === f.id);
+          if (!ks.length) return null;
+          const tout = filtre === f.id || ouvertes.has(f.id);
+          const vus = tout ? ks : ks.slice(0, PAR_FAMILLE);
+          return (
+            <section key={f.id} class="famille" data-famille={f.id}>
+              <h2 class="section-titre">
+                <span lang="ja">{f.ja}</span> {f.fr}
+              </h2>
+              <ul class="grille-kata">{vus.map(caseKata)}</ul>
+              {vus.length < ks.length && (
+                <button type="button" class="voir-plus" onClick={() => setOuvertes(new Set([...ouvertes, f.id]))}>
+                  Voir les {ks.length - vus.length} autres
+                </button>
+              )}
+            </section>
+          );
+        })}
     </main>
   );
 }
