@@ -124,6 +124,16 @@ function doitSouffler(): boolean {
 
 const ECHELLE = 3;
 
+/** La saison qui tombe autour de lui : neige l'hiver, pétales au printemps, feuilles à l'automne. */
+export function saisonDe(d: Date): 'neige' | 'petales' | 'feuilles' | null {
+  const m = d.getMonth() + 1;
+  const j = d.getDate();
+  if (m === 12 || m <= 2) return 'neige';
+  if ((m === 3 && j >= 20) || (m === 4 && j <= 25)) return 'petales';
+  if (m === 10 || m === 11) return 'feuilles';
+  return null;
+}
+
 export function Familier({ force, dort, ecran, nouveau = false, souffle = [] }: Props) {
   const toile = useRef<HTMLCanvasElement>(null);
   const touche = useRef<HTMLDivElement>(null);
@@ -159,6 +169,7 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [] }: 
     addEventListener('resize', taille);
 
     let pelage = pelageDe(choix().pelage);
+    const saison = saisonDe(new Date());
     let accessoire = choix().accessoire;
     const surChoix = () => {
       pelage = pelageDe(choix().pelage);
@@ -181,6 +192,7 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [] }: 
       sautMax: 1,
       hautSaut: 9,
       hoche: 0,
+      flocons: 0,
       joie: 0,
       serie: 0,
       ecoute: false,
@@ -749,6 +761,17 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [] }: 
           arcenciel: marche ? 0.6 : 0.04,
         }[pelage.particule];
         if (Math.random() < freq * (dt / 16)) s.grains.push(grainDe(pelage.particule, ox + 2, oy + 4));
+      }
+      // La saison : quelques flocons, pétales ou feuilles tombent autour de lui ; l'hiver, il s'ébroue.
+      if (!immobile && saison && saison !== pelage.particule && Math.random() < 0.045 * (dt / 16)) {
+        const g = grainDe(saison, ox + 2 + (Math.random() - 0.5) * 60, oy - 14 - Math.random() * 20);
+        g.max *= 1.6;
+        s.grains.push(g);
+        if (saison === 'neige' && ++s.flocons > 40 && !s.action && vitesse === 0) {
+          s.flocons = 0;
+          s.hoche = 420;
+          for (let i = 0; i < 6; i++) s.grains.push(grainDe('neige', ox + 2, oy + 2));
+        }
       }
       for (const g of s.grains) {
         g.vie += dt;
