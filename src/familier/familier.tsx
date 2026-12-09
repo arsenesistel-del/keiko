@@ -9,6 +9,9 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { aller } from '../route';
 import {
   dessinerEmote,
+  dessinerFeu,
+  dessinerOmbre,
+  dessinerTrace,
   dessinerFumee,
   dessinerGrain,
   dessinerRenard,
@@ -97,6 +100,15 @@ const DIT: Record<string, Replique[]> = {
     ['逃げられた…', 'Elle m’a échappé…'],
     ['あれ？いない…', 'Hein ? Plus rien…'],
   ],
+  kon: [
+    ['コンコン！', 'Kon kon ! (le cri du renard)'],
+    ['コーン！', 'Kôn ! (il glapit)'],
+  ],
+  feu: [
+    ['狐火だ！', 'Des feux de renard !'],
+    ['燃えてきた！', 'Ça s’enflamme !'],
+  ],
+  eteint: [['あ、消えちゃった…', 'Oh, ils se sont éteints…']],
 };
 const auHasard = <T,>(xs: T[]) => xs[Math.floor(Math.random() * xs.length)];
 function salut(): Replique {
@@ -233,6 +245,15 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [] }: 
       ongletX: null as number | null,
       salue: false,
       forceMin: 0,
+      /** 狐火 : les feux follets qui tournent autour de lui (date d'apparition de chacun). */
+      feux: [] as number[],
+      feuxEclat: 0,
+      enSeance: false,
+      seanceVu: -1000,
+      /** Les empreintes dans la neige. */
+      traces: [] as { x: number; y: number; t: number }[],
+      traceSol: 0,
+      dernierPas: 0,
     };
     const emote = (e: Emote, ms = 1200) => (s.emote = { e, fin: s.t + ms });
     const sauter = (ms = 520, haut = 9) => {
@@ -321,6 +342,7 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [] }: 
           dire('faux', 0.5);
           break;
         case 'palier':
+          s.feuxEclat = 900;
           faireSalto(720);
           eclats(28, ['#ffd36a', '#e5b24a', '#d0452b', '#ffffff'], 1.6);
           emote('etoile', 1500);
@@ -329,6 +351,7 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [] }: 
         case 'rang':
           if (d.n != null) s.forceMin = d.n;
           faireSalto(760);
+          s.feuxEclat = 1400;
           setTimeout(() => faireSalto(700), 820);
           s.flash = 700;
           eclats(50, ['#ffd36a', '#e5b24a', '#d0452b', '#ffffff'], 2);
@@ -336,8 +359,10 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [] }: 
         case 'serie':
           s.serie = d.n ?? 0;
           if (s.serie === 5 || s.serie === 10 || s.serie === 15 || s.serie === 20) {
-            dire('serie');
+            if (s.serie === 5 || s.serie === 15) dire('serie');
+            else dire('feu');
             emote('etoile', 1200);
+            s.feuxEclat = 900;
             faireSalto();
           }
           break;
@@ -579,7 +604,12 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [] }: 
       else if (r < 0.42) {
         s.action = { nom: 'baille', fin: s.t + 1100 };
       } else if (r < 0.48 && !enSeance) s.action = { nom: 'tourne', fin: s.t + 1100 };
-      else if (r < 0.54) {
+      else if (r < 0.51 && !enSeance) {
+        // Il glapit, le museau levé : コンコン.
+        s.action = { nom: 'kon', fin: s.t + 1500 };
+        sauter(260, 3);
+        dire('kon');
+      } else if (r < 0.54) {
         s.action = { nom: 'regarde', fin: s.t + 1600 };
         emote(Math.random() < 0.5 ? 'note' : 'question', 900);
       } else {
@@ -606,7 +636,7 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [] }: 
         parler.current(DIT.evolution[0], 3000);
       }
       s.etape = etapeVraie;
-      for (const k of ['saut', 'hoche', 'joie', 'frappe', 'eveil', 'flash', 'salto', 'atterrit', 'oreille'] as const)
+      for (const k of ['saut', 'hoche', 'joie', 'frappe', 'eveil', 'flash', 'salto', 'atterrit', 'oreille', 'feuxEclat'] as const)
         if (s[k] > 0) s[k] = Math.max(0, s[k] - dt);
 
       // Une nouveauté l'attend : il le signale de temps en temps.
@@ -787,7 +817,11 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [] }: 
             ? 'saut'
             : s.action?.nom === 'courbette'
               ? 'courbette'
-              : s.action?.nom === 'assis' || s.action?.nom === 'baille' || s.action?.nom === 'triste' || s.action?.nom === 'ecoute'
+              : s.action?.nom === 'assis' ||
+                  s.action?.nom === 'baille' ||
+                  s.action?.nom === 'triste' ||
+                  s.action?.nom === 'ecoute' ||
+                  s.action?.nom === 'kon'
                 ? 'assis'
                 : s.action?.nom === 'renifle'
                   ? 'renifle'
@@ -849,6 +883,74 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [] }: 
       }
       s.grains = s.grains.filter((g) => g.vie < g.max);
 
+      // Les feux follets : combien, selon la série en séance, ou le soir quand il a grandi.
+      if (s.t - s.seanceVu > 500) {
+        s.seanceVu = s.t;
+        s.enSeance = !!document.querySelector('.keiko, .fin');
+      }
+      const voulus = immobile || endormi ? 0 : s.enSeance ? Math.min(6, Math.floor(s.serie / 3)) : soir && s.etape >= 4 ? (s.etape >= 6 ? 2 : 1) : 0;
+      const cx = ox + LARGEUR / 2;
+      const cy = oy + HAUTEUR * 0.45;
+      const n = s.feux.length;
+      const rx = 15 + (s.feuxEclat > 0 ? Math.sin((s.feuxEclat / 900) * Math.PI) * 12 : 0) + n;
+      const ry = 4 + (s.feuxEclat > 0 ? Math.sin((s.feuxEclat / 900) * Math.PI) * 5 : 0);
+      const feuxPos = s.feux.map((ne, i) => {
+        const a = s.t / (1300 - n * 80) + (i * Math.PI * 2) / Math.max(1, n);
+        return { x: cx + Math.cos(a) * rx, y: cy + Math.sin(a) * ry - Math.sin(s.t / 300 + i) * 1.5, devant: Math.sin(a) > 0, ne, i };
+      });
+      if (voulus > n) {
+        s.feux.push(s.t);
+        for (let k = 0; k < 5; k++)
+          s.grains.push({
+            x: cx + rx,
+            y: cy,
+            vx: (Math.random() - 0.5) * 0.03,
+            vy: (Math.random() - 0.5) * 0.03,
+            vie: 0,
+            max: 450,
+            c: '#8fd8ff',
+            forme: 'point',
+          });
+      } else if (voulus < n) {
+        // Une faute : ils s'éteignent tous, en fumée.
+        for (const f of feuxPos)
+          for (let k = 0; k < 3; k++)
+            s.grains.push({
+              x: f.x,
+              y: f.y,
+              vx: (Math.random() - 0.5) * 0.01,
+              vy: -0.012,
+              vie: 0,
+              max: 600,
+              c: soir ? '#7d8796' : '#b8b2a8',
+              forme: 'point',
+            });
+        if (s.enSeance && n >= 3) dire('eteint', 0.5);
+        s.feux = s.feux.slice(0, voulus);
+      }
+      const or = s.serie >= 15;
+      const dessinerFeux = (devant: boolean) => {
+        for (const f of feuxPos)
+          if (f.devant === devant && f.i < s.feux.length) dessinerFeu(ctx, f.x, f.y, s.t, f.i * 7, Math.min(1, (s.t - f.ne) / 400), or);
+      };
+      // Une étincelle bleue qui traîne derrière les feux.
+      for (const f of feuxPos)
+        if (Math.random() < 0.02 * (dt / 16))
+          s.grains.push({ x: f.x, y: f.y + 1, vx: 0, vy: 0.004, vie: 0, max: 500, c: or ? '#ffd36a' : '#8fd8ff', forme: 'point' });
+
+      // Les empreintes, l'hiver.
+      const sy = Math.round(s.solY / ECHELLE);
+      if (Math.abs(sy - s.traceSol) > 1 || s.bond) s.traces = [];
+      s.traceSol = sy;
+      if (!immobile && saison === 'neige' && vitesse > 0 && s.saut <= 0 && !s.bond && Math.abs(s.x - s.dernierPas) > 9 * ECHELLE) {
+        s.dernierPas = s.x;
+        s.traces.push({ x: s.x / ECHELLE - 1 + (s.traces.length % 2) * 2, y: sy - 1, t: s.t });
+      }
+      s.traces = s.traces.filter((tr) => s.t - tr.t < 5000).slice(-40);
+      for (const tr of s.traces) dessinerTrace(ctx, tr.x, tr.y, s.t - tr.t, soir);
+      if (!s.bond) dessinerOmbre(ctx, cx, sy, (s.solY - y) / ECHELLE, soir);
+      dessinerFeux(false);
+
       if (s.flash > 0) {
         ctx.fillStyle = `rgba(255,240,200,${(s.flash / 900) * 0.5})`;
         ctx.beginPath();
@@ -872,6 +974,7 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [] }: 
         vitesse,
         tourne: s.salto > 0 ? Math.min(3, Math.floor((1 - s.salto / 620) * 4.4)) : 0,
       });
+      dessinerFeux(true);
       for (const g of s.grains) dessinerGrain(ctx, g);
       dessinerFumees();
       if (endormi) dessinerEmote(ctx, ox + (s.dir === 1 ? 19 : 0), oy + 2, 'zz', s.t, soir);
