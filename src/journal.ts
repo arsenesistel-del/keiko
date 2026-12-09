@@ -21,6 +21,8 @@ export interface Journee {
   /** Dictées faites, et justes au mot près. */
   dictees?: number;
   dicteesJustes?: number;
+  /** Rounds de 組手 faits. */
+  kumite?: number;
   /** Temps avant de commencer à répondre (ms), réponses justes. */
   reactions?: number[];
 }
@@ -31,11 +33,12 @@ export const journeeVide = (): Journee => ({ cartes: 0, justes: 0, nouvelles: 0,
 export const MINIMUM_KEIKO = TAILLE_SEANCE;
 
 export function anneau(j: Journee | undefined) {
-  const keiko = Math.min(1, (j?.cartes ?? 0) / MINIMUM_KEIKO);
+  // Un round de 組手, c'est une vraie séance d'oral : il remplit la part de Keiko.
+  const keiko = j?.kumite ? 1 : Math.min(1, (j?.cartes ?? 0) / MINIMUM_KEIKO);
   return { anki: !!j?.anki, saga: !!j?.saga, keiko, complet: !!j?.anki && !!j?.saga && keiko >= 1 };
 }
 
-export const estPratique = (j: Journee | undefined) => !!j && (j.cartes > 0 || !!j.anki || !!j.saga || !!j.video || !!j.texte);
+export const estPratique = (j: Journee | undefined) => !!j && (j.cartes > 0 || !!j.kumite || !!j.anki || !!j.saga || !!j.video || !!j.texte);
 
 export function totaux(journal: Record<string, Journee>) {
   const jours = Object.values(journal);

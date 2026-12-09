@@ -204,6 +204,17 @@ Même moteur, langue en paramètre, catalogue de kata espagnols (ser/estar, subj
 
 Gacha, monnaie, série qui casse, notifications culpabilisantes, contenu générique sans lien avec son japonais, exercices qui recopient Anki.
 
+## 18 ter. 組手 Kumite, l'oral spontané (9/12)
+
+Audit du 9/12 : tout Keiko entraîne des structures une par une, mais rien ne mesurait ni n'entraînait le vrai but, les sortir **toutes seules** en parlant. Le 組手 ferme la boucle.
+
+- **Le round** (#/kumite) : Haruto, un ami japonais de 22 ans (Haiku, rapide), parle avec lui d'un sujet de sa vie (sa journée le soir, l'article de Riho la semaine du cours, sinon voyage, alternance, jeux…). Il amène par ses questions 4 structures que l'apprenant sait construire (`ciblesKumite`), sans jamais les dire. Six phrases de l'apprenant, au micro (appuyer, parler, relire, envoyer) ou au clavier. **Aucune correction pendant.**
+- **助け舟 Je bloque** : il écrit en français ce qu'il veut dire, reçoit une phrase simple, et doit la redire lui-même. Le tour est marqué « aidé » et ne compte pas dans les mesures.
+- **Le bilan** (Sonnet) : chaque phrase rendue naturelle, les structures **sorties toutes seules** (自 : cibles ou repérées sur place par `cherche`), au plus 3 **occasions manquées** (avec la phrase redite et « Travailler ce kata »), un point fort, une seule chose à travailler. Fautes et occasions vont au carnet.
+- **Ce que ça change ailleurs** : un kata sorti tout seul (clé `spontane:<id>`, jours, synchronisée) compte comme une conversation réussie du palier 5 et vaut 3 de 力 ; il porte un sceau 自 sur sa case et sa fiche. Un round remplit la part Keiko de l'anneau. L'accueil et la fin de séance le proposent par défaut (avec l'IA), une fois par jour.
+- **La courbe** : temps avant de parler (médiane, du silence de Haruto au premier mot) et caractères par phrase, round après round, avec la tendance des 3 derniers contre les 3 d'avant. C'est la progression visible de l'oral réel.
+- Code : `src/kumite.ts`, `src/ecrans/kumite.tsx`, `src/kumite.css`, `worker/src/kumite.ts` (POST /kumite, actions tour, aide, bilan). Vérification : `npm run check:kumite`.
+
 ## 18 bis. Simplification (décidée le 7/12 au soir)
 
 Arsène, après un premier essai : trop de cases à l'ouverture, des îlots qui ne se tiennent pas, un mur en production. Ce qui change, dans l'ordre :

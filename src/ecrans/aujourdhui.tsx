@@ -7,6 +7,7 @@ import { videosSuivies } from '../video';
 import { defiDeLaSemaine, defiReleve, lundiDe } from '../bilan';
 import { composerSeance, suggestionDuJour } from '../seance';
 import { modePrefere } from '../mode';
+import { iaActive } from '../ia';
 import { aller } from '../route';
 import type { Donnees } from '../stockage';
 import { cleJour, dateAffichee } from '../temps';
@@ -54,7 +55,7 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
   const aLoreille = items.filter((i) => i.type === 'ecoute').length;
   const defi = useMemo(() => defiDeLaSemaine(donnees.journal, maintenant), [donnees.journal, maintenant]);
   const passageVideo = items.some((i) => i.type === 'video');
-  const suggestion = suggestionDuJour(maintenant, donnees, j);
+  const suggestion = suggestionDuJour(maintenant, donnees, j, iaActive());
   const exercices = items.filter((i) => i.type === 'ex');
   const presentes = items.flatMap((i) => (i.type === 'intro' ? [i.kata] : []));
   const dues = exercices.filter((i) => i.type === 'ex' && donnees.cartes[`kata:${i.ex.id}:${canal}`]).length;

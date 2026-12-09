@@ -1,0 +1,896 @@
+// 組手 Kumite : l'oral spontané. Haruto, un ami japonais, parle avec toi d'un sujet de ta vie
+// et amène sans le dire les structures que tu travailles. Personne ne corrige pendant : tu
+// parles, tu relis, tu envoies. Six phrases, puis le bilan : ce qui est sorti tout seul (自),
+// ce qu'un Japonais aurait dit, les occasions manquées, et ta courbe d'un round à l'autre.
+
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { signaler } from '../familier/familier';
+import { aideKumite, bilanKumite, iaActive, MESSAGE_ECHEC, tourKumite, type BilanKumite, type DemandeKumite, type Echec, type Message } from '../ia';
+import type { Journee } from '../journal';
+import { kataParId, type Kata } from '../kata/catalogue';
+import {
+  ciblesKumite,
+  cleSpontane,
+  joursSpontanes,
+  marquerSpontanes,
+  mesurer,
+  parPhrase,
+  reperer,
+  sujetDuJour,
+  SUJETS,
+  tendance,
+  TOURS_PAR_ROUND,
+  KUMITE_MAX,
+  type Replique,
+  type RoundKumite,
+  type Sujet,
+} from '../kumite';
+import { chargerLecteur } from '../lecture';
+import { micro, microDisponible } from '../micro';
+import { aller } from '../route';
+import { dire, sonCap, sonJuste, sonSceau } from '../sons';
+import { sauverCarte, sauverFautes, sauverKumite, type Donnees, type Faute } from '../stockage';
+import { CATEGORIES } from './fautes';
+import { Sceau } from '../ui/ornements';
+
+interface Props {
+  donnees: Donnees;
+  setDonnees: (f: (d: Donnees | null) => Donnees | null) => void;
+  changerJournee: (f: (j: Journee) => Journee) => void;
+  onFin: () => void;
+}
+
+type Phase = 'accueil' | 'combat' | 'attente-bilan' | 'bilan';
+
+const cible = (k: Kata) => ({ id: k.id, ja: k.ja, sens: k.sens.slice(0, 280) });
+
+export function Kumite({ donnees, setDonnees, changerJournee, onFin }: Props) {
+  const [phase, setPhase] = useState<Phase>('accueil');
+  const [graine, setGraine] = useState(() => donnees.kumite.length);
+  const [sujet, setSujet] = useState<Sujet>(() => sujetDuJour(new Date(), donnees.riho));
+  const cibles = useMemo(() => ciblesKumite(donnees.cartes, undefined, graine), [graine]);
+  const [repliques, setRepliques] = useState<Replique[]>([]);
+  const [attente, setAttente] = useState(false);
+  const [echec, setEchec] = useState<Echec | null>(null);
+  const [bilan, setBilan] = useState<BilanKumite | null>(null);
+  const [round, setRound] = useState<RoundKumite | null>(null);
+  const debut = useRef(0);
+
+  // Le tatami est de nuit quelle que soit l'heure : le fond de la page aussi.
+  useEffect(() => {
+    document.documentElement.classList.add('tatami');
+    const meta = document.querySelector('meta[name="theme-color"]');
+    const avant = meta?.getAttribute('content');
+    meta?.setAttribute('content', '#0c1120');
+    return () => {
+      document.documentElement.classList.remove('tatami');
+      if (avant) meta?.setAttribute('content', avant);
+    };
+  }, []);
+
+  // Chaque phase commence en haut de l'écran (le fil de la conversation a fait défiler la page).
+  useEffect(() => {
+    if (phase !== 'combat') window.scrollTo({ top: 0 });
+  }, [phase]);
+
+  useEffect(() => {
+    chargerLecteur().catch(() => {});
+    return () => {
+      micro.desarmer();
+      speechSynthesis?.cancel();
+    };
+  }, []);
+
+  const demande = (rs: Replique[], dernier = false): DemandeKumite => ({
+    sujet: sujet.pour,
+    cibles: cibles.map(cible),
+    messages: rs.map((r): Message => ({ role: r.qui === 'ami' ? 'assistant' : 'user', content: r.ja.slice(0, 600) })),
+    dernier,
+  });
+
+  async function replique(rs: Replique[]) {
+    const moi = rs.filter((r) => r.qui === 'moi').length;
+    setAttente(true);
+    setEchec(null);
+    const r = await tourKumite(demande(rs, moi >= TOURS_PAR_ROUND));
+    setAttente(false);
+    if (typeof r === 'string') return setEchec(r);
+    const suite = [...rs, { qui: 'ami' as const, ja: r.reponse, fr: r.traduction }];
+    setRepliques(suite);
+    if (moi >= TOURS_PAR_ROUND) {
+      await dire(r.reponse).catch(() => {});
+      finir(suite);
+    }
+  }
+
+  function commencer() {
+    debut.current = Date.now();
+    setPhase('combat');
+    replique([]);
+  }
+
+  async function finir(rs: Replique[]) {
+    setPhase('attente-bilan');
+    const m = mesurer(rs);
+    const dits = rs.filter((r) => r.qui === 'moi').map((r) => r.ja);
+    const reperees = reperer(dits, cibles.map((k) => k.id)).map(cible);
+    const base: RoundKumite = { le: new Date().toISOString(), sujet: sujet.id, cibles: cibles.map((k) => k.id), ...m };
+    changerJournee((j) => ({ ...j, kumite: (j.kumite ?? 0) + 1 }));
+    const b = await bilanKumite({ ...demande(rs), reperees });
+    if (typeof b === 'string') {
+      garder(base);
+      setRound(base);
+      setEchec(b);
+      setPhase('bilan');
+      return;
+    }
+    const complet: RoundKumite = {
+      ...base,
+      justes: b.phrases.filter((p) => p.juste).length,
+      employes: [...new Set(b.employes.map((e) => e.id))],
+      occasions: b.occasions.map((o) => o.id),
+    };
+    garder(complet, b);
+    setRound(complet);
+    setBilan(b);
+    setPhase('bilan');
+    if (complet.employes!.length) {
+      setTimeout(sonCap, 400);
+      setTimeout(() => signaler('palier'), 900);
+    } else {
+      sonSceau();
+      setTimeout(() => signaler('juste'), 600);
+    }
+  }
+
+  /** Le round au carnet : l'historique, les kata sortis tout seuls, les fautes. */
+  function garder(r: RoundKumite, b?: BilanKumite) {
+    const quand = new Date(r.le);
+    setDonnees((d) => {
+      if (!d) return d;
+      const kumite = [...d.kumite, r].slice(-KUMITE_MAX);
+      sauverKumite(kumite);
+      if (!b) return { ...d, kumite };
+      const marques = marquerSpontanes(d.cartes, r.employes ?? [], quand);
+      for (const [cle, e] of Object.entries(marques)) sauverCarte(cle, e);
+      const fautes: Faute[] = [
+        ...b.phrases
+          .filter((p) => !p.juste && p.naturel && p.naturel !== p.dit)
+          .map((p, i) => ({
+            ex: 'kumite',
+            le: new Date(quand.getTime() + i).toISOString(),
+            donne: p.dit,
+            correction: p.naturel,
+            explication: p.remarque || undefined,
+            categorie: p.categorie !== 'aucune' ? p.categorie : undefined,
+          })),
+        ...b.occasions.map((o, i) => ({
+          ex: `kumite:${o.id}`,
+          le: new Date(quand.getTime() + 50 + i).toISOString(),
+          donne: o.dit,
+          correction: o.avec,
+          explication: o.remarque || undefined,
+          categorie: 'structure',
+        })),
+      ];
+      const toutes = fautes.length ? [...d.fautes, ...fautes] : d.fautes;
+      if (fautes.length) sauverFautes(toutes);
+      return { ...d, kumite, fautes: toutes, cartes: { ...d.cartes, ...marques } };
+    });
+  }
+
+  function encore() {
+    setRepliques([]);
+    setBilan(null);
+    setRound(null);
+    setEchec(null);
+    setGraine((g) => g + 1);
+    setSujet((s) => SUJETS[(SUJETS.findIndex((x) => x.id === s.id) + 1 + SUJETS.length) % SUJETS.length]);
+    setPhase('accueil');
+  }
+
+  if (!iaActive())
+    return (
+      <main class="page plein kumite">
+        <header class="barre">
+          <button class="fermer" onClick={onFin} aria-label="Fermer">
+            ✕
+          </button>
+          <span class="mission-titre">
+            <span lang="ja">組手</span> Oral libre
+          </span>
+        </header>
+        <div class="etat-vide">
+          <span lang="ja">組手</span>
+          <p class="doux">Le 組手 a besoin de l’IA : branche-la dans le Carnet (phrase secrète), puis reviens.</p>
+          <button class="secondaire" onClick={() => aller({ nom: 'carnet' })}>
+            Aller au Carnet
+          </button>
+        </div>
+      </main>
+    );
+
+  if (phase === 'accueil')
+    return (
+      <Accueil
+        sujet={sujet}
+        changerSujet={() => setSujet((s) => SUJETS[(SUJETS.findIndex((x) => x.id === s.id) + 1) % SUJETS.length])}
+        cibles={cibles}
+        rounds={donnees.kumite}
+        cartes={donnees.cartes}
+        commencer={commencer}
+        onFin={onFin}
+      />
+    );
+
+  if (phase === 'bilan' || phase === 'attente-bilan')
+    return (
+      <Bilan
+        attente={phase === 'attente-bilan'}
+        bilan={bilan}
+        round={round}
+        echec={echec}
+        rounds={donnees.kumite}
+        cartes={donnees.cartes}
+        encore={encore}
+        onFin={onFin}
+      />
+    );
+
+  return (
+    <Combat
+      sujet={sujet}
+      repliques={repliques}
+      attente={attente}
+      echec={echec}
+      reessayer={() => replique(repliques)}
+      demande={() => demande(repliques)}
+      envoyer={(r) => {
+        const suite = [...repliques, r];
+        setRepliques(suite);
+        replique(suite);
+      }}
+      onFin={onFin}
+    />
+  );
+}
+
+/* ——— Avant le round ——— */
+
+function Accueil({
+  sujet,
+  changerSujet,
+  cibles,
+  rounds,
+  cartes,
+  commencer,
+  onFin,
+}: {
+  sujet: Sujet;
+  changerSujet: () => void;
+  cibles: Kata[];
+  rounds: RoundKumite[];
+  cartes: Donnees['cartes'];
+  commencer: () => void;
+  onFin: () => void;
+}) {
+  const [voir, setVoir] = useState(false);
+  const sortis = Object.keys(cartes).filter((c) => c.startsWith('spontane:')).length;
+  return (
+    <main class="page plein kumite kumite-accueil">
+      <header class="barre">
+        <button class="fermer" onClick={onFin} aria-label="Fermer">
+          ✕
+        </button>
+        <span class="mission-titre">
+          <span lang="ja">組手</span> Oral libre
+        </span>
+      </header>
+
+      <section class="kumite-tatami" data-sol>
+        <p class="kumite-kanji" lang="ja" aria-hidden="true">
+          組手
+        </p>
+        <h1>Parle. On corrige à la fin.</h1>
+        <p class="doux">
+          Haruto, 22 ans, étudiant à Tokyo, discute avec toi. Six de tes phrases, environ quatre minutes. Pas de faute qui coupe : tu dis, tu relis, tu
+          envoies.
+        </p>
+      </section>
+
+      <section class="carte kumite-sujet">
+        <span lang="ja" class="kumite-sujet-ja">
+          {sujet.ja}
+        </span>
+        <span class="kumite-sujet-texte">
+          <small class="surtitre">Le sujet</small>
+          <strong>{sujet.fr}</strong>
+        </span>
+        <button class="lien" onClick={changerSujet}>
+          Autre
+        </button>
+      </section>
+
+      <section class="carte kumite-cibles">
+        <p class="surtitre">
+          Ce qu’il va essayer de te faire dire
+          <button class="lien" onClick={() => setVoir(!voir)} aria-pressed={voir}>
+            {voir ? 'Cacher' : 'Voir'}
+          </button>
+        </p>
+        {voir ? (
+          <ul class="kumite-liste-cibles">
+            {cibles.map((k) => (
+              <li key={k.id}>
+                <span lang="ja">{k.ja}</span>
+                <small>{k.sens}</small>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p class="doux">
+            {cibles.length} structures que tu sais construire. Garde la surprise : ce qui sort tout seul reçoit le sceau <span lang="ja">自</span>.
+          </p>
+        )}
+      </section>
+
+      {rounds.length > 0 && <Courbe rounds={rounds} sortis={sortis} />}
+
+      <div class="kumite-pied" data-sol="bas">
+        <button class="lancer kumite-lancer" onClick={commencer}>
+          <span lang="ja">始め</span>
+          <small>Hajime</small>
+        </button>
+      </div>
+    </main>
+  );
+}
+
+/* ——— Pendant le round ——— */
+
+function Combat({
+  sujet,
+  repliques,
+  attente,
+  echec,
+  reessayer,
+  envoyer,
+  demande,
+  onFin,
+}: {
+  sujet: Sujet;
+  repliques: Replique[];
+  attente: boolean;
+  echec: Echec | null;
+  reessayer: () => void;
+  envoyer: (r: Replique) => void;
+  demande: () => DemandeKumite;
+  onFin: () => void;
+}) {
+  const [texte, setTexte] = useState('');
+  const [ecoute, setEcoute] = useState(false);
+  const [clavier, setClavier] = useState(!microDisponible());
+  const [aide, setAide] = useState<null | 'ouverte' | 'attente' | { ja: string; kana: string; note: string }>(null);
+  const [idee, setIdee] = useState('');
+  const [fr, setFr] = useState<Record<number, boolean>>({});
+  const pret = useRef<number | null>(null);
+  const premier = useRef<number | null>(null);
+  const aidee = useRef(false);
+  const base = useRef('');
+  const courant = useRef('');
+  courant.current = texte;
+  const bas = useRef<HTMLDivElement>(null);
+  const champ = useRef<HTMLTextAreaElement>(null);
+  const moi = repliques.filter((r) => r.qui === 'moi').length;
+  const derniere = repliques[repliques.length - 1];
+  const aMoi = !attente && derniere?.qui === 'ami' && moi < TOURS_PAR_ROUND;
+
+  // L'ami parle : on lit sa réplique, puis le chrono du « temps avant de parler » démarre.
+  useEffect(() => {
+    if (derniere?.qui !== 'ami') return;
+    pret.current = null;
+    premier.current = null;
+    let fini = false;
+    const go = () => {
+      if (!fini) pret.current = Date.now();
+    };
+    // dire() se résout quand la voix se tait (ou après un délai, sans voix japonaise).
+    dire(derniere.ja).then(go, go);
+    return () => {
+      fini = true;
+    };
+  }, [repliques.length]);
+
+  useEffect(() => {
+    bas.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  }, [repliques.length, attente, aide]);
+
+  const noterPremier = () => {
+    if (premier.current === null && pret.current !== null) premier.current = Date.now();
+  };
+
+  // Le micro : on appuie, on parle, on appuie pour finir. Rien ne part tout seul.
+  useEffect(() => {
+    if (!ecoute) return micro.desarmer();
+    speechSynthesis?.cancel();
+    pret.current ??= Date.now();
+    micro.demarrer();
+    base.current = courant.current ? courant.current + ' ' : '';
+    micro.armer(function suite(e) {
+      if (e.fin || e.inter) noterPremier();
+      setTexte(base.current + e.fin + e.inter);
+      if (e.pose) {
+        base.current = base.current + e.fin;
+        micro.armer(suite);
+      }
+    });
+    return () => micro.desarmer();
+  }, [ecoute]);
+
+  function partir() {
+    const t = texte.trim();
+    if (!t || !aMoi) return;
+    setEcoute(false);
+    const latence = premier.current !== null && pret.current !== null ? premier.current - pret.current : undefined;
+    envoyer({ qui: 'moi', ja: t, latence, aide: aidee.current, oral: !clavier });
+    sonJuste();
+    signaler('frappe');
+    setTexte('');
+    setAide(null);
+    setIdee('');
+    aidee.current = false;
+  }
+
+  async function demanderAide() {
+    if (!idee.trim()) return;
+    setAide('attente');
+    const r = await aideKumite(demande(), idee.trim());
+    if (typeof r === 'string') return setAide('ouverte');
+    aidee.current = true;
+    setAide(r);
+    dire(r.ja);
+  }
+
+  return (
+    <main class="page plein kumite kumite-combat">
+      <header class="barre">
+        <button class="fermer" onClick={onFin} aria-label="Arrêter">
+          ✕
+        </button>
+        <span class="mission-titre">
+          <span lang="ja">組手</span> {sujet.fr}
+        </span>
+        <ol class="kumite-tours" aria-label={`${moi} phrases sur ${TOURS_PAR_ROUND}`}>
+          {Array.from({ length: TOURS_PAR_ROUND }, (_, i) => (
+            <li key={i} class={i < moi ? 'fait' : i === moi ? 'courant' : ''} />
+          ))}
+        </ol>
+      </header>
+
+      <section class="kumite-fil" aria-live="polite">
+        {repliques.map((r, i) =>
+          r.qui === 'ami' ? (
+            <div key={i} class="bulle ami">
+              <span class="kumite-avatar" lang="ja" aria-hidden="true">
+                晴
+              </span>
+              <div>
+                <p lang="ja" class="bulle-ja" onClick={() => setFr({ ...fr, [i]: !fr[i] })}>
+                  {r.ja}
+                </p>
+                {fr[i] && <p class="bulle-fr">{r.fr}</p>}
+                <p class="bulle-outils">
+                  <button class="lien" onClick={() => dire(r.ja)} aria-label="Réécouter">
+                    ♪
+                  </button>
+                  <button class="lien" onClick={() => dire(r.ja, 0.7)}>
+                    lent
+                  </button>
+                  <button class="lien" onClick={() => setFr({ ...fr, [i]: !fr[i] })}>
+                    FR
+                  </button>
+                </p>
+              </div>
+            </div>
+          ) : (
+            <div key={i} class={`bulle moi${r.aide ? ' aidee' : ''}`}>
+              <p lang="ja" class="bulle-ja">
+                {r.ja}
+              </p>
+              <p class="bulle-meta">
+                {r.aide ? '助け舟' : r.latence !== undefined ? `${(r.latence / 1000).toFixed(1).replace('.', ',')} s avant de parler` : ''}
+              </p>
+            </div>
+          ),
+        )}
+        {attente && (
+          <div class="bulle ami attente">
+            <span class="kumite-avatar" lang="ja" aria-hidden="true">
+              晴
+            </span>
+            <p class="points" aria-label="Haruto réfléchit">
+              <i />
+              <i />
+              <i />
+            </p>
+          </div>
+        )}
+        {echec && (
+          <div class="carte erreur">
+            <p>{MESSAGE_ECHEC[echec].replace(' Compare toi-même.', '')}</p>
+            <button class="secondaire" onClick={reessayer}>
+              Réessayer
+            </button>
+          </div>
+        )}
+        <div ref={bas} />
+      </section>
+
+      {aMoi && (
+        <section class="kumite-saisie" data-sol="bas">
+          {aide && (
+            <div class="carte kumite-aide">
+              <p class="surtitre">
+                <span lang="ja">助け舟</span> Le coup de main
+              </p>
+              {typeof aide === 'object' ? (
+                <>
+                  <p lang="ja" class="kumite-aide-ja">
+                    {aide.ja}
+                    <button class="lien" onClick={() => dire(aide.ja)} aria-label="Réécouter">
+                      ♪
+                    </button>
+                  </p>
+                  <p lang="ja" class="doux">
+                    {aide.kana}
+                  </p>
+                  {aide.note && <p class="doux">{aide.note}</p>}
+                  <p class="kumite-consigne">À toi de la redire, à ta façon.</p>
+                </>
+              ) : (
+                <form
+                  class="kumite-idee"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    demanderAide();
+                  }}
+                >
+                  <input
+                    class="champ"
+                    value={idee}
+                    onInput={(e) => setIdee((e.target as HTMLInputElement).value)}
+                    placeholder="Ce que tu veux dire, en français"
+                    disabled={aide === 'attente'}
+                    autoFocus
+                  />
+                  <button class="secondaire" disabled={!idee.trim() || aide === 'attente'}>
+                    {aide === 'attente' ? '…' : 'Dis-le-moi'}
+                  </button>
+                </form>
+              )}
+            </div>
+          )}
+
+          <textarea
+            ref={champ}
+            class={`champ kumite-champ${ecoute ? ' ecoute' : ''}`}
+            lang="ja"
+            rows={2}
+            value={texte}
+            placeholder={clavier ? 'Ta réponse, en japonais' : 'Appuie sur 話, parle, puis envoie'}
+            onInput={(e) => {
+              noterPremier();
+              setTexte((e.target as HTMLTextAreaElement).value);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+                e.preventDefault();
+                partir();
+              }
+            }}
+          />
+          <div class="kumite-boutons">
+            {!clavier && (
+              <button
+                class={`kumite-micro${ecoute ? ' actif' : ''}`}
+                onClick={() => setEcoute(!ecoute)}
+                aria-pressed={ecoute}
+                aria-label={ecoute ? 'Arrêter le micro' : 'Parler'}
+              >
+                <span lang="ja">{ecoute ? '止' : '話'}</span>
+              </button>
+            )}
+            {texte && (
+              <button
+                class="secondaire"
+                onClick={() => {
+                  setEcoute(false);
+                  setTexte('');
+                }}
+              >
+                Effacer
+              </button>
+            )}
+            <button class="principal kumite-envoyer" disabled={!texte.trim()} onClick={partir}>
+              Envoyer
+            </button>
+          </div>
+          <p class="liens-bas">
+            {!aide && (
+              <button class="lien" onClick={() => setAide('ouverte')}>
+                <span lang="ja">助け舟</span> Je bloque
+              </button>
+            )}
+            {microDisponible() && (
+              <button
+                class="lien"
+                onClick={() => {
+                  setEcoute(false);
+                  setClavier(!clavier);
+                  setTimeout(() => champ.current?.focus(), 0);
+                }}
+              >
+                {clavier ? 'Micro' : 'Clavier'}
+              </button>
+            )}
+          </p>
+        </section>
+      )}
+    </main>
+  );
+}
+
+/* ——— Le bilan ——— */
+
+function Bilan({
+  attente,
+  bilan,
+  round,
+  echec,
+  rounds,
+  cartes,
+  encore,
+  onFin,
+}: {
+  attente: boolean;
+  bilan: BilanKumite | null;
+  round: RoundKumite | null;
+  echec: Echec | null;
+  rounds: RoundKumite[];
+  cartes: Donnees['cartes'];
+  encore: () => void;
+  onFin: () => void;
+}) {
+  if (attente || !round)
+    return (
+      <main class="page plein kumite kumite-bilan">
+        <div class="kumite-attente">
+          <p lang="ja" class="kumite-kanji">
+            礼
+          </p>
+          <p>Haruto relit ce que tu as dit…</p>
+          <p class="points">
+            <i />
+            <i />
+            <i />
+          </p>
+        </div>
+      </main>
+    );
+  const sortis = (round.employes ?? []).map((id) => kataParId.get(id)).filter((k): k is Kata => !!k);
+  const premiers = sortis.filter((k) => joursSpontanes(cartes, k.id) <= 1);
+  const totalSortis = Object.keys(cartes).filter((c) => c.startsWith('spontane:')).length;
+  const nombre = (x: number | null, unite = '') => (x === null ? '–' : `${String(x).replace('.', ',')}${unite}`);
+  return (
+    <main class="page plein kumite kumite-bilan">
+      <header class="barre">
+        <button class="fermer" onClick={onFin} aria-label="Fermer">
+          ✕
+        </button>
+        <span class="mission-titre">
+          <span lang="ja">組手</span> Le bilan
+        </span>
+      </header>
+
+      <section class="kumite-verdict" data-sol>
+        <p lang="ja" class="kumite-ippon">
+          {sortis.length ? '一本' : bilan && round.justes! >= round.tours - 1 ? '技あり' : 'お疲れ'}
+        </p>
+        <p class="doux">
+          {sortis.length
+            ? `${sortis.length === 1 ? 'Une structure est sortie' : `${sortis.length} structures sont sorties`} toute${sortis.length > 1 ? 's' : ''} seule${sortis.length > 1 ? 's' : ''}.`
+            : bilan
+              ? `${round.justes} phrase${(round.justes ?? 0) > 1 ? 's' : ''} sur ${round.tours} comprise${(round.justes ?? 0) > 1 ? 's' : ''} sans effort.`
+              : 'Round gardé. Le bilan n’a pas pu être fait.'}
+        </p>
+      </section>
+
+      <section class="kumite-chiffres">
+        <div class="carte">
+          <strong>{nombre(round.latence, ' s')}</strong>
+          <small>avant de parler</small>
+        </div>
+        <div class="carte">
+          <strong>{parPhrase(round)}</strong>
+          <small>caractères par phrase</small>
+        </div>
+        <div class="carte">
+          <strong>{round.plusLongue}</strong>
+          <small>la plus longue</small>
+        </div>
+      </section>
+
+      {sortis.length > 0 && (
+        <section class="carte kumite-ji">
+          <p class="surtitre">
+            <span lang="ja">自</span> Sortis tout seuls
+          </p>
+          <ul>
+            {sortis.map((k) => {
+              const e = bilan?.employes.find((x) => x.id === k.id);
+              return (
+                <li key={k.id}>
+                  <Sceau texte="自" taille={44} pose />
+                  <div>
+                    <strong lang="ja">{k.ja}</strong>
+                    {premiers.includes(k) && <span class="pastille">Première fois</span>}
+                    {e && (
+                      <p lang="ja" class="doux">
+                        {e.phrase}
+                      </p>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          <p class="doux kumite-note">
+            Un kata sorti tout seul vaut une conversation réussie pour le palier 5, et 3 de <span lang="ja">力</span>. {totalSortis} au total.
+          </p>
+        </section>
+      )}
+
+      {echec && !bilan && (
+        <div class="carte erreur">
+          <p>{MESSAGE_ECHEC[echec].replace(' Compare toi-même.', '')} Tes chiffres sont gardés.</p>
+        </div>
+      )}
+
+      {bilan && (
+        <>
+          {(bilan.point_fort || bilan.a_travailler) && (
+            <section class="carte kumite-mots">
+              {bilan.point_fort && (
+                <p>
+                  <span class="pastille matcha">Réussi</span> {bilan.point_fort}
+                </p>
+              )}
+              {bilan.a_travailler && (
+                <p>
+                  <span class="pastille">À travailler</span> {bilan.a_travailler}
+                </p>
+              )}
+            </section>
+          )}
+
+          {bilan.occasions.length > 0 && (
+            <section class="kumite-occasions">
+              <p class="surtitre">Occasions manquées</p>
+              {bilan.occasions.map((o, i) => {
+                const k = kataParId.get(o.id);
+                return (
+                  <div key={i} class="carte kumite-occasion">
+                    <p>
+                      <strong lang="ja">{k?.ja ?? o.id}</strong> <span class="doux">{o.remarque}</span>
+                    </p>
+                    <p lang="ja" class="faute-donne">
+                      {o.dit}
+                    </p>
+                    <p lang="ja" class="faute-correction">
+                      {o.avec}
+                      <button class="lien" onClick={() => dire(o.avec)} aria-label="Écouter">
+                        ♪
+                      </button>
+                    </p>
+                    {k && (
+                      <button class="secondaire" onClick={() => aller({ nom: 'keiko', focus: k.id })}>
+                        Travailler <span lang="ja">{k.ja}</span>
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </section>
+          )}
+
+          <section class="kumite-phrases">
+            <p class="surtitre">Tes phrases, comme un Japonais les dirait</p>
+            <ul class="fautes">
+              {bilan.phrases.map((p, i) => (
+                <li key={i} class={p.juste ? 'juste' : ''}>
+                  {!p.juste && CATEGORIES[p.categorie] && (
+                    <p class="faute-tete">
+                      <span class="pastille doux">{CATEGORIES[p.categorie]}</span>
+                    </p>
+                  )}
+                  <p lang="ja" class={p.naturel === p.dit ? 'faute-correction' : 'faute-donne'}>
+                    {p.dit}
+                  </p>
+                  {p.naturel !== p.dit && (
+                    <p lang="ja" class="faute-correction">
+                      {p.naturel}
+                      <button class="lien" onClick={() => dire(p.naturel)} aria-label="Écouter">
+                        ♪
+                      </button>
+                    </p>
+                  )}
+                  {p.remarque && <p class="faute-explication">{p.remarque}</p>}
+                </li>
+              ))}
+            </ul>
+          </section>
+        </>
+      )}
+
+      <Courbe rounds={rounds} sortis={totalSortis} />
+
+      <div class="kumite-pied" data-sol="bas">
+        <button class="lancer kumite-lancer" onClick={encore}>
+          <span lang="ja">もう一本</span>
+          <small>Un autre round</small>
+        </button>
+        <button class="lien" onClick={onFin}>
+          Terminer
+        </button>
+      </div>
+    </main>
+  );
+}
+
+/* ——— La courbe : ton oral spontané, round après round ——— */
+
+export function Courbe({ rounds, sortis }: { rounds: RoundKumite[]; sortis: number }) {
+  const derniers = rounds.slice(-12);
+  if (!derniers.length) return null;
+  const lat = tendance(rounds, (r) => r.latence);
+  const lon = tendance(rounds, (r) => parPhrase(r) || null);
+  const maxLong = Math.max(10, ...derniers.map(parPhrase));
+  const maxLat = Math.max(4, ...derniers.map((r) => r.latence ?? 0));
+  const fleche = (t: { avant: number; apres: number } | null, mieux: 'haut' | 'bas', unite: string) => {
+    if (!t) return null;
+    const d = t.apres - t.avant;
+    const bien = mieux === 'haut' ? d > 0 : d < 0;
+    const txt = `${d > 0 ? '+' : ''}${(Math.round(d * 10) / 10).toString().replace('.', ',')}${unite}`;
+    return <span class={`kumite-tendance ${Math.abs(d) < 0.05 ? '' : bien ? 'bien' : 'moins'}`}>{txt}</span>;
+  };
+  return (
+    <section class="carte kumite-courbe">
+      <p class="surtitre">
+        Ton oral spontané <span class="doux">· {rounds.length} round{rounds.length > 1 ? 's' : ''}</span>
+      </p>
+      <div class="kumite-barres" aria-hidden="true">
+        {derniers.map((r) => (
+          <div key={r.le} class="kumite-barre">
+            <i class="long" style={{ height: `${(parPhrase(r) / maxLong) * 100}%` }} />
+            <i class="lat" style={{ height: `${((r.latence ?? 0) / maxLat) * 100}%` }} />
+          </div>
+        ))}
+      </div>
+      <p class="kumite-legende">
+        <span>
+          <i class="long" /> caractères par phrase {fleche(lon, 'haut', '')}
+        </span>
+        <span>
+          <i class="lat" /> secondes avant de parler {fleche(lat, 'bas', ' s')}
+        </span>
+        <span>
+          <span lang="ja">自</span> {sortis} kata sorti{sortis > 1 ? 's' : ''} tout seul{sortis > 1 ? 's' : ''}
+        </span>
+      </p>
+    </section>
+  );
+}
+
+/** Pour le Carnet : le nombre de kata sortis tout seuls. */
+export const nombreSortis = (cartes: Donnees['cartes']) => Object.keys(cartes).filter((c) => c.startsWith('spontane:') && cartes[c]?.nets?.length).length;
+export { cleSpontane };

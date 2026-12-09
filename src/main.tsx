@@ -4,6 +4,7 @@ import { App } from './app';
 import './installer';
 import './style.css';
 import './finition.css';
+import './kumite.css';
 import { installerEncre } from './ui/encre';
 
 // La nouvelle version s'installe d'elle-même : on la cherche au lancement, au retour sur

@@ -1,4 +1,5 @@
 // 記 : ce qui s'accumule, la semaine, l'import Anki et les réglages.
+import { nombreSortis } from './kumite';
 
 import { useState } from 'preact/hooks';
 import { aller } from '../route';
@@ -70,12 +71,25 @@ export function Carnet({ donnees, maintenant, preference, setPreference, importe
         </div>
         <div class="tuile">
           <span lang="ja">言える</span>
-          <b>{c.dit ? <Compteur de={0} a={c.dit} duree={800} delai={120} /> : '·'}</b>
+          <b>
+            <Compteur de={0} a={c.dit} duree={800} delai={120} />
+          </b>
           <small>phrases dites au micro, justes et sans indice</small>
         </div>
+        <button type="button" class="tuile tuile-ji" onClick={() => aller({ nom: 'kumite' })}>
+          <span lang="ja">自</span>
+          <b>
+            <Compteur de={0} a={nombreSortis(donnees.cartes)} duree={800} delai={150} />
+          </b>
+          <small>
+            kata sortis tout seuls en <span lang="ja">組手</span> · {donnees.kumite.length} round{donnees.kumite.length > 1 ? 's' : ''}
+          </small>
+        </button>
         <div class="tuile">
           <span lang="ja">読める</span>
-          <b>{c.lit ? <Compteur de={0} a={c.lit} duree={800} delai={180} /> : '·'}</b>
+          <b>
+            <Compteur de={0} a={c.lit} duree={800} delai={180} />
+          </b>
           <small>phrases de ton Anki dans Keiko</small>
         </div>
         <div class="tuile">

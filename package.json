@@ -12,7 +12,8 @@
     "icons": "node scripts/icons.mjs",
     "dict": "node scripts/dict.mjs",
     "predev": "node scripts/dict.mjs",
-    "prebuild": "node scripts/dict.mjs"
+    "prebuild": "node scripts/dict.mjs",
+    "check:kumite": "node scripts/check-kumite.mjs"
   },
   "dependencies": {
     "fflate": "^0.8.3",

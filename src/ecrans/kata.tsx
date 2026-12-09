@@ -84,6 +84,11 @@ export function CarteKata({ donnees }: { donnees: Donnees }) {
           </span>
           <span class="case-sens">{court(k.sens)}</span>
           {k.niveau && <span class="case-niveau">{k.niveau}</span>}
+          {(donnees.cartes[`spontane:${k.id}`]?.nets?.length ?? 0) > 0 && (
+            <span class="case-ji" lang="ja" title="Sorti tout seul en 組手">
+              自
+            </span>
+          )}
           <Traits acquis={e.acquis} enCours={avancement(e)} />
           {e.acquis >= 2 && (
             <span class="case-sceau">
@@ -318,6 +323,15 @@ export function DetailKata({ id, donnees, sauter }: { id: string; donnees: Donne
             );
           })}
         </ol>
+        {(donnees.cartes[`spontane:${k.id}`]?.nets?.length ?? 0) > 0 && (
+          <p class="sorti-seul">
+            <Sceau texte="自" taille={30} />
+            <span>
+              Sorti tout seul en <span lang="ja">組手</span>,{' '}
+              {donnees.cartes[`spontane:${k.id}`]!.nets!.length === 1 ? 'une fois' : `${donnees.cartes[`spontane:${k.id}`]!.nets!.length} jours`}.
+            </span>
+          </p>
+        )}
         {e.placer.ouvert && (
           <button class="secondaire large" onClick={() => aller({ nom: 'placer', id: k.id })}>
             <span lang="ja">使</span> Le placer en conversation

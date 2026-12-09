@@ -108,6 +108,8 @@ export interface Bilan {
   /** Kata commencés, et kata dont les quatre premiers paliers sont acquis. */
   commences: number;
   maitrises: number;
+  /** Kata sortis tout seuls en 組手 (自) : 3 de 力 chacun. */
+  spontanes: number;
   /** Béquilles tombées : paliers où l'aide n'est plus montrée. */
   bequillesTombees: number;
   parKata: ForceKata[];
@@ -131,9 +133,12 @@ export function bilanForce(cartes: Record<string, EtatCarte>): Bilan {
     for (let p = 1; p <= f.etat.acquis; p++) simple += p;
     forceOrale += f.force - simple;
   }
+  // 自 : une structure sortie toute seule en conversation, le vrai but d'un kata.
+  const spontanes = CATALOGUE.filter((k) => !k.kit && (cartes[`spontane:${k.id}`]?.nets?.length ?? 0) > 0).length;
   const kit = KATA_KIT.reduce((n, k) => n + Math.floor(etatKata(k, cartes).nets[3] / 2), 0);
   return {
-    force: parKata.reduce((n, f) => n + f.force, 0) + kit,
+    force: parKata.reduce((n, f) => n + f.force, 0) + kit + spontanes * BONUS_SPONTANE,
+    spontanes,
     forceOrale,
     kit,
     paliers,
@@ -144,6 +149,9 @@ export function bilanForce(cartes: Record<string, EtatCarte>): Bilan {
     parKata,
   };
 }
+
+/** Le 力 d'un kata sorti tout seul. */
+export const BONUS_SPONTANE = 3;
 
 export const force = (cartes: Record<string, EtatCarte>) => bilanForce(cartes).force;
 

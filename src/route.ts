@@ -20,7 +20,8 @@ export type Route =
   | { nom: 'import' }
   | { nom: 'rang' }
   | { nom: 'semaine' }
-  | { nom: 'familier' };
+  | { nom: 'familier' }
+  | { nom: 'kumite' };
 
 export function lire(hash: string): Route {
   const [a, b] = hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
@@ -41,6 +42,7 @@ export function lire(hash: string): Route {
     case 'rang':
     case 'semaine':
     case 'familier':
+    case 'kumite':
       return { nom: a };
     case 'outils':
     case 'ecoute':
@@ -166,6 +168,7 @@ export const espaceDe = (r: Route): Espace | null =>
           r.nom === 'saga' ||
           r.nom === 'rang' ||
           r.nom === 'semaine' ||
-          r.nom === 'familier'
+          r.nom === 'familier' ||
+          r.nom === 'kumite'
         ? null
         : r.nom;

@@ -1,0 +1,197 @@
+/* 組手 Kumite : le tatami de nuit, bleu indigo (藍), quelle que soit l'heure. Le vermillon reste
+   pour la réussite : le sceau 自 d'un kata sorti tout seul, 一本. */
+
+.kumite {
+  --fond: #0c1120; --papier: #161d31; --papier-2: #111728; --encre: #eef0f7; --encre-douce: #a6afc8; --encre-pale: #67708b;
+  --trait: #2a3350; --sceau: #e0583c; --sceau-fonce: #8f2d1a; --relief-encre: #8792b3; --or: #e5b24a; --or-c: #2b2313;
+  --ai: #8fa9d8; --ai-c: #1a2236; --matcha: #a3c47a; --matcha-c: #1c2618; --indigo: #6f86d6;
+  color: var(--encre); color-scheme: dark; gap: 1.1rem;
+}
+html.tatami, html.tatami body { background: #0c1120; }
+.kumite::before {
+  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(ellipse 90% 38% at 50% -4%, rgba(111, 134, 214, 0.28), transparent 70%),
+    radial-gradient(ellipse 70% 30% at 50% 108%, rgba(224, 88, 60, 0.12), transparent 70%),
+    repeating-linear-gradient(90deg, transparent 0 119px, rgba(255, 255, 255, 0.025) 119px 120px),
+    repeating-linear-gradient(0deg, transparent 0 239px, rgba(255, 255, 255, 0.02) 239px 240px),
+    #0c1120;
+}
+.kumite .lien {
+  background: none; border: none; padding: 0.25rem 0.35rem; color: var(--encre-douce); font-size: 0.88rem;
+  text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--trait);
+}
+.kumite .lien:hover { color: var(--encre); }
+.kumite .carte { gap: 0.6rem; background: var(--papier); border: 1.5px solid var(--trait); border-radius: var(--rayon); padding: 1rem 1.1rem; box-shadow: 0 18px 36px -26px #000; }
+.kumite .surtitre { color: var(--indigo); display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.kumite .doux { color: var(--encre-douce); }
+.kumite .erreur { border-color: color-mix(in srgb, var(--sceau) 60%, var(--trait)); display: flex; flex-direction: column; gap: 0.6rem; }
+.kumite .barre { justify-content: space-between; }
+.kumite .mission-titre { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ——— Avant le round ——— */
+.kumite-tatami { position: relative; text-align: center; padding: 1.6rem 0.5rem 0.4rem; display: flex; flex-direction: column; gap: 0.55rem; align-items: center; }
+.kumite-kanji {
+  margin: 0; font-family: var(--serif); font-weight: 900; font-size: 4.6rem; line-height: 1; letter-spacing: 0.08em;
+  background: linear-gradient(180deg, #fff 10%, #9fb0e6 95%); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 28px rgba(111, 134, 214, 0.55));
+  animation: kumite-souffle 4.5s ease-in-out infinite;
+}
+@keyframes kumite-souffle { 50% { filter: drop-shadow(0 0 40px rgba(111, 134, 214, 0.8)); transform: translateY(-2px); } }
+.kumite-tatami h1 { margin: 0.2rem 0 0; font-size: 1.35rem; font-weight: 800; }
+.kumite-tatami p { margin: 0; max-width: 30rem; line-height: 1.55; }
+.kumite .kumite-sujet { flex-direction: row; align-items: center; gap: 0.9rem; text-align: left; padding: 0.9rem 1.1rem; }
+.kumite-sujet-ja { font-family: var(--serif); font-weight: 800; font-size: 1.9rem; color: var(--indigo); min-width: 2.6rem; text-align: center; }
+.kumite-sujet-texte { flex: 1; display: flex; flex-direction: column; gap: 0.15rem; }
+.kumite-sujet-texte strong { font-size: 1.08rem; }
+.kumite-cibles p { margin: 0; line-height: 1.5; }
+.kumite-cibles .surtitre { margin-bottom: 0.4rem; }
+.kumite-liste-cibles { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.kumite-liste-cibles li { display: flex; flex-direction: column; gap: 0.1rem; }
+.kumite-liste-cibles [lang='ja'] { font-size: 1.15rem; font-weight: 700; }
+.kumite-liste-cibles small { color: var(--encre-douce); line-height: 1.4; }
+.kumite-pied { margin-top: auto; display: flex; flex-direction: column; align-items: center; gap: 0.4rem; padding-top: 0.5rem; }
+.kumite-accueil .kumite-pied { position: sticky; bottom: 0; padding: 1rem 0 max(1rem, env(safe-area-inset-bottom)); background: linear-gradient(transparent, #0c1120 35%); z-index: 2; }
+.kumite-pied .lancer { width: 100%; }
+@media (min-width: 900px) { .kumite-pied .lancer { max-width: 360px; } }
+.kumite-lancer { position: relative; overflow: hidden; }
+.kumite-lancer::after {
+  content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 30%; pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+  transform: translateX(-150%) skewX(-20deg); animation: balayer 4.5s ease-in-out 1s infinite;
+}
+
+/* ——— Pendant le round ——— */
+.kumite-combat { gap: 0.8rem; padding-bottom: 0; }
+.kumite-combat > .barre { position: sticky; top: 0; z-index: 3; padding: 0.4rem 0; background: linear-gradient(var(--fond) 70%, transparent); }
+.kumite-tours { list-style: none; margin: 0; padding: 0; display: flex; gap: 0.3rem; }
+.kumite-tours li { width: 0.62rem; height: 0.62rem; border-radius: 50%; border: 1.5px solid var(--trait); transition: background 0.3s ease, transform 0.3s ease; }
+.kumite-tours li.fait { background: var(--indigo); border-color: var(--indigo); }
+.kumite-tours li.courant { border-color: var(--encre); transform: scale(1.2); animation: kumite-pouls 1.6s ease-in-out infinite; }
+@keyframes kumite-pouls { 50% { box-shadow: 0 0 0 4px rgba(111, 134, 214, 0.25); } }
+
+.kumite-fil { display: flex; flex-direction: column; gap: 0.9rem; flex: 1; padding-bottom: 0.5rem; }
+.kumite .bulle, .kumite .bulle.moi { max-width: 88%; padding: 0; background: none; border: none; box-shadow: none; border-radius: 0; color: inherit; animation: entrer 0.25s ease both; display: flex; flex-direction: row; gap: 0.6rem; }
+.kumite .bulle.ami { align-self: flex-start; }
+.kumite .bulle.ami > div { background: var(--papier); border: 1.5px solid var(--trait); border-bottom-width: 4px; border-radius: 18px; border-top-left-radius: 6px; padding: 0.7rem 0.95rem 0.45rem; }
+.kumite-avatar {
+  flex: none; width: 2.3rem; height: 2.3rem; border-radius: 50%; display: grid; place-items: center;
+  background: linear-gradient(160deg, #2d3b6b, #18203a); border: 1.5px solid var(--indigo); color: #dfe6ff;
+  font-family: var(--serif); font-weight: 800; font-size: 1.05rem; box-shadow: 0 0 18px -6px var(--indigo);
+}
+.kumite .bulle-ja { margin: 0; font-size: 1.22rem; line-height: 1.65; cursor: pointer; }
+.kumite .bulle-fr { margin: 0.25rem 0 0; color: var(--encre-douce); font-size: 0.92rem; line-height: 1.45; }
+.kumite .bulle-outils { margin: 0.1rem 0 0; display: flex; gap: 0.2rem; justify-content: flex-end; }
+.kumite .bulle-outils .lien { font-size: 0.8rem; padding: 0.2rem 0.3rem; text-decoration: none; color: var(--encre-pale); }
+.kumite .bulle.moi { align-self: flex-end; flex-direction: column; align-items: flex-end; gap: 0.2rem; }
+.kumite .bulle.moi .bulle-ja {
+  background: linear-gradient(160deg, #e9edf9, #cfd7f0); color: #111728; padding: 0.65rem 0.95rem; border-radius: 18px; border-bottom-right-radius: 6px;
+  box-shadow: 0 4px 0 #8792b3; cursor: default;
+}
+.kumite .bulle.moi.aidee .bulle-ja { background: transparent; color: var(--encre); border: 1.5px dashed var(--relief-encre); box-shadow: none; }
+.kumite .bulle-meta { margin: 0; font-size: 0.76rem; color: var(--encre-pale); font-variant-numeric: tabular-nums; }
+.kumite .bulle.attente > p { background: var(--papier); border: 1.5px solid var(--trait); border-radius: 18px; padding: 0.8rem 1rem; margin: 0; color: var(--encre-douce); }
+
+.kumite-saisie {
+  position: sticky; bottom: 0; z-index: 3; display: flex; flex-direction: column; gap: 0.6rem;
+  padding: 0.9rem 0 max(0.9rem, env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--fond) 22%);
+}
+.kumite-champ { min-height: 3.6rem; resize: none; font-family: var(--serif); font-size: 1.15rem; background: var(--papier); color: var(--encre); border-color: var(--trait); }
+.kumite-champ.ecoute { border-color: var(--indigo); box-shadow: 0 0 0 4px rgba(111, 134, 214, 0.2); }
+.kumite-boutons { display: flex; gap: 0.6rem; align-items: stretch; }
+.kumite-boutons .secondaire { color: var(--encre); }
+.kumite-envoyer { flex: 1; }
+.kumite-micro {
+  flex: none; width: 4.2rem; height: 4.2rem; border-radius: 50%; border: none; display: grid; place-items: center;
+  background: radial-gradient(circle at 35% 30%, #8ea3ea, #4a5fa8 70%); color: #fff; font-family: var(--serif); font-size: 1.6rem; font-weight: 800;
+  box-shadow: 0 5px 0 #2c3a6e, 0 0 26px -8px var(--indigo); transition: transform 0.1s ease;
+  align-self: center;
+}
+.kumite-micro:active { transform: translateY(3px); box-shadow: 0 2px 0 #2c3a6e; }
+.kumite-micro.actif { background: radial-gradient(circle at 35% 30%, #ff8a6d, var(--sceau) 70%); box-shadow: 0 5px 0 var(--sceau-fonce), 0 0 0 0 rgba(224, 88, 60, 0.6); animation: kumite-ecoute 1.3s ease-out infinite; }
+@keyframes kumite-ecoute { 0% { box-shadow: 0 5px 0 var(--sceau-fonce), 0 0 0 0 rgba(224, 88, 60, 0.55); } 100% { box-shadow: 0 5px 0 var(--sceau-fonce), 0 0 0 18px rgba(224, 88, 60, 0); } }
+.kumite .liens-bas { margin: 0; display: flex; justify-content: center; gap: 1.4rem; }
+.kumite-aide { display: flex; flex-direction: column; gap: 0.35rem; border-style: dashed; animation: entrer 0.25s ease both; }
+.kumite-aide p { margin: 0; }
+.kumite-aide .surtitre { justify-content: flex-start; }
+.kumite-aide-ja { font-size: 1.3rem; line-height: 1.6; }
+.kumite-consigne { font-size: 0.85rem; color: var(--indigo); font-weight: 700; }
+.kumite-idee { display: flex; gap: 0.5rem; }
+.kumite-idee .champ { flex: 1; font-size: 1rem; background: var(--papier-2); color: var(--encre); }
+
+/* ——— Le bilan ——— */
+.kumite-attente { margin: auto; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 0.8rem; color: var(--encre-douce); }
+.kumite-attente p { margin: 0; }
+.kumite-verdict { text-align: center; padding: 1rem 0 0.2rem; display: flex; flex-direction: column; align-items: center; gap: 0.4rem; }
+.kumite-verdict p { margin: 0; }
+.kumite-ippon {
+  font-family: var(--serif); font-weight: 900; font-size: 4rem; line-height: 1.1; letter-spacing: 0.12em; padding-left: 0.12em;
+  background: linear-gradient(180deg, #fff 20%, #f0b39f 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 30px rgba(224, 88, 60, 0.45));
+  animation: kumite-ippon 0.7s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+@keyframes kumite-ippon { from { opacity: 0; transform: scale(1.6); filter: blur(6px); } }
+.kumite-chiffres { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6rem; }
+.kumite-chiffres .carte { padding: 0.8rem 0.5rem; text-align: center; display: flex; flex-direction: column; gap: 0.2rem; }
+.kumite-chiffres strong { font-family: var(--serif); font-size: 1.7rem; font-variant-numeric: tabular-nums; }
+.kumite-chiffres small { color: var(--encre-douce); font-size: 0.78rem; line-height: 1.3; }
+.kumite-ji { border-color: color-mix(in srgb, var(--sceau) 55%, var(--trait)); background: linear-gradient(160deg, #2a1a22, var(--papier) 60%); }
+.kumite-ji .surtitre { color: #ff9b80; }
+.kumite-ji ul { list-style: none; margin: 0.5rem 0; padding: 0; display: flex; flex-direction: column; gap: 0.7rem; }
+.kumite-ji li { display: flex; gap: 0.8rem; align-items: center; animation: entrer 0.4s ease both; }
+.kumite-ji li:nth-child(2) { animation-delay: 0.15s; }
+.kumite-ji li:nth-child(3) { animation-delay: 0.3s; }
+.kumite-ji li strong { font-size: 1.25rem; margin-right: 0.5rem; }
+.kumite-ji li p { margin: 0.15rem 0 0; }
+.kumite-ji .sceau { flex: none; filter: drop-shadow(0 0 14px rgba(224, 88, 60, 0.5)); }
+.kumite-ji .pastille { background: var(--sceau); color: #fff; border-color: transparent; font-size: 0.72rem; }
+.kumite-note { margin: 0; font-size: 0.85rem; line-height: 1.45; }
+.kumite-mots { display: flex; flex-direction: column; gap: 0.6rem; }
+.kumite-mots p { margin: 0; line-height: 1.5; }
+.kumite-mots .pastille { margin-right: 0.3rem; }
+.kumite .pastille.matcha { background: var(--matcha-c); color: var(--matcha); border-color: transparent; }
+.kumite-occasions, .kumite-phrases { display: flex; flex-direction: column; gap: 0.6rem; }
+.kumite-occasions .surtitre, .kumite-phrases .surtitre { margin: 0.4rem 0 0; }
+.kumite-occasion { display: flex; flex-direction: column; gap: 0.35rem; }
+.kumite-occasion p { margin: 0; line-height: 1.5; }
+.kumite-occasion .secondaire { align-self: flex-start; color: var(--encre); padding: 0.5rem 0.9rem; }
+.kumite .faute-donne { color: var(--encre-douce); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--sceau) 60%, transparent); }
+.kumite .faute-correction { color: var(--encre); }
+.kumite .fautes li.juste .faute-correction::before { content: '◯ '; color: var(--matcha); }
+.kumite .fautes li { background: var(--papier); border-color: var(--trait); }
+
+/* ——— La courbe ——— */
+.kumite-courbe { display: flex; flex-direction: column; gap: 0.6rem; }
+.kumite-courbe .surtitre { margin: 0; justify-content: flex-start; }
+.kumite-barres { display: flex; align-items: flex-end; gap: 0.6rem; height: 5.5rem; padding: 0.3rem 0; border-bottom: 1px solid var(--trait); }
+.kumite-barre { flex: 1; max-width: 2.2rem; height: 100%; display: flex; align-items: flex-end; gap: 2px; }
+.kumite-barre i { flex: 1; border-radius: 4px 4px 1px 1px; min-height: 3px; transform-origin: bottom; animation: kumite-monter 0.7s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+.kumite-barre:nth-child(n) i { animation-delay: calc(var(--i, 0) * 40ms); }
+@keyframes kumite-monter { from { transform: scaleY(0); } }
+.kumite-barres i.long, .kumite-legende i.long { background: linear-gradient(180deg, #a9b9f0, var(--indigo)); }
+.kumite-barres i.lat, .kumite-legende i.lat { background: color-mix(in srgb, var(--encre-pale) 70%, transparent); }
+.kumite-legende { margin: 0; display: flex; flex-wrap: wrap; gap: 0.35rem 1rem; font-size: 0.8rem; color: var(--encre-douce); }
+.kumite-legende span { display: inline-flex; align-items: center; gap: 0.35rem; }
+.kumite-legende i { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 3px; }
+.kumite-tendance { font-weight: 800; font-variant-numeric: tabular-nums; }
+.kumite-tendance.bien { color: var(--matcha); }
+.kumite-tendance.moins { color: var(--encre-pale); }
+
+@media (min-width: 900px) {
+  .kumite-kanji { font-size: 6rem; }
+  .kumite .bulle { max-width: 75%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kumite-kanji, .kumite-tours li.courant, .kumite-micro.actif, .kumite-lancer::after { animation: none; }
+  .kumite-ippon, .kumite-barre i, .kumite-ji li { animation: none; }
+}
+
+/* 自 hors du tatami : sur la case du kata et sur sa fiche. */
+.case-ji {
+  position: absolute; top: 0.45rem; right: 0.5rem; width: 1.35rem; height: 1.35rem; border-radius: 5px; display: grid; place-items: center;
+  background: var(--sceau); color: #fff; font-family: var(--serif); font-weight: 800; font-size: 0.78rem; transform: rotate(-6deg);
+  box-shadow: 0 0 10px -2px color-mix(in srgb, var(--sceau) 70%, transparent);
+}
+.sorti-seul { display: flex; align-items: center; gap: 0.7rem; margin: 0.2rem 0 0.6rem; padding: 0.6rem 0.8rem; border-radius: 14px; background: color-mix(in srgb, var(--sceau) 9%, var(--papier)); border: 1.5px solid color-mix(in srgb, var(--sceau) 35%, var(--trait)); font-size: 0.92rem; }
+.tuile-ji { text-align: left; font: inherit; color: inherit; cursor: pointer; border-color: color-mix(in srgb, var(--ai, #4a5fa8) 45%, var(--trait)); }
+.tuile-ji > span[lang='ja']:first-child { color: var(--sceau); font-weight: 800; }

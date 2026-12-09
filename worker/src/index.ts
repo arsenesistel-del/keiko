@@ -6,6 +6,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { estIdVideo, sousTitres } from './video';
 import { abonner, clesVapid, desabonner, envoyer, estAbonnement, rappelDuSoir } from './push';
 import { analyserSaga } from './saga';
+import { kumite, lireKumite } from './kumite';
 import { analyserArticle, estUrlArticle, extraireTexte, lireFlux, nettoyerColle, SITE } from './article';
 
 export interface Env {
@@ -368,6 +369,25 @@ export async function traiter(
       const { replique, usd } = await converser(d, client ?? new Anthropic({ apiKey: env.ANTHROPIC_API_KEY }));
       await ajouterDepense(env, usd);
       return enJson(replique, 200, cors);
+    }
+
+    if (req.method === 'POST' && chemin === '/kumite') {
+      if (!(await autorise(req, env))) throw new Erreur(401, 'phrase-secrete');
+      const d = lireKumite(await req.json().catch(() => null));
+      if (!d) throw new Erreur(400, 'demande-invalide');
+      if ((await depense(env)) >= Number(env.PLAFOND_USD)) throw new Erreur(429, 'plafond');
+      // La réplique et le coup de main doivent venir vite (Haiku) ; le bilan, juste (Sonnet).
+      const bilan = d.action === 'bilan';
+      let k;
+      try {
+        k = await kumite(d, client ?? new Anthropic({ apiKey: env.ANTHROPIC_API_KEY }), bilan ? MODELE_CONVERSATION : MODELE);
+      } catch (e) {
+        if (e instanceof Anthropic.APIError) throw e;
+        throw new Erreur(502, 'reponse-incomplete');
+      }
+      const prix = bilan ? PRIX_CONVERSATION : PRIX;
+      await ajouterDepense(env, (k.entree * prix.entree + k.sortie * prix.sortie) / 1e6);
+      return enJson(k.resultat, 200, cors);
     }
 
     if (req.method === 'POST' && chemin === '/journal') {

@@ -7,6 +7,7 @@ import { ecrireSauvegarde, iaActive, lireSauvegarde } from './ia';
 import type { Journee } from './journal';
 import { fusionnerRiho, type SuiviArticle } from './riho';
 import { fusionnerSaga, type EpisodeSaga } from './saga';
+import { fusionnerKumite, type RoundKumite } from './kumite';
 import type { EtatCarte } from './srs';
 import { FAUTES_MAX, type Donnees, type Faute } from './stockage';
 
@@ -18,6 +19,7 @@ export interface Sauvegarde {
   fautes: Faute[];
   riho?: SuiviArticle[];
   saga?: EpisodeSaga[];
+  kumite?: RoundKumite[];
 }
 
 const derniere = (c: EtatCarte) => c.fsrs?.last_review ?? '';
@@ -57,6 +59,7 @@ export function fusionnerJournal(a: Record<string, Journee>, b: Record<string, J
       nouvelles: Math.max(m.nouvelles, j.nouvelles),
       caracteres: Math.max(m.caracteres, j.caracteres),
       dites: Math.max(m.dites ?? 0, j.dites ?? 0),
+      kumite: Math.max(m.kumite ?? 0, j.kumite ?? 0),
       dictees: Math.max(m.dictees ?? 0, j.dictees ?? 0),
       dicteesJustes: Math.max(m.dicteesJustes ?? 0, j.dicteesJustes ?? 0),
       reactions: plusLongues,
@@ -71,9 +74,9 @@ export function fusionnerFautes(a: Faute[], b: Faute[]): Faute[] {
   return [...vues.values()].sort((x, y) => x.le.localeCompare(y.le)).slice(-FAUTES_MAX);
 }
 
-type Partage = Pick<Donnees, 'cartes' | 'journal' | 'fautes' | 'riho' | 'saga'>;
+type Partage = Pick<Donnees, 'cartes' | 'journal' | 'fautes' | 'riho' | 'saga'> & { kumite?: RoundKumite[] };
 
-export function fusionner(local: Partage, distant: (Omit<Partage, 'riho' | 'saga'> & { riho?: SuiviArticle[]; saga?: EpisodeSaga[] }) | null): Partage {
+export function fusionner(local: Partage, distant: (Omit<Partage, 'riho' | 'saga'> & { riho?: SuiviArticle[]; saga?: EpisodeSaga[]; kumite?: RoundKumite[] }) | null): Partage {
   if (!distant) return local;
   return {
     cartes: fusionnerCartes(local.cartes, distant.cartes ?? {}),
@@ -81,6 +84,7 @@ export function fusionner(local: Partage, distant: (Omit<Partage, 'riho' | 'saga
     fautes: fusionnerFautes(local.fautes, distant.fautes ?? []),
     riho: fusionnerRiho(local.riho ?? [], distant.riho ?? []),
     saga: fusionnerSaga(local.saga ?? [], distant.saga ?? []),
+    kumite: fusionnerKumite(local.kumite ?? [], distant.kumite ?? []),
   };
 }
 

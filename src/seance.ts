@@ -93,7 +93,7 @@ export interface Suggestion {
 }
 
 /** Une seule proposition à côté du 稽古, selon la semaine type : jamais un mur de cases. */
-export function suggestionDuJour(m: Date, d: Pick<Donnees, 'riho'>, j: Journee | undefined): Suggestion | null {
+export function suggestionDuJour(m: Date, d: Pick<Donnees, 'riho'>, j: Journee | undefined, kumite = false): Suggestion | null {
   const jourSemaine = new Date(m.getTime() - 4 * 3600_000).getDay(); // la journée commence à 4 h
   const riho = articleCourant(d.riho);
   const recent = !!riho && m.getTime() - new Date(riho.ajoute).getTime() < 6 * 86400_000;
@@ -119,6 +119,15 @@ export function suggestionDuJour(m: Date, d: Pick<Donnees, 'riho'>, j: Journee |
       ja: '読',
       nom: 'Le cours de Riho',
       dit: `Lire et raconter ${riho!.article.titre}`,
+      couleur: 'ai',
+    };
+  // 組手 : l'oral libre, là où mènent les kata (il faut l'IA). Une fois par jour suffit.
+  if (kumite && !j?.kumite)
+    return {
+      route: { nom: 'kumite' },
+      ja: '組手',
+      nom: 'Un round d’oral libre',
+      dit: 'Six phrases avec Haruto, corrigées à la fin',
       couleur: 'ai',
     };
   return {
