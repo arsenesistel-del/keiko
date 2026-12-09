@@ -7,6 +7,7 @@ import { Keiko } from './ecrans/keiko';
 import { ArticleRiho } from './ecrans/article';
 import { DicteeEcran } from './ecrans/dictee';
 import { Journal } from './ecrans/journal';
+import { Kumite } from './ecrans/kumite';
 import { Trajet } from './ecrans/trajet';
 import { EcouteVideo } from './ecrans/video';
 import { SagaEcran } from './ecrans/saga';
@@ -53,7 +54,7 @@ export function App() {
 
   useEffect(() => {
     const id = setInterval(() => setMaintenant(new Date()), 60_000);
-    charger().then(setDonnees, () => setDonnees({ phrases: [], cartes: {}, journal: {}, ecrites: [], fautes: [], riho: [], saga: [] }));
+    charger().then(setDonnees, () => setDonnees({ phrases: [], cartes: {}, journal: {}, ecrites: [], fautes: [], riho: [], saga: [], kumite: [] }));
     return () => clearInterval(id);
   }, []);
 
@@ -225,6 +226,20 @@ export function App() {
           donnees={donnees}
           changerJournee={changerJournee}
           onFin={() => {
+            setTimeout(lancerSynchro, 0);
+            retour();
+          }}
+        />
+      );
+
+    if (route.nom === 'kumite')
+      return (
+        <Kumite
+          donnees={donnees}
+          setDonnees={setDonnees}
+          changerJournee={changerJournee}
+          onFin={() => {
+            setMaintenant(new Date());
             setTimeout(lancerSynchro, 0);
             retour();
           }}

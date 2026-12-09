@@ -5,6 +5,7 @@ import type { Phrase } from './anki/notes';
 import type { Journee } from './journal';
 import type { SuiviArticle } from './riho';
 import type { EpisodeSaga } from './saga';
+import type { RoundKumite } from './kumite';
 import type { EtatCarte } from './srs';
 
 const BASE = 'keiko';
@@ -64,6 +65,8 @@ export interface Donnees {
   riho: SuiviArticle[];
   /** Les épisodes de la Saga collés, et ce que l'IA en a tiré. */
   saga: EpisodeSaga[];
+  /** Les rounds de 組手 (oral spontané), le plus récent en dernier. */
+  kumite: RoundKumite[];
 }
 
 /** Une faute au carnet : ce qui a été répondu, et ce qu'il fallait. */
@@ -99,6 +102,7 @@ export async function charger(): Promise<Donnees> {
     fautes: (reglages.fautes as Faute[] | undefined) ?? [],
     riho: (reglages.riho as SuiviArticle[] | undefined) ?? [],
     saga: (reglages.saga as EpisodeSaga[] | undefined) ?? [],
+    kumite: (reglages.kumite as RoundKumite[] | undefined) ?? [],
   };
 }
 
@@ -114,11 +118,13 @@ export const sauverEcrites = (ids: string[]) => ecrire('reglages', [['ecrites', 
 export const sauverFautes = (fs: Faute[]) => ecrire('reglages', [['fautes', fs.slice(-FAUTES_MAX)]]);
 export const sauverRiho = (r: SuiviArticle[]) => ecrire('reglages', [['riho', r]]);
 export const sauverSaga = (s: EpisodeSaga[]) => ecrire('reglages', [['saga', s]]);
+export const sauverKumite = (k: RoundKumite[]) => ecrire('reglages', [['kumite', k]]);
 /** Après une synchro : cartes, journées, fautes et articles fusionnés. */
-export const sauverTout = async (d: Pick<Donnees, 'cartes' | 'journal' | 'fautes' | 'riho' | 'saga'>) => {
+export const sauverTout = async (d: Pick<Donnees, 'cartes' | 'journal' | 'fautes' | 'riho' | 'saga'> & { kumite?: RoundKumite[] }) => {
   await ecrire('cartes', Object.entries(d.cartes));
   await ecrire('journal', Object.entries(d.journal));
   await sauverFautes(d.fautes);
   await sauverRiho(d.riho);
   await sauverSaga(d.saga);
+  if (d.kumite) await sauverKumite(d.kumite);
 };

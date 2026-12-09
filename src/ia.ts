@@ -251,3 +251,24 @@ export const preparerArticle = (source: { url: string } | { texte: string }) =>
 /** La Saga : tournures, phrases à construire, questions et mots de l'épisode collé. */
 export const preparerSaga = (texte: string) =>
   demander<import('./saga').AnalyseSaga>('/saga', { method: 'POST', body: JSON.stringify({ texte: texte.slice(0, 30000) }) }, 120_000);
+
+/** 組手 : la réplique de l'ami, un coup de main, ou le bilan du round (worker/src/kumite.ts). */
+export interface DemandeKumite {
+  sujet: string;
+  cibles: { id: string; ja: string; sens: string }[];
+  reperees?: { id: string; ja: string; sens: string }[];
+  messages: Message[];
+  dernier?: boolean;
+}
+export interface BilanKumite {
+  phrases: { dit: string; naturel: string; juste: boolean; remarque: string; categorie: Categorie }[];
+  employes: { id: string; phrase: string }[];
+  occasions: { id: string; dit: string; avec: string; remarque: string }[];
+  point_fort: string;
+  a_travailler: string;
+}
+const kumite = <T>(corps: object, delai: number) => demander<T>('/kumite', { method: 'POST', body: JSON.stringify(corps) }, delai);
+export const tourKumite = (d: DemandeKumite) => kumite<{ reponse: string; traduction: string }>({ action: 'tour', ...d }, 30_000);
+export const aideKumite = (d: DemandeKumite, idee: string) =>
+  kumite<{ ja: string; kana: string; note: string }>({ action: 'aide', ...d, idee: idee.slice(0, 300) }, 30_000);
+export const bilanKumite = (d: DemandeKumite) => kumite<BilanKumite>({ action: 'bilan', ...d }, 90_000);

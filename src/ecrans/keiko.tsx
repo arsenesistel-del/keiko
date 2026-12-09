@@ -3,7 +3,7 @@
 
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { juger, MESSAGE_ECHEC, type Echec, type Jugement } from '../ia';
+import { iaActive, juger, MESSAGE_ECHEC, type Echec, type Jugement } from '../ia';
 import type { Journee } from '../journal';
 import { caracteresJaponais, difference, estKana, normaliser, toutKana } from '../kana';
 import type { Kata } from '../kata/catalogue';
@@ -122,7 +122,7 @@ export function Keiko({ donnees, focus, encore, setDonnees, changerJournee, onFi
           setMeilleure(0);
         }}
         onFin={onFin}
-        suggestion={focus ? null : suggestionDuJour(new Date(), donnees, donnees.journal[cleJour(new Date())])}
+        suggestion={focus ? null : suggestionDuJour(new Date(), donnees, donnees.journal[cleJour(new Date())], iaActive())}
       />
     );
 

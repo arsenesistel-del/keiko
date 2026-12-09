@@ -156,7 +156,8 @@ export function etatKata(k: Kata, cartes: Record<string, EtatCarte>): EtatKata {
   const saut = cartes[cleSaut(k.id)]?.saut ?? 0;
   let acquis = 0;
   while (acquis < p.length && (p[acquis].acquis || acquis < saut)) acquis++;
-  const joursPlaces = cartes[clePlacer(k.id)]?.nets?.length ?? 0;
+  // Une structure sortie toute seule en 組手 vaut une conversation où on l'a placée.
+  const joursPlaces = new Set([...(cartes[clePlacer(k.id)]?.nets ?? []), ...(cartes[`spontane:${k.id}`]?.nets ?? [])]).size;
   if (acquis === p.length && joursPlaces >= PLACER_POUR_ACQUERIR) acquis = 5;
   // Ouvert : le palier 1, puis chaque palier dont le précédent a assez de réussites.
   // Le kit Japon n'a que des phrases à construire, ouvertes d'emblée.

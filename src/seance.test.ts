@@ -69,5 +69,7 @@ describe('séance composée', () => {
     expect(suggestionDuJour(new Date('2026-12-07T19:00:00'), { riho: [] }, undefined)?.route.nom).toBe('video');
     expect(suggestionDuJour(new Date('2026-12-07T19:00:00'), { riho: [] }, { video: true } as never)?.route.nom).toBe('article');
     expect(suggestionDuJour(new Date('2026-12-12T19:00:00'), { riho: [] }, undefined)?.route.nom).toBe('journal');
+    expect(suggestionDuJour(new Date('2026-12-12T19:00:00'), { riho: [] }, undefined, true)?.route.nom).toBe('kumite');
+    expect(suggestionDuJour(new Date('2026-12-12T19:00:00'), { riho: [] }, { kumite: 1 } as never, true)?.route.nom).toBe('journal');
   });
 });

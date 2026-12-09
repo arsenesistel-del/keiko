@@ -40,6 +40,7 @@ export function Outils({ donnees }: { donnees: Donnees }) {
     {
       titre: 'Parler',
       outils: [
+        { route: { nom: 'kumite' }, ja: '組手', nom: 'Oral libre', dit: 'Six phrases avec Haruto, bilan à la fin', couleur: 'ai' },
         { route: { nom: 'trajet' }, ja: '行', nom: 'Mains libres', dit: 'La voix demande, tu réponds', couleur: 'matcha' },
         { route: { nom: 'journal' }, ja: '日記', nom: 'Ta journée', dit: 'Quelques lignes dites, corrigées', couleur: 'yamabuki' },
       ],
