@@ -476,13 +476,22 @@ export function dessinerEmote(ctx: CanvasRenderingContext2D, x: number, y: numbe
   else if (e === 'question') f(['XXX', '..X', '.X.', '...', '.X.'], encre);
   else if (e === 'note') f(['..XX', '..X.', '..X.', 'XXX.', 'XX..'], soir ? '#ffd36a' : '#2f4b7c');
   else if (e === 'zz') {
-    const k = Math.floor(t / 500) % 2;
-    f(['XXX', '.X.', 'XXX'], encre);
-    if (k)
-      f(
-        ['....', '....', '....', '....', 'XX..', 'X...', 'XX..'].map((l) => '    ' + l),
-        encre,
-      );
+    // Trois « z » qui montent en grandissant et s'effacent, l'un après l'autre.
+    const motifs = [
+      ['XXXX', '..X.', '.X..', 'XXXX'],
+      ['XXXXX', '...X.', '..X..', '.X...', 'XXXXX'],
+    ];
+    const petit = ['XXX', '..X', '.X.', 'XXX'];
+    const base = [x, y];
+    for (let i = 0; i < 3; i++) {
+      const k = (((t / 1800 + i / 3) % 1) + 1) % 1;
+      const m = k < 0.33 ? petit : k < 0.66 ? motifs[0] : motifs[1];
+      ctx.globalAlpha = k < 0.15 ? k / 0.15 : k > 0.75 ? (1 - k) / 0.25 : 1;
+      const dx = Math.round(k * 9 + Math.sin(k * 7 + i) * 1.5);
+      const dy = Math.round(6 - k * 21);
+      m.forEach((l, j) => [...l].forEach((ch, c) => ch === 'X' && ((ctx.fillStyle = encre), ctx.fillRect(base[0] + dx + c, base[1] + dy + j, 1, 1))));
+    }
+    ctx.globalAlpha = 1;
   } else if (e === 'goutte') f(['.X', 'XX', 'XX'], '#7fb0e0');
   else if (e === 'etoile') f(['..X..', '.XXX.', 'XXwXX', '.XXX.', '..X..'], '#ffd36a');
   else if (e === 'colere') f(['X.X', '.X.', 'X.X'], '#e0583c');
