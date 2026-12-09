@@ -702,3 +702,16 @@ html[data-morph='renard'] .scene-renard { view-transition-name: renard-vitrine; 
 @media (min-width: 1100px) {
   .article-riho > :not(.lire-grille):not(.barre):not(.segments) { width: 100%; max-width: 760px; margin-inline: auto; }
 }
+
+/* 型 : chercher et filtrer les kata (la carte dépasse 150 cases). */
+.filtres-kata { position: sticky; top: 0; z-index: 3; margin: 0 -1.25rem -0.6rem; padding: 0.6rem 1.25rem 0.5rem; background: color-mix(in srgb, var(--fond) 92%, transparent); backdrop-filter: blur(8px); display: grid; gap: 0.5rem; }
+.cherche-kata { width: 100%; box-sizing: border-box; font: inherit; font-size: 1rem; padding: 0.6rem 0.9rem; border-radius: 999px; border: 1.5px solid var(--trait); background: var(--papier); color: var(--encre); }
+.cherche-kata:focus { outline: none; border-color: var(--sceau); }
+.puces-kata { display: flex; gap: 0.4rem; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.puces-kata::-webkit-scrollbar { display: none; }
+.filtre-famille { flex: none; font: inherit; font-size: 0.82rem; padding: 0.35rem 0.8rem; border-radius: 999px; border: 1.5px solid var(--trait); background: var(--papier); color: var(--encre-douce); cursor: pointer; transition: background 0.2s, color 0.2s, border-color 0.2s; }
+.filtre-famille small { margin-left: 0.25rem; opacity: 0.7; }
+.filtre-famille.actif { background: var(--encre); border-color: var(--encre); color: var(--fond); }
+.voir-plus { display: block; margin: 0.7rem auto 0; font: inherit; font-size: 0.9rem; padding: 0.5rem 1.1rem; border-radius: 999px; border: 1.5px dashed var(--trait); background: none; color: var(--encre-douce); cursor: pointer; }
+.voir-plus:hover, .filtre-famille:hover { border-color: var(--encre-douce); }
+@media (min-width: 900px) { .filtres-kata { margin-inline: 0; padding-inline: 0; } .puces-kata { flex-wrap: wrap; } }
