@@ -807,3 +807,22 @@ html.secousse body { animation: secousse 0.4s ease both; }
   html.secousse body { animation: none; }
   .tranche .verdict.juste > p:first-of-type, .tranche .verdict.aide > p:first-of-type { animation: none; background-position: 0% 0; }
 }
+/* La barre d'avancée : un éclat blanc à la pointe à chaque pas ; en feu, des braises qui défilent. */
+.pinceau { overflow: visible; }
+.pinceau > div { overflow: hidden; }
+.pinceau .pointe {
+  position: absolute; right: -2px; top: 50%; width: 14px; height: 14px; margin-top: -7px; border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 30%, color-mix(in srgb, #fff 0%, transparent) 70%);
+  animation: pointe 0.7s ease-out 0.15s both; pointer-events: none;
+}
+@keyframes pointe { 0% { transform: scale(0.2); opacity: 0; } 30% { transform: scale(1.6); opacity: 1; } 100% { transform: scale(2.4); opacity: 0; } }
+.pinceau.feu > div {
+  background: repeating-linear-gradient(115deg, transparent 0 10px, rgba(255, 255, 255, 0.18) 10px 16px), linear-gradient(90deg, var(--sceau), var(--or));
+  background-size: 34px 100%, 100% 100%;
+  animation: braises-barre 0.9s linear infinite;
+}
+@keyframes braises-barre { from { background-position: 0 0, 0 0; } to { background-position: 34px 0, 0 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .pinceau .pointe { display: none; }
+  .pinceau.feu > div { animation: none; }
+}

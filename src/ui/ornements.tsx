@@ -7,14 +7,7 @@ import { PALIERS } from '../kata/moteur';
 export function Sceau({ texte, taille = 64, pose = false }: { texte: string; taille?: number; pose?: boolean }) {
   const long = [...texte].length;
   return (
-    <svg
-      class={`sceau${pose ? ' pose' : ''}`}
-      viewBox="0 0 100 100"
-      width={taille}
-      height={taille}
-      role="img"
-      aria-label={`Sceau ${texte}`}
-    >
+    <svg class={`sceau${pose ? ' pose' : ''}`} viewBox="0 0 100 100" width={taille} height={taille} role="img" aria-label={`Sceau ${texte}`}>
       <defs>
         <filter id="encre-sceau" x="-5%" y="-5%" width="110%" height="110%">
           <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" result="n" />
@@ -60,7 +53,7 @@ export function Traits({ acquis, enCours = 0 }: { acquis: number; enCours?: numb
 export function Pinceau({ part, feu = false }: { part: number; feu?: boolean }) {
   return (
     <div class={`pinceau${feu ? ' feu' : ''}`} aria-hidden="true">
-      <div style={{ width: `${Math.max(0, Math.min(1, part)) * 100}%` }} />
+      <div style={{ width: `${Math.max(0, Math.min(1, part)) * 100}%` }}>{part > 0 && <i class="pointe" key={part} />}</div>
     </div>
   );
 }
