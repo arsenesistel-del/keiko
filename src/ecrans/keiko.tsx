@@ -459,7 +459,9 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
   useEffect(() => {
     if (!oral) champ.current?.focus();
   }, [oral]);
-  useEffect(() => micro.ecouter(() => setRefuse(micro.refuse)), []);
+  // Le micro met un instant à s'ouvrir après « Parler » : on ne dit « je t'écoute » qu'une fois ouvert.
+  const [ouvert, setOuvert] = useState(micro.actif);
+  useEffect(() => micro.ecouter(() => (setRefuse(micro.refuse), setOuvert(micro.actif))), []);
 
   function conclure(r: Resultat, donne: string, t: number | null = null) {
     setResultat(r);
@@ -479,7 +481,9 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
   async function jugerLibre(donne: string, t: number | null) {
     setAttente(true);
     setSaisie(donne);
-    const j = await juger(ex, donne);
+    // À l'oral, l'IA reçoit aussi la lecture en kana : elle juge le son, pas l'écriture du micro.
+    const lu = oral ? enKana(donne) : null;
+    const j = await juger(ex, donne, oral ? { lecture: lu ?? donne } : undefined);
     setAttente(false);
     if (typeof j === 'string') {
       setEchec(j);
@@ -519,7 +523,7 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
   }, [ex, oral]);
 
   function ecouterMaintenant() {
-    micro.demarrer();
+    micro.relancer();
     dernier.current = null;
     setEntendu('');
     setEssai2(null);
@@ -620,7 +624,8 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
             </p>
             {resultat && (
               <p class={`phrase reponse cible ${resultat}`} lang="ja">
-                {montree}
+                <TexteJa texte={montree} mode="oui" />
+                <BoutonVoix texte={montree} />
               </p>
             )}
           </>
@@ -640,7 +645,8 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
             <p class="idee">{ex.fr}</p>
             {resultat && (
               <p class={`phrase reponse cible ${resultat}`} lang="ja">
-                {montree}
+                <TexteJa texte={montree} mode="oui" />
+                <BoutonVoix texte={montree} />
               </p>
             )}
           </>
@@ -670,7 +676,7 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
             </p>
             {resultat && (
               <p class={`phrase reponse cible ${resultat}`} lang="ja">
-                {rep.ja}
+                <TexteJa texte={rep.ja} mode="oui" />
               </p>
             )}
           </>
@@ -763,12 +769,6 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
                 </span>
               </p>
             )}
-            {!ia && rep.kana && (
-              <p class="kana" lang="ja">
-                {rep.kana}
-                <BoutonVoix texte={rep.ja} />
-              </p>
-            )}
           </div>
         )}
 
@@ -852,7 +852,8 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
         {resultat === 'faux' && saisie.trim() && !ia && (
           <Difference attendu={rep} saisie={saisie} entendu={oral} phrase={ex.palier === 1 ? { ja: phraseComplete } : undefined} />
         )}
-        {resultat === 'faux' && ia && (
+        {resultat === 'faux' && ia && oral && saisie.trim() && <Difference attendu={{ ja: montree }} saisie={saisie} entendu />}
+        {resultat === 'faux' && ia && !oral && (
           <p class="difference" lang="ja">
             <span class="etiquette">{oral ? 'Entendu' : 'Ta réponse'}</span>
             <span class="enTrop">{saisie}</span>
@@ -865,7 +866,7 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
               <span class="ecoute-point" aria-hidden="true" />
               <span class="ecoute-texte" lang="ja">
                 {parle
-                  ? entendu || 'Je t’écoute… Parle, puis « Envoyer ».'
+                  ? entendu || (ouvert ? 'Je t’écoute… Parle, puis « Envoyer ».' : 'Le micro s’ouvre…')
                   : resultat === 'faux'
                     ? essai2 === true
                       ? 'Juste au deuxième essai.'
@@ -1307,7 +1308,7 @@ function EcouteItem({
   }
 
   function ecouterMaintenant() {
-    micro.demarrer();
+    micro.relancer();
     dernier.current = null;
     setEntendu('');
     setParle(true);

@@ -56,6 +56,7 @@ export type Categorie =
   | 'ordre'
   | 'sens'
   | 'structure'
+  | 'prononciation'
   | 'aucune';
 
 export interface Jugement {
@@ -77,9 +78,9 @@ function cache(): Record<string, Jugement> {
 }
 
 /** Demande à l'IA de juger une réponse libre. Les jugements sont gardés sur l'appareil. */
-export async function juger(ex: Exercice, reponse: string): Promise<Jugement | Echec> {
+export async function juger(ex: Exercice, reponse: string, oral?: { lecture: string }): Promise<Jugement | Echec> {
   if (!iaActive()) return 'sans-ia';
-  const cle = `${ex.id}|${normaliser(reponse)}`;
+  const cle = `${ex.id}|${normaliser(reponse)}${oral ? '|oral' : ''}`;
   const connus = cache();
   if (connus[cle]) return connus[cle];
   try {
@@ -92,6 +93,7 @@ export async function juger(ex: Exercice, reponse: string): Promise<Jugement | E
         idee: ex.palier === 4 ? `Répondre à la question « ${ex.base} » (${ex.fr}) en disant : ${ex.consigne}` : ex.fr,
         attendues: ex.reponses.slice(0, 8).map((x) => x.ja),
         reponse: reponse.slice(0, 300),
+        ...(oral ? { oral } : {}),
       }),
       signal: AbortSignal.timeout(25_000),
     });

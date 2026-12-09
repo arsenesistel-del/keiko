@@ -14,6 +14,7 @@ export const CATEGORIES: Record<string, string> = {
   ordre: 'Ordre des mots',
   sens: 'Sens',
   structure: 'Structure absente',
+  prononciation: 'Prononciation',
 };
 
 /** D'où vient la faute : kata, conversation du kit, kata placé ou journal. */
