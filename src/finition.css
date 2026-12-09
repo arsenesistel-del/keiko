@@ -718,3 +718,9 @@ html[data-morph='renard'] .scene-renard { view-transition-name: renard-vitrine; 
 /* Une phrase de kata soufflée par le renard : elle passe à la ligne, et se traduit au toucher. */
 .familier-bulle.phrase { white-space: normal; max-width: min(17rem, 80vw); text-align: center; font-size: 1rem; line-height: 1.45; }
 .familier-bulle.phrase::before { content: '♪'; position: absolute; top: -0.65rem; left: -0.4rem; font-size: 0.85rem; color: var(--sceau); }
+/* Les kata N2 : une petite marque sur la case. */
+.case-kata { position: relative; }
+.case-niveau { position: absolute; top: 0.55rem; right: 0.6rem; font-size: 0.62rem; font-weight: 800; letter-spacing: 0.06em; padding: 0.1rem 0.4rem; border-radius: 6px; border: 1.5px solid currentColor; color: var(--encre-pale); }
+.niveau-n2 .case-niveau { display: none; }
+.case-kata:has(.case-niveau) .case-ja { padding-right: 2rem; }
+.niveau-n2 .case-kata:has(.case-niveau) .case-ja { padding-right: 0; }
