@@ -24,6 +24,7 @@ import {
 import { choix, pelageDe } from './garde-robe';
 import { compagnonActif, etapeForcee } from './formes';
 import { etapeDe, rangDe } from '../rang';
+import { dire as direTexte } from '../sons';
 
 export type Signal = 'juste' | 'faux' | 'palier' | 'rang' | 'onglet' | 'ecoute' | 'ecoute-fin' | 'frappe' | 'serie' | 'anneau' | 'reveil' | 'defi';
 export interface DetailSignal {
@@ -106,19 +107,32 @@ interface Props {
   ecran: string;
   /** Quelque chose de neuf l'attend dans sa garde-robe. */
   nouveau?: boolean;
+  /** Phrases modèles des kata en cours : il en souffle une quand on le touche. */
+  souffle?: Replique[];
+}
+
+/** Il souffle une phrase de kata : au premier toucher du jour, puis une fois sur trois. */
+const CLE_SOUFFLE = 'keiko.familier.souffle';
+function doitSouffler(): boolean {
+  const jour = new Date().toDateString();
+  if (localStorage.getItem(CLE_SOUFFLE) !== jour) {
+    localStorage.setItem(CLE_SOUFFLE, jour);
+    return true;
+  }
+  return Math.random() < 0.33;
 }
 
 const ECHELLE = 3;
 
-export function Familier({ force, dort, ecran, nouveau = false }: Props) {
+export function Familier({ force, dort, ecran, nouveau = false, souffle = [] }: Props) {
   const toile = useRef<HTMLCanvasElement>(null);
   const touche = useRef<HTMLDivElement>(null);
   const bulle = useRef<HTMLDivElement>(null);
-  const [replique, setReplique] = useState<{ r: Replique; fr: boolean; k: number } | null>(null);
+  const [replique, setReplique] = useState<{ r: Replique; fr: boolean; k: number; phrase?: boolean } | null>(null);
   const [actif, setActif] = useState(compagnonActif);
-  const vivant = useRef({ force, dort, ecran, nouveau });
-  vivant.current = { force, dort, ecran, nouveau };
-  const parler = useRef<(r: Replique, ms?: number) => void>(() => {});
+  const vivant = useRef({ force, dort, ecran, nouveau, souffle });
+  vivant.current = { force, dort, ecran, nouveau, souffle };
+  const parler = useRef<(r: Replique, ms?: number, phrase?: boolean) => void>(() => {});
 
   useEffect(() => {
     const f = () => setActif(compagnonActif());
@@ -258,8 +272,8 @@ export function Familier({ force, dort, ecran, nouveau = false }: Props) {
           forme: 'point',
         });
     };
-    parler.current = (r, ms = 2400) => {
-      setReplique({ r, fr: false, k: Math.random() });
+    parler.current = (r, ms = 2400, phrase = false) => {
+      setReplique({ r, fr: false, k: Math.random(), phrase });
       clearTimeout(minuterieBulle);
       minuterieBulle = setTimeout(() => setReplique(null), ms);
     };
@@ -427,6 +441,11 @@ export function Familier({ force, dort, ecran, nouveau = false }: Props) {
         // Trois touches rapides : un salto.
         faireSalto();
         emote('etoile', 900);
+      } else if (vivant.current.souffle.length && vivant.current.ecran !== 'keiko' && doitSouffler()) {
+        // Il souffle une phrase d'un kata en cours : la toucher la traduit et la fait entendre.
+        sauter(450, 8);
+        emote('note', 1200);
+        parler.current(auHasard(vivant.current.souffle), 6500, true);
       } else {
         sauter(450, 8);
         emote(Math.random() < 0.5 ? 'coeur' : 'note', 1000);
@@ -845,7 +864,16 @@ export function Familier({ force, dort, ecran, nouveau = false }: Props) {
       <canvas ref={toile} class="familier-toile" />
       <div ref={touche} class="familier-touche" title="Touche-le, caresse-le, ou garde le doigt appuyé pour sa garde-robe" />
       {replique && (
-        <div ref={bulle} key={replique.k} class="familier-bulle" style={{ opacity: 0 }} onClick={() => setReplique((r) => r && { ...r, fr: !r.fr })}>
+        <div
+          ref={bulle}
+          key={replique.k}
+          class={`familier-bulle${replique.phrase ? ' phrase' : ''}`}
+          style={{ opacity: 0 }}
+          onClick={() => {
+            if (replique.phrase && !replique.fr) void direTexte(replique.r[0]);
+            setReplique((r) => r && { ...r, fr: !r.fr });
+          }}
+        >
           <span lang="ja">{replique.r[0]}</span>
           {replique.fr && <small>{replique.r[1]}</small>}
         </div>

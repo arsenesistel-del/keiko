@@ -24,7 +24,8 @@ import { Aujourdhui } from './ecrans/aujourdhui';
 import { estPratique, journeeVide, type Journee } from './journal';
 import { aller, espaceDe, retour, useRoute } from './route';
 import { iaActive } from './ia';
-import { cleSaut, enregistrer } from './kata/moteur';
+import { cleSaut, enregistrer, estCommence, etatKata } from './kata/moteur';
+import { CATALOGUE } from './kata/catalogue';
 import { charger, sauverCarte, sauverJournee, sauverTout, type Donnees } from './stockage';
 import { fusionner, synchroniser } from './synchro';
 import { ambianceA, cleJour, type Ambiance } from './temps';
@@ -114,13 +115,23 @@ export function App() {
   const force = useMemo(() => (donnees ? bilanForce(donnees.cartes).force : 0), [donnees?.cartes]);
   // Un pelage ou un accessoire débloqué hors séance : le familier le fait savoir.
   const nouveau = useMemo(() => !!donnees && route.nom !== 'keiko' && nouveautes(stats(donnees)).length > 0, [donnees, route.nom]);
+  // Les phrases modèles des kata commencés : le renard en souffle une quand on le touche.
+  const souffle = useMemo(
+    () =>
+      donnees
+        ? CATALOGUE.filter((k) => estCommence(etatKata(k, donnees.cartes))).map((k): [string, string] => [k.exemple[0], `${k.exemple[1]} (${k.ja})`])
+        : [],
+    [donnees?.cartes],
+  );
   if (!donnees) return <main class="page" />;
   // Le familier vit au-dessus de tous les écrans ; il n'a pas de sol sur sa garde-robe et le 段位.
   const dort = route.nom === 'aujourdhui' && !estPratique(donnees.journal[cleJour(maintenant)]);
   return (
     <>
       {ecran(donnees)}
-      {route.nom !== 'familier' && route.nom !== 'rang' && <Familier force={force} dort={dort} ecran={route.nom} nouveau={nouveau} />}
+      {route.nom !== 'familier' && route.nom !== 'rang' && (
+        <Familier force={force} dort={dort} ecran={route.nom} nouveau={nouveau} souffle={souffle} />
+      )}
     </>
   );
 
