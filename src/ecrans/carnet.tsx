@@ -11,7 +11,7 @@ import { compteurs } from '../compteurs';
 import { semaine, totaux } from '../journal';
 import type { Donnees } from '../stockage';
 import { Fautes } from './fautes';
-import { BandeRang } from '../ui/rang';
+import { BandeRang, Compteur } from '../ui/rang';
 import { compagnonActif, reglerCompagnon } from '../familier/formes';
 import { force } from '../rang';
 import { ReglageIA } from './reglage-ia';
@@ -54,34 +54,42 @@ export function Carnet({ donnees, maintenant, preference, setPreference, importe
       <section class="tuiles">
         <div class="tuile">
           <span lang="ja">型</span>
-          <b>{c.paliers}</b>
+          <b>
+            <Compteur de={0} a={c.paliers} duree={700} />
+          </b>
           <small>
             palier{c.paliers > 1 ? 's' : ''} acquis · {c.commences} / {c.kata} kata commencés
           </small>
         </div>
         <div class="tuile">
           <span lang="ja">書ける</span>
-          <b>{nb(c.ecrit)}</b>
+          <b>
+            <Compteur de={0} a={c.ecrit} duree={800} delai={60} />
+          </b>
           <small>phrases écrites justes, sans indice</small>
         </div>
         <div class="tuile">
           <span lang="ja">言える</span>
-          <b>{c.dit ? nb(c.dit) : '·'}</b>
+          <b>{c.dit ? <Compteur de={0} a={c.dit} duree={800} delai={120} /> : '·'}</b>
           <small>phrases dites au micro, justes et sans indice</small>
         </div>
         <div class="tuile">
           <span lang="ja">読める</span>
-          <b>{c.lit ? nb(c.lit) : '·'}</b>
+          <b>{c.lit ? <Compteur de={0} a={c.lit} duree={800} delai={180} /> : '·'}</b>
           <small>phrases de ton Anki dans Keiko</small>
         </div>
         <div class="tuile">
           <span lang="ja">日</span>
-          <b>{tot.jours}</b>
+          <b>
+            <Compteur de={0} a={tot.jours} duree={700} delai={240} />
+          </b>
           <small>jour{tot.jours > 1 ? 's' : ''} de pratique</small>
         </div>
         <div class="tuile">
           <span lang="ja">字</span>
-          <b>{nb(tot.caracteres)}</b>
+          <b>
+            <Compteur de={0} a={tot.caracteres} duree={900} delai={300} />
+          </b>
           <small>caractères japonais tapés · {nb(cetteSemaine)} exercices cette semaine</small>
         </div>
       </section>
