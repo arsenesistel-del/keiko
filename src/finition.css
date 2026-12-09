@@ -715,3 +715,6 @@ html[data-morph='renard'] .scene-renard { view-transition-name: renard-vitrine; 
 .voir-plus { display: block; margin: 0.7rem auto 0; font: inherit; font-size: 0.9rem; padding: 0.5rem 1.1rem; border-radius: 999px; border: 1.5px dashed var(--trait); background: none; color: var(--encre-douce); cursor: pointer; }
 .voir-plus:hover, .filtre-famille:hover { border-color: var(--encre-douce); }
 @media (min-width: 900px) { .filtres-kata { margin-inline: 0; padding-inline: 0; } .puces-kata { flex-wrap: wrap; } }
+/* Une phrase de kata soufflée par le renard : elle passe à la ligne, et se traduit au toucher. */
+.familier-bulle.phrase { white-space: normal; max-width: min(17rem, 80vw); text-align: center; font-size: 1rem; line-height: 1.45; }
+.familier-bulle.phrase::before { content: '♪'; position: absolute; top: -0.65rem; left: -0.4rem; font-size: 0.85rem; color: var(--sceau); }
