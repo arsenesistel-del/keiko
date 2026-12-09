@@ -29,14 +29,33 @@ const vibrer = (ms: number | number[]) => {
   if (sonActif()) navigator.vibrate?.(ms);
 };
 
-/** Réponse juste : un petit coup de bois. */
+// La série en cours : chaque bonne réponse d'affilée sonne un cran plus haut (gamme pentatonique).
+let combo = 0;
+export const noterCombo = (n: number) => (combo = n);
+export const comboActuel = () => combo;
+const GAMME = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
+
+/** Réponse juste : un petit coup de bois, qui monte avec la série ; une étincelle aiguë quand la série prend feu. */
 export function sonJuste() {
   const c = audio();
+  const n = combo + 1;
   if (c) {
-    note(c, 880, 0, 0.12, 0.12, 'triangle');
-    note(c, 1320, 0.005, 0.09, 0.05);
+    const f = 784 * 2 ** (GAMME[Math.min(GAMME.length - 1, n - 1)] / 12);
+    note(c, f, 0, 0.12, 0.12, 'triangle');
+    note(c, f * 1.5, 0.005, 0.09, 0.05);
+    if (n >= 3) note(c, f * 2, 0.06, 0.18, 0.035);
   }
-  vibrer(12);
+  vibrer(n >= 5 ? [10, 40, 14] : 12);
+}
+
+/** Un cap de série (5, 10, 15…) : le sceau qui frappe, puis trois notes qui montent. */
+export function sonCap() {
+  const c = audio();
+  if (c) {
+    note(c, 110, 0, 0.18, 0.16, 'triangle');
+    [1318.5, 1568, 2093, 2637].forEach((f, i) => note(c, f, 0.12 + i * 0.06, 0.6 - i * 0.1, 0.05));
+  }
+  vibrer([25, 50, 15, 30, 15]);
 }
 
 /** Pas encore : un bois plus grave, discret. */

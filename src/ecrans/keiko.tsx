@@ -25,7 +25,7 @@ import { chargerLecteur, lecteur, morceaux } from '../lecture';
 import { composerSeance, suggestionDuJour, type Suggestion } from '../seance';
 import { micro, microDisponible, type Entendu } from '../micro';
 import { modePrefere, retenirMode } from '../mode';
-import { dire, sonFaux, sonJuste, sonSceau } from '../sons';
+import { comboActuel, dire, noterCombo, sonCap, sonFaux, sonJuste, sonSceau } from '../sons';
 import { noter, placeDuRate, type Canal, type Resultat } from '../srs';
 import { sauverCarte, sauverFautes, type Donnees, type Faute } from '../stockage';
 import { cleJour } from '../temps';
@@ -76,7 +76,7 @@ export function Keiko({ donnees, focus, encore, setDonnees, changerJournee, onFi
   /** Le 力 au début de la séance : la fin montre ce qui a été gagné. */
   const [forceAvant, setForceAvant] = useState(() => calculerForce(donnees.cartes));
   /** Réponses justes d'affilée, du premier coup. */
-  const [serie, setSerie] = useState(0);
+  const [serie, setSerie] = useState(() => (noterCombo(0), 0));
   const [meilleure, setMeilleure] = useState(0);
   const setMode = (m: Canal) => {
     retenirMode(m);
@@ -118,6 +118,7 @@ export function Keiko({ donnees, focus, encore, setDonnees, changerJournee, onFi
           setGagnes([]);
           setForceAvant(calculerForce(donnees.cartes));
           setSerie(0);
+          noterCombo(0);
           setMeilleure(0);
         }}
         onFin={onFin}
@@ -260,6 +261,7 @@ export function Keiko({ donnees, focus, encore, setDonnees, changerJournee, onFi
               setSerie(s2);
               setMeilleure((m) => Math.max(m, s2));
               noterSerie(s2);
+              noterCombo(s2);
               signaler('serie', { n: s2 });
             }
             const copie = [...file];
@@ -1003,16 +1005,74 @@ function Difference({ attendu, saisie, entendu }: { attendu: { ja: string; kana?
   );
 }
 
-/** Le rond du verdict : un trait d'encre qui coche, ou une vague pour « pas encore ». */
+const CAPS: Record<number, [string, string]> = {
+  5: ['見事', 'Superbe'],
+  10: ['天晴', 'Bravo !'],
+  15: ['達人', 'Maître'],
+  20: ['無双', 'Sans égal'],
+};
+
+/** Un cap de série : un grand sceau rouge frappe l'écran, puis s'efface. Posé sur le body (hors des feuilles animées). */
+function frapperSceau(n: number) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const [ja, fr] = CAPS[n] ?? CAPS[n % 20 === 0 ? 20 : 15];
+  const el = document.createElement('div');
+  el.className = 'sceau-cap';
+  el.setAttribute('aria-hidden', 'true');
+  el.innerHTML = `<div class="sceau-cap-rond"><b lang="ja">${ja}</b><small>${n} 連</small></div><p>${fr}</p>`;
+  document.body.appendChild(el);
+  document.documentElement.classList.add('secousse');
+  setTimeout(() => document.documentElement.classList.remove('secousse'), 420);
+  setTimeout(() => el.remove(), 1700);
+}
+
+/** Le rond du verdict : un trait d'encre qui coche, ou une vague pour « pas encore ». Plus la série monte, plus ça éclate. */
 function Pastille({ juste }: { juste: boolean }) {
+  // La série que cette bonne réponse atteint (elle n'est notée qu'au « Continuer »).
+  const [n] = useState(() => (juste ? comboActuel() + 1 : 0));
+  useEffect(() => {
+    if (!juste) return;
+    const racine = document.documentElement;
+    racine.style.setProperty('--eclair', `${Math.min(0.5, 0.16 + n * 0.03)}`);
+    racine.classList.remove('eclair-juste');
+    void racine.offsetWidth;
+    racine.classList.add('eclair-juste');
+    const t = setTimeout(() => racine.classList.remove('eclair-juste'), 700);
+    if (n >= 5 && n % 5 === 0) {
+      const t2 = setTimeout(() => {
+        sonCap();
+        frapperSceau(n);
+      }, 260);
+      return () => (clearTimeout(t), clearTimeout(t2));
+    }
+    return () => clearTimeout(t);
+  }, []);
+  const nb = juste ? 10 + Math.min(10, n * 2) : 0;
   return (
-    <span class={`pastille-verdict ${juste ? 'juste' : 'faux'}`} aria-hidden="true">
+    <span class={`pastille-verdict ${juste ? 'juste' : 'faux'}${n >= 5 ? ' feu' : ''}`} aria-hidden="true">
+      {juste && <span class="onde" />}
+      {juste && n >= 3 && <span class="onde deux" />}
       <svg viewBox="0 0 24 24">{juste ? <path d="M5 12.5l4.5 4.5L19 7.5" /> : <path d="M5 13c2.5-3 4.5-3 7 0s4.5 3 7 0" />}</svg>
       {juste && (
         <span class="eclats">
-          {Array.from({ length: 8 }, (_, k) => (
-            <i key={k} style={{ '--a': `${k * 45}deg` }} />
+          {Array.from({ length: nb }, (_, k) => (
+            <i
+              key={k}
+              class={k % 3 === 2 ? 'petale' : undefined}
+              style={{
+                '--a': `${(k * 360) / nb + (k % 2) * 9}deg`,
+                '--d': `${30 + ((k * 37) % 23) + Math.min(20, n * 2)}px`,
+                '--r': `${(k * 71) % 360}deg`,
+                animationDelay: `${0.06 + (k % 4) * 0.025}s`,
+              }}
+            />
           ))}
+        </span>
+      )}
+      {juste && n >= 2 && (
+        <span class="combo-vol" key={n}>
+          <span lang="ja">連</span>
+          {n}
         </span>
       )}
     </span>
