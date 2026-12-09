@@ -117,7 +117,8 @@ function pseudoKata(ep: EpisodeSaga, forme: string, sens: string): Kata {
     famille: k?.famille ?? 'relation',
     sens: (k?.sens ?? (sens || `Phrase tirée de la Saga : ${nomEpisode(ep)}`)).slice(0, 300),
     jointures: (k?.jointures ?? []).slice(0, 6),
-    exemple: ['', ''],
+    // Le modèle sert de deuxième béquille : celui du kata, jamais une ligne vide.
+    exemple: k?.exemple ?? ['', ''],
     cherche: [],
     p1: [],
     p2: [],

@@ -14,6 +14,8 @@ import {
   etatKata,
   EXERCICES,
   exercicesDuKata,
+  indices,
+  bequillesMax,
   katasActifs,
 } from './moteur';
 
@@ -192,6 +194,31 @@ describe('composition', () => {
     expect(aidesBequilles(p3[0])[1]).toBe(k.exemple[0]);
     cartes[cleExercice(p3[0].id)] = noter(undefined, 'juste', new Date('2026-12-01T10:00:00Z'));
     expect(bequilles(p3[1], cartes)).toBe(2);
+  });
+
+  it('jamais d’indice ni de béquille vide, ni d’indice qui répète une béquille', () => {
+    const plein = (t: string) => !!t.replace(/[…○　·\s]/g, '');
+    for (const e of EXERCICES.values())
+      for (let b = 0; b <= bequillesMax(e); b++) {
+        const aides = aidesBequilles(e).slice(0, b);
+        const l = indices(e, b);
+        expect(l.length, `${e.id} b${b}`).toBeGreaterThan(0);
+        for (const t of l) {
+          expect(plein(t), `${e.id} b${b} « ${t} »`).toBe(true);
+          expect(aides, `${e.id} b${b}`).not.toContain(t);
+        }
+        if (bequilles(e, {}) >= b) for (const t of aides) expect(plein(t), `${e.id} béquille b${b}`).toBe(true);
+      }
+  });
+
+  it('une phrase sans jointure (Riho) a quand même des indices, et chacun en dit plus', () => {
+    const k = { ...kataParId.get('bayokatta')!, id: 'riho', jointures: [], exemple: ['', ''] as [string, string], etiquette: '読' };
+    const e = { id: 'riho.x.3.0', kata: k, palier: 3 as const, fr: 'x', reponses: [{ ja: '日本語を勉強しています' }] };
+    const l = indices(e);
+    expect(l[0]).toBe('日本語…');
+    expect(l.length).toBe(3);
+    for (let i = 1; i < l.length; i++) expect(l[i].length).toBeGreaterThan(l[i - 1].length);
+    expect(bequilles(e, {})).toBe(0);
   });
 
   it('le vrac ne garde jamais l’ordre de la réponse', () => {
