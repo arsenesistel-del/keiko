@@ -20,6 +20,7 @@ import { REPONDRE_N3L } from './catalogue-n3l';
 import { REPONDRE_N3M } from './catalogue-n3m';
 import { REPONDRE_N3N } from './catalogue-n3n';
 import { REPONDRE_N2A } from './catalogue-n2a';
+import { REPONDRE_N2B } from './catalogue-n2b';
 
 /** [question en japonais, sa traduction, ce qu'on veut répondre, réponses]. */
 export type Ex4 = [string, string, string, string];
@@ -40,6 +41,7 @@ export const REPONDRE: Record<string, Ex4[]> = {
   ...REPONDRE_N3M,
   ...REPONDRE_N3N,
   ...REPONDRE_N2A,
+  ...REPONDRE_N2B,
   bayokatta: [
     [
       '試験はどうだった？',
