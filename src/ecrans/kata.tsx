@@ -8,6 +8,7 @@ import { avancement, estCommence, etatKata, PALIER_MAX, PALIERS, PLACER_POUR_ACQ
 import { aller, retour } from '../route';
 import type { Donnees } from '../stockage';
 import { Sceau, Traits } from '../ui/ornements';
+import { signaler } from '../familier/familier';
 
 /** La première phrase du sens, pour les cases de la carte. */
 const court = (s: string) => s.split(/ : |\. /)[0].replace(/\.$/, '');
@@ -113,7 +114,7 @@ export function CarteKata({ donnees }: { donnees: Donnees }) {
           class="cherche-kata"
           placeholder="Chercher : « même si », ても, temo…"
           value={q}
-          onInput={(ev) => setQ((ev.currentTarget as HTMLInputElement).value)}
+          onInput={(ev) => (setQ((ev.currentTarget as HTMLInputElement).value), signaler('frappe'))}
           aria-label="Chercher un kata"
         />
         <div class="puces-kata" role="tablist">
