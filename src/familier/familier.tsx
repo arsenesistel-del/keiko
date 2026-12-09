@@ -89,6 +89,14 @@ const DIT: Record<string, Replique[]> = {
     ['やったね、今週も！', 'On l’a fait, cette semaine encore !'],
   ],
   fini: [['お疲れさま！', 'Beau travail !']],
+  attrape: [
+    ['捕まえた！', 'Attrapé !'],
+    ['やった、ネズミだ！', 'Ouais, une souris !'],
+  ],
+  rate: [
+    ['逃げられた…', 'Elle m’a échappé…'],
+    ['あれ？いない…', 'Hein ? Plus rien…'],
+  ],
 };
 const auHasard = <T,>(xs: T[]) => xs[Math.floor(Math.random() * xs.length)];
 function salut(): Replique {
@@ -210,6 +218,8 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [] }: 
       /** Salto en cours (ms restantes) et atterrissage écrasé. */
       salto: 0,
       atterrit: 0,
+      /** Le bond du renard qui chasse (on touche deux fois le sol) : il court, guette, plonge. */
+      mulot: null as null | { x: number; phase: 'court' | 'guette' | 'vole'; t: number },
       etaitEnLair: false,
       solY: 0,
       oreille: 0,
@@ -477,8 +487,30 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [] }: 
     };
     addEventListener('pointermove', curseur);
     // Partout ailleurs : il regarde où on touche, et parfois il y court.
+    let dernierAppui = { t: 0, x: 0, y: 0 };
     const ailleurs = (e: PointerEvent) => {
       if ((e.target as Element | null)?.closest?.('.familier')) return;
+      // Deux touches rapides au même endroit, près de lui et pas sur un bouton : il y chasse la souris.
+      const maintenant = performance.now();
+      const double = maintenant - dernierAppui.t < 450 && Math.hypot(e.clientX - dernierAppui.x, e.clientY - dernierAppui.y) < 40;
+      dernierAppui = { t: maintenant, x: e.clientX, y: e.clientY };
+      if (
+        double &&
+        !immobile &&
+        !s.mulot &&
+        !s.bond &&
+        Math.abs(e.clientY - s.y) < 300 &&
+        !(e.target as Element | null)?.closest?.('button, a, input, textarea, select, label')
+      ) {
+        s.mulot = { x: e.clientX, phase: 'court', t: 0 };
+        s.cible = e.clientX;
+        s.joie = 1400;
+        s.pause = 0;
+        s.action = null;
+        s.regard = null;
+        emote('exclam', 600);
+        return;
+      }
       s.calme = 0;
       if (s.action?.nom === 'sieste') s.action = null;
       s.regard = { x: e.clientX, jusqua: s.t + 1200 };
@@ -659,6 +691,42 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [] }: 
         if (s.action.nom === 'courbette') sauter(420, 8);
         s.action = null;
         s.pause = 600 + Math.random() * 1800;
+      }
+      // La chasse : arrivé, il guette un instant, puis plonge le nez en avant.
+      if (s.mulot) {
+        const m = s.mulot;
+        if (endormi) s.mulot = null;
+        else if (m.phase === 'court' && s.pause > 0) {
+          m.phase = 'guette';
+          m.t = s.t + 650;
+          s.action = { nom: 'renifle', fin: s.t + 650 };
+          s.oreille = 650;
+        } else if (m.phase === 'guette' && s.t >= m.t) {
+          m.phase = 'vole';
+          s.action = null;
+          sauter(760, 24);
+        } else if (m.phase === 'vole' && s.saut <= 0) {
+          const hiver = saison === 'neige';
+          for (let i = 0; i < 12; i++) {
+            const a = Math.PI + Math.random() * Math.PI;
+            s.grains.push({
+              x: s.x / ECHELLE + (Math.random() - 0.5) * 6,
+              y: s.y / ECHELLE - 2,
+              vx: Math.cos(a) * 0.02,
+              vy: Math.sin(a) * 0.03,
+              vie: 0,
+              max: 700,
+              c: hiver ? '#ffffff' : '#c9b69a',
+              forme: hiver ? 'point' : 'carre',
+            });
+          }
+          const pris = Math.random() < 0.5;
+          emote(pris ? 'etoile' : 'question', 1200);
+          dire(pris ? 'attrape' : 'rate');
+          if (pris) s.joie = 1500;
+          s.pause = 900;
+          s.mulot = null;
+        }
       }
       let vitesse = 0;
       if (!endormi && !s.bond && !immobile) {
