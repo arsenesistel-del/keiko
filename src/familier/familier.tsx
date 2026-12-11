@@ -24,8 +24,9 @@ import {
   type Pose,
   type Yeux,
 } from './dessin';
-import { choix, pelageDe } from './garde-robe';
+import { choix, particuleDe, pelageDe, tenueDe } from './garde-robe';
 import { compagnonActif, etapeForcee } from './formes';
+import { noterMoment } from './kizuna';
 import { etapeDe, rangDe } from '../rang';
 import { dire as direTexte } from '../sons';
 
@@ -190,10 +191,12 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [] }: 
 
     let pelage = pelageDe(choix().pelage);
     const saison = saisonDe(new Date());
-    let accessoire = choix().accessoire;
+    let tenue = tenueDe(choix());
+    let particule = particuleDe(choix());
     const surChoix = () => {
       pelage = pelageDe(choix().pelage);
-      accessoire = choix().accessoire;
+      tenue = tenueDe(choix());
+      particule = particuleDe(choix());
     };
     addEventListener('keiko-familier-choix', surChoix);
 
@@ -455,6 +458,7 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [] }: 
         if (appui.bouge > 400 && !s.emote) {
           emote('coeur', 1000);
           dire('caresse', 0.6);
+          noterMoment('caresse');
           appui.bouge = 31;
         }
       }
@@ -756,7 +760,10 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [] }: 
           const pris = Math.random() < 0.5;
           emote(pris ? 'etoile' : 'question', 1200);
           dire(pris ? 'attrape' : 'rate');
-          if (pris) s.joie = 1500;
+          if (pris) {
+            s.joie = 1500;
+            noterMoment('mulot');
+          }
           s.pause = 900;
           s.mulot = null;
         }
@@ -848,7 +855,7 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [] }: 
       const soir = document.documentElement.dataset.ambiance === 'soir';
 
       // Les particules du pelage.
-      if (!immobile && pelage.particule) {
+      if (!immobile && particule) {
         const marche = vitesse > 0;
         const freq = {
           neige: marche ? 0.25 : 0.05,
@@ -864,11 +871,15 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [] }: 
           bulles: marche ? 0.18 : 0.04,
           lune: 0.05,
           arcenciel: marche ? 0.6 : 0.04,
-        }[pelage.particule];
-        if (Math.random() < freq * (dt / 16)) s.grains.push(grainDe(pelage.particule, ox + 2, oy + 4));
+          encre: marche ? 0.14 : 0.03,
+          rayons: 0.1,
+          notes: marche ? 0.06 : 0.025,
+          coeurs: marche ? 0.05 : 0.02,
+        }[particule];
+        if (Math.random() < freq * (dt / 16)) s.grains.push(grainDe(particule, ox + 2, oy + 4));
       }
       // La saison : quelques flocons, pétales ou feuilles tombent autour de lui ; l'hiver, il s'ébroue.
-      if (!immobile && saison && saison !== pelage.particule && Math.random() < 0.045 * (dt / 16)) {
+      if (!immobile && saison && saison !== particule && Math.random() < 0.045 * (dt / 16)) {
         const g = grainDe(saison, ox + 2 + (Math.random() - 0.5) * 60, oy - 14 - Math.random() * 20);
         g.max *= 1.6;
         s.grains.push(g);
@@ -882,7 +893,7 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [] }: 
         g.vie += dt;
         g.x += g.vx * dt;
         g.y += g.vy * dt;
-        if (g.forme === 'point' && g.c.startsWith('#') && g.vy < 0 && pelage.particule !== 'braises') g.vy += 0.00003 * dt;
+        if (g.forme === 'point' && g.c.startsWith('#') && g.vy < 0 && particule !== 'braises' && particule !== 'rayons') g.vy += 0.00003 * dt;
       }
       s.grains = s.grains.filter((g) => g.vie < g.max);
 
@@ -978,7 +989,7 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [] }: 
           pose: e.pose,
           etape: s.etape,
           pelage,
-          accessoire,
+          tenue,
           soir,
           aura: 0,
           yeux,
@@ -997,7 +1008,7 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [] }: 
         pose,
         etape: s.etape,
         pelage,
-        accessoire,
+        tenue,
         soir,
         aura,
         yeux,

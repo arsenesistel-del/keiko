@@ -2,9 +2,9 @@
 // liseré, l'aura, les feux follets et les petites émotions (cœur, !, ?, ♪, zZ…).
 // Aucune logique de déplacement ici : on dessine ce qu'on nous dit, là où on nous le dit.
 
-import { accessoireDe, type Pelage } from './garde-robe';
+import type { Particule, Pelage } from './garde-robe';
 
-export type Pose = 'debout' | 'marche' | 'saut' | 'couche' | 'assis' | 'renifle' | 'accroupi' | 'galop1' | 'galop2' | 'courbette';
+export type Pose = 'debout' | 'marche' | 'saut' | 'couche' | 'assis' | 'renifle' | 'accroupi' | 'galop1' | 'galop2' | 'courbette' | 'patte' | 'leve';
 export type Yeux = 'ouverts' | 'fermes' | 'heureux';
 export type Oreilles = 'normales' | 'dressees' | 'basses';
 export type Emote = 'coeur' | 'exclam' | 'question' | 'note' | 'zz' | 'goutte' | 'etoile' | 'colere';
@@ -59,12 +59,34 @@ const SPRITES: Record<Pose, string[]> = {
   galop1: [...TETE, '...BB..........BBB....', '..BB.............BB...', '.BB...............BB..', '.DD................DD.'],
   galop2: [...TETE, '.....BBBB...BBBB......', '......BB....BB........', '......BB....BB........', '......DD....DD........'],
   courbette: [],
+  patte: [],
+  leve: [],
 };
 // La courbette (on joue ?) : l'avant du corps se baisse de trois lignes, l'arrière reste haut.
 SPRITES.courbette = SPRITES.debout.map((ligne, y) => {
   const avant = y >= 3 ? SPRITES.debout[y - 3].slice(11) : '...........';
   return ligne.slice(0, 11) + (y === 15 ? '...DD.DD...' : avant);
 });
+// お手 : assis, une patte avant levée et tendue.
+SPRITES.patte = SPRITES.assis.map((ligne, y) => {
+  if (y === 10) return ligne.slice(0, 17) + 'BB' + ligne.slice(19);
+  if (y === 11) return ligne.slice(0, 17) + 'BD' + ligne.slice(19);
+  if (y >= 12) return ligne.slice(0, 15) + '..' + ligne.slice(17);
+  return ligne;
+});
+// Debout sur les pattes arrière (il fait le beau) : tout le corps remonte et se redresse.
+SPRITES.leve = [
+  VIDE,
+  VIDE,
+  ...TETE.slice(0, 7),
+  '...........BBBWWWWW...',
+  '..........BBBBBWWWW.B.',
+  '..........BBMMBBWW..D.',
+  '..........BBBMMBBB....',
+  '...........BBBBBB.....',
+  '...........BB..BB.....',
+  '...........DD..DD.....',
+];
 // Renifler : la tête descend de deux lignes.
 SPRITES.renifle = SPRITES.debout.map((ligne, y) => ligne.slice(0, 13) + (y < 2 ? '.........' : y < 9 ? TETE[y - 2].slice(13) : ligne.slice(13)));
 
@@ -82,6 +104,8 @@ const ATTACHE: Record<Pose, { x: number; y: number; bas?: boolean }> = {
   galop1: { x: 4, y: 8 },
   galop2: { x: 4, y: 8 },
   courbette: { x: 4, y: 8 },
+  patte: { x: 7, y: 13, bas: true },
+  leve: { x: 10, y: 13, bas: true },
 };
 /** Décalage de la tête (pour les accessoires), selon la pose. */
 const TETE_DY: Record<Pose, number> = {
@@ -95,6 +119,8 @@ const TETE_DY: Record<Pose, number> = {
   galop1: 0,
   galop2: 0,
   courbette: 3,
+  patte: 0,
+  leve: 2,
 };
 
 export const QUEUES = [0, 1, 2, 3, 4, 5, 7, 9];
@@ -123,7 +149,8 @@ export interface Renard {
   pose: Pose;
   etape: number;
   pelage: Pelage;
-  accessoire: string;
+  /** Les accessoires portés (un par place), dans l'ordre de dessin. */
+  tenue: string[];
   soir: boolean;
   /** 0 à 1. */
   aura: number;
@@ -173,7 +200,7 @@ export function dessinerRenard(r: Renard): { x: number; y: number; w: number; h:
         mettre(fx + x + (y < 4 && Math.sin(t / 120 + y) > 0.6 ? 1 : 0), fy + y, yeux);
       }),
     );
-    if (r.accessoire === 'chochin') accessoire(r, s, pal, 2);
+    if (r.tenue.includes('chochin')) accessoires(r, s, pal, 2, ['chochin']);
     return finir(r, px, pal, { x: fx, y: fy, w: 9, h: 11 });
   }
 
@@ -232,6 +259,17 @@ export function dessinerRenard(r: Renard): { x: number; y: number; w: number; h:
       if (ch === 'D' && pelage.id === 'niji') col = `hsl(${Math.round((t / 8 + x * 14) % 360)} 60% 35%)`;
       // Umi : l'écume court sur le dos.
       if (ch === 'B' && pelage.id === 'umi' && y <= 8 && Math.sin(t / 160 - x * 0.9) > 0.85) col = pal.W;
+      // Ukiyo : la grande vague, en estampe, qui déferle le long du dos et des flancs.
+      if (ch === 'B' && pelage.id === 'ukiyo' && y >= 7 && y <= 11) {
+        const v = Math.sin(x * 0.85 - t / 260 + y * 1.25);
+        if (v > 0.72) col = pal.D;
+        else if (v > 0.5) col = '#4f86c6';
+        else if (v < -0.92) col = pal.W;
+      }
+      // Kohaku : la lumière traverse l'ambre.
+      if (ch === 'B' && pelage.id === 'kohaku' && Math.sin(t / 420 + x * 0.55 + y * 0.8) > 0.78) col = '#ffd27a';
+      // Tenko : des reflets d'or passent sur le pelage blanc.
+      if (ch === 'B' && pelage.id === 'tenko' && Math.sin(t / 180 - x * 0.6 + y * 0.4) > 0.9) col = '#ffe9a0';
       s(x, y, col);
     }),
   );
@@ -244,7 +282,7 @@ export function dessinerRenard(r: Renard): { x: number; y: number; w: number; h:
     s(16, 5 + TETE_DY[pose], '#ff8fa8');
   }
 
-  accessoire(r, s, pal, TETE_DY[pose]);
+  accessoires(r, s, pal, TETE_DY[pose], r.tenue);
   return finir(r, px, pal, { x: ox, y: oy - 4, w: LARGEUR, h: HAUTEUR + 4 });
 
   function finir(r: Renard, pxBrut: Map<number, string>, _pal: Record<string, string>, boite: { x: number; y: number; w: number; h: number }) {
@@ -311,13 +349,24 @@ export function dessinerRenard(r: Renard): { x: number; y: number; w: number; h:
       ctx.fillRect(X, Y, 1, 1);
     };
     pos.filter((p) => !p[2]).forEach(orbe);
+    if (r.pelage.id === 'tenko' && r.etape > 0) {
+      // Le halo du renard céleste.
+      const hx = r.ox + LARGEUR / 2;
+      const hy = r.oy + 7;
+      const rayon = 16 + Math.sin(r.t / 500) * 2;
+      const g = ctx.createRadialGradient(hx, hy, 0, hx, hy, rayon);
+      g.addColorStop(0, 'rgba(255,240,180,0.32)');
+      g.addColorStop(1, 'rgba(255,240,180,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(hx - rayon, hy - rayon, rayon * 2, rayon * 2);
+    }
     for (const [k, col] of px) {
       ctx.fillStyle = col;
       ctx.fillRect(k % W, Math.floor(k / W), 1, 1);
     }
     pos.filter((p) => p[2]).forEach(orbe);
     // La lueur de la lanterne.
-    if (r.accessoire === 'chochin') {
+    if (r.tenue.includes('chochin')) {
       const lx = r.ox + vers(24);
       const ly = r.oy + 8 + Math.round(Math.sin(r.t / 400)) + TETE_DY[r.pose];
       const g = ctx.createRadialGradient(lx + 0.5, ly + 0.5, 0, lx + 0.5, ly + 0.5, 7);
@@ -331,8 +380,10 @@ export function dessinerRenard(r: Renard): { x: number; y: number; w: number; h:
 }
 
 /** Les accessoires, en coordonnées du sprite (debout), décalés selon la pose. */
-function accessoire(r: Renard, s: (x: number, y: number, c: string) => void, pal: Record<string, string>, dy: number) {
-  const a = accessoireDe(r.accessoire).id;
+function accessoires(r: Renard, s: (x: number, y: number, c: string) => void, pal: Record<string, string>, dy: number, ids: string[]) {
+  for (const a of ids) accessoire(r, s, pal, dy, a);
+}
+function accessoire(r: Renard, s: (x: number, y: number, c: string) => void, pal: Record<string, string>, dy: number, a: string) {
   const t = r.t;
   const vent = Math.sin(t / 140) > 0 ? 1 : 0;
   const v = Math.min(1, (r.vitesse ?? 0) * 30);
@@ -461,6 +512,343 @@ function accessoire(r: Renard, s: (x: number, y: number, c: string) => void, pal
     ])
       s(x, y + dy, or);
   }
+  // ——— Les nouveaux, et ceux de saison ———
+  const blanc = '#fffaf0';
+  const noir = '#2b2420';
+  const pix = (pts: [number, number][], c: string) => pts.forEach(([x, y]) => s(x, y + dy, c));
+  if (a === 'omamori') {
+    // Le cordon, puis la petite bourse brodée qui pend et se balance.
+    for (let x = 15; x <= 18; x++) s(x, 6 + dy, '#8f2d1a');
+    const b = Math.round(Math.sin(t / 300) * 0.6 + (r.pose === 'saut' ? 1 : 0));
+    pix(
+      [
+        [17 + b, 7],
+        [18 + b, 7],
+      ],
+      '#e5b24a',
+    );
+    for (let y = 8; y <= 10; y++)
+      pix(
+        [
+          [16 + b, y],
+          [17 + b, y],
+          [18 + b, y],
+          [19 + b, y],
+        ],
+        '#c4391f',
+      );
+    pix(
+      [
+        [17 + b, 9],
+        [18 + b, 9],
+      ],
+      or,
+    );
+    pix(
+      [
+        [16 + b, 10],
+        [19 + b, 10],
+      ],
+      '#8f2d1a',
+    );
+  } else if (a === 'tengu') {
+    const rouge2 = '#c8321e';
+    for (let y = 1; y <= 5; y++) for (let x = 16; x <= 21; x++) if (!(y === 1 && x > 19)) s(x, y + dy, rouge2);
+    // Le long nez, les sourcils blancs, l'œil.
+    for (let x = 22; x <= 26; x++) s(x, 4 + dy, rouge2);
+    s(26, 3 + dy, rouge2);
+    pix(
+      [
+        [17, 2],
+        [18, 2],
+        [19, 2],
+      ],
+      blanc,
+    );
+    pix([[18, 3]], noir);
+    pix(
+      [
+        [17, 5],
+        [21, 5],
+      ],
+      '#8f1d0a',
+    );
+  } else if (a === 'katana') {
+    // Le fourreau laqué en travers du dos, la garde d'or, la poignée tressée.
+    for (let k = 0; k <= 10; k++) s(3 + k, 10 - Math.round(k * 0.55), k % 4 === 0 ? '#5a1a10' : '#1d1a22');
+    pix(
+      [
+        [13, 4],
+        [14, 4],
+        [13, 5],
+      ],
+      or,
+    );
+    for (let k = 1; k <= 4; k++) s(13 + k, 4 - Math.round(k * 0.5), k % 2 ? blanc : '#1d1a22');
+  } else if (a === 'kanzashi') {
+    pix(
+      [
+        [14, 1],
+        [13, 0],
+        [15, 2],
+      ],
+      or,
+    );
+    pix([[14, 0]], '#ff8fb1');
+    const b = Math.round(Math.sin(t / 220));
+    pix(
+      [
+        [12 + b, 2],
+        [12 + b, 3],
+      ],
+      or,
+    );
+    pix([[12 + b, 4]], '#ff8fb1');
+  } else if (a === 'yuzu') {
+    const j = '#f2c12e';
+    pix(
+      [
+        [16, -1],
+        [17, -1],
+        [18, -1],
+        [15, 0],
+        [16, 0],
+        [17, 0],
+        [18, 0],
+        [19, 0],
+        [16, -2],
+        [17, -2],
+        [18, -2],
+      ],
+      j,
+    );
+    pix(
+      [
+        [16, -2],
+        [15, 0],
+      ],
+      '#d99a12',
+    );
+    pix([[17, -3]], '#6a4a1a');
+    pix(
+      [
+        [18, -4],
+        [19, -4],
+        [18, -3],
+      ],
+      '#4f9a3a',
+    );
+  } else if (a === 'noel') {
+    const rouge2 = '#d0302a';
+    for (let x = 14; x <= 20; x++) s(x, 1 + dy, blanc);
+    for (let x = 15; x <= 19; x++) s(x, 0 + dy, rouge2);
+    for (let x = 15; x <= 18; x++) s(x, -1 + dy, rouge2);
+    pix(
+      [
+        [14, -2],
+        [15, -2],
+        [16, -2],
+        [17, -2],
+      ],
+      rouge2,
+    );
+    pix(
+      [
+        [13, -2],
+        [12, -1],
+      ],
+      rouge2,
+    );
+    const b = Math.round(Math.sin(t / 260));
+    pix(
+      [
+        [11, b],
+        [12, b],
+        [11, 1 + b],
+      ],
+      blanc,
+    );
+  } else if (a === 'shishi') {
+    // La tête du lion : rouge laqué, sourcils d'or, dents blanches ; la mâchoire claque de temps en temps.
+    const laque = '#c4241a';
+    const ouvre = Math.floor(t / 180) % 9 === 0 ? 1 : 0;
+    for (let y = -3; y <= 3; y++) for (let x = 13; x <= 22; x++) if (!((y === -3 && (x < 15 || x > 20)) || (x === 22 && y < 0))) s(x, y + dy, laque);
+    pix(
+      [
+        [15, -2],
+        [16, -2],
+        [19, -2],
+        [20, -2],
+      ],
+      or,
+    );
+    pix(
+      [
+        [17, -1],
+        [20, -1],
+      ],
+      noir,
+    );
+    pix([[17, -1]], '#ffd36a');
+    for (let x = 17; x <= 22; x++) s(x, 2 + dy + ouvre, blanc);
+    for (let x = 17; x <= 22; x++) s(x, 4 + dy + ouvre * 2, laque);
+    pix([[22, 1]], noir);
+    // Le tissu vert à motifs qui couvre le dos.
+    for (let y = 1; y <= 6; y++)
+      for (let x = 6 + Math.max(0, 3 - y); x <= 12; x++)
+        s(x, y + dy + (x < 9 ? Math.round(Math.sin(t / 200 + x)) : 0), (x + y) % 3 === 0 ? blanc : '#2f7a4a');
+  } else if (a === 'oni') {
+    const rouge2 = '#d8322a';
+    for (let y = 1; y <= 5; y++) for (let x = 15; x <= 21; x++) if (!(y === 1 && (x === 15 || x === 21))) s(x, y + dy, rouge2);
+    pix(
+      [
+        [16, 0],
+        [16, -1],
+        [20, 0],
+        [20, -1],
+        [16, -2],
+      ],
+      '#f2c12e',
+    );
+    pix(
+      [
+        [17, 3],
+        [19, 3],
+      ],
+      '#ffe14d',
+    );
+    pix(
+      [
+        [16, 2],
+        [17, 2],
+        [19, 2],
+        [20, 2],
+      ],
+      noir,
+    );
+    pix(
+      [
+        [17, 5],
+        [20, 5],
+      ],
+      blanc,
+    );
+    for (let x = 14; x <= 21; x++) s(x, -0 + dy, x % 2 ? '#2b1a12' : '#3a2414');
+  } else if (a === 'dango') {
+    for (let k = 0; k <= 7; k++) s(18 + k, 6 + dy - Math.round(k * 0.3), '#c9a25a');
+    const boule = (x: number, y: number, c: string) =>
+      pix(
+        [
+          [x, y],
+          [x + 1, y],
+          [x, y + 1],
+          [x + 1, y + 1],
+        ],
+        c,
+      );
+    boule(20, 3, '#ff9fbf');
+    boule(22, 2, '#fffaf0');
+    boule(24, 1, '#8fcf6a');
+  } else if (a === 'koinobori') {
+    // La perche derrière lui, la carpe qui ondule au vent.
+    for (let y = -12; y <= 8; y++) s(10, y + dy, '#8a6a2a');
+    s(10, -13 + dy, or);
+    for (let k = 0; k <= 9; k++) {
+      const yv = -11 + Math.round(Math.sin(t / 160 - k * 0.7) * (k / 6));
+      const c = k === 0 ? '#ffffff' : k > 7 ? '#1d4fa0' : k % 2 ? '#2f6fd0' : '#d0452b';
+      s(11 + k, yv + dy, c);
+      if (k < 9) s(11 + k, yv + 1 + dy, k === 1 ? noir : k % 3 === 0 ? '#ffffff' : '#2f6fd0');
+      if (k > 1 && k < 8) s(11 + k, yv + 2 + dy, '#1d4fa0');
+    }
+  } else if (a === 'tanzaku') {
+    // Une branche de bambou sur l'épaule, des vœux en papier qui flottent.
+    for (let k = 0; k <= 11; k++) s(2 + k, 3 + dy - Math.round(k * 0.4) + 3, '#4f9a3a');
+    pix(
+      [
+        [5, 4],
+        [6, 3],
+        [9, 2],
+        [10, 1],
+      ],
+      '#7fc35a',
+    );
+    const couleurs = ['#ff8fb1', '#ffd36a', '#7fb0e0', '#b48cff'];
+    [4, 7, 10].forEach((x, i) => {
+      const b = Math.round(Math.sin(t / 250 + i));
+      const y0 = 6 - Math.round((x - 2) * 0.4) + 3;
+      pix(
+        [
+          [x + b, y0],
+          [x + b, y0 + 1],
+          [x + b, y0 + 2],
+        ],
+        couleurs[i],
+      );
+    });
+  } else if (a === 'furin') {
+    for (let x = 15; x <= 18; x++) s(x, 6 + dy, '#3a5a8a');
+    const b = Math.round(Math.sin(t / 240));
+    pix(
+      [
+        [16, 7],
+        [17, 7],
+        [18, 7],
+        [16, 8],
+        [18, 8],
+      ],
+      'rgba(190,230,255,0.95)',
+    );
+    pix([[17, 8]], '#d0452b');
+    pix(
+      [
+        [17 + b, 9],
+        [17 + b, 10],
+        [17 + b, 11],
+      ],
+      '#fffaf0',
+    );
+  } else if (a === 'usagi') {
+    for (let y = -6; y <= 0; y++) {
+      const pench = y < -3 ? 1 : 0;
+      pix(
+        [
+          [15 - pench, y],
+          [16 - pench, y],
+          [18 + pench, y],
+          [19 + pench, y],
+        ],
+        '#ffffff',
+      );
+      if (y > -6 && y < 0)
+        pix(
+          [
+            [16 - pench, y],
+            [18 + pench, y],
+          ],
+          '#ffb7c9',
+        );
+    }
+    for (let x = 14; x <= 20; x++) s(x, 1 + dy, '#e0e0ea');
+  } else if (a === 'kabocha') {
+    const o = '#f08a24';
+    for (let y = -3; y <= 1; y++)
+      for (let x = 14; x <= 20; x++)
+        if (!((y === -3 || y === 1) && (x === 14 || x === 20))) s(x, y + dy, (x === 16 || x === 18) && y > -3 ? '#c8641a' : o);
+    pix(
+      [
+        [17, -4],
+        [18, -5],
+      ],
+      '#4f9a3a',
+    );
+    pix(
+      [
+        [17, -1],
+        [19, -1],
+      ],
+      '#2b1a12',
+    );
+  }
   void pal;
 }
 
@@ -506,9 +894,9 @@ export interface Grain {
   vie: number;
   max: number;
   c: string;
-  forme: 'point' | 'carre' | 'plus' | 'eclair' | 'nuage' | 'bulle' | 'petitnuage';
+  forme: 'point' | 'carre' | 'plus' | 'eclair' | 'nuage' | 'bulle' | 'petitnuage' | 'goutte' | 'rayon' | 'note' | 'coeur';
 }
-export function grainDe(type: NonNullable<Pelage['particule']>, x: number, y: number): Grain {
+export function grainDe(type: NonNullable<Particule>, x: number, y: number): Grain {
   const r = Math.random;
   switch (type) {
     case 'neige':
@@ -619,7 +1007,53 @@ export function grainDe(type: NonNullable<Pelage['particule']>, x: number, y: nu
         c: '#d9ff7a',
         forme: 'point',
       };
+    case 'encre':
+      // Une goutte d'indigo qui tombe et s'étale.
+      return {
+        x: x + 2 + r() * 18,
+        y: y + 4 + r() * 6,
+        vx: 0,
+        vy: 0.012 + r() * 0.006,
+        vie: 0,
+        max: 700,
+        c: r() < 0.7 ? '#2f4a7a' : '#6f9be0',
+        forme: 'goutte',
+      };
+    case 'rayons':
+      return {
+        x: x + r() * 28 - 4,
+        y: y + 6 + r() * 10,
+        vx: 0,
+        vy: -0.012 - r() * 0.01,
+        vie: 0,
+        max: 1100,
+        c: r() < 0.5 ? '#fff6c8' : '#ffe27a',
+        forme: r() < 0.35 ? 'rayon' : 'point',
+      };
+    case 'notes':
+      return {
+        x: x + 6 + r() * 14,
+        y: y - 2 + r() * 4,
+        vx: (r() - 0.5) * 0.008,
+        vy: -0.012 - r() * 0.006,
+        vie: 0,
+        max: 1300,
+        c: ['#d0452b', '#3a7bd5', '#e5b24a', '#3f8f6b'][Math.floor(r() * 4)],
+        forme: 'note',
+      };
+    case 'coeurs':
+      return {
+        x: x + 6 + r() * 12,
+        y: y - 2 + r() * 4,
+        vx: (r() - 0.5) * 0.006,
+        vy: -0.01 - r() * 0.005,
+        vie: 0,
+        max: 1200,
+        c: r() < 0.6 ? '#ff6f91' : '#ffb7c9',
+        forme: 'coeur',
+      };
   }
+  return { x, y, vx: 0, vy: 0, vie: 0, max: 1, c: '#fff', forme: 'point' };
 }
 export function dessinerGrain(ctx: CanvasRenderingContext2D, g: Grain) {
   const a = g.forme === 'plus' || g.forme === 'eclair' ? Math.sin((g.vie / g.max) * Math.PI) : Math.max(0, 1 - g.vie / g.max);
@@ -660,6 +1094,36 @@ export function dessinerGrain(ctx: CanvasRenderingContext2D, g: Grain) {
     ctx.fillRect(x + 1, y - 1, 2, 1);
     ctx.fillStyle = '#c9d3e0';
     ctx.fillRect(x, y + 1, 4, 1);
+    ctx.globalAlpha = 1;
+    return;
+  }
+  if (g.forme === 'goutte') {
+    ctx.fillRect(x, y, 1, 2);
+    ctx.globalAlpha = 1;
+    return;
+  }
+  if (g.forme === 'rayon') {
+    ctx.globalAlpha = Math.sin((g.vie / g.max) * Math.PI) * 0.8;
+    ctx.fillRect(x, y, 1, 3);
+    ctx.globalAlpha = 1;
+    return;
+  }
+  if (g.forme === 'note') {
+    // ♪ : une hampe, une tête, un fanion ; elle se balance en montant.
+    ctx.globalAlpha = Math.sin((g.vie / g.max) * Math.PI);
+    const b = Math.round(Math.sin(g.vie / 150));
+    ctx.fillRect(x + b, y + 3, 2, 1);
+    ctx.fillRect(x + 1 + b, y, 1, 3);
+    ctx.fillRect(x + 2 + b, y, 1, 1);
+    ctx.globalAlpha = 1;
+    return;
+  }
+  if (g.forme === 'coeur') {
+    ctx.globalAlpha = Math.sin((g.vie / g.max) * Math.PI);
+    ctx.fillRect(x, y, 1, 1);
+    ctx.fillRect(x + 2, y, 1, 1);
+    ctx.fillRect(x, y + 1, 3, 1);
+    ctx.fillRect(x + 1, y + 2, 1, 1);
     ctx.globalAlpha = 1;
     return;
   }

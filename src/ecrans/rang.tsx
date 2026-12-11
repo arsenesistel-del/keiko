@@ -9,7 +9,7 @@ import { bilanForce, RANGS, versSuivant } from '../rang';
 import { aller, retour } from '../route';
 import type { Donnees } from '../stockage';
 import { FORMES, etapeForcee, formeSuivante } from '../familier/formes';
-import { choix } from '../familier/garde-robe';
+import { choix, particuleDe, tenueDe } from '../familier/garde-robe';
 import { estSoir, Vitrine } from '../familier/vitrine';
 import { etapeDe } from '../rang';
 import { Compteur, SceauRang } from '../ui/rang';
@@ -36,7 +36,8 @@ export function RangEcran({ donnees }: { donnees: Donnees }) {
         <button class="vers-familier" onClick={() => aller({ nom: 'familier' })} aria-label="Ouvrir sa garde-robe">
           <Vitrine
             pelage={choix().pelage}
-            accessoire={choix().accessoire}
+            tenue={tenueDe(choix())}
+            particule={particuleDe(choix())}
             etape={etapeForcee() ?? etapeDe(v.rang)}
             echelle={5}
             largeur={56}
