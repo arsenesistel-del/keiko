@@ -3,11 +3,11 @@
 
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { iaActive, juger, MESSAGE_ECHEC, type Echec, type Jugement } from '../ia';
+import { estLibre, iaActive, juger, MESSAGE_ECHEC, type Echec, type Jugement } from '../ia';
 import type { Journee } from '../journal';
 import { caracteresJaponais, difference, estKana, normaliser, toutKana } from '../kana';
 import type { Kata } from '../kata/catalogue';
-import { diagnostic, ecartOral, jugerDit, jugerKata } from '../kata/juge';
+import { diagnostic, ecartOral, jugerDit, jugerDitSouple, jugerKata } from '../kata/juge';
 import { TexteJa, useFurigana } from '../ui/furigana';
 import {
   aidesBequilles,
@@ -43,6 +43,7 @@ import { Deblocage } from '../familier/deblocage';
 import { etapeForcee } from '../familier/formes';
 import { creerLecteur, type LecteurYT } from '../ui/youtube';
 import { garderVideo, videosSuivies } from '../video';
+import { avancee, garderSeance, lireSeance, oublierSeance } from '../seance-sauvee';
 
 interface Props {
   donnees: Donnees;
@@ -70,15 +71,20 @@ const construire = (d: Donnees, focus: string | undefined, encore: boolean, cana
 
 export function Keiko({ donnees, focus, encore, setDonnees, changerJournee, onFin, sauter }: Props) {
   const [mode, setModeBrut] = useState<Canal>(modePrefere);
-  const [file, setFile] = useState<Item[]>(() => construire(donnees, focus, encore, mode));
-  const [i, setI] = useState(0);
-  const [bilan, setBilan] = useState({ exercices: 0, justes: 0, reflexes: 0 });
-  const [gagnes, setGagnes] = useState<Gagne[]>([]);
+  // Une séance laissée en route aujourd'hui reprend où elle en était, avec le même contenu.
+  const [reprise] = useState(() => lireSeance(focus ?? ''));
+  const [file, setFile] = useState<Item[]>(() => reprise?.file ?? construire(donnees, focus, encore, mode));
+  const [i, setI] = useState(reprise?.i ?? 0);
+  const [bilan, setBilan] = useState(reprise?.bilan ?? { exercices: 0, justes: 0, reflexes: 0 });
+  const [gagnes, setGagnes] = useState<Gagne[]>(reprise?.gagnes ?? []);
   /** Le 力 au début de la séance : la fin montre ce qui a été gagné. */
-  const [forceAvant, setForceAvant] = useState(() => calculerForce(donnees.cartes));
+  const [forceAvant, setForceAvant] = useState(() => reprise?.forceAvant ?? calculerForce(donnees.cartes));
   /** Réponses justes d'affilée, du premier coup. */
-  const [serie, setSerie] = useState(() => (noterCombo(0), 0));
-  const [meilleure, setMeilleure] = useState(0);
+  const [serie, setSerie] = useState(() => (noterCombo(reprise?.serie ?? 0), reprise?.serie ?? 0));
+  const [meilleure, setMeilleure] = useState(reprise?.meilleure ?? 0);
+  useEffect(() => {
+    garderSeance({ jour: cleJour(new Date()), focus: focus ?? '', file, i, bilan, gagnes, serie, meilleure, forceAvant });
+  }, [file, i]);
   const setMode = (m: Canal) => {
     retenirMode(m);
     setModeBrut(m);
@@ -99,7 +105,9 @@ export function Keiko({ donnees, focus, encore, setDonnees, changerJournee, onFi
   useEffect(() => () => micro.arreter(), []);
 
   const item = file[i] as Item | undefined;
-  const total = file.length;
+  // Le total ne compte ni les présentations ni les retours d'une faute : il ne grossit pas en route.
+  const { faites, total } = avancee(file, i);
+  const enRetour = item?.type === 'ex' && item.essai === 2;
 
   if (!item)
     return (
@@ -112,6 +120,7 @@ export function Keiko({ donnees, focus, encore, setDonnees, changerJournee, onFi
         forceApres={calculerForce(donnees.cartes)}
         onEncore={() => {
           const suite = construire(donnees, focus, true, mode);
+          oublierSeance();
           if (!suite.length) return onFin();
           setFile(suite);
           setI(0);
@@ -133,15 +142,15 @@ export function Keiko({ donnees, focus, encore, setDonnees, changerJournee, onFi
         <button class="fermer" onClick={onFin} aria-label="Arrêter">
           ✕
         </button>
-        <Pinceau part={i / total} feu={serie >= 3} />
+        <Pinceau part={total ? faites / total : 0} feu={serie >= 3} />
         {serie >= 2 ? (
           <span key={serie} class={`serie${serie >= 5 ? ' feu' : ''}`} aria-label={`${serie} justes d'affilée`}>
             <span lang="ja">連</span>
             {serie}
           </span>
         ) : (
-          <span class="compte">
-            {i + 1} / {total}
+          <span class="compte" title={enRetour ? 'Une faute qui revient : hors du compte' : undefined}>
+            {enRetour ? <>↺ {Math.min(faites, total)}</> : Math.min(faites + 1, total)} / {total}
           </span>
         )}
         {microDisponible() && (
@@ -393,6 +402,8 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
   const [essai2, setEssai2] = useState<boolean | null>(null);
   /** Ce que le micro a écrit quand c'est juste au son mais pas à l'écrit. */
   const [memeSon, setMemeSon] = useState<string | null>(null);
+  /** Juste, mais avec une voyelle parasite entendue : le mot sur la prononciation. */
+  const [accent, setAccent] = useState<string | null>(null);
   /** Palier 3 : le jugement de l'IA quand la réponse n'est pas dans les connues. */
   const [ia, setIa] = useState<Jugement | null>(null);
   const [echec, setEchec] = useState<Echec | null>(null);
@@ -519,7 +530,7 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
     setParle(false);
     dernier.current = null;
     premier.current = null;
-    return () => micro.desarmer();
+    return () => micro.couper();
   }, [ex, oral]);
 
   function ecouterMaintenant() {
@@ -537,9 +548,18 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
     });
   }
 
+  /** Annuler : l'écoute s'arrête, ce qui a été entendu est oublié ; « Parler » repart de zéro. */
+  function annuler() {
+    micro.couper();
+    dernier.current = null;
+    setEntendu('');
+    setParle(false);
+    signaler('ecoute-fin');
+  }
+
   async function envoyerOral() {
     const e = dernier.current;
-    micro.desarmer();
+    micro.couper();
     setParle(false);
     signaler('ecoute-fin');
     if (!e || !(e.fin + e.inter).trim()) return;
@@ -547,11 +567,16 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
     const ok = jugerDit(e.cands, ex.reponses, ex.palier, lire ?? undefined);
     if (resultatRef.current) {
       // Nouvel essai après une faute : pour s'entraîner, sans changer le résultat.
-      setEssai2(ok);
+      setEssai2(ok || !!(lire && jugerDitSouple(e.cands, ex.reponses, ex.palier, lire)));
       if (ok) sonJuste();
       return;
     }
-    if (ok) {
+    // Un う ou un い parasite (l'accent) ne casse pas le verdict : on le signale à part.
+    const souple = !ok && lire ? jugerDitSouple(e.cands, ex.reponses, ex.palier, lire) : null;
+    if (souple) {
+      setAccent(souple);
+      conclure(indicesRef.current ? 'aide' : 'juste', e.cands[0], premier.current);
+    } else if (ok) {
       // Juste au son, mais écrit autrement par le micro (homophone, autres kanji) : on le dit.
       setMemeSon(jugerDit(e.cands, ex.reponses, ex.palier) ? null : e.cands[0]);
       conclure(indicesRef.current ? 'aide' : 'juste', e.cands[0], premier.current);
@@ -602,7 +627,14 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
 
         {ex.palier === 4 ? (
           <>
-            <p class="consigne">Réponds à la question</p>
+            <p class="consigne">
+              Réponds à la question
+              {!estLibre(ex) && (
+                <>
+                  , avec <span lang="ja">{ex.kata.ja}</span>
+                </>
+              )}
+            </p>
             <div class="question">
               <button type="button" class="voix grande" onClick={() => dire(ex.base!)} aria-label="Réécouter la question">
                 ♪
@@ -643,6 +675,18 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
               )}
             </p>
             <p class="idee">{ex.fr}</p>
+            {estLibre(ex) && !ex.kata.kit && (
+              <p class="piste-libre">
+                {ex.kata.ja === '読' && ex.kata.sens && !ex.kata.sens.startsWith('Phrase clé') ? (
+                  <>
+                    <span class="etiquette">Tournure de l’article</span> {ex.kata.sens}
+                    <small>Une piste : toute phrase juste qui dit l’idée compte.</small>
+                  </>
+                ) : (
+                  <small>Aucune structure imposée : toute phrase juste qui dit l’idée compte.</small>
+                )}
+              </p>
+            )}
             {resultat && (
               <p class={`phrase reponse cible ${resultat}`} lang="ja">
                 <TexteJa texte={montree} mode="oui" />
@@ -824,6 +868,7 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
               </p>
             )}
             {diag && <p class="diagnostic">{diag}</p>}
+            {resultat !== 'faux' && accent && <p class="meme-son">{accent}</p>}
             {resultat !== 'faux' && memeSon && (
               <p class="meme-son">
                 Le micro a écrit <span lang="ja">{memeSon}</span> : ça se lit pareil, compté juste.
@@ -905,12 +950,19 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
         )}
 
         {oral && resultat === 'faux' && (
-          <BoutonsMicro parle={parle} entendu={entendu} onParler={ecouterMaintenant} onEnvoyer={envoyerOral} secondaire />
+          <BoutonsMicro parle={parle} entendu={entendu} onParler={ecouterMaintenant} onAnnuler={annuler} onEnvoyer={envoyerOral} secondaire />
         )}
         {!resultat ? (
           <>
             {oral ? (
-              <BoutonsMicro parle={parle} entendu={entendu} attente={attente} onParler={ecouterMaintenant} onEnvoyer={envoyerOral} />
+              <BoutonsMicro
+                parle={parle}
+                entendu={entendu}
+                attente={attente}
+                onParler={ecouterMaintenant}
+                onAnnuler={annuler}
+                onEnvoyer={envoyerOral}
+              />
             ) : (
               <button type="submit" class="principal plein-large" disabled={!saisie.trim() || attente}>
                 Valider
@@ -971,13 +1023,17 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
   );
 }
 
-/** Au micro : « Parler » ouvre l'écoute ; pendant l'écoute, « Recommencer » efface et « Envoyer » fait juger. */
+/**
+ * Au micro, deux temps seulement. « Parler » ouvre une écoute neuve ; pendant l'écoute,
+ * « Annuler » coupe tout et oublie ce qui a été entendu, « Envoyer » fait juger. Rien ne part seul.
+ */
 function BoutonsMicro({
   parle,
   entendu,
   attente,
   secondaire,
   onParler,
+  onAnnuler,
   onEnvoyer,
 }: {
   parle: boolean;
@@ -985,6 +1041,7 @@ function BoutonsMicro({
   attente?: boolean;
   secondaire?: boolean;
   onParler: () => void;
+  onAnnuler: () => void;
   onEnvoyer: () => void;
 }) {
   if (!parle)
@@ -995,22 +1052,20 @@ function BoutonsMicro({
     );
   return (
     <div class="micro-actions">
-      <button type="button" class="secondaire" onClick={onParler}>
+      <button type="button" class="secondaire annuler-micro" onClick={onAnnuler}>
         <svg
           viewBox="0 0 24 24"
           width="18"
           height="18"
           fill="none"
           stroke="currentColor"
-          stroke-width="2"
+          stroke-width="2.2"
           stroke-linecap="round"
-          stroke-linejoin="round"
           aria-hidden="true"
         >
-          <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
-          <path d="M3 3v5h5" />
+          <path d="M6 6l12 12M18 6L6 18" />
         </svg>
-        Recommencer
+        Annuler
       </button>
       <button type="button" class="principal" disabled={!entendu.trim()} onClick={onEnvoyer}>
         Envoyer
@@ -1353,7 +1408,7 @@ function EcouteItem({
 
   useEffect(() => {
     if (jouerSource === undefined) dire(phrase.ja);
-    return () => micro.desarmer();
+    return () => micro.couper();
   }, [phrase]);
   useEffect(() => micro.ecouter(() => setRefuse(micro.refuse)), []);
   useEffect(() => {
@@ -1381,9 +1436,18 @@ function EcouteItem({
     });
   }
 
+  /** Annuler : l'écoute s'arrête, ce qui a été entendu est oublié ; « Parler » repart de zéro. */
+  function annuler() {
+    micro.couper();
+    dernier.current = null;
+    setEntendu('');
+    setParle(false);
+    signaler('ecoute-fin');
+  }
+
   async function envoyerOral() {
     const e = dernier.current;
-    micro.desarmer();
+    micro.couper();
     setParle(false);
     signaler('ecoute-fin');
     if (!e || !(e.fin + e.inter).trim()) return;
@@ -1480,7 +1544,7 @@ function EcouteItem({
         ) : (
           <>
             {oral ? (
-              <BoutonsMicro parle={parle} entendu={entendu} onParler={ecouterMaintenant} onEnvoyer={envoyerOral} />
+              <BoutonsMicro parle={parle} entendu={entendu} onParler={ecouterMaintenant} onAnnuler={annuler} onEnvoyer={envoyerOral} />
             ) : (
               <button type="submit" class="principal plein-large" disabled={!saisie.trim()}>
                 Valider

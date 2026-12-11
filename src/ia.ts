@@ -77,10 +77,15 @@ function cache(): Record<string, Jugement> {
   }
 }
 
+/** Aucune structure annoncée (phrase de l'article, de la Saga sans tournure, kit Japon) : toute phrase juste compte. */
+export const estLibre = (ex: Exercice) => !!ex.kata.kit || ex.kata.ja === '読' || ex.kata.ja === 'サガ';
+
 /** Demande à l'IA de juger une réponse libre. Les jugements sont gardés sur l'appareil. */
 export async function juger(ex: Exercice, reponse: string, oral?: { lecture: string }): Promise<Jugement | Echec> {
   if (!iaActive()) return 'sans-ia';
-  const cle = `${ex.id}|${normaliser(reponse)}${oral ? '|oral' : ''}`;
+  // Article de Riho, Saga, kit Japon : aucune structure imposée, toute phrase juste compte.
+  const libre = estLibre(ex);
+  const cle = `v2|${ex.id}|${normaliser(reponse)}${oral ? '|oral' : ''}`;
   const connus = cache();
   if (connus[cle]) return connus[cle];
   try {
@@ -94,6 +99,7 @@ export async function juger(ex: Exercice, reponse: string, oral?: { lecture: str
         attendues: ex.reponses.slice(0, 8).map((x) => x.ja),
         reponse: reponse.slice(0, 300),
         ...(oral ? { oral } : {}),
+        ...(libre ? { libre } : {}),
       }),
       signal: AbortSignal.timeout(25_000),
     });

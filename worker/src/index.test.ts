@@ -243,3 +243,16 @@ describe('juger à l’oral', () => {
     expect(vus[1].system).not.toContain('DITE À VOIX HAUTE');
   });
 });
+
+describe('juger sans structure imposée', () => {
+  it('ne reproche pas la tournure quand aucune n’est annoncée (article de Riho)', async () => {
+    const vus: any[] = [];
+    const client = { messages: { create: async (x: any) => (vus.push(x), faux().messages.create()) } } as any;
+    await juger({ ...demande, libre: true }, client);
+    await juger(demande, client);
+    expect(vus[0].system).toContain('AUCUNE STRUCTURE');
+    expect(vus[0].messages[0].content).toContain('Aucune structure imposée');
+    expect(vus[0].messages[0].content).not.toContain('Structure imposée :');
+    expect(vus[1].system).not.toContain('AUCUNE STRUCTURE');
+  });
+});

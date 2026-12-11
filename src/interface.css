@@ -501,3 +501,10 @@ strong, b { font-weight: 650; }
 .detail-kata .exemple { border-left: 2px solid color-mix(in srgb, var(--fam) 40%, transparent); }
 .paliers .ouvert .palier-ja { box-shadow: 0 0 0 1.5px var(--fam, var(--encre)); color: var(--fam, var(--encre)); }
 .pied-action .lancer { box-shadow: var(--lueur-action), 0 12px 30px -10px rgba(0, 0, 0, 0.25); }
+
+/* Séance du soir, 11/12 : piste de l'article (aucune structure imposée), Annuler au micro */
+.piste-libre { margin: 0.2rem 0 0; display: grid; gap: 0.2rem; font-size: 0.95rem; color: var(--encre); }
+.piste-libre .etiquette { font-weight: 600; color: var(--encre-pale); margin-right: 0.3rem; }
+.piste-libre small { color: var(--encre-pale); font-size: 0.82rem; }
+.micro-actions .annuler-micro { color: var(--encre-pale); }
+.compte { font-variant-numeric: tabular-nums; }

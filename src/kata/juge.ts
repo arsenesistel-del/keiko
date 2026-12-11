@@ -205,3 +205,54 @@ export function ecartOral(attendu: string, entendu: string): EcartOral | null {
   if (nb <= 4) return { genre: 'mot', message: 'Quelques sons diffèrent : sans doute une forme ou une particule différente, pas juste le micro.' };
   return { genre: 'mot', message: 'Ce n’est pas la même phrase : regarde la différence ci-dessus.' };
 }
+
+/** Voyelles qu'un accent ajoute ou avale (です « desu-u », した « shta ») : la reconnaissance en change ses kanji. */
+const PARASITE = /[うぅいぃー]/g;
+const ecrase = (k: string) => k.replace(PARASITE, '');
+
+/** Ce qui sépare attendu et entendu, si ce ne sont que des う / い en trop ou en moins (et pas trop). */
+function parasites(attendu: string, entendu: string): string | null {
+  if (attendu === entendu || ecrase(attendu) !== ecrase(entendu) || ecrase(attendu).length < 2) return null;
+  const ms = difference(attendu, entendu);
+  const ecarts = ms.map((m, i) => [m, i] as const).filter(([m]) => m.etat !== 'pareil');
+  const nb = ecarts.reduce((n, [m]) => n + [...m.texte].length, 0);
+  if (!ecarts.length || nb > Math.max(2, Math.floor([...attendu].length / 6))) return null;
+  // À la toute fin, un い manquant ou en trop change la forme (ほしい / ほし…かった) : ce n'est plus un accent.
+  const [dernier, iDernier] = ecarts[ecarts.length - 1];
+  if (iDernier === ms.length - 1 && (dernier.etat === 'manque' || /[いぃ]/.test(dernier.texte))) return null;
+  const dits = ecarts.slice(0, 2).map(([m, i]) => {
+    const avant = ms
+      .slice(0, i)
+      .filter((x) => x.etat === 'pareil')
+      .map((x) => x.texte)
+      .join('');
+    const ou = avant ? `après ${[...avant].slice(-2).join('')}` : 'au début';
+    return m.etat === 'enTrop' ? `${m.texte} en trop ${ou}` : `${m.texte} avalé ${ou}`;
+  });
+  return `Entendu : ${dits.join(', ')}. C’est l’accent, compté juste. Écoute le modèle ♪.`;
+}
+
+/**
+ * Deuxième chance à l'oral, quand `jugerDit` a refusé : la même comparaison au son, mais un う ou
+ * un い en trop ou avalé ne casse pas le verdict. Rend le message sur la prononciation, ou null.
+ */
+export function jugerDitSouple(cands: string[], reponses: Reponse[], palier: 1 | 2 | 3 | 4, lire: (s: string) => string): string | null {
+  const cibles = reponses.map((r) => normaliser(r.kana ?? lire(r.ja))).filter(Boolean);
+  for (const c of cands) {
+    const f = normaliser(lire(c));
+    if (!f) continue;
+    for (const a0 of cibles) {
+      const a = palier === 1 || palier === 4 ? sansDa(a0) : a0;
+      // Une hésitation au début (« えっと ») ou, aux paliers 1 et 4, autre chose autour : on cherche la cible dans ce qui a été dit.
+      for (let i = 0; i < f.length; i++)
+        for (let j = f.length; j > i; j--) {
+          const bout = f.slice(i, j);
+          if (palier >= 2 && palier <= 3 && j !== f.length) break;
+          if (Math.abs(bout.length - a.length) > 3) continue;
+          const m = parasites(a, bout);
+          if (m) return m;
+        }
+    }
+  }
+  return null;
+}
