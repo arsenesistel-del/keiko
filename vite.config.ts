@@ -40,8 +40,8 @@ export default defineConfig({
         display_override: ['window-controls-overlay', 'standalone'],
         orientation: 'any',
         categories: ['education'],
-        background_color: '#f6f0e3',
-        theme_color: '#f6f0e3',
+        background_color: '#f5f0e6',
+        theme_color: '#f5f0e6',
         shortcuts: [
           { name: 'Le 稽古 du jour', short_name: '稽古', url: './#/keiko', icons: [{ src: 'icon-192.png', sizes: '192x192' }] },
           { name: 'Dictée', short_name: 'Dictée', url: './#/dictee', icons: [{ src: 'icon-192.png', sizes: '192x192' }] },

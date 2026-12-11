@@ -73,7 +73,7 @@ html.tatami, html.tatami body { background: #0c1120; }
 .kumite-fil { display: flex; flex-direction: column; gap: 0.9rem; flex: 1; padding-bottom: 0.5rem; }
 .kumite .bulle, .kumite .bulle.moi { max-width: 88%; padding: 0; background: none; border: none; box-shadow: none; border-radius: 0; color: inherit; animation: entrer 0.25s ease both; display: flex; flex-direction: row; gap: 0.6rem; }
 .kumite .bulle.ami { align-self: flex-start; }
-.kumite .bulle.ami > div { background: var(--papier); border: 1.5px solid var(--trait); border-bottom-width: 4px; border-radius: 18px; border-top-left-radius: 6px; padding: 0.7rem 0.95rem 0.45rem; }
+.kumite .bulle.ami > div { background: var(--papier); border: 1.5px solid var(--trait); border-radius: 18px; border-top-left-radius: 6px; padding: 0.7rem 0.95rem 0.45rem; }
 .kumite-avatar {
   flex: none; width: 2.3rem; height: 2.3rem; border-radius: 50%; display: grid; place-items: center;
   background: linear-gradient(160deg, #2d3b6b, #18203a); border: 1.5px solid var(--indigo); color: #dfe6ff;
@@ -86,7 +86,7 @@ html.tatami, html.tatami body { background: #0c1120; }
 .kumite .bulle.moi { align-self: flex-end; flex-direction: column; align-items: flex-end; gap: 0.2rem; }
 .kumite .bulle.moi .bulle-ja {
   background: linear-gradient(160deg, #e9edf9, #cfd7f0); color: #111728; padding: 0.65rem 0.95rem; border-radius: 18px; border-bottom-right-radius: 6px;
-  box-shadow: 0 4px 0 #8792b3; cursor: default;
+  box-shadow: var(--elev-1); cursor: default;
 }
 .kumite .bulle.moi.aidee .bulle-ja { background: transparent; color: var(--encre); border: 1.5px dashed var(--relief-encre); box-shadow: none; }
 .kumite .bulle-meta { margin: 0; font-size: 0.76rem; color: var(--encre-pale); font-variant-numeric: tabular-nums; }
@@ -104,12 +104,12 @@ html.tatami, html.tatami body { background: #0c1120; }
 .kumite-micro {
   flex: none; width: 4.2rem; height: 4.2rem; border-radius: 50%; border: none; display: grid; place-items: center;
   background: radial-gradient(circle at 35% 30%, #8ea3ea, #4a5fa8 70%); color: #fff; font-family: var(--serif); font-size: 1.6rem; font-weight: 800;
-  box-shadow: 0 5px 0 #2c3a6e, 0 0 26px -8px var(--indigo); transition: transform 0.1s ease;
+  box-shadow: var(--elev-1), 0 0 26px -8px var(--indigo); transition: transform 0.1s ease;
   align-self: center;
 }
-.kumite-micro:active { transform: translateY(3px); box-shadow: 0 2px 0 #2c3a6e; }
-.kumite-micro.actif { background: radial-gradient(circle at 35% 30%, #ff8a6d, var(--sceau) 70%); box-shadow: 0 5px 0 var(--sceau-fonce), 0 0 0 0 rgba(224, 88, 60, 0.6); animation: kumite-ecoute 1.3s ease-out infinite; }
-@keyframes kumite-ecoute { 0% { box-shadow: 0 5px 0 var(--sceau-fonce), 0 0 0 0 rgba(224, 88, 60, 0.55); } 100% { box-shadow: 0 5px 0 var(--sceau-fonce), 0 0 0 18px rgba(224, 88, 60, 0); } }
+.kumite-micro:active { transform: scale(0.97); box-shadow: var(--elev-1); }
+.kumite-micro.actif { background: radial-gradient(circle at 35% 30%, #ff8a6d, var(--sceau) 70%); box-shadow: var(--elev-1), 0 0 0 0 rgba(224, 88, 60, 0.6); animation: kumite-ecoute 1.3s ease-out infinite; }
+@keyframes kumite-ecoute { 0% { box-shadow: var(--elev-1), 0 0 0 0 rgba(224, 88, 60, 0.55); } 100% { box-shadow: var(--elev-1), 0 0 0 18px rgba(224, 88, 60, 0); } }
 .kumite .liens-bas { margin: 0; display: flex; justify-content: center; gap: 1.4rem; }
 .kumite-aide { display: flex; flex-direction: column; gap: 0.35rem; border-style: dashed; animation: entrer 0.25s ease both; }
 .kumite-aide p { margin: 0; }

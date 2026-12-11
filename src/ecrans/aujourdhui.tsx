@@ -13,7 +13,13 @@ import type { Donnees } from '../stockage';
 import { cleJour, dateAffichee } from '../temps';
 import { Sceau } from '../ui/ornements';
 import { force as calculerForce } from '../rang';
-import { BandeRang } from '../ui/rang';
+import { PastilleRang } from '../ui/rang';
+
+const jourLong = (d: Date) => {
+  const x = new Date(d.getTime() - 4 * 3600 * 1000);
+  const t = x.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+  return t.charAt(0).toUpperCase() + t.slice(1);
+};
 
 interface Props {
   donnees: Donnees;
@@ -83,21 +89,21 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
     );
     return () => clearTimeout(id);
   }, [releve]);
-  const nomsKata = [...new Set(exercices.map((i) => (i.type === 'ex' ? (i.ex.kata.etiquette ?? i.ex.kata.ja) : '')))];
+
+  const katas = [...new Map(exercices.flatMap((i) => (i.type === 'ex' ? [[i.ex.kata.etiquette ?? i.ex.kata.ja, i.ex.kata] as const] : []))).values()];
+  const minutes = Math.max(3, Math.round(exercices.length * 0.8));
 
   return (
     <main class="page aujourdhui">
-      <header class="entete">
-        <h1 class="titre" lang="ja">
-          稽古
-        </h1>
-        <p class="date">
-          <span lang="ja">{date.ja}</span>
-          <span class="date-fr">{date.fr}</span>
-        </p>
+      <header class="entete-app">
+        <div>
+          <p class="entete-sur">
+            {jourLong(maintenant)} <span lang="ja">· {date.ja}</span>
+          </p>
+          <h1 class="grand-titre">Aujourd'hui</h1>
+        </div>
+        <PastilleRang force={force} />
       </header>
-
-      <BandeRang force={force} />
 
       <section class="heros" data-sol>
         <p class="surtitre" lang="ja">
@@ -105,31 +111,60 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
         </p>
         {exercices.length ? (
           <>
-            <h2 class="heros-titre">
-              {exercices.length} exercices
-              <span class="doux">
-                {' '}
-                · {Math.max(3, Math.round(exercices.length * 0.8))} min
-                {canal === 'oral' ? ' · au micro' : ''}
-              </span>
-            </h2>
+            <h2 class="heros-titre">Ta séance</h2>
+            <p class="heros-duree">
+              {exercices.length} exercices · environ {minutes} min{canal === 'oral' ? ' · au micro' : ''}
+            </p>
             <ul class="programme">
-              <li lang="ja" class="programme-kata">
-                {nomsKata.map((n) => (
-                  <span key={n} class={presentes.some((k) => k.ja === n) ? 'neuf' : undefined}>
-                    {n}
+              {katas.slice(0, 4).map((k) => {
+                const neuf = presentes.some((p) => p.ja === k.ja);
+                return (
+                  <li key={k.id + (k.etiquette ?? '')} data-famille={k.famille}>
+                    <span class={`puce-programme${neuf ? ' neuf' : ''}`} lang="ja" aria-hidden="true">
+                      {neuf ? '新' : '型'}
+                    </span>
+                    <span class="programme-texte">
+                      <b lang="ja">{k.etiquette ?? k.ja}</b>
+                      <small>
+                        {neuf ? 'nouveau · ' : ''}
+                        {k.sens}
+                      </small>
+                    </span>
+                  </li>
+                );
+              })}
+              {katas.length > 4 && <li class="programme-plus">et {katas.length - 4} autres kata</li>}
+              {dues > 0 && (
+                <li>
+                  <span class="puce-programme revoir" lang="ja" aria-hidden="true">
+                    復
                   </span>
-                ))}
-              </li>
-              {dues > 0 && <li class="doux">{dues} à revoir</li>}
+                  <span class="programme-texte">
+                    <b>{dues} à revoir</b>
+                    <small>ce qui revient aujourd'hui</small>
+                  </span>
+                </li>
+              )}
               {aLoreille > 0 && (
-                <li class="doux">
-                  <span lang="ja">聞</span> {aLoreille} phrases à répéter
+                <li>
+                  <span class="puce-programme oreille" lang="ja" aria-hidden="true">
+                    聞
+                  </span>
+                  <span class="programme-texte">
+                    <b>{aLoreille} phrases à répéter</b>
+                    <small>écoute</small>
+                  </span>
                 </li>
               )}
               {passageVideo && (
-                <li class="doux">
-                  <span lang="ja">観</span> un passage de ta vidéo
+                <li>
+                  <span class="puce-programme oreille" lang="ja" aria-hidden="true">
+                    観
+                  </span>
+                  <span class="programme-texte">
+                    <b>Un passage de ta vidéo</b>
+                    <small>écoute</small>
+                  </span>
                 </li>
               )}
             </ul>
@@ -143,7 +178,7 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
             <h2 class="heros-titre" lang="ja">
               お疲れさま
             </h2>
-            <p class="doux">Le 稽古 du jour est fait. Tu peux continuer sans limite.</p>
+            <p class="heros-duree">Le 稽古 du jour est fait. Tu peux continuer sans limite.</p>
             <button class="lancer secondaire-lancer" onClick={() => aller({ nom: 'keiko', encore: true })}>
               <span lang="ja">もう一度</span>
               <small>Encore</small>
@@ -152,6 +187,7 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
         )}
       </section>
 
+      <h2 class="titre-section">Ta journée</h2>
       <section class="journee">
         <div class={`anneau${a.complet ? ' complet' : ''}`} aria-label="Anneau du jour">
           <svg viewBox="0 0 120 120" aria-hidden="true">
@@ -177,29 +213,32 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
               aria-pressed={!!j?.video}
               onClick={() => changerJournee((x) => ({ ...x, video: !x.video }))}
             >
-              {j?.video ? 'Vidéo' : '+ vidéo'}
+              Vidéo
             </button>
             <button
               class={`coche en-plus${j?.texte ? ' faite' : ''}`}
               aria-pressed={!!j?.texte}
               onClick={() => changerJournee((x) => ({ ...x, texte: !x.texte }))}
             >
-              {j?.texte ? 'Texte' : '+ texte'}
+              Texte
             </button>
           </div>
-          <ol class="jours" lang="ja" aria-label={`${faits} jours sur ${OBJECTIF_SEMAINE} cette semaine`}>
-            {sem.map((s) => (
-              <li key={s.cle} class={[s.pratique && 'pratique', s.aujourdhui && 'aujourdhui', s.futur && 'futur'].filter(Boolean).join(' ')}>
-                {s.lettre}
-              </li>
-            ))}
-          </ol>
-          <button class={`defi-mini${defiReleve(defi) ? ' releve' : ''}`} onClick={() => aller({ nom: 'semaine' })}>
-            <span lang="ja">{defi.ja}</span> {defi.titre}
-            <small>{defi.id === 'reflexe' ? (defi.fait ? `${defi.fait} s` : '…') : `${defi.fait}/${defi.but}`}</small>
-            <i aria-hidden="true">›</i>
-          </button>
+          <p class="journee-legende">{a.complet ? 'Anneau bouclé, bravo.' : 'Anki, Saga et ta séance bouclent l’anneau.'}</p>
         </div>
+      </section>
+      <section class="semaine-carte">
+        <ol class="jours" lang="ja" aria-label={`${faits} jours sur ${OBJECTIF_SEMAINE} cette semaine`}>
+          {sem.map((s) => (
+            <li key={s.cle} class={[s.pratique && 'pratique', s.aujourdhui && 'ce-jour', s.futur && 'futur'].filter(Boolean).join(' ')}>
+              {s.lettre}
+            </li>
+          ))}
+        </ol>
+        <button class={`defi-mini${defiReleve(defi) ? ' releve' : ''}`} onClick={() => aller({ nom: 'semaine' })}>
+          <span lang="ja">{defi.ja}</span> {defi.titre}
+          <small>{defi.id === 'reflexe' ? (defi.fait ? `${defi.fait} s` : '…') : `${defi.fait}/${defi.but}`}</small>
+          <i aria-hidden="true">›</i>
+        </button>
       </section>
       {suggestion && (
         <button class={`suggestion entree ${suggestion.couleur} entree-large`} onClick={() => aller(suggestion.route)}>

@@ -106,13 +106,17 @@ for (const [nom, taille] of Object.entries(formats)) {
     await page.click('.onglet >> text=Carnet');
     await page.waitForSelector('.tuiles');
 
-    // Import Anki depuis le carnet.
+    // Import Anki depuis les réglages (la roue du Carnet).
+    await page.click('.bouton-icone[aria-label=Réglages]');
+    await page.waitForSelector('main.reglages');
     await page.click('text=Importer mon Anki');
     await page.setInputFiles('input[type=file]', 'captures/essai.apkg');
     await page.waitForSelector('text=phrases dans Keiko', { timeout: 15000 });
     const importees = await page.textContent('.grand b');
     verifier(Number(importees) === PHRASES_ESSAI, `${ici} : ${importees} phrases importées au lieu de ${PHRASES_ESSAI}`);
     await page.click('text=Retour');
+    await page.waitForSelector('main.reglages');
+    await page.click('.onglet >> text=Carnet');
     await page.waitForSelector('.tuiles');
     await cap('11-carnet', true);
     await ctx.close();
@@ -333,9 +337,11 @@ for (const [nom, taille] of Object.entries(formats)) {
   await page.goto(`${base}?ambiance=jour#/carnet`, { waitUntil: 'networkidle' });
   await page.waitForSelector('.fautes li');
   verifier((await page.textContent('.fautes'))?.includes('届く'), 'carnet : faute absente');
-  verifier((await page.textContent('.reglage-ia'))?.includes('Branchée'), 'carnet : IA pas branchée');
   verifier(appels.includes('PUT /sauvegarde'), 'synchro : rien envoyé');
   await page.screenshot({ path: 'captures/telephone-jour-19-carnet-fautes.png', fullPage: true });
+  await page.click('.bouton-icone[aria-label=Réglages]');
+  await page.waitForSelector('.reglage-ia');
+  verifier((await page.textContent('.reglage-ia'))?.includes('Branchée'), 'réglages : IA pas branchée');
   await ctx.close();
 }
 
@@ -715,6 +721,7 @@ for (const [nom, taille] of Object.entries(formats)) {
   await page.click('.fermer');
   await page.waitForSelector('.outils');
   await page.click('.onglet >> text=Carnet');
+  await page.click('.bouton-icone[aria-label=Réglages]');
   await page.waitForSelector('text=Installer Keiko');
   await page.screenshot({ path: 'captures/telephone-jour-45-carnet-installer.png', fullPage: true });
   await ctx.close();
@@ -800,7 +807,7 @@ for (const [nom, taille] of Object.entries(formats)) {
   await page.click('.onglet >> text=Aujourd');
   await page.waitForSelector('.heros');
   verifier(await page.isVisible('.coche.faite >> text=Saga'), 'saga : coller l’épisode ne coche pas la Saga');
-  await page.click('text=+ vidéo');
+  await page.click('.coche >> text=Vidéo');
   verifier(await page.isVisible('.coche.faite >> text=Vidéo'), 'trace : la coche vidéo ne se fait pas');
   await page.screenshot({ path: 'captures/telephone-jour-49-aujourdhui-saga.png', fullPage: true });
   await ctx.close();
