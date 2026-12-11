@@ -81,3 +81,30 @@ describe('écart à l’oral', () => {
     expect(ecartOral('いけばよかった', 'いったらよかった')?.genre).toBe('mot');
   });
 });
+
+describe('voyelles parasites à l’oral', async () => {
+  const { jugerDitSouple, jugerDit } = await import('./juge');
+  const lire = (s: string) => s; // les essais sont déjà en kana
+  it('un う ou un い en trop ne casse pas le verdict, et le dit', () => {
+    const reps = [{ ja: 'はやくでればよかった' }];
+    expect(jugerDit(['はやくでるればよかった'], reps, 3, lire)).toBe(false);
+    expect(jugerDitSouple(['はやくでうればよかった'], reps, 3, lire)).toMatch(/う en trop après くで/);
+    expect(
+      jugerDitSouple(
+        ['えっと、ふらんすのくりすますとくらべると、ぜんぜんちがいますう'],
+        [{ ja: 'ふらんすのくりすますとくらべると、ぜんぜんちがいます' }],
+        3,
+        lire,
+      ),
+    ).toMatch(/en trop/);
+  });
+  it('une voyelle avalée aussi', () => {
+    expect(jugerDitSouple(['でればよかった'], [{ ja: 'でいればよかった' }], 1, lire)).toMatch(/い avalé/);
+  });
+  it('mais une autre phrase reste fausse', () => {
+    expect(jugerDitSouple(['はやくねればよかった'], [{ ja: 'はやくでればよかった' }], 3, lire)).toBeNull();
+    expect(jugerDitSouple(['いういういう'], [{ ja: 'いえ' }], 1, lire)).toBeNull();
+    expect(jugerDitSouple(['はなしてほしかった'], [{ ja: 'はなしてほしい' }], 1, lire)).toBeNull();
+    expect(jugerDitSouple(['たかい'], [{ ja: 'たか' }], 1, lire)).toBeNull();
+  });
+});

@@ -35,6 +35,9 @@ const SR =
 
 export const microDisponible = () => !!SR;
 
+/** Délai après l'ouverture pendant lequel un résultat définitif est un reste de l'écoute d'avant. */
+const RESTE_MS = 600;
+
 const court = (s: string) => s.replace(/[\s、。！？!?.,]/g, '');
 
 /**
@@ -69,6 +72,7 @@ class Micro {
   private iReport = -1;
   private lReport = 0;
   private gestion: Gestion | null = null;
+  private debut = 0;
 
   demarrer(): boolean {
     if (!SR) return false;
@@ -80,6 +84,7 @@ class Micro {
     r.maxAlternatives = 5;
     r.onstart = () => {
       if (r !== this.rec) return;
+      this.debut = performance.now();
       this.actif = true;
       this.base = this.longueur = 0;
       this.enCours = false;
@@ -109,6 +114,9 @@ class Micro {
     };
     r.onresult = (e) => {
       if (r !== this.rec) return;
+      // Juste après l'ouverture, un résultat déjà définitif ne peut pas venir de ce qui vient d'être
+      // dit : c'est un reste de l'écoute d'avant (Android le renvoie parfois). On l'oublie.
+      if (performance.now() - this.debut < RESTE_MS) for (let j = this.base; j < e.results.length; j++) if (e.results[j].isFinal) this.base = j + 1;
       this.longueur = e.results.length;
       let inter = '';
       let iEnCours = -1;
@@ -198,6 +206,31 @@ class Micro {
 
   desarmer() {
     this.gestion = null;
+  }
+
+  /**
+   * Coupe l'écoute et l'oublie (Annuler, Envoyer) : rien de ce qui se dit ensuite n'est gardé,
+   * et le prochain « Parler » repart d'une écoute neuve.
+   */
+  couper() {
+    this.gestion = null;
+    const ancien = this.rec;
+    this.rec = null;
+    this.longueur = 0;
+    this.enCours = false;
+    this.iEnCours = this.iReport = -1;
+    this.actif = false;
+    if (ancien) {
+      ancien.onresult = null;
+      ancien.onend = null;
+      ancien.onerror = null;
+      try {
+        ancien.abort();
+      } catch {
+        /* déjà arrêtée */
+      }
+    }
+    this.emettre();
   }
 
   arreter() {

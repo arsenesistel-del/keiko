@@ -6,6 +6,7 @@ import { useEffect, useMemo } from 'preact/hooks';
 import { videosSuivies } from '../video';
 import { defiDeLaSemaine, defiReleve, lundiDe } from '../bilan';
 import { composerSeance, suggestionDuJour } from '../seance';
+import { avancee, compte, lireSeance } from '../seance-sauvee';
 import { modePrefere } from '../mode';
 import { iaActive } from '../ia';
 import { aller } from '../route';
@@ -57,7 +58,14 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
   const faits = sem.filter((s) => s.pratique).length;
 
   const canal = modePrefere();
-  const items = useMemo(() => composerSeance(donnees, { maintenant, canal, videos: videosSuivies() }), [donnees, maintenant, canal]);
+  // Une séance commencée aujourd'hui : on montre ce qui reste, pas une nouvelle composition.
+  const enCours = useMemo(() => lireSeance('', maintenant), [donnees, maintenant]);
+  const items = useMemo(
+    () => (enCours ? enCours.file.slice(enCours.i) : composerSeance(donnees, { maintenant, canal, videos: videosSuivies() })),
+    [donnees, maintenant, canal, enCours],
+  );
+  const etapes = items.filter(compte).length;
+  const dejaFaites = enCours ? avancee(enCours.file, enCours.i).faites : 0;
   const aLoreille = items.filter((i) => i.type === 'ecoute').length;
   const defi = useMemo(() => defiDeLaSemaine(donnees.journal, maintenant), [donnees.journal, maintenant]);
   const passageVideo = items.some((i) => i.type === 'video');
@@ -91,7 +99,7 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
   }, [releve]);
 
   const katas = [...new Map(exercices.flatMap((i) => (i.type === 'ex' ? [[i.ex.kata.etiquette ?? i.ex.kata.ja, i.ex.kata] as const] : []))).values()];
-  const minutes = Math.max(3, Math.round(exercices.length * 0.8));
+  const minutes = Math.max(3, Math.round(etapes * 0.8));
 
   return (
     <main class="page aujourdhui">
@@ -109,11 +117,19 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
         <p class="surtitre" lang="ja">
           今日の稽古
         </p>
-        {exercices.length ? (
+        {etapes ? (
           <>
-            <h2 class="heros-titre">Ta séance</h2>
+            <h2 class="heros-titre">{enCours ? 'Ta séance, en pause' : 'Ta séance'}</h2>
             <p class="heros-duree">
-              {exercices.length} exercices · environ {minutes} min{canal === 'oral' ? ' · au micro' : ''}
+              {enCours ? (
+                <>
+                  {dejaFaites} faites sur {dejaFaites + etapes} · encore {etapes}, environ {minutes} min
+                </>
+              ) : (
+                <>
+                  {etapes} exercices · environ {minutes} min{canal === 'oral' ? ' · au micro' : ''}
+                </>
+              )}
             </p>
             <ul class="programme">
               {katas.slice(0, 4).map((k) => {
@@ -151,7 +167,7 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
                     聞
                   </span>
                   <span class="programme-texte">
-                    <b>{aLoreille} phrases à répéter</b>
+                    <b>{aLoreille > 1 ? `${aLoreille} phrases à répéter` : 'Une phrase à répéter'}</b>
                     <small>écoute</small>
                   </span>
                 </li>
@@ -169,8 +185,8 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
               )}
             </ul>
             <button class="lancer" onClick={() => aller({ nom: 'keiko' })}>
-              <span lang="ja">始める</span>
-              <small>Commencer</small>
+              <span lang="ja">{enCours ? '続ける' : '始める'}</span>
+              <small>{enCours ? 'Reprendre' : 'Commencer'}</small>
             </button>
           </>
         ) : (
