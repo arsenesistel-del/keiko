@@ -13,6 +13,7 @@ import {
   dessinerOmbre,
   dessinerTrace,
   dessinerFumee,
+  dessinerBalle,
   dessinerGrain,
   dessinerRenard,
   grainDe,
@@ -24,8 +25,9 @@ import {
   type Pose,
   type Yeux,
 } from './dessin';
-import { choix, pelageDe } from './garde-robe';
+import { choix, particuleDe, pelageDe, tenueDe } from './garde-robe';
 import { compagnonActif, etapeForcee } from './formes';
+import { noterMoment } from './kizuna';
 import { etapeDe, rangDe } from '../rang';
 import { dire as direTexte } from '../sons';
 
@@ -34,7 +36,22 @@ export interface DetailSignal {
   type: Signal;
   x?: number;
   n?: number;
+  /** Le kata d'un palier gagné : il en apporte le rouleau au 型. */
+  id?: string;
 }
+
+/** Les rouleaux qu'il porte, des paliers gagnés en séance jusqu'au 型. */
+const CLE_COLIS = 'keiko.familier.colis';
+const colis = (): string[] => {
+  try {
+    return JSON.parse(localStorage.getItem(CLE_COLIS) ?? '[]');
+  } catch {
+    return [];
+  }
+};
+const garderColis = (ids: string[]) => localStorage.setItem(CLE_COLIS, JSON.stringify(ids.slice(-6)));
+/** Les écrans où il s'assoit pour lire. */
+const LECTURE = new Set(['kata-detail', 'article', 'carnet', 'fautes', 'saga', 'journal']);
 export const signaler = (type: Signal, extra: Omit<DetailSignal, 'type'> = {}) =>
   dispatchEvent(new CustomEvent<DetailSignal>('keiko-compagnon', { detail: { type, ...extra } }));
 
@@ -109,6 +126,27 @@ const DIT: Record<string, Replique[]> = {
     ['燃えてきた！', 'Ça s’enflamme !'],
   ],
   eteint: [['あ、消えちゃった…', 'Oh, ils se sont éteints…']],
+  livre: [
+    ['届けたよ！', 'Je te l’ai apporté ! Un palier de plus sur ce kata.'],
+    ['巻物、ここに置くね', 'Je pose le rouleau ici.'],
+  ],
+  filante: [
+    ['流れ星だ！', 'Une étoile filante !'],
+    ['願い事しよう！', 'Faisons un vœu !'],
+  ],
+  neige: [
+    ['雪だ〜！', 'De la neige〜 !'],
+    ['冷たい！', 'C’est froid !'],
+  ],
+  balle: [
+    ['遊ぼう！', 'On joue !'],
+    ['それっ！', 'Et hop !'],
+  ],
+  vertige: [['目が回る〜', 'La tête me tourne〜']],
+  lit: [
+    ['ふむふむ…', 'Hmm hmm…'],
+    ['なるほど', 'Je vois'],
+  ],
 };
 const auHasard = <T,>(xs: T[]) => xs[Math.floor(Math.random() * xs.length)];
 function salut(): Replique {
@@ -129,6 +167,8 @@ interface Props {
   nouveau?: boolean;
   /** Phrases modèles des kata en cours : il en souffle une quand on le touche. */
   souffle?: Replique[];
+  /** Ce qu'il a à annoncer à l'accueil (une saison en cours, une tenue presque gagnée), une fois par jour. */
+  annonce?: Replique | null;
 }
 
 /** Il souffle une phrase de kata : au premier toucher du jour, puis une fois sur trois. */
@@ -154,14 +194,14 @@ export function saisonDe(d: Date): 'neige' | 'petales' | 'feuilles' | null {
   return null;
 }
 
-export function Familier({ force, dort, ecran, nouveau = false, souffle = [] }: Props) {
+export function Familier({ force, dort, ecran, nouveau = false, souffle = [], annonce = null }: Props) {
   const toile = useRef<HTMLCanvasElement>(null);
   const touche = useRef<HTMLDivElement>(null);
   const bulle = useRef<HTMLDivElement>(null);
   const [replique, setReplique] = useState<{ r: Replique; fr: boolean; k: number; phrase?: boolean } | null>(null);
   const [actif, setActif] = useState(compagnonActif);
-  const vivant = useRef({ force, dort, ecran, nouveau, souffle });
-  vivant.current = { force, dort, ecran, nouveau, souffle };
+  const vivant = useRef({ force, dort, ecran, nouveau, souffle, annonce });
+  vivant.current = { force, dort, ecran, nouveau, souffle, annonce };
   const parler = useRef<(r: Replique, ms?: number, phrase?: boolean) => void>(() => {});
 
   useEffect(() => {
@@ -190,10 +230,12 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [] }: 
 
     let pelage = pelageDe(choix().pelage);
     const saison = saisonDe(new Date());
-    let accessoire = choix().accessoire;
+    let tenue = tenueDe(choix());
+    let particule = particuleDe(choix());
     const surChoix = () => {
       pelage = pelageDe(choix().pelage);
-      accessoire = choix().accessoire;
+      tenue = tenueDe(choix());
+      particule = particuleDe(choix());
     };
     addEventListener('keiko-familier-choix', surChoix);
 
@@ -257,6 +299,15 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [] }: 
       /** Les images rémanentes quand il fonce, saute en salto ou plonge sur la souris. */
       echos: [] as { ox: number; oy: number; pose: Pose; dir: 1 | -1; tourne: number; ne: number }[],
       echoVu: 0,
+      /** La temari : il la pousse, elle roule, il lui court après. */
+      balle: null as null | { x: number; vx: number; angle: number; fin: number },
+      /** Une étoile filante qui traverse le ciel du soir. */
+      filante: null as null | { x: number; y: number; t: number },
+      colis: colis(),
+      arrive: 0,
+      livraisonVue: 0,
+      livre: false,
+      defileVers: false,
     };
     const emote = (e: Emote, ms = 1200) => (s.emote = { e, fin: s.t + ms });
     const sauter = (ms = 520, haut = 9) => {
@@ -345,6 +396,10 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [] }: 
           dire('faux', 0.5);
           break;
         case 'palier':
+          if (d.id && !s.colis.includes(d.id)) {
+            s.colis = [...s.colis, d.id];
+            garderColis(s.colis);
+          }
           s.feuxEclat = 900;
           faireSalto(720);
           eclats(28, ['#ffd36a', '#e5b24a', '#d0452b', '#ffffff'], 1.6);
@@ -455,6 +510,7 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [] }: 
         if (appui.bouge > 400 && !s.emote) {
           emote('coeur', 1000);
           dire('caresse', 0.6);
+          noterMoment('caresse');
           appui.bouge = 31;
         }
       }
@@ -576,6 +632,57 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [] }: 
       s.fumees = s.fumees.filter((f) => s.t - f.debut < 560);
       for (const f of s.fumees) dessinerFumee(ctx, Math.round(f.x), Math.round(f.y), (s.t - f.debut) / 560, f.graine, soir);
     }
+    /** Le rouleau s'envole de sa gueule jusqu'à la case du kata, qui s'illumine. */
+    const livrer = (depX: number, depY: number) => {
+      const id = s.colis[0];
+      const cas = document.querySelector<HTMLElement>(`.case-kata[href="#/kata/${CSS.escape(id)}"]`);
+      const r = cas?.getBoundingClientRect();
+      const visibleCase = r && r.width > 0 && r.bottom > 60 && r.top < innerHeight - 60;
+      if (!visibleCase && cas && !s.defileVers) {
+        // La case est plus bas : on y va.
+        s.defileVers = true;
+        cas.scrollIntoView({ block: 'center', behavior: immobile ? 'auto' : 'smooth' });
+        return;
+      }
+      if (!visibleCase && s.t - s.arrive < 2600) return;
+      s.defileVers = false;
+      s.livre = true;
+      const fin = () => {
+        s.colis = s.colis.slice(1);
+        garderColis(s.colis);
+        s.livre = false;
+      };
+      sauter(450, 9);
+      emote('etoile', 1200);
+      dire('livre');
+      if (!cas || !visibleCase || immobile) {
+        cas?.classList.add('livre');
+        setTimeout(() => cas?.classList.remove('livre'), 2400);
+        fin();
+        return;
+      }
+      const vol = document.createElement('div');
+      vol.className = 'rouleau-vol';
+      document.body.append(vol);
+      const ax = r.left + r.width / 2 - depX;
+      const ay = r.top + r.height / 2 - depY;
+      vol.style.left = `${depX - 14}px`;
+      vol.style.top = `${depY - 5}px`;
+      const anim = vol.animate(
+        [
+          { transform: 'translate(0, 0) rotate(0deg) scale(0.8)' },
+          { transform: `translate(${ax * 0.5}px, ${ay * 0.5 - 90}px) rotate(200deg) scale(1.3)`, offset: 0.5 },
+          { transform: `translate(${ax}px, ${ay}px) rotate(360deg) scale(1)` },
+        ],
+        { duration: 750, easing: 'cubic-bezier(.3,.7,.4,1)' },
+      );
+      anim.onfinish = () => {
+        vol.remove();
+        cas.classList.add('livre');
+        setTimeout(() => cas.classList.remove('livre'), 2400);
+      };
+      fin();
+    };
     const faireSalto = (ms = 620) => {
       if (immobile) return;
       s.salto = ms;
@@ -590,6 +697,37 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [] }: 
       if (s.calme > 25_000 && !enSeance) {
         s.action = { nom: 'sieste', fin: s.t + 15_000 };
         return;
+      }
+      // Ce qui dépend de l'écran et du moment.
+      const { ecran } = vivant.current;
+      const r2 = Math.random();
+      const soirIci = document.documentElement.dataset.ambiance === 'soir';
+      if (LECTURE.has(ecran) && r2 < 0.4) {
+        s.action = { nom: 'lit', fin: s.t + 5000 + Math.random() * 5000 };
+        dire('lit', 0.15);
+        return;
+      }
+      if (!enSeance && !immobile) {
+        if (ecran === 'aujourdhui' && r2 > 0.86 && !s.balle) {
+          s.balle = { x: s.x + s.dir * 30, vx: s.dir * 0.12, angle: 0, fin: s.t + 9000 };
+          emote('note', 800);
+          dire('balle', 0.5);
+          return;
+        }
+        if (r2 > 0.8 && r2 <= 0.84) {
+          s.action = { nom: 'queue', fin: s.t + 1700 };
+          return;
+        }
+        if (soirIci && r2 > 0.6 && r2 <= 0.64 && !s.filante) {
+          s.filante = { x: s.x - 160 + Math.random() * 320, y: s.y - 170 - Math.random() * 80, t: 0 };
+          s.action = { nom: 'regarde', fin: s.t + 1800 };
+          setTimeout(() => (emote('etoile', 1200), dire('filante', 0.8)), 500);
+          return;
+        }
+        if (saison === 'neige' && r2 > 0.7 && r2 <= 0.74) {
+          s.action = { nom: 'creuse', fin: s.t + 1800 };
+          return;
+        }
       }
       const heure = new Date().getHours();
       if (heure >= 22 && r < 0.12) {
@@ -664,7 +802,9 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [] }: 
           s.action = null;
         }
         s.ecoute = false;
-        if (s.action?.nom === 'ecoute') s.action = null;
+        s.arrive = s.t;
+        s.balle = null;
+        if (s.action?.nom === 'ecoute' || s.action?.nom === 'lit') s.action = null;
         if (rect && s.ongletX != null && sol?.hasAttribute('data-sol-nav')) s.cible = s.ongletX;
         else if (rect) s.cible = Math.min(rect.right - 30, Math.max(rect.left + 30, s.x));
         if (s.revient && rect) s.x = s.ongletX ?? rect.left + rect.width * (0.3 + Math.random() * 0.4);
@@ -672,6 +812,17 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [] }: 
         if (!s.salue && sol?.classList.contains('heros')) {
           s.salue = true;
           if (!vivant.current.dort) setTimeout(() => parler.current(salut()), 900);
+          // Puis, une fois par jour, ce qu'il a à annoncer (une saison, une tenue presque gagnée).
+          const a = vivant.current.annonce;
+          const jourA = new Date().toDateString();
+          if (a && !vivant.current.dort && localStorage.getItem('keiko.familier.annonce') !== jourA) {
+            localStorage.setItem('keiko.familier.annonce', jourA);
+            setTimeout(() => {
+              emote('exclam', 900);
+              sauter(420, 7);
+              parler.current(a, 5200);
+            }, 3800);
+          }
           // Le matin, la première fois : il s'étire.
           const jour = new Date().toDateString();
           if (new Date().getHours() < 11 && localStorage.getItem('keiko.familier.etire') !== jour && !vivant.current.dort) {
@@ -756,15 +907,60 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [] }: 
           const pris = Math.random() < 0.5;
           emote(pris ? 'etoile' : 'question', 1200);
           dire(pris ? 'attrape' : 'rate');
-          if (pris) s.joie = 1500;
+          if (pris) {
+            s.joie = 1500;
+            noterMoment('mulot');
+          }
           s.pause = 900;
           s.mulot = null;
+        }
+      }
+      // La temari : elle roule, rebondit sur les bords ; il la rattrape et la repousse du museau.
+      if (s.balle) {
+        const b = s.balle;
+        b.x += b.vx * dt;
+        b.vx *= Math.pow(0.9985, dt);
+        b.angle += (b.vx * dt) / 8;
+        if (b.x < xmin - 10 || b.x > xmax + 10) {
+          b.x = Math.min(xmax + 10, Math.max(xmin - 10, b.x));
+          b.vx = -b.vx * 0.7;
+        }
+        if (endormi || s.t > b.fin) s.balle = null;
+        else if (!s.action && !s.mulot) {
+          const cote = b.x >= s.x ? 1 : -1;
+          s.cible = b.x - cote * 22;
+          s.pause = 0;
+          s.joie = Math.max(s.joie, 300);
+          if (Math.abs(s.x - (b.x - cote * 22)) < 8 && Math.abs(b.vx) < 0.06) {
+            b.vx = cote * (0.16 + Math.random() * 0.14);
+            s.dir = cote as 1 | -1;
+            if (Math.random() < 0.3) sauter(300, 5);
+            if (Math.random() < 0.15) emote('note', 600);
+          }
         }
       }
       let vitesse = 0;
       if (!endormi && !s.bond && !immobile) {
         if (s.action) {
           if (s.action.nom === 'tourne' && Math.floor(s.t / 110) % 2) s.dir = (s.dir * -1) as 1 | -1;
+          // Il court après sa queue : demi-tours rapides et petits bonds, puis le vertige.
+          if (s.action.nom === 'queue') {
+            if (Math.floor(s.t / 85) % 2) s.dir = (s.dir * -1) as 1 | -1;
+            if (s.saut <= 0 && Math.random() < dt / 350) sauter(220, 3);
+            if (s.action.fin - s.t < dt * 1.5) {
+              emote('question', 1200);
+              dire('vertige', 0.6);
+            }
+          }
+          // Il creuse la neige : des flocons volent derrière lui.
+          if (s.action.nom === 'creuse' && Math.random() < dt / 90) {
+            const g = grainDe('neige', Math.round(s.x / ECHELLE) - s.dir * 4, Math.round(s.solY / ECHELLE) - 2);
+            g.vx = -s.dir * (0.01 + Math.random() * 0.02);
+            g.vy = -0.025 - Math.random() * 0.015;
+            g.max = 700;
+            s.grains.push(g);
+            if (s.action.fin - s.t < dt * 1.5) dire('neige', 0.6);
+          }
         } else if (s.pause > 0) {
           s.pause -= dt;
           if (s.pause <= 0 && Math.random() < 0.55) choisirAction();
@@ -824,9 +1020,10 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [] }: 
                   s.action?.nom === 'baille' ||
                   s.action?.nom === 'triste' ||
                   s.action?.nom === 'ecoute' ||
-                  s.action?.nom === 'kon'
+                  s.action?.nom === 'kon' ||
+                  s.action?.nom === 'lit'
                 ? 'assis'
-                : s.action?.nom === 'renifle'
+                : s.action?.nom === 'renifle' || s.action?.nom === 'creuse'
                   ? 'renifle'
                   : galope
                     ? Math.floor(s.t / 85) % 2
@@ -837,7 +1034,14 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [] }: 
                       : 'debout';
       if (galope && Math.random() < 0.15) poussiere(1, s.dir);
       s.pose = pose;
-      const yeux: Yeux = endormi || s.action?.nom === 'baille' ? 'fermes' : s.action?.nom === 'caresse' || s.joie > 1000 ? 'heureux' : 'ouverts';
+      const yeux: Yeux =
+        endormi || s.action?.nom === 'baille'
+          ? 'fermes'
+          : s.action?.nom === 'lit' && Math.floor(s.t / 2400) % 3 === 2
+            ? 'heureux'
+            : s.action?.nom === 'caresse' || s.joie > 1000
+              ? 'heureux'
+              : 'ouverts';
       if (!endormi && Math.random() < dt / 4000) s.oreille = 160;
       const oreilles: Oreilles =
         s.ecoute || s.frappe > 0 || s.regard || s.oreille > 0 ? 'dressees' : s.action?.nom === 'triste' ? 'basses' : 'normales';
@@ -848,7 +1052,7 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [] }: 
       const soir = document.documentElement.dataset.ambiance === 'soir';
 
       // Les particules du pelage.
-      if (!immobile && pelage.particule) {
+      if (!immobile && particule) {
         const marche = vitesse > 0;
         const freq = {
           neige: marche ? 0.25 : 0.05,
@@ -864,11 +1068,15 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [] }: 
           bulles: marche ? 0.18 : 0.04,
           lune: 0.05,
           arcenciel: marche ? 0.6 : 0.04,
-        }[pelage.particule];
-        if (Math.random() < freq * (dt / 16)) s.grains.push(grainDe(pelage.particule, ox + 2, oy + 4));
+          encre: marche ? 0.14 : 0.03,
+          rayons: 0.1,
+          notes: marche ? 0.06 : 0.025,
+          coeurs: marche ? 0.05 : 0.02,
+        }[particule];
+        if (Math.random() < freq * (dt / 16)) s.grains.push(grainDe(particule, ox + 2, oy + 4));
       }
       // La saison : quelques flocons, pétales ou feuilles tombent autour de lui ; l'hiver, il s'ébroue.
-      if (!immobile && saison && saison !== pelage.particule && Math.random() < 0.045 * (dt / 16)) {
+      if (!immobile && saison && saison !== particule && Math.random() < 0.045 * (dt / 16)) {
         const g = grainDe(saison, ox + 2 + (Math.random() - 0.5) * 60, oy - 14 - Math.random() * 20);
         g.max *= 1.6;
         s.grains.push(g);
@@ -882,7 +1090,7 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [] }: 
         g.vie += dt;
         g.x += g.vx * dt;
         g.y += g.vy * dt;
-        if (g.forme === 'point' && g.c.startsWith('#') && g.vy < 0 && pelage.particule !== 'braises') g.vy += 0.00003 * dt;
+        if (g.forme === 'point' && g.c.startsWith('#') && g.vy < 0 && particule !== 'braises' && particule !== 'rayons') g.vy += 0.00003 * dt;
       }
       s.grains = s.grains.filter((g) => g.vie < g.max);
 
@@ -960,6 +1168,17 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [] }: 
         ctx.arc(ox + LARGEUR / 2, oy + 8, 14 + (1 - s.flash / 900) * 10, 0, Math.PI * 2);
         ctx.fill();
       }
+      // Ce qu'il porte : sa tenue, plus le rouleau à livrer (dans la gueule), ou le livre qu'il lit.
+      const tenueVue = s.colis.length
+        ? ['makimono', ...tenue.filter((a) => a !== 'fude' && a !== 'dango')]
+        : s.action?.nom === 'lit'
+          ? [...tenue, 'livre']
+          : tenue;
+      // Au 型 : il dépose le rouleau sur la case du kata qui a gagné un palier.
+      if (s.colis.length && vivant.current.ecran === 'kata' && s.t - s.arrive > 900 && s.t - s.livraisonVue > 400 && !s.livre) {
+        s.livraisonVue = s.t;
+        livrer(x, oy * ECHELLE + 18);
+      }
       const tourne = s.salto > 0 ? Math.min(3, Math.floor((1 - s.salto / 620) * 4.4)) : 0;
       const fonce = !immobile && ((galope && (s.feux.length >= 2 || s.etape >= 5)) || s.salto > 0 || s.mulot?.phase === 'vole');
       if (fonce && s.t - s.echoVu > 50) {
@@ -978,7 +1197,7 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [] }: 
           pose: e.pose,
           etape: s.etape,
           pelage,
-          accessoire,
+          tenue,
           soir,
           aura: 0,
           yeux,
@@ -988,6 +1207,25 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [] }: 
         });
       }
       ctx.globalAlpha = 1;
+      // La balle, derrière ou devant lui selon le côté.
+      if (s.balle) dessinerBalle(ctx, s.balle.x / ECHELLE, s.solY / ECHELLE, s.balle.angle, soir);
+      // L'étoile filante : une tête blanche et sa traîne, en diagonale.
+      if (s.filante) {
+        const f = s.filante;
+        f.t += dt;
+        const k = f.t / 900;
+        if (k >= 1) s.filante = null;
+        else {
+          const fx = f.x / ECHELLE + k * 60;
+          const fy = f.y / ECHELLE + k * 22;
+          for (let i = 0; i < 9; i++) {
+            ctx.globalAlpha = (1 - i / 9) * Math.sin(k * Math.PI);
+            ctx.fillStyle = i === 0 ? '#ffffff' : '#ffe9a8';
+            ctx.fillRect(Math.round(fx - i * 2.6), Math.round(fy - i), 1, 1);
+          }
+          ctx.globalAlpha = 1;
+        }
+      }
       const boite = dessinerRenard({
         ctx,
         ox,
@@ -997,7 +1235,7 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [] }: 
         pose,
         etape: s.etape,
         pelage,
-        accessoire,
+        tenue: tenueVue,
         soir,
         aura,
         yeux,

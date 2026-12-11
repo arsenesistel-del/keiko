@@ -844,3 +844,118 @@ html.secousse body { animation: secousse 0.4s ease both; }
 .ecart-oral.mot { border-left: 3px solid var(--trait); }
 .verdict .meme-son { margin: 0; font-size: 0.92rem; color: var(--encre-douce); }
 .verdict .meme-son [lang='ja'] { font-size: 1rem; }
+
+/* ——— 狐の間 v3 : tenue par places, traînées, décors, 絆 et 芸 ——— */
+.scene-decor { position: absolute; left: 50%; top: calc(1rem - 24px); transform: translateX(-50%); pointer-events: none; -webkit-mask-image: linear-gradient(#000 82%, transparent); mask-image: linear-gradient(#000 82%, transparent); }
+.scene.avec-decor .scene-fond { opacity: 0.35; }
+.scene.avec-decor .scene-fond::after { display: none; }
+.scene.avec-decor .scene-texte { margin: 0.2rem 0.8rem 0; padding: 0.45rem 0.9rem; border-radius: 14px; background: rgba(14, 10, 8, 0.62); backdrop-filter: blur(3px); color: #f6efe0; }
+.scene.avec-decor .scene-forme, .scene.avec-decor .scene-forme [lang='ja'] { color: #e9dcc0; }
+.scene-nom { color: var(--or); }
+.deblocage-scene.avec-decor { position: relative; overflow: hidden; border-radius: 22px; width: min(336px, 88vw); height: 204px; display: grid; place-items: end center; }
+.deblocage-decor { position: absolute; left: 50%; top: 0; transform: translateX(-50%); animation: entrer 0.6s var(--doux) both; }
+
+.onglets-garde button { display: flex; flex-direction: column; align-items: center; gap: 0.05rem; padding: 0.45rem 0.2rem; }
+.onglets-garde button [lang='ja'] { font-size: 1.05rem; margin: 0; }
+.onglet-garde-nom { font-size: 0.74rem; }
+.onglets-garde button small { margin: 0; font-size: 0.68rem; }
+
+.rayon { display: flex; flex-direction: column; gap: 0.5rem; }
+.rayon h3 { margin: 0.3rem 0 0; font-size: 0.86rem; font-weight: 800; color: var(--encre-douce); letter-spacing: 0.04em; }
+.rayon h3 [lang='ja'] { font-family: var(--serif); color: var(--or); margin-right: 0.25rem; }
+.objet-vignette { position: relative; display: grid; place-items: center; border-radius: 12px; overflow: hidden; background: radial-gradient(ellipse at 50% 70%, #241b16, #140f0c); }
+.objet .objet-vignette .vitrine { background: none; position: relative; }
+.vignette-decor { position: absolute; left: 50%; top: -12px; transform: translateX(-50%); }
+.objet.de-saison { border-color: color-mix(in srgb, var(--or) 70%, var(--trait)); }
+.objet.de-saison::before { content: '今'; position: absolute; top: -0.5rem; right: -0.4rem; width: 1.6rem; height: 1.6rem; display: grid; place-items: center; border-radius: 50%; background: var(--or); color: #1a120a; font-family: var(--serif); font-weight: 800; font-size: 0.8rem; z-index: 1; animation: battre 1.4s ease-in-out infinite; }
+.maintenant { color: var(--or); }
+.saison-en-cours { border-color: var(--or); background: linear-gradient(120deg, color-mix(in srgb, var(--or) 18%, var(--papier)), var(--papier)); }
+.saison-en-cours .prochain-ja { background: var(--sceau); color: #fff; font-size: 0.85rem; }
+
+/* 絆 */
+.lien { position: static; align-self: stretch; display: flex; flex-direction: column; gap: 0.6rem; padding: 0.2rem 0.9rem 0; }
+.lien-bulle {
+  position: absolute; z-index: 2; top: 0.9rem; left: 50%; max-width: 80%; display: flex; flex-direction: column; align-items: center; gap: 0.15rem; padding: 0.5rem 0.95rem; border-radius: 16px;
+  border: 2px solid #2b2420; background: #fffaf0; color: #2b2420; font-weight: 800; animation: bulle-pop 0.32s var(--doux) both; translate: -50% 0;
+}
+.lien-bulle::before { content: ''; position: absolute; bottom: -9px; left: 58%; transform: rotate(45deg); width: 14px; height: 14px; background: #fffaf0; border-right: 2px solid #2b2420; border-bottom: 2px solid #2b2420; }
+.lien-bulle small { color: #6b5d50 !important; }
+.lien-bulle [lang='ja'] { font-family: var(--serif); font-size: 1.15rem; }
+.lien-bulle small { font-size: 0.74rem; color: var(--encre-douce); font-weight: 700; }
+.lien-bulle-aide { opacity: 0.6; }
+@keyframes bulle-pop { from { transform: scale(0.6) translateY(-8px); opacity: 0; } }
+.kizuna { display: flex; flex-direction: column; gap: 0.45rem; padding: 0.85rem 1rem; border-radius: 18px; background: var(--papier); border: 2px solid var(--trait); }
+.kizuna-tete { display: flex; align-items: center; gap: 0.75rem; }
+.kizuna-tete > span:nth-child(2) { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.kizuna-tete small { font-size: 0.72rem; font-weight: 700; color: var(--encre-douce); }
+.kizuna-tete b [lang='ja'] { font-family: var(--serif); color: var(--sceau); }
+.kizuna-ja { width: 2.6rem; height: 2.6rem; flex: none; display: grid; place-items: center; border-radius: 50%; background: #ff6f91; color: #fff; font-family: var(--serif); font-weight: 800; font-size: 1.15rem; box-shadow: 0 0 16px rgba(255, 111, 145, 0.45); }
+.kizuna-coeurs { align-self: center; grid-auto-rows: auto; display: grid; grid-template-columns: repeat(5, 0.8rem); gap: 0 0.1rem; font-size: 0.78rem; line-height: 1; }
+.kizuna-coeurs i { font-style: normal; color: var(--trait); text-align: center; }
+.kizuna-coeurs i.rempli { color: #ff6f91; }
+.kizuna-jauge .jauge-plein { background: linear-gradient(90deg, #ff8fa8, #ff6f91); }
+.kizuna > small { font-size: 0.74rem; line-height: 1.4; }
+
+/* 芸 */
+.gei { display: flex; flex-direction: column; gap: 0.55rem; position: relative; }
+.gei-liste { list-style: none; margin: 0 -0.9rem; padding: 0.3rem 0.9rem 0.4rem; display: flex; gap: 0.4rem; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; }
+.gei-liste::-webkit-scrollbar { display: none; }
+.gei-liste li { flex: none; scroll-snap-align: start; }
+.gei-aide { margin: 0; font-size: 0.72rem; font-weight: 600; color: var(--encre-douce); line-height: 1.4; }
+.gei-aide [lang='ja'] { font-family: var(--serif); color: var(--or); font-weight: 800; margin-right: 0.2rem; }
+.gei-tour { display: flex; flex-direction: column; align-items: center; padding: 0.35rem 0.65rem; border-radius: 12px; border: 2px solid var(--trait); border-bottom-width: 3px; background: var(--papier-2); color: var(--encre); }
+.gei-tour [lang='ja'] { font-family: var(--serif); font-weight: 800; font-size: 0.98rem; }
+.gei-tour small { font-size: 0.64rem; font-weight: 700; color: var(--encre-douce); }
+.gei-tour.verrou { opacity: 0.55; }
+.gei-tour.choisi { border-color: var(--or); }
+.gei-tour:active { transform: translateY(2px); border-bottom-width: 1px; }
+.gei-modele { margin: 0; font-size: 0.85rem; font-weight: 700; }
+.gei-modele b { font-family: var(--serif); color: var(--sceau); font-size: 1.05rem; }
+.gei-modele small { display: block; font-weight: 600; color: var(--encre-douce); }
+.gei-parler { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: stretch; }
+.gei-micro { flex: 1 1 12rem; }
+.gei-micro.ecoute { animation: battre 1s ease-in-out infinite; }
+.gei-tape { flex: 1 1 12rem; display: flex; gap: 0.4rem; }
+.gei-tape input { flex: 1; min-width: 0; border: 2px solid var(--trait); background: var(--papier-2); color: var(--encre); border-radius: 12px; padding: 0.55rem 0.8rem; font: inherit; font-weight: 700; }
+.gei-entendu { margin: 0; }
+.gei-entendu [lang='ja'] { font-family: var(--serif); color: var(--encre); font-weight: 800; }
+@media (prefers-reduced-motion: reduce) {
+  .lien-bulle, .gei-micro.ecoute, .objet.de-saison::before, .deblocage-decor { animation: none; }
+}
+
+.objet.verrou .objet-vignette .vitrine { opacity: 0.85; }
+.objet.verrou.de-saison .objet-vignette, .objet.verrou:has(.objet-dit b) .objet-vignette { opacity: 1; }
+
+/* Le rouleau que le renard apporte au 型, et la case qui le reçoit. */
+.rouleau-vol {
+  position: fixed; z-index: 60; width: 28px; height: 10px; pointer-events: none; border-radius: 3px;
+  background: linear-gradient(90deg, #3a2414 0 3px, #f3e6cf 3px 12px, #c4391f 12px 15px, #f3e6cf 15px 25px, #3a2414 25px);
+  box-shadow: 0 0 12px rgba(255, 211, 106, 0.8);
+}
+.case-kata.livre { animation: case-livre 2.2s var(--doux); }
+@keyframes case-livre {
+  0% { box-shadow: 0 0 0 0 rgba(255, 211, 106, 0.9); transform: scale(1); }
+  15% { box-shadow: 0 0 0 6px rgba(255, 211, 106, 0.7), 0 0 26px rgba(255, 211, 106, 0.8); transform: scale(1.06); }
+  100% { box-shadow: 0 0 0 0 rgba(255, 211, 106, 0); transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) { .case-kata.livre { animation: none; outline: 3px solid var(--or); } }
+
+/* 進化 : la nouvelle forme */
+.evolution-scene { width: min(392px, 90vw); display: grid; place-items: center; }
+.evolution-scene .vitrine { max-width: 100%; height: auto !important; }
+.evolution.phase-alterne .evolution-scene { animation: evo-pulse 0.5s ease-in-out infinite; filter: drop-shadow(0 0 18px rgba(255, 240, 200, 0.6)); }
+.evolution.phase-eclair::after { content: ''; position: fixed; inset: 0; background: #fffaf0; animation: evo-eclair 0.5s ease-out both; }
+.evolution.phase-revele .evolution-scene { animation: entrer 0.5s var(--doux) both; filter: drop-shadow(0 0 26px rgba(229, 178, 74, 0.55)); }
+.evolution-attente { margin: 0; color: #b9a88f; font-weight: 700; letter-spacing: 0.05em; }
+@keyframes evo-pulse { 50% { transform: scale(1.05); } }
+@keyframes evo-eclair { from { opacity: 0; } 30% { opacity: 1; } to { opacity: 0.9; } }
+
+/* 写真 */
+.bouton-photo {
+  position: absolute; z-index: 3; top: 0.7rem; right: 0.7rem; padding: 0.35rem 0.65rem; border-radius: 12px; border: 2px solid rgba(255, 250, 240, 0.5);
+  background: rgba(14, 10, 8, 0.55); color: #fffaf0; font-family: var(--serif); font-weight: 800; font-size: 0.9rem; backdrop-filter: blur(3px);
+}
+.bouton-photo:active { transform: scale(0.95); }
+.photo { gap: 0.8rem; overflow-y: auto; justify-content: flex-start; padding-top: 1.5rem; }
+.photo-image { width: min(88vw, 520px); aspect-ratio: 1; border-radius: 14px; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.6); image-rendering: pixelated; }
+.photo .deblocage-actions a.lancer, .photo .deblocage-actions a.discret { text-decoration: none; }

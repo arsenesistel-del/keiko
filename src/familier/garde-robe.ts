@@ -3,7 +3,8 @@
 // rien ne se perd : tout se recalcule à partir des données, seul le choix est gardé.
 
 import { defisReleves } from '../bilan';
-import { anneau, totaux } from '../journal';
+import { anneau, estPratique, totaux } from '../journal';
+import { kizuna } from './kizuna';
 import { bilanForce, rangDe } from '../rang';
 import type { Donnees } from '../stockage';
 
@@ -26,7 +27,31 @@ export interface Stats {
   videos: number;
   /** Kata commencés. */
   kata: number;
+  /** Rounds de 組手 faits. */
+  kumite: number;
+  /** Structures employées d'elles-mêmes en conversation (自). */
+  spontanes: number;
+  /** 絆 : le lien avec le familier (points, ne redescend jamais). */
+  kizuna: number;
+  /** Les objets de saison gagnés (un jour de pratique dans leur période, n'importe quelle année). */
+  saisons: string[];
 }
+
+export type CleStat = Exclude<keyof Stats, 'saisons'>;
+
+const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+function jourMois(mmjj: string) {
+  const [m, j] = mmjj.split('-').map(Number);
+  return `${j === 1 ? '1er' : j} ${MOIS[m - 1]}`;
+}
+/** Le jour (« AAAA-MM-JJ ») tombe-t-il dans la période ? */
+export function dansSaison(jour: string, s: Saison): boolean {
+  const mj = jour.slice(5);
+  return s.du <= s.au ? mj >= s.du && mj <= s.au : mj >= s.du || mj <= s.au;
+}
+/** La saison est-elle en cours aujourd'hui ? */
+export const saisonEnCours = (s: Saison, d = new Date()) =>
+  dansSaison(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, s);
 
 /** Passages compris dans les vidéos suivies (gardées sur l'appareil). */
 function passagesCompris(): number {
@@ -45,6 +70,9 @@ export function noterSerie(n: number) {
 }
 
 export function stats(d: Pick<Donnees, 'cartes' | 'journal' | 'riho'>): Stats {
+  const pratiques = Object.entries(d.journal)
+    .filter(([, j]) => estPratique(j))
+    .map(([k]) => k);
   const b = bilanForce(d.cartes);
   const js = Object.values(d.journal);
   const dites = Object.entries(d.cartes).filter(([k, e]) => k.startsWith('kata:') && k.endsWith(':oral') && e.nets?.length).length;
@@ -64,6 +92,10 @@ export function stats(d: Pick<Donnees, 'cartes' | 'journal' | 'riho'>): Stats {
     defis: defisReleves(d.journal, new Date()),
     videos: passagesCompris(),
     kata: b.commences,
+    kumite: js.reduce((n, j) => n + (j.kumite ?? 0), 0),
+    spontanes: Object.keys(d.cartes).filter((k) => k.startsWith('spontane:')).length,
+    kizuna: kizuna(d.journal).niveau.n,
+    saisons: [...SAISONNIERS, ...DECORS].filter((o) => o.saison && pratiques.some((k) => dansSaison(k, o.saison!))).map((o) => o.id),
   };
 }
 
@@ -81,6 +113,10 @@ export type Particule =
   | 'bulles'
   | 'lune'
   | 'arcenciel'
+  | 'encre'
+  | 'rayons'
+  | 'notes'
+  | 'coeurs'
   | null;
 
 export interface Pelage {
@@ -98,7 +134,7 @@ export interface Pelage {
   /** Couleurs de l'aura. */
   aura: [string, string];
   condition: string;
-  cle: keyof Stats;
+  cle: CleStat;
   seuil: number;
 }
 
@@ -294,7 +330,102 @@ PELAGES.push(
   },
 );
 
-export type Accroche = 'tete' | 'cou' | 'cote';
+/** Où se porte un accessoire : on peut en combiner un par place. */
+PELAGES.push(
+  {
+    id: 'inari',
+    ja: '稲荷',
+    nom: 'Inari',
+    dit: 'Le blanc des renards messagers du sanctuaire, marques vermillon, une poussière d’or.',
+    c: { B: '#fbf6ec', D: '#d8cbb4', W: '#ffffff', M: '#d0452b', E: '#d0452b', N: '#d0452b', O: '#ff7a4a', Y: '#ffe08a' },
+    contour: 'rgba(110,40,20,0.7)',
+    particule: 'paillettes',
+    aura: ['rgba(255,122,74,0.55)', 'rgba(255,224,138,0.55)'],
+    condition: '10 structures employées d’elles-mêmes en 組手 (自)',
+    cle: 'spontanes',
+    seuil: 10,
+  },
+  {
+    id: 'ai',
+    ja: '藍',
+    nom: 'Ai',
+    dit: 'Teint à l’indigo comme un vieux kimono, il laisse des gouttes d’encre bleue.',
+    c: { B: '#2f4a7a', D: '#18284a', W: '#e9eef8', M: '#f3f6ff', E: '#ffd36a', N: '#0e1830', O: '#6f9be0', Y: '#dfe9ff' },
+    contour: 'rgba(10,20,40,0.6)',
+    particule: 'encre',
+    aura: ['rgba(111,155,224,0.55)', 'rgba(223,233,255,0.5)'],
+    condition: '10 rounds de 組手',
+    cle: 'kumite',
+    seuil: 10,
+  },
+  {
+    id: 'kohaku',
+    ja: '琥珀',
+    nom: 'Kohaku',
+    dit: 'Ambre translucide : la lumière passe à travers lui.',
+    c: { B: '#e8a33c', D: '#a8601a', W: '#fff3d6', M: '#ffd98a', E: '#5a2a08', N: '#5a2a08', O: '#ffc860', Y: '#fff2c0' },
+    contour: 'rgba(90,42,8,0.7)',
+    particule: 'lucioles',
+    aura: ['rgba(255,200,96,0.6)', 'rgba(255,242,192,0.55)'],
+    condition: '100 jours de pratique',
+    cle: 'jours',
+    seuil: 100,
+  },
+  {
+    id: 'ukiyo',
+    ja: '浮世',
+    nom: 'Ukiyo',
+    dit: 'Une estampe vivante : la grande vague déferle sur son dos.',
+    c: { B: '#e9dfc4', D: '#1f3c66', W: '#fffaf0', M: '#1f3c66', E: '#1f3c66', N: '#1f3c66', O: '#4f86c6', Y: '#fffaf0' },
+    contour: 'rgba(31,60,102,0.8)',
+    particule: 'bulles',
+    aura: ['rgba(79,134,198,0.5)', 'rgba(255,250,240,0.6)'],
+    condition: '5 articles de Riho préparés',
+    cle: 'riho',
+    seuil: 5,
+  },
+  {
+    id: 'ume',
+    ja: '梅',
+    nom: 'Ume',
+    dit: 'Le rouge prune des fleurs qui ouvrent sous la neige : la constance.',
+    c: { B: '#b8325a', D: '#6e1734', W: '#fff0f4', M: '#ffd36a', E: '#fff0f4', N: '#3a0a1a', O: '#ff7aa0', Y: '#fff0f4' },
+    contour: 'rgba(60,10,26,0.7)',
+    particule: 'petales',
+    aura: ['rgba(255,122,160,0.55)', 'rgba(255,240,244,0.55)'],
+    condition: 'L’anneau fermé 30 jours',
+    cle: 'anneaux',
+    seuil: 30,
+  },
+  {
+    id: 'tenko',
+    ja: '天狐',
+    nom: 'Tenko',
+    dit: 'Le renard céleste, mille ans d’âge : blanc, or, et une lumière qui monte de lui.',
+    c: { B: '#fffdf4', D: '#e8d49a', W: '#ffffff', M: '#f0b93a', E: '#3aa0ff', N: '#c48a1a', O: '#ffe27a', Y: '#ffffff' },
+    contour: 'rgba(196,138,26,0.75)',
+    particule: 'rayons',
+    aura: ['rgba(255,226,122,0.7)', 'rgba(255,255,255,0.7)'],
+    condition: 'Atteindre 三段',
+    cle: 'rang',
+    seuil: 12,
+  },
+);
+
+export type Place = 'tete' | 'visage' | 'cou' | 'objet';
+export const PLACES: { id: Place; ja: string; nom: string }[] = [
+  { id: 'tete', ja: '頭', nom: 'Tête' },
+  { id: 'visage', ja: '顔', nom: 'Visage' },
+  { id: 'cou', ja: '首', nom: 'Cou' },
+  { id: 'objet', ja: '物', nom: 'Objet' },
+];
+
+/** Une période de l'année (« MM-JJ »), qui peut passer le Nouvel An. */
+export interface Saison {
+  du: string;
+  au: string;
+  fete: string;
+}
 
 export interface Accessoire {
   id: string;
@@ -302,85 +433,103 @@ export interface Accessoire {
   nom: string;
   dit: string;
   condition: string;
-  cle: keyof Stats;
+  cle: CleStat;
   seuil: number;
+  place: Place;
+  /** Objet de saison : gagné en pratiquant un jour dans la période, de n'importe quelle année. */
+  saison?: Saison;
 }
 
-export const ACCESSOIRES: Accessoire[] = [
-  { id: 'aucun', ja: '無', nom: 'Rien', dit: 'Le pelage seul.', condition: 'Toujours', cle: 'jours', seuil: 0 },
-  {
-    id: 'hachimaki',
-    ja: '鉢巻',
-    nom: 'Hachimaki',
-    dit: 'Le bandeau de l’effort, ses rubans flottent quand il court.',
-    condition: 'Un premier palier acquis',
-    cle: 'paliers',
-    seuil: 1,
-  },
-  {
-    id: 'suzu',
-    ja: '鈴',
-    nom: 'Grelot',
-    dit: 'Un collier rouge et un grelot d’or qui tinte quand il saute.',
-    condition: '5 jours de pratique',
-    cle: 'jours',
-    seuil: 5,
-  },
-  {
-    id: 'hana',
-    ja: '花',
-    nom: 'Fleur',
-    dit: 'Une fleur glissée derrière l’oreille.',
-    condition: 'Un article de Riho préparé',
-    cle: 'riho',
-    seuil: 1,
-  },
-  {
-    id: 'megane',
-    ja: '眼鏡',
-    nom: 'Lunettes',
-    dit: 'Des lunettes rondes de lettré.',
-    condition: '1 000 caractères japonais tapés',
-    cle: 'caracteres',
-    seuil: 1000,
-  },
-  {
-    id: 'kitsunemen',
-    ja: '狐面',
-    nom: 'Masque',
-    dit: 'Un masque de renard des fêtes, porté sur le côté.',
-    condition: 'Atteindre 七級',
-    cle: 'rang',
-    seuil: 3,
-  },
-  {
-    id: 'eri',
-    ja: '襟巻',
-    nom: 'Écharpe',
-    dit: 'Une longue écharpe rouge qui vole derrière lui.',
-    condition: '200 exercices faits',
-    cle: 'exercices',
-    seuil: 200,
-  },
-  {
-    id: 'chochin',
-    ja: '提灯',
-    nom: 'Lanterne',
-    dit: 'Une lanterne qui flotte devant lui et éclaire le chemin.',
-    condition: '30 phrases bien entendues (聞)',
-    cle: 'ecoutes',
-    seuil: 30,
-  },
-  {
-    id: 'kabuto',
-    ja: '兜',
-    nom: 'Kabuto',
-    dit: 'Le casque du guerrier, croissant d’or au front.',
-    condition: '50 paliers acquis',
-    cle: 'paliers',
-    seuil: 50,
-  },
-];
+const PLACE_DE: Record<string, Place> = {
+  hachimaki: 'tete',
+  suzu: 'cou',
+  hana: 'tete',
+  megane: 'visage',
+  kitsunemen: 'visage',
+  eri: 'cou',
+  chochin: 'objet',
+  kabuto: 'tete',
+  fude: 'objet',
+  kasa: 'tete',
+  zukin: 'tete',
+};
+
+export const ACCESSOIRES: Accessoire[] = (
+  [
+    {
+      id: 'hachimaki',
+      ja: '鉢巻',
+      nom: 'Hachimaki',
+      dit: 'Le bandeau de l’effort, ses rubans flottent quand il court.',
+      condition: 'Un premier palier acquis',
+      cle: 'paliers',
+      seuil: 1,
+    },
+    {
+      id: 'suzu',
+      ja: '鈴',
+      nom: 'Grelot',
+      dit: 'Un collier rouge et un grelot d’or qui tinte quand il saute.',
+      condition: '5 jours de pratique',
+      cle: 'jours',
+      seuil: 5,
+    },
+    {
+      id: 'hana',
+      ja: '花',
+      nom: 'Fleur',
+      dit: 'Une fleur glissée derrière l’oreille.',
+      condition: 'Un article de Riho préparé',
+      cle: 'riho',
+      seuil: 1,
+    },
+    {
+      id: 'megane',
+      ja: '眼鏡',
+      nom: 'Lunettes',
+      dit: 'Des lunettes rondes de lettré.',
+      condition: '1 000 caractères japonais tapés',
+      cle: 'caracteres',
+      seuil: 1000,
+    },
+    {
+      id: 'kitsunemen',
+      ja: '狐面',
+      nom: 'Masque',
+      dit: 'Un masque de renard des fêtes, porté sur le côté.',
+      condition: 'Atteindre 七級',
+      cle: 'rang',
+      seuil: 3,
+    },
+    {
+      id: 'eri',
+      ja: '襟巻',
+      nom: 'Écharpe',
+      dit: 'Une longue écharpe rouge qui vole derrière lui.',
+      condition: '200 exercices faits',
+      cle: 'exercices',
+      seuil: 200,
+    },
+    {
+      id: 'chochin',
+      ja: '提灯',
+      nom: 'Lanterne',
+      dit: 'Une lanterne qui flotte devant lui et éclaire le chemin.',
+      condition: '30 phrases bien entendues (聞)',
+      cle: 'ecoutes',
+      seuil: 30,
+    },
+    {
+      id: 'kabuto',
+      ja: '兜',
+      nom: 'Kabuto',
+      dit: 'Le casque du guerrier, croissant d’or au front.',
+      condition: '50 paliers acquis',
+      cle: 'paliers',
+      seuil: 50,
+    },
+  ] as Omit<Accessoire, 'place'>[]
+).map((a) => ({ ...a, place: PLACE_DE[a.id] }));
 
 ACCESSOIRES.push(
   {
@@ -391,6 +540,7 @@ ACCESSOIRES.push(
     condition: '3 000 caractères japonais tapés',
     cle: 'caracteres',
     seuil: 3000,
+    place: 'objet',
   },
   {
     id: 'kasa',
@@ -400,6 +550,7 @@ ACCESSOIRES.push(
     condition: '3 défis de la semaine relevés',
     cle: 'defis',
     seuil: 3,
+    place: 'tete',
   },
   {
     id: 'zukin',
@@ -409,34 +560,359 @@ ACCESSOIRES.push(
     condition: '20 passages de vidéo compris',
     cle: 'videos',
     seuil: 20,
+    place: 'tete',
+  },
+  {
+    id: 'omamori',
+    ja: 'お守り',
+    nom: 'Omamori',
+    dit: 'Un porte-bonheur de sanctuaire pendu au cou, brodé d’or.',
+    condition: '5 rounds de 組手',
+    cle: 'kumite',
+    seuil: 5,
+    place: 'cou',
+  },
+  {
+    id: 'tengu',
+    ja: '天狗',
+    nom: 'Masque de tengu',
+    dit: 'Le masque rouge au long nez des esprits de la montagne.',
+    condition: '10 structures employées d’elles-mêmes en 組手 (自)',
+    cle: 'spontanes',
+    seuil: 10,
+    place: 'visage',
+  },
+  {
+    id: 'katana',
+    ja: '刀',
+    nom: 'Katana',
+    dit: 'Un sabre dans son fourreau laqué, porté en travers du dos.',
+    condition: '100 paliers acquis',
+    cle: 'paliers',
+    seuil: 100,
+    place: 'objet',
+  },
+  {
+    id: 'kanzashi',
+    ja: '簪',
+    nom: 'Kanzashi',
+    dit: 'Une épingle à cheveux à pampilles d’or qui se balancent.',
+    condition: '絆 au niveau 4',
+    cle: 'kizuna',
+    seuil: 4,
+    place: 'tete',
   },
 );
 
-export const estDebloque = (x: { cle: keyof Stats; seuil: number }, s: Stats) => s[x.cle] >= x.seuil;
-export const avancee = (x: { cle: keyof Stats; seuil: number }, s: Stats) => (x.seuil ? Math.min(1, s[x.cle] / x.seuil) : 1);
+/** Les objets de saison : ils reviennent chaque année, gagnés pour toujours dès un jour de pratique dans la période. */
+export const SAISONNIERS: Accessoire[] = (
+  [
+    {
+      id: 'yuzu',
+      ja: '柚子',
+      nom: 'Yuzu',
+      dit: 'Un yuzu posé sur la tête, comme dans le bain du solstice d’hiver.',
+      saison: { du: '12-15', au: '12-25', fete: '冬至' },
+      place: 'tete',
+    },
+    {
+      id: 'noel',
+      ja: 'サンタ帽',
+      nom: 'Bonnet de Noël',
+      dit: 'Le bonnet rouge à pompon blanc. Au Japon, Noël se fête au poulet frit et au gâteau aux fraises.',
+      saison: { du: '12-20', au: '12-26', fete: 'クリスマス' },
+      place: 'tete',
+    },
+    {
+      id: 'shishi',
+      ja: '獅子頭',
+      nom: 'Tête de lion',
+      dit: 'La tête du lion du Nouvel An : elle claque des mâchoires pour chasser le malheur.',
+      saison: { du: '12-31', au: '01-07', fete: 'お正月' },
+      place: 'tete',
+    },
+    {
+      id: 'oni',
+      ja: '鬼の面',
+      nom: 'Masque d’oni',
+      dit: '鬼は外！福は内！ Le masque du démon qu’on chasse à coups de haricots.',
+      saison: { du: '01-30', au: '02-04', fete: '節分' },
+      place: 'visage',
+    },
+    {
+      id: 'dango',
+      ja: '花見団子',
+      nom: 'Dango de hanami',
+      dit: 'La brochette rose, blanche et verte qu’on mange sous les cerisiers.',
+      saison: { du: '03-25', au: '04-15', fete: 'お花見' },
+      place: 'objet',
+    },
+    {
+      id: 'koinobori',
+      ja: '鯉のぼり',
+      nom: 'Koinobori',
+      dit: 'Une carpe de tissu qui ondule au bout de sa perche.',
+      saison: { du: '04-29', au: '05-06', fete: 'こどもの日' },
+      place: 'objet',
+    },
+    {
+      id: 'tanzaku',
+      ja: '短冊',
+      nom: 'Tanzaku',
+      dit: 'Une branche de bambou couverte de vœux en papier de couleur.',
+      saison: { du: '07-01', au: '07-10', fete: '七夕' },
+      place: 'objet',
+    },
+    {
+      id: 'furin',
+      ja: '風鈴',
+      nom: 'Fūrin',
+      dit: 'Une clochette de verre au cou : elle tinte et on a moins chaud.',
+      saison: { du: '07-20', au: '08-20', fete: '夏' },
+      place: 'cou',
+    },
+    {
+      id: 'usagi',
+      ja: '月の兎',
+      nom: 'Oreilles de lapin',
+      dit: 'Au Japon, on voit un lapin qui pile le mochi dans la lune.',
+      saison: { du: '09-10', au: '09-30', fete: 'お月見' },
+      place: 'tete',
+    },
+    {
+      id: 'kabocha',
+      ja: 'かぼちゃ',
+      nom: 'Citrouille',
+      dit: 'Un chapeau citrouille, avec une petite tige verte.',
+      saison: { du: '10-24', au: '10-31', fete: 'ハロウィン' },
+      place: 'tete',
+    },
+  ] as { id: string; ja: string; nom: string; dit: string; saison: Saison; place: Place }[]
+).map((o) => ({
+  ...o,
+  cle: 'jours' as const,
+  seuil: 0,
+  condition: `${o.saison.fete} : un jour de pratique entre le ${jourMois(o.saison.du)} et le ${jourMois(o.saison.au)}`,
+}));
+ACCESSOIRES.push(...SAISONNIERS);
+
+// ——— Les traînées (気) : ce qui flotte derrière lui, choisi à part du pelage ———
+export interface Trainee {
+  id: string;
+  ja: string;
+  nom: string;
+  dit: string;
+  condition: string;
+  cle: CleStat;
+  seuil: number;
+  particule: Particule | 'auto';
+  /** Gagnée avec ce pelage. */
+  pelage?: string;
+}
+const NOM_PARTICULE: Partial<Record<NonNullable<Particule>, string>> = {
+  neige: 'Flocons',
+  petales: 'Pétales',
+  feuilles: 'Feuilles d’érable',
+  etoiles: 'Étoiles',
+  eclairs: 'Éclairs',
+  fumee: 'Fumée',
+  braises: 'Braises',
+  paillettes: 'Paillettes',
+  lucioles: 'Lucioles',
+  nuages: 'Nuages',
+  bulles: 'Bulles',
+  lune: 'Poussière de lune',
+  arcenciel: 'Arc-en-ciel',
+  encre: 'Gouttes d’encre',
+  rayons: 'Lumière céleste',
+};
+export const TRAINEES: Trainee[] = [
+  {
+    id: 'auto',
+    ja: '自然',
+    nom: 'Celle du pelage',
+    dit: 'Chaque pelage a la sienne.',
+    condition: 'Toujours',
+    cle: 'jours',
+    seuil: 0,
+    particule: 'auto',
+  },
+  { id: 'aucune', ja: '無', nom: 'Aucune', dit: 'Rien ne le suit.', condition: 'Toujours', cle: 'jours', seuil: 0, particule: null },
+  {
+    id: 'notes',
+    ja: '音符',
+    nom: 'Notes',
+    dit: 'Des notes de musique s’envolent : il chantonne.',
+    condition: '100 phrases justes dites au micro',
+    cle: 'dites',
+    seuil: 100,
+    particule: 'notes',
+  },
+  {
+    id: 'coeurs',
+    ja: '愛',
+    nom: 'Cœurs',
+    dit: 'De petits cœurs : il t’aime bien.',
+    condition: '絆 au niveau 3',
+    cle: 'kizuna',
+    seuil: 3,
+    particule: 'coeurs',
+  },
+];
+
+// Chaque pelage gagné donne aussi sa traînée, à porter avec un autre pelage.
+const DEJA = new Set<Particule>();
+for (const p of PELAGES) {
+  if (!p.particule || DEJA.has(p.particule)) continue;
+  DEJA.add(p.particule);
+  TRAINEES.push({
+    id: p.particule,
+    ja: p.ja,
+    nom: NOM_PARTICULE[p.particule] ?? p.nom,
+    dit: `Celle du pelage ${p.nom}.`,
+    condition: `Gagner le pelage ${p.nom}`,
+    cle: p.cle,
+    seuil: p.seuil,
+    particule: p.particule,
+    pelage: p.id,
+  });
+}
+
+// ——— Les décors (景) de son coin, derrière lui dans le 狐の間 et sur les photos ———
+export interface Decor {
+  id: string;
+  ja: string;
+  nom: string;
+  dit: string;
+  condition: string;
+  cle: CleStat;
+  seuil: number;
+  saison?: Saison;
+}
+export const DECORS: Decor[] = [
+  { id: 'yoru', ja: '夜', nom: 'La nuit', dit: 'Le fond sombre et chaud du 狐の間.', condition: 'Toujours', cle: 'jours', seuil: 0 },
+  {
+    id: 'dojo',
+    ja: '道場',
+    nom: 'Le dojo',
+    dit: 'Parquet ciré, tatamis, le rouleau 稽古 au mur.',
+    condition: '3 jours de pratique',
+    cle: 'jours',
+    seuil: 3,
+  },
+  {
+    id: 'chikurin',
+    ja: '竹林',
+    nom: 'La bambouseraie',
+    dit: 'Les bambous d’Arashiyama, la lumière qui passe entre.',
+    condition: '20 kata commencés',
+    cle: 'kata',
+    seuil: 20,
+  },
+  {
+    id: 'torii',
+    ja: '千本鳥居',
+    nom: 'Les mille torii',
+    dit: 'Le chemin de torii vermillon de Fushimi Inari, le sanctuaire des renards.',
+    condition: '5 structures employées d’elles-mêmes (自)',
+    cle: 'spontanes',
+    seuil: 5,
+  },
+  {
+    id: 'yozakura',
+    ja: '夜桜',
+    nom: 'Cerisiers de nuit',
+    dit: 'Des lanternes sous les cerisiers en fleur.',
+    condition: '3 défis de la semaine relevés',
+    cle: 'defis',
+    seuil: 3,
+  },
+  {
+    id: 'fuji',
+    ja: '富士',
+    nom: 'Le Fuji à l’aube',
+    dit: 'Le mont Fuji, le soleil qui se lève derrière.',
+    condition: 'Atteindre 初段',
+    cle: 'rang',
+    seuil: 10,
+  },
+  {
+    id: 'yukimi',
+    ja: '雪見',
+    nom: 'Neige au sanctuaire',
+    dit: 'Un petit sanctuaire sous la neige, une lanterne de pierre allumée.',
+    condition: '',
+    cle: 'jours',
+    seuil: 0,
+    saison: { du: '12-01', au: '02-28', fete: '冬' },
+  },
+];
+for (const d of DECORS)
+  if (d.saison) d.condition = `${d.saison.fete} : un jour de pratique entre le ${jourMois(d.saison.du)} et le ${jourMois(d.saison.au)}`;
+
+type Gagnable = { id: string; cle: CleStat; seuil: number; saison?: Saison; pelage?: string };
+export const estDebloque = (x: Gagnable, s: Stats): boolean =>
+  x.saison ? s.saisons.includes(x.id) : x.pelage ? estDebloque(pelageDe(x.pelage), s) : s[x.cle] >= x.seuil;
+export const avancee = (x: Gagnable, s: Stats) =>
+  x.saison || x.pelage ? (estDebloque(x, s) ? 1 : 0) : x.seuil ? Math.min(1, s[x.cle] / x.seuil) : 1;
 
 // ——— Le choix, gardé sur l'appareil ———
 const CLE = 'keiko.familier';
 export interface Choix {
   pelage: string;
-  accessoire: string;
+  /** Ancien choix (un seul accessoire) : repris dans la tenue. */
+  accessoire?: string;
   nom: string;
+  /** Un accessoire par place. */
+  tenue: Partial<Record<Place, string>>;
+  trainee: string;
+  decor: string;
 }
-const DEFAUT: Choix = { pelage: 'sumi', accessoire: 'aucun', nom: '' };
+const DEFAUT: Choix = { pelage: 'sumi', nom: '', tenue: {}, trainee: 'auto', decor: 'yoru' };
 
 export function choix(): Choix {
   try {
-    return { ...DEFAUT, ...JSON.parse(localStorage.getItem(CLE) ?? '{}') };
+    const c = { ...DEFAUT, ...JSON.parse(localStorage.getItem(CLE) ?? '{}') } as Choix;
+    if (!c.tenue || typeof c.tenue !== 'object') c.tenue = {};
+    if (c.accessoire && c.accessoire !== 'aucun' && !Object.keys(c.tenue).length) {
+      const a = ACCESSOIRES.find((x) => x.id === c.accessoire);
+      if (a) c.tenue = { [a.place]: a.id };
+    }
+    delete c.accessoire;
+    return c;
   } catch {
-    return DEFAUT;
+    return { ...DEFAUT };
   }
+}
+/** Ce qu'il porte, dans l'ordre où on le dessine (l'objet derrière, la tête par-dessus). */
+export const tenueDe = (c: Pick<Choix, 'tenue'>): string[] =>
+  PLACES.map((p) => c.tenue[p.id])
+    .filter((x): x is string => !!x && !!ACCESSOIRES.find((a) => a.id === x))
+    .sort((a, b) => ORDRE.indexOf(accessoireDe(a)!.place) - ORDRE.indexOf(accessoireDe(b)!.place));
+const ORDRE: Place[] = ['objet', 'cou', 'visage', 'tete'];
+/** Porte ou retire un accessoire (un seul par place). */
+export function basculer(id: string) {
+  const a = accessoireDe(id);
+  if (!a) return;
+  const t = { ...choix().tenue };
+  if (t[a.place] === id) delete t[a.place];
+  else t[a.place] = id;
+  changerChoix({ tenue: t });
+}
+/** La particule qui le suit : sa traînée choisie, sinon celle du pelage. */
+export function particuleDe(c: Pick<Choix, 'trainee' | 'pelage'>): Particule {
+  const t = TRAINEES.find((x) => x.id === c.trainee);
+  if (!t || t.particule === 'auto') return pelageDe(c.pelage).particule;
+  return t.particule;
 }
 export function changerChoix(c: Partial<Choix>) {
   localStorage.setItem(CLE, JSON.stringify({ ...choix(), ...c }));
   dispatchEvent(new Event('keiko-familier-choix'));
 }
 export const pelageDe = (id: string) => PELAGES.find((p) => p.id === id) ?? PELAGES[0];
-export const accessoireDe = (id: string) => ACCESSOIRES.find((a) => a.id === id) ?? ACCESSOIRES[0];
+export const accessoireDe = (id: string): Accessoire | undefined => ACCESSOIRES.find((a) => a.id === id);
+export const traineeDe = (id: string) => TRAINEES.find((t) => t.id === id) ?? TRAINEES[0];
+export const decorDe = (id: string) => DECORS.find((d) => d.id === id) ?? DECORS[0];
 
 // ——— Les déblocages déjà annoncés (pour la cérémonie) ———
 const CLE_VUS = 'keiko.familier.vus';
@@ -447,18 +923,45 @@ export const vus = (): string[] => {
     return [];
   }
 };
+const marquerVusSilencieux = (ids: string[]) => {
+  const v = vus();
+  if (ids.some((x) => !v.includes(x))) marquerVus(ids);
+};
 export const marquerVus = (ids: string[]) => localStorage.setItem(CLE_VUS, JSON.stringify([...new Set([...vus(), ...ids])]));
 
-/** Tout ce qui est débloqué, sous forme d'identifiants (« p:yuki », « a:suzu »). */
+/** Tout ce qui est débloqué, sous forme d'identifiants (« p:yuki », « a:suzu », « t:notes », « d:dojo »). */
 export const debloques = (s: Stats) => [
   ...PELAGES.filter((p) => estDebloque(p, s)).map((p) => `p:${p.id}`),
   ...ACCESSOIRES.filter((a) => estDebloque(a, s)).map((a) => `a:${a.id}`),
+  // Les traînées venues d'un pelage s'annoncent avec lui.
+  ...TRAINEES.filter((t) => !t.pelage && estDebloque(t, s)).map((t) => `t:${t.id}`),
+  ...DECORS.filter((d) => estDebloque(d, s)).map((d) => `d:${d.id}`),
 ];
 
 /** Les nouveautés pas encore annoncées (le pelage et l'accessoire de départ ne s'annoncent pas). */
 export function nouveautes(s: Stats): string[] {
   const d = debloques(s);
-  if (localStorage.getItem(CLE_VUS) === null) marquerVus(['p:sumi', 'a:aucun']);
+  if (localStorage.getItem(CLE_VUS) === null) marquerVus(['p:sumi']);
+  // Ce qui est là d'office ne s'annonce pas.
+  marquerVusSilencieux(['t:auto', 't:aucune', 'd:yoru']);
   const v = new Set(vus());
   return d.filter((x) => !v.has(x));
+}
+
+/** Ce que le renard annonce à l'accueil : une saison en cours pas encore gagnée, sinon une tenue presque gagnée. */
+export function annonceDuJour(s: Stats, d = new Date()): [string, string] | null {
+  const saison = [...SAISONNIERS, ...DECORS].find((o) => o.saison && saisonEnCours(o.saison, d) && !estDebloque(o, s));
+  if (saison) {
+    const fin = saison.condition.split(' et le ')[1];
+    return [
+      `${saison.saison!.fete}だ！${saison.ja}がほしいな`,
+      `C’est ${saison.saison!.fete} ! Une séance d’ici le ${fin} et j’aurai : ${saison.nom}.`,
+    ];
+  }
+  const proche = [...PELAGES, ...ACCESSOIRES, ...DECORS]
+    .filter((o) => !('saison' in o && o.saison) && !estDebloque(o, s) && avancee(o, s) >= 0.8)
+    .sort((a, b) => avancee(b, s) - avancee(a, s))[0];
+  if (proche)
+    return ['もうすぐ新しい姿！', `Bientôt ${proche.nom} : ${proche.condition.toLowerCase()} (${Math.floor(s[proche.cle])}/${proche.seuil}).`];
+  return null;
 }

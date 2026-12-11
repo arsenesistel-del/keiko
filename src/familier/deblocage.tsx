@@ -1,10 +1,13 @@
-// 解放 : la cérémonie quand un pelage ou un accessoire se débloque, en fin de séance.
-// Une ombre du renard, puis l'éclat, puis lui avec sa nouvelle tenue. On peut l'équiper tout de suite.
+// 解放 : la cérémonie quand un pelage, un accessoire, une traînée ou un décor se débloque, en fin
+// de séance. Une ombre du renard, puis l'éclat, puis lui avec sa nouveauté. On peut l'équiper tout de suite.
 
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { accessoireDe, changerChoix, choix, marquerVus, pelageDe } from './garde-robe';
+import { accessoireDe, changerChoix, choix, decorDe, marquerVus, particuleDe, pelageDe, tenueDe, traineeDe } from './garde-robe';
+import { Decor } from './decor';
 import { estSoir, Vitrine } from './vitrine';
 import { sonSceau } from '../sons';
+
+const GENRE = { p: 'Nouveau pelage', a: 'Nouvel accessoire', t: 'Nouvelle traînée', d: 'Nouveau décor' } as const;
 
 export function Deblocage({ ids, etape, onFin }: { ids: string[]; etape: number; onFin: () => void }) {
   const [k, setK] = useState(0);
@@ -12,9 +15,10 @@ export function Deblocage({ ids, etape, onFin }: { ids: string[]; etape: number;
   const [essai, setEssai] = useState(0);
   const bouton = useRef<HTMLButtonElement>(null);
   const id = ids[k];
-  const [type, nom] = id.split(':') as ['p' | 'a', string];
-  const o = type === 'p' ? pelageDe(nom) : accessoireDe(nom);
+  const [type, nom] = id.split(':') as ['p' | 'a' | 't' | 'd', string];
+  const o = type === 'p' ? pelageDe(nom) : type === 'a' ? (accessoireDe(nom) ?? pelageDe('sumi')) : type === 't' ? traineeDe(nom) : decorDe(nom);
   const c = choix();
+  const saison = type === 'a' ? accessoireDe(nom)?.saison : undefined;
 
   useEffect(() => {
     marquerVus([id]);
@@ -33,6 +37,7 @@ export function Deblocage({ ids, etape, onFin }: { ids: string[]; etape: number;
   }, [id]);
 
   const suivant = () => (k + 1 < ids.length ? setK(k + 1) : onFin());
+  const tenue = type === 'a' ? tenueDe({ tenue: { ...c.tenue, [accessoireDe(nom)!.place]: nom } }) : tenueDe(c);
 
   return (
     <div class={`promotion deblocage${revele ? ' revele' : ''}`} role="dialog" aria-label={`Débloqué : ${o.nom}`}>
@@ -40,11 +45,13 @@ export function Deblocage({ ids, etape, onFin }: { ids: string[]; etape: number;
       <p class="promotion-titre" lang="ja">
         解放
       </p>
-      <p class="deblocage-genre">{type === 'p' ? 'Nouveau pelage' : 'Nouvel accessoire'}</p>
-      <div class="deblocage-scene">
+      <p class="deblocage-genre">{saison ? `Objet de saison · ${saison.fete}` : GENRE[type]}</p>
+      <div class={`deblocage-scene${type === 'd' ? ' avec-decor' : ''}`}>
+        {type === 'd' && revele && <Decor id={nom} echelle={6} class="deblocage-decor" />}
         <Vitrine
-          pelage={type === 'p' ? o.id : c.pelage}
-          accessoire={type === 'a' ? o.id : c.accessoire}
+          pelage={type === 'p' ? nom : c.pelage}
+          tenue={tenue}
+          particule={type === 't' ? particuleDe({ trainee: nom, pelage: c.pelage }) : type === 'p' ? undefined : particuleDe(c)}
           etape={Math.max(type === 'a' ? 1 : 0, etape)}
           echelle={6}
           largeur={56}
@@ -64,12 +71,15 @@ export function Deblocage({ ids, etape, onFin }: { ids: string[]; etape: number;
           ref={bouton}
           class="lancer"
           onClick={() => {
-            changerChoix(type === 'p' ? { pelage: o.id } : { accessoire: o.id });
+            if (type === 'p') changerChoix({ pelage: nom });
+            else if (type === 'a') changerChoix({ tenue: { ...choix().tenue, [accessoireDe(nom)!.place]: nom } });
+            else if (type === 't') changerChoix({ trainee: nom });
+            else changerChoix({ decor: nom });
             suivant();
           }}
         >
-          <span lang="ja">着る</span>
-          <small>L’équiper</small>
+          <span lang="ja">{type === 'd' ? '飾る' : '着る'}</span>
+          <small>{type === 'd' ? 'L’installer' : 'L’équiper'}</small>
         </button>
         <button class="discret" onClick={suivant}>
           Plus tard{ids.length > 1 ? ` (${k + 1}/${ids.length})` : ''}

@@ -473,7 +473,7 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
     if (g) sonSceau();
     else if (r === 'faux') sonFaux();
     else sonJuste();
-    signaler(g ? 'palier' : r === 'faux' ? 'faux' : 'juste');
+    signaler(g ? 'palier' : r === 'faux' ? 'faux' : 'juste', g && !ex.kata.kit && !ex.kata.etiquette ? { id: ex.kata.id } : {});
     if (r === 'faux') setSaisie(donne);
   }
 

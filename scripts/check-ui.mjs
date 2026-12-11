@@ -12,6 +12,13 @@ await mkdir('captures', { recursive: true });
 await writeFile('captures/essai.apkg', apkgEssai);
 
 const navigateur = await lancer();
+// La cérémonie 進化 (le renard change de forme quand le rang monte) n'est pas vérifiée ici : check-familier s'en charge.
+const nouveauContexte = navigateur.newContext.bind(navigateur);
+navigateur.newContext = async (o) => {
+  const c = await nouveauContexte(o);
+  await c.addInitScript(() => localStorage.getItem('keiko.familier.etapeVue') ?? localStorage.setItem('keiko.familier.etapeVue', '9'));
+  return c;
+};
 const erreurs = [];
 const verifier = (cond, msg) => cond || erreurs.push(msg);
 const formats = { telephone: { width: 390, height: 844 }, pc: { width: 1280, height: 800 } };
@@ -128,7 +135,18 @@ for (const [nom, taille] of Object.entries(formats)) {
     for (const n of [1, 2, 3])
       tx.objectStore('cartes').put(
         {
-          fsrs: { due, stability: 20, difficulty: 5, elapsed_days: 0, scheduled_days: 20, learning_steps: 0, reps: 1, lapses: 0, state: 2, last_review: '2026-01-01T12:00:00Z' },
+          fsrs: {
+            due,
+            stability: 20,
+            difficulty: 5,
+            elapsed_days: 0,
+            scheduled_days: 20,
+            learning_steps: 0,
+            reps: 1,
+            lapses: 0,
+            state: 2,
+            last_review: '2026-01-01T12:00:00Z',
+          },
           dernier: 'juste',
           nets: ['2026-01-01'],
         },
@@ -156,7 +174,9 @@ for (const [nom, taille] of Object.entries(formats)) {
   await ctx.addInitScript(() => {
     localStorage.setItem('keiko.mode', 'oral');
     window.SpeechRecognition = window.webkitSpeechRecognition = class {
-      start() { setTimeout(() => this.onstart?.(), 10); }
+      start() {
+        setTimeout(() => this.onstart?.(), 10);
+      }
       abort() {}
     };
   });
@@ -235,25 +255,29 @@ for (const [nom, taille] of Object.entries(formats)) {
     localStorage.setItem('keiko.phrase', 'phrase d’essai');
   });
   const appels = [];
-  await ctx.route((u) => u.hostname.endsWith('.workers.dev'), (route) => {
-    const req = route.request();
-    const chemin = new URL(req.url()).pathname;
-    appels.push(`${req.method()} ${chemin}`);
-    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
-    const json = (corps, status = 200) => route.fulfill({ status, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify(corps) });
-    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
-    if (chemin === '/etat') return json({ reclame: true, ok: true, depense: 0.02, plafond: 5 });
-    if (chemin === '/sauvegarde') return req.method() === 'GET' ? json(null) : json({ ok: true });
-    if (chemin === '/juger')
-      return json({
-        verdict: 'presque',
-        correction: '荷物は明日届くはずだ',
-        explication: '来る se dit pour une personne qui vient vers toi ; pour un colis, on dit 届く (arriver à destination).',
-        structure: true,
-        categorie: 'vocabulaire',
-      });
-    return json({}, 404);
-  });
+  await ctx.route(
+    (u) => u.hostname.endsWith('.workers.dev'),
+    (route) => {
+      const req = route.request();
+      const chemin = new URL(req.url()).pathname;
+      appels.push(`${req.method()} ${chemin}`);
+      const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+      const json = (corps, status = 200) =>
+        route.fulfill({ status, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify(corps) });
+      if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+      if (chemin === '/etat') return json({ reclame: true, ok: true, depense: 0.02, plafond: 5 });
+      if (chemin === '/sauvegarde') return req.method() === 'GET' ? json(null) : json({ ok: true });
+      if (chemin === '/juger')
+        return json({
+          verdict: 'presque',
+          correction: '荷物は明日届くはずだ',
+          explication: '来る se dit pour une personne qui vient vers toi ; pour un colis, on dit 届く (arriver à destination).',
+          structure: true,
+          categorie: 'vocabulaire',
+        });
+      return json({}, 404);
+    },
+  );
   const page = await ctx.newPage();
   page.on('pageerror', (e) => erreurs.push(`palier 3 : ${e.message}`));
   page.on('console', (m) => m.type() === 'error' && erreurs.push(`palier 3 : ${m.text()}`));
@@ -268,7 +292,18 @@ for (const [nom, taille] of Object.entries(formats)) {
       for (const n of [0, 1, 2, 3, 4])
         tx.objectStore('cartes').put(
           {
-            fsrs: { due, stability: 20, difficulty: 5, elapsed_days: 0, scheduled_days: 20, learning_steps: 0, reps: 1, lapses: 0, state: 2, last_review: '2026-01-01T12:00:00Z' },
+            fsrs: {
+              due,
+              stability: 20,
+              difficulty: 5,
+              elapsed_days: 0,
+              scheduled_days: 20,
+              learning_steps: 0,
+              reps: 1,
+              lapses: 0,
+              state: 2,
+              last_review: '2026-01-01T12:00:00Z',
+            },
             dernier: 'juste',
             nets: n < 3 ? ['2026-01-01'] : [],
           },
@@ -339,23 +374,32 @@ for (const [nom, taille] of Object.entries(formats)) {
     localStorage.setItem('keiko.phrase', 'phrase d’essai');
   });
   let tour = 0;
-  await ctx.route((u) => u.hostname.endsWith('.workers.dev'), (route) => {
-    const req = route.request();
-    const chemin = new URL(req.url()).pathname;
-    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
-    const json = (corps) => route.fulfill({ status: 200, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify(corps) });
-    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
-    if (chemin === '/converser') {
-      tour++;
-      return json(
-        tour === 1
-          ? { reponse: 'いらっしゃいませ。', traduction: 'Bienvenue.', correction: '', remarque: '', mission_finie: false }
-          : { reponse: 'かしこまりました。袋はご利用ですか。', traduction: 'Bien. Vous voulez un sac ?', correction: 'このお弁当を温めてください。', remarque: 'Pour demander un service, を + て-forme + ください.', mission_finie: tour > 2 },
-      );
-    }
-    if (chemin === '/sauvegarde') return json(null);
-    return json({ reclame: true, ok: true, depense: 0, plafond: 5 });
-  });
+  await ctx.route(
+    (u) => u.hostname.endsWith('.workers.dev'),
+    (route) => {
+      const req = route.request();
+      const chemin = new URL(req.url()).pathname;
+      const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+      const json = (corps) => route.fulfill({ status: 200, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify(corps) });
+      if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+      if (chemin === '/converser') {
+        tour++;
+        return json(
+          tour === 1
+            ? { reponse: 'いらっしゃいませ。', traduction: 'Bienvenue.', correction: '', remarque: '', mission_finie: false }
+            : {
+                reponse: 'かしこまりました。袋はご利用ですか。',
+                traduction: 'Bien. Vous voulez un sac ?',
+                correction: 'このお弁当を温めてください。',
+                remarque: 'Pour demander un service, を + て-forme + ください.',
+                mission_finie: tour > 2,
+              },
+        );
+      }
+      if (chemin === '/sauvegarde') return json(null);
+      return json({ reclame: true, ok: true, depense: 0, plafond: 5 });
+    },
+  );
   const page = await ctx.newPage();
   page.on('pageerror', (e) => erreurs.push(`kit : ${e.message}`));
   page.on('console', (m) => m.type() === 'error' && erreurs.push(`kit : ${m.text()}`));
@@ -390,26 +434,42 @@ for (const [nom, taille] of Object.entries(formats)) {
     localStorage.setItem('keiko.phrase', 'phrase d’essai');
   });
   let tour = 0;
-  await ctx.route((u) => u.hostname.endsWith('.workers.dev'), (route) => {
-    const req = route.request();
-    const chemin = new URL(req.url()).pathname;
-    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
-    const json = (corps) => route.fulfill({ status: 200, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify(corps) });
-    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
-    if (chemin === '/converser') {
-      tour++;
-      const r = { traduction: '…', correction: '', remarque: '', mission_finie: false, structure_placee: tour > 1 };
-      return json(tour === 1 ? { ...r, reponse: 'こんにちは！最近どう？' } : tour === 2 ? { ...r, reponse: 'へえ、そうなんだ。', correction: '彼はもうすぐ来るはずだよ。', remarque: 'はず se colle à la forme neutre.' } : { ...r, reponse: 'なるほどね！' });
-    }
-    if (chemin === '/journal')
-      return json({
-        version_naturelle: '今日は朝から雨だったので、一日中家で勉強していました。',
-        corrections: [{ donne: '雨だから家で勉強した', correction: '雨だったので、家で勉強していました', remarque: 'ので est plus doux pour raconter.', categorie: 'jointure' }],
-        commentaire: 'Bien raconté. Pense à ので pour expliquer une cause.',
-      });
-    if (chemin === '/sauvegarde') return json(null);
-    return json({ reclame: true, ok: true, depense: 0, plafond: 5 });
-  });
+  await ctx.route(
+    (u) => u.hostname.endsWith('.workers.dev'),
+    (route) => {
+      const req = route.request();
+      const chemin = new URL(req.url()).pathname;
+      const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+      const json = (corps) => route.fulfill({ status: 200, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify(corps) });
+      if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+      if (chemin === '/converser') {
+        tour++;
+        const r = { traduction: '…', correction: '', remarque: '', mission_finie: false, structure_placee: tour > 1 };
+        return json(
+          tour === 1
+            ? { ...r, reponse: 'こんにちは！最近どう？' }
+            : tour === 2
+              ? { ...r, reponse: 'へえ、そうなんだ。', correction: '彼はもうすぐ来るはずだよ。', remarque: 'はず se colle à la forme neutre.' }
+              : { ...r, reponse: 'なるほどね！' },
+        );
+      }
+      if (chemin === '/journal')
+        return json({
+          version_naturelle: '今日は朝から雨だったので、一日中家で勉強していました。',
+          corrections: [
+            {
+              donne: '雨だから家で勉強した',
+              correction: '雨だったので、家で勉強していました',
+              remarque: 'ので est plus doux pour raconter.',
+              categorie: 'jointure',
+            },
+          ],
+          commentaire: 'Bien raconté. Pense à ので pour expliquer une cause.',
+        });
+      if (chemin === '/sauvegarde') return json(null);
+      return json({ reclame: true, ok: true, depense: 0, plafond: 5 });
+    },
+  );
   const page = await ctx.newPage();
   page.on('pageerror', (e) => erreurs.push(`palier 5 : ${e.message}`));
   page.on('console', (m) => m.type() === 'error' && erreurs.push(`palier 5 : ${m.text()}`));
@@ -465,30 +525,69 @@ for (const [nom, taille] of Object.entries(formats)) {
       'みなさんは日本の「レコード大賞」を知っていますか。日本でいちばん有名な音楽の賞です。',
       '2020年はLiSAの「炎」が大賞をとりました。映画「鬼滅の刃」の主題歌です。',
     ],
-    resume_fr: 'Le Japan Record Award est le prix musical le plus connu du Japon. LiSA l’a gagné en 2020. Les nominés de l’année viennent d’être annoncés.',
-    vocabulaire: [{ mot: '大賞', lecture: 'たいしょう', sens: 'grand prix' }, { mot: '主題歌', lecture: 'しゅだいか', sens: 'chanson thème' }],
-    phrases_cles: [{ ja: 'レコード大賞は日本でいちばん有名な音楽の賞です。', fr: 'Le Record Award est le prix musical le plus connu du Japon.', note: 'いちばん + adjectif' }],
+    resume_fr:
+      'Le Japan Record Award est le prix musical le plus connu du Japon. LiSA l’a gagné en 2020. Les nominés de l’année viennent d’être annoncés.',
+    vocabulaire: [
+      { mot: '大賞', lecture: 'たいしょう', sens: 'grand prix' },
+      { mot: '主題歌', lecture: 'しゅだいか', sens: 'chanson thème' },
+    ],
+    phrases_cles: [
+      {
+        ja: 'レコード大賞は日本でいちばん有名な音楽の賞です。',
+        fr: 'Le Record Award est le prix musical le plus connu du Japon.',
+        note: 'いちばん + adjectif',
+      },
+    ],
     structures: [{ forme: '～について', sens: 'à propos de', exemple: '音楽について話す' }],
     questions: [{ ja: 'レコード大賞を見たことがありますか。', fr: 'Tu as déjà regardé le Record Award ?' }],
   };
-  await ctx.route((u) => u.hostname.endsWith('.workers.dev'), (route) => {
-    const req = route.request();
-    const chemin = new URL(req.url()).pathname;
-    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
-    const json = (corps) => route.fulfill({ status: 200, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify(corps) });
-    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
-    if (chemin === '/articles') return json([{ titre: '日本レコード大賞 | Japan Record Awards', url: article.url, date: '2026-12-01' }, { titre: '七夕そうめん | Tanabata Somen Noodles', url: 'https://meikasensei.com/intermediate/tanabata-somen-noodles-2/', date: '2026-07-10' }]);
-    if (chemin === '/article') return json(article);
-    if (chemin === '/sous-titres')
-      return json({ id: 'A8GE2aUMzco', titre: 'カジュアルで自然な日本語の話し方', auto: true, lignes: [
-        { debut: 0, fin: 2.5, texte: 'みなさん、' }, { debut: 2.5, fin: 5, texte: 'こんにちは。' },
-        { debut: 5, fin: 8, texte: '今日はカフェの話をします。' }, { debut: 8, fin: 13, texte: '最近、よく一人でカフェに行きます。' },
-      ] });
-    if (chemin === '/journal')
-      return json({ version_naturelle: 'はい、去年初めてテレビで見ました。', corrections: [{ donne: '去年見たことある', correction: '去年初めて見ました', remarque: 'Pour une première fois datée, 初めて + passé.', categorie: 'conjugaison' }], commentaire: 'Réponse claire. Ajoute ton avis avec ～と思います.' });
-    if (chemin === '/sauvegarde') return json(null);
-    return json({ reclame: true, ok: true, depense: 0, plafond: 5 });
-  });
+  await ctx.route(
+    (u) => u.hostname.endsWith('.workers.dev'),
+    (route) => {
+      const req = route.request();
+      const chemin = new URL(req.url()).pathname;
+      const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+      const json = (corps) => route.fulfill({ status: 200, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify(corps) });
+      if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+      if (chemin === '/articles')
+        return json([
+          { titre: '日本レコード大賞 | Japan Record Awards', url: article.url, date: '2026-12-01' },
+          {
+            titre: '七夕そうめん | Tanabata Somen Noodles',
+            url: 'https://meikasensei.com/intermediate/tanabata-somen-noodles-2/',
+            date: '2026-07-10',
+          },
+        ]);
+      if (chemin === '/article') return json(article);
+      if (chemin === '/sous-titres')
+        return json({
+          id: 'A8GE2aUMzco',
+          titre: 'カジュアルで自然な日本語の話し方',
+          auto: true,
+          lignes: [
+            { debut: 0, fin: 2.5, texte: 'みなさん、' },
+            { debut: 2.5, fin: 5, texte: 'こんにちは。' },
+            { debut: 5, fin: 8, texte: '今日はカフェの話をします。' },
+            { debut: 8, fin: 13, texte: '最近、よく一人でカフェに行きます。' },
+          ],
+        });
+      if (chemin === '/journal')
+        return json({
+          version_naturelle: 'はい、去年初めてテレビで見ました。',
+          corrections: [
+            {
+              donne: '去年見たことある',
+              correction: '去年初めて見ました',
+              remarque: 'Pour une première fois datée, 初めて + passé.',
+              categorie: 'conjugaison',
+            },
+          ],
+          commentaire: 'Réponse claire. Ajoute ton avis avec ～と思います.',
+        });
+      if (chemin === '/sauvegarde') return json(null);
+      return json({ reclame: true, ok: true, depense: 0, plafond: 5 });
+    },
+  );
   const page = await ctx.newPage();
   page.on('pageerror', (e) => erreurs.push(`riho : ${e.message}`));
   page.on('console', (m) => m.type() === 'error' && erreurs.push(`riho : ${m.text()}`));
@@ -637,20 +736,34 @@ for (const [nom, taille] of Object.entries(formats)) {
       { fr: 'Le magasin devrait encore être ouvert.', ja: '店はまだ開いているはずだ。', kana: 'みせはまだあいているはずだ。', forme: '～はずだ' },
       { fr: 'J’ai décidé de rentrer à pied.', ja: '歩いて帰ることにした。', kana: 'あるいてかえることにした。', forme: '～ことにする' },
     ],
-    questions: [{ ja: '彼は何と言いましたか。', fr: 'Qu’a-t-il dit ?', consigne: 'Que demain, c’est congé.', reponse: '明日は休みだと言いました。', kana: 'あしたはやすみだといいました。' }],
-    mots: [{ mot: '除雪車', lecture: 'じょせつしゃ', sens: 'chasse-neige', phrase: '除雪車の音がした。' }, { mot: '峠', lecture: 'とうげ', sens: 'col (de montagne)', phrase: '峠のほうを見た。' }],
+    questions: [
+      {
+        ja: '彼は何と言いましたか。',
+        fr: 'Qu’a-t-il dit ?',
+        consigne: 'Que demain, c’est congé.',
+        reponse: '明日は休みだと言いました。',
+        kana: 'あしたはやすみだといいました。',
+      },
+    ],
+    mots: [
+      { mot: '除雪車', lecture: 'じょせつしゃ', sens: 'chasse-neige', phrase: '除雪車の音がした。' },
+      { mot: '峠', lecture: 'とうげ', sens: 'col (de montagne)', phrase: '峠のほうを見た。' },
+    ],
   };
-  await ctx.route((u) => u.hostname.endsWith('.workers.dev'), (route) => {
-    const req = route.request();
-    const chemin = new URL(req.url()).pathname;
-    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
-    const json = (corps) => route.fulfill({ status: 200, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify(corps) });
-    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
-    if (chemin === '/saga') return json(analyse);
-    if (chemin === '/juger') return json({ verdict: 'juste', correction: '', explication: '', structure: true, categorie: 'aucune' });
-    if (chemin === '/sauvegarde') return json(null);
-    return json({ reclame: true, ok: true, depense: 0, plafond: 5 });
-  });
+  await ctx.route(
+    (u) => u.hostname.endsWith('.workers.dev'),
+    (route) => {
+      const req = route.request();
+      const chemin = new URL(req.url()).pathname;
+      const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+      const json = (corps) => route.fulfill({ status: 200, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify(corps) });
+      if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+      if (chemin === '/saga') return json(analyse);
+      if (chemin === '/juger') return json({ verdict: 'juste', correction: '', explication: '', structure: true, categorie: 'aucune' });
+      if (chemin === '/sauvegarde') return json(null);
+      return json({ reclame: true, ok: true, depense: 0, plafond: 5 });
+    },
+  );
   const page = await ctx.newPage();
   page.on('pageerror', (e) => erreurs.push(`saga : ${e.message}`));
   page.on('console', (m) => m.type() === 'error' && erreurs.push(`saga : ${m.text()}`));
@@ -662,7 +775,9 @@ for (const [nom, taille] of Object.entries(formats)) {
   await page.screenshot({ path: 'captures/telephone-jour-46-saga-coller.png' });
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: base });
   await page.evaluate(() =>
-    navigator.clipboard.writeText('Saga 2 · Épisode 4 · 雪の夜 · 3 décembre 2026\n\n夜の十時に、私は店に入った。外は雪が降っていた。\n「明日は休みのはずだ」と彼は言った。私は、早く帰ることにした。\n\nMots nouveaux\n除雪車（じょせつしゃ） : chasse-neige'),
+    navigator.clipboard.writeText(
+      'Saga 2 · Épisode 4 · 雪の夜 · 3 décembre 2026\n\n夜の十時に、私は店に入った。外は雪が降っていた。\n「明日は休みのはずだ」と彼は言った。私は、早く帰ることにした。\n\nMots nouveaux\n除雪車（じょせつしゃ） : chasse-neige',
+    ),
   );
   await page.click('text=Coller l’épisode');
   await page.waitForSelector('.saga-keiko');
