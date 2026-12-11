@@ -266,13 +266,20 @@ export function DetailKata({ id, donnees, sauter }: { id: string; donnees: Donne
     );
   const e = etatKata(k, donnees.cartes);
   const dansAnki = donnees.phrases.filter((p) => k.cherche.some((c) => phraseJa(p).includes(c)));
+  const fam = FAMILLES.find((f) => f.id === k.famille);
 
   return (
-    <main class="page detail-kata">
+    <main class="page detail-kata" data-famille={k.famille}>
       <button class="retour" onClick={() => retour({ nom: 'kata' })}>
         ← Kata
       </button>
       <header class="detail-entete">
+        {fam && (
+          <p class="detail-famille">
+            <span lang="ja">{fam.ja}</span> {fam.fr}
+            {k.niveau ? ` · ${k.niveau}` : ' · N3'}
+          </p>
+        )}
         <h1 lang="ja">{k.ja}</h1>
         <p class="detail-sens">{k.sens}</p>
       </header>

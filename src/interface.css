@@ -437,3 +437,67 @@ strong, b { font-weight: 650; }
 .tuile b { line-height: 1.05; margin-top: 0.2rem; }
 .tuile small { line-height: 1.35; }
 @media (max-width: 899px) { .tuile { padding: 0.85rem 0.9rem; } .tuiles .tuile b { font-size: 1.75rem; } }
+
+/* ——— 3e passe : le micro, le verdict ——— */
+.ecoute {
+  border: none; border-radius: var(--r-m); background: var(--papier-2); min-height: 3.6rem; padding: 0.8rem 1rem; gap: 0.8rem;
+  transition: background-color 0.25s ease, box-shadow 0.25s ease;
+}
+.ecoute:not(.parle) .ecoute-texte { font: 450 0.9rem/1.4 var(--sans); color: var(--encre-douce); }
+.ecoute.parle { background: var(--papier); box-shadow: 0 0 0 1.5px var(--sceau), 0 10px 30px -18px var(--sceau); }
+.ecoute.parle .ecoute-texte { font-size: 1.25rem; }
+.ecoute-point { width: 10px; height: 10px; background: var(--encre-pale); }
+.ecoute-point::after { border-color: var(--encre-pale); }
+.onde { display: inline-flex; align-items: center; gap: 3px; height: 22px; flex: none; }
+.onde i { width: 3px; height: 100%; border-radius: 2px; background: var(--sceau); transform-origin: center; animation: onde 0.9s ease-in-out infinite; }
+.onde i:nth-child(2) { animation-delay: -0.15s; }
+.onde i:nth-child(3) { animation-delay: -0.45s; }
+.onde i:nth-child(4) { animation-delay: -0.3s; }
+.onde i:nth-child(5) { animation-delay: -0.6s; }
+@keyframes onde { 0%, 100% { transform: scaleY(0.25); } 50% { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) { .onde i { transform: scaleY(0.6); } }
+.parler { display: flex; align-items: center; justify-content: center; gap: 0.55rem; min-height: 3.4rem; font-size: 1.05rem; }
+.parler.principal { background: var(--sceau); color: #fff; box-shadow: 0 10px 24px -10px var(--sceau); }
+:root[data-ambiance='soir'] .parler.principal { background: linear-gradient(180deg, #f46b45, #d6401f); }
+.parler .icone-micro { flex: none; }
+.micro-actions { grid-template-columns: 1fr 1.5fr; }
+.micro-actions button { display: flex; align-items: center; justify-content: center; gap: 0.45rem; min-height: 3.4rem; padding: 0.8rem; }
+
+.tranche .verdict > p:first-of-type { font: 700 1.15rem var(--sans); letter-spacing: -0.01em; color: var(--encre); }
+.tranche .verdict > p:first-of-type [lang='ja'] { font: 600 0.95rem var(--serif); color: var(--encre-pale); margin-right: 0.1rem; }
+.verdict.juste > p:first-of-type, .verdict.aide > p:first-of-type { color: var(--sceau) !important; }
+.verdict.juste > p:first-of-type [lang='ja'], .verdict.aide > p:first-of-type [lang='ja'] { color: color-mix(in srgb, var(--sceau) 65%, var(--papier)); }
+.pastille-verdict { width: 2.5rem; height: 2.5rem; }
+.palier-gagne { padding: 0.6rem 0.8rem; border-radius: var(--r-m); background: color-mix(in srgb, var(--sceau) 8%, var(--papier)); gap: 0.7rem; font-weight: 650 !important; }
+.meme-son, .bequille-tombe { font-size: 0.85rem; }
+.difference { font-size: 1.05rem; gap: 0.2rem; }
+.difference .etiquette { font-weight: 500; }
+.solution .kana { display: flex; align-items: center; gap: 0.5rem; }
+.variantes .etiquette, .solution .etiquette { font-weight: 500; }
+.reaction { font-weight: 600; font-size: 0.85rem; padding: 0.15rem 0.55rem; border-radius: 999px; background: var(--papier-2); }
+.reaction.reflexe { background: color-mix(in srgb, var(--sceau) 12%, var(--papier)); }
+.aide-pc { color: var(--encre-pale); font-size: 0.75rem; text-align: center; }
+.aide-pc kbd, .astuce-clavier kbd { font: 600 0.7rem var(--sans); padding: 0.1rem 0.35rem; border-radius: 5px; background: var(--papier); box-shadow: 0 0 0 1px var(--filet), 0 1px 0 var(--filet); color: var(--encre-douce); }
+
+/* ——— Fin de séance : une colonne posée ——— */
+.fin { max-width: 460px !important; margin-inline: auto; }
+.fin > :not(.compagnon-fin) { width: 100%; }
+.fin h2 { width: auto !important; margin-bottom: 0.4rem; }
+.compagnon-fin { border-bottom: none; background: linear-gradient(90deg, transparent, var(--trait) 20%, var(--trait) 80%, transparent) bottom / 100% 1px no-repeat; }
+.fin-chiffres { gap: 0.5rem; }
+.gain-force { padding: 1rem 1.1rem; }
+.fin .actions, .fin .lancer { max-width: none; }
+
+/* ——— Fiche d'un kata : l'en-tête à la couleur de la famille ——— */
+.detail-entete {
+  margin: 0 -0.2rem; padding: 1.2rem 1.25rem 1.3rem; border-radius: var(--r-l);
+  background: linear-gradient(160deg, var(--fam-c), color-mix(in srgb, var(--fam-c) 40%, var(--papier))); box-shadow: var(--elev-1);
+}
+.detail-famille { margin: 0 0 0.3rem; font: 600 0.78rem var(--sans); color: var(--fam); }
+.detail-famille [lang='ja'] { font-family: var(--serif); margin-right: 0.2rem; }
+.detail-entete h1 { font-size: 2.4rem; line-height: 1.2; }
+.detail-sens { color: var(--encre); }
+.detail-kata .jointures li { border-left-color: var(--fam) !important; }
+.detail-kata .exemple { border-left: 2px solid color-mix(in srgb, var(--fam) 40%, transparent); }
+.paliers .ouvert .palier-ja { box-shadow: 0 0 0 1.5px var(--fam, var(--encre)); color: var(--fam, var(--encre)); }
+.pied-action .lancer { box-shadow: var(--lueur-action), 0 12px 30px -10px rgba(0, 0, 0, 0.25); }
