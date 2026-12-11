@@ -16,8 +16,10 @@ import { RangEcran } from './ecrans/rang';
 import { SemaineEcran } from './ecrans/semaine';
 import { FamilierEcran } from './ecrans/familier';
 import { Familier } from './familier/familier';
-import { nouveautes, stats } from './familier/garde-robe';
-import { bilanForce } from './rang';
+import { annonceDuJour, nouveautes, stats } from './familier/garde-robe';
+import { bilanForce, etapeDe, rangDe } from './rang';
+import { etapeAFeter, Evolution } from './familier/evolution';
+import { compagnonActif, etapeForcee } from './familier/formes';
 import { exercicesEpisode } from './saga';
 import { exercicesRihoTous } from './seance';
 import { Mission } from './ecrans/mission';
@@ -116,6 +118,16 @@ export function App() {
   const force = useMemo(() => (donnees ? bilanForce(donnees.cartes).force : 0), [donnees?.cartes]);
   // Un pelage ou un accessoire débloqué hors séance : le familier le fait savoir.
   const nouveau = useMemo(() => !!donnees && route.nom !== 'keiko' && nouveautes(stats(donnees)).length > 0, [donnees, route.nom]);
+  // Il a changé de forme pendant la séance : la cérémonie 進化, une fois revenu hors du 稽古.
+  const [evolution, setEvolution] = useState<{ avant: number; apres: number } | null>(null);
+  useEffect(() => {
+    if (!donnees || route.nom === 'keiko' || evolution || !compagnonActif()) return;
+    const apres = etapeForcee() ?? etapeDe(rangDe(force));
+    const avant = etapeAFeter(apres);
+    if (avant != null) setEvolution({ avant, apres });
+  }, [force, route.nom, !!donnees]);
+  // Ce que le renard annonce à l'accueil (une fois par jour).
+  const annonce = useMemo(() => (donnees ? annonceDuJour(stats(donnees)) : null), [donnees?.journal, donnees?.cartes]);
   // Les phrases modèles des kata commencés : le renard en souffle une quand on le touche.
   const souffle = useMemo(
     () =>
@@ -131,8 +143,9 @@ export function App() {
     <>
       {ecran(donnees)}
       {route.nom !== 'familier' && route.nom !== 'rang' && (
-        <Familier force={force} dort={dort} ecran={route.nom} nouveau={nouveau} souffle={souffle} />
+        <Familier force={force} dort={dort} ecran={route.nom} nouveau={nouveau} souffle={souffle} annonce={annonce} />
       )}
+      {evolution && <Evolution avant={evolution.avant} apres={evolution.apres} onFin={() => setEvolution(null)} />}
     </>
   );
 

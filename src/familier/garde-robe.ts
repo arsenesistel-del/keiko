@@ -947,3 +947,21 @@ export function nouveautes(s: Stats): string[] {
   const v = new Set(vus());
   return d.filter((x) => !v.has(x));
 }
+
+/** Ce que le renard annonce à l'accueil : une saison en cours pas encore gagnée, sinon une tenue presque gagnée. */
+export function annonceDuJour(s: Stats, d = new Date()): [string, string] | null {
+  const saison = [...SAISONNIERS, ...DECORS].find((o) => o.saison && saisonEnCours(o.saison, d) && !estDebloque(o, s));
+  if (saison) {
+    const fin = saison.condition.split(' et le ')[1];
+    return [
+      `${saison.saison!.fete}だ！${saison.ja}がほしいな`,
+      `C’est ${saison.saison!.fete} ! Une séance d’ici le ${fin} et j’aurai : ${saison.nom}.`,
+    ];
+  }
+  const proche = [...PELAGES, ...ACCESSOIRES, ...DECORS]
+    .filter((o) => !('saison' in o && o.saison) && !estDebloque(o, s) && avancee(o, s) >= 0.8)
+    .sort((a, b) => avancee(b, s) - avancee(a, s))[0];
+  if (proche)
+    return ['もうすぐ新しい姿！', `Bientôt ${proche.nom} : ${proche.condition.toLowerCase()} (${Math.floor(s[proche.cle])}/${proche.seuil}).`];
+  return null;
+}

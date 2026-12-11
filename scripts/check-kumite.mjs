@@ -10,6 +10,13 @@ const serveur = await preview({ preview: { port: 4174, strictPort: true } });
 const base = 'http://localhost:4174/';
 await mkdir('captures', { recursive: true });
 const navigateur = await lancer();
+// La cérémonie 進化 (le renard change de forme quand le rang monte) n'est pas vérifiée ici : check-familier s'en charge.
+const nouveauContexte = navigateur.newContext.bind(navigateur);
+navigateur.newContext = async (o) => {
+  const c = await nouveauContexte(o);
+  await c.addInitScript(() => localStorage.getItem('keiko.familier.etapeVue') ?? localStorage.setItem('keiko.familier.etapeVue', '9'));
+  return c;
+};
 const erreurs = [];
 const verifier = (cond, msg) => cond || erreurs.push(msg);
 
@@ -37,48 +44,77 @@ for (const [nom, viewport] of Object.entries({ telephone: { width: 390, height: 
     localStorage.setItem('keiko.mode', 'oral');
     localStorage.setItem('keiko.phrase', 'phrase d’essai');
     window.SpeechRecognition = window.webkitSpeechRecognition = class {
-      start() { setTimeout(() => this.onstart?.(), 10); }
+      start() {
+        setTimeout(() => this.onstart?.(), 10);
+      }
       abort() {}
     };
     // La voix se tait tout de suite : le chrono démarre.
     speechSynthesis.speak = (u) => setTimeout(() => u.onend?.(), 30);
   });
   const corps = [];
-  await ctx.route((u) => u.hostname.endsWith('.workers.dev'), (route) => {
-    const req = route.request();
-    const chemin = new URL(req.url()).pathname;
-    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
-    const json = (c) => route.fulfill({ status: 200, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify(c) });
-    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
-    if (chemin === '/etat') return json({ reclame: true, ok: true, depense: 0.02, plafond: 5 });
-    if (chemin === '/sauvegarde') return req.method() === 'GET' ? json(null) : json({ ok: true });
-    if (chemin === '/kumite') {
-      const d = JSON.parse(req.postData());
-      corps.push(d);
-      const n = d.messages.filter((m) => m.role === 'user').length;
-      if (d.action === 'tour') return setTimeout(() => json({ reponse: AMI[n][0], traduction: AMI[n][1] }), 250);
-      if (d.action === 'aide') return json({ ja: '明日はたぶん雨が降ると思う', kana: 'あしたはたぶんあめがふるとおもう', note: '～と思う pour donner ton avis : forme neutre devant.' });
-      return json({
-        phrases: d.messages
-          .filter((m) => m.role === 'user')
-          .map((m, i) =>
-            i === 1
-              ? { dit: m.content, naturel: '会社で会議がたくさんあって、昼ご飯を食べる時間もなかった', juste: true, remarque: 'も souligne « même pas le temps ».', categorie: 'particule' }
-              : i === 0
-                ? { dit: m.content, naturel: '今日はすごく忙しかった', juste: false, remarque: 'Entre amis, reste à la forme neutre.', categorie: 'registre' }
-                : { dit: m.content, naturel: m.content, juste: true, remarque: '', categorie: 'aucune' },
-          ),
-        employes: [
-          { id: 'bayokatta', phrase: 'もっと早く起きればよかった' },
-          { id: 'tehoshii', phrase: '友達に一緒にやってほしいな' },
-        ],
-        occasions: [{ id: 'hazu', dit: '明日はたぶん雨が降ると思う', avec: '明日は雨が降るはずだ', remarque: 'Il te demandait ce qui allait se passer : une attente fondée, はず.' }],
-        point_fort: 'Ta deuxième phrase enchaîne deux idées avec て, sans hésiter : c’est exactement l’oral qu’on vise.',
-        a_travailler: 'Le registre : avec un ami, 忙しかった et pas 忙しかったです.',
-      });
-    }
-    return json({});
-  });
+  await ctx.route(
+    (u) => u.hostname.endsWith('.workers.dev'),
+    (route) => {
+      const req = route.request();
+      const chemin = new URL(req.url()).pathname;
+      const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+      const json = (c) => route.fulfill({ status: 200, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify(c) });
+      if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+      if (chemin === '/etat') return json({ reclame: true, ok: true, depense: 0.02, plafond: 5 });
+      if (chemin === '/sauvegarde') return req.method() === 'GET' ? json(null) : json({ ok: true });
+      if (chemin === '/kumite') {
+        const d = JSON.parse(req.postData());
+        corps.push(d);
+        const n = d.messages.filter((m) => m.role === 'user').length;
+        if (d.action === 'tour') return setTimeout(() => json({ reponse: AMI[n][0], traduction: AMI[n][1] }), 250);
+        if (d.action === 'aide')
+          return json({
+            ja: '明日はたぶん雨が降ると思う',
+            kana: 'あしたはたぶんあめがふるとおもう',
+            note: '～と思う pour donner ton avis : forme neutre devant.',
+          });
+        return json({
+          phrases: d.messages
+            .filter((m) => m.role === 'user')
+            .map((m, i) =>
+              i === 1
+                ? {
+                    dit: m.content,
+                    naturel: '会社で会議がたくさんあって、昼ご飯を食べる時間もなかった',
+                    juste: true,
+                    remarque: 'も souligne « même pas le temps ».',
+                    categorie: 'particule',
+                  }
+                : i === 0
+                  ? {
+                      dit: m.content,
+                      naturel: '今日はすごく忙しかった',
+                      juste: false,
+                      remarque: 'Entre amis, reste à la forme neutre.',
+                      categorie: 'registre',
+                    }
+                  : { dit: m.content, naturel: m.content, juste: true, remarque: '', categorie: 'aucune' },
+            ),
+          employes: [
+            { id: 'bayokatta', phrase: 'もっと早く起きればよかった' },
+            { id: 'tehoshii', phrase: '友達に一緒にやってほしいな' },
+          ],
+          occasions: [
+            {
+              id: 'hazu',
+              dit: '明日はたぶん雨が降ると思う',
+              avec: '明日は雨が降るはずだ',
+              remarque: 'Il te demandait ce qui allait se passer : une attente fondée, はず.',
+            },
+          ],
+          point_fort: 'Ta deuxième phrase enchaîne deux idées avec て, sans hésiter : c’est exactement l’oral qu’on vise.',
+          a_travailler: 'Le registre : avec un ami, 忙しかった et pas 忙しかったです.',
+        });
+      }
+      return json({});
+    },
+  );
   const page = await ctx.newPage();
   page.on('pageerror', (e) => erreurs.push(`${nom} : ${e.message}`));
   page.on('console', (m) => m.type() === 'error' && erreurs.push(`${nom} : ${m.text()}`));
@@ -95,8 +131,18 @@ for (const [nom, viewport] of Object.entries({ telephone: { width: 390, height: 
           const tx = r.result.transaction('reglages', 'readwrite');
           const t0 = Date.now() - 9 * 86400_000;
           const rounds = [5.8, 5.1, 4.9, 4.2, 3.9, 3.6, 3.1].map((latence, i) => ({
-            le: new Date(t0 + i * 86400_000).toISOString(), sujet: 'journee', cibles: [], tours: 6, caracteres: [48, 55, 61, 70, 66, 82, 90][i],
-            latence, plusLongue: 20 + i * 2, aides: i < 3 ? 1 : 0, oraux: 6, justes: 4, employes: i === 5 ? ['tehoshii'] : [], occasions: [],
+            le: new Date(t0 + i * 86400_000).toISOString(),
+            sujet: 'journee',
+            cibles: [],
+            tours: 6,
+            caracteres: [48, 55, 61, 70, 66, 82, 90][i],
+            latence,
+            plusLongue: 20 + i * 2,
+            aides: i < 3 ? 1 : 0,
+            oraux: 6,
+            justes: 4,
+            employes: i === 5 ? ['tehoshii'] : [],
+            occasions: [],
           }));
           tx.objectStore('reglages').put(rounds, 'kumite');
           tx.oncomplete = ok;

@@ -210,7 +210,7 @@ export function Kizuna({ donnees }: { donnees: Donnees }) {
   const k = useMemo(() => kizuna(donnees.journal), [donnees.journal, version]);
   const part = k.suivant ? (k.points - k.niveau.seuil) / (k.suivant.seuil - k.niveau.seuil) : 1;
   return (
-    <section class="kizuna">
+    <div class="kizuna">
       <div class="kizuna-tete">
         <span class="kizuna-ja" lang="ja">
           絆
@@ -223,7 +223,7 @@ export function Kizuna({ donnees }: { donnees: Donnees }) {
         </span>
         <span class="kizuna-coeurs" aria-label={`Niveau ${k.niveau.n} sur 10`}>
           {NIVEAUX.map((n) => (
-            <i key={n.n} class={n.n <= k.niveau.n ? 'plein' : ''}>
+            <i key={n.n} class={n.n <= k.niveau.n ? 'rempli' : ''}>
               ♥
             </i>
           ))}
@@ -242,6 +242,6 @@ export function Kizuna({ donnees }: { donnees: Donnees }) {
           'Le lien est au plus haut. Il ne redescendra jamais.'
         )}
       </small>
-    </section>
+    </div>
   );
 }

@@ -385,6 +385,7 @@ function accessoires(r: Renard, s: (x: number, y: number, c: string) => void, pa
 }
 function accessoire(r: Renard, s: (x: number, y: number, c: string) => void, pal: Record<string, string>, dy: number, a: string) {
   const t = r.t;
+  const pix0 = (pts: number[][], c: string) => pts.forEach(([x, y]) => s(x, y + dy, c));
   const vent = Math.sin(t / 140) > 0 ? 1 : 0;
   const v = Math.min(1, (r.vitesse ?? 0) * 30);
   const rouge = '#c4391f';
@@ -511,6 +512,45 @@ function accessoire(r: Renard, s: (x: number, y: number, c: string) => void, pal
       [17, -1],
     ])
       s(x, y + dy, or);
+  }
+  // ——— Les objets de la vie courante (pas des accessoires à gagner) ———
+  if (a === 'makimono') {
+    // Le rouleau qu'il apporte au 型 : tenu dans la gueule, papier crème, bouts laqués.
+    for (let x = 17; x <= 24; x++) s(x, 6 + dy, x === 20 ? '#c4391f' : '#f3e6cf');
+    for (let x = 18; x <= 23; x++) s(x, 7 + dy, '#d9c9a8');
+    pix0(
+      [
+        [16, 6],
+        [16, 7],
+        [25, 6],
+        [25, 7],
+      ],
+      '#3a2414',
+    );
+  } else if (a === 'livre') {
+    // Un livre ouvert posé devant lui : il lit.
+    const page = '#fbf6ea';
+    for (let x = 18; x <= 24; x++) s(x, 11 + dy, x === 21 ? '#8a6a2a' : page);
+    for (let x = 18; x <= 24; x++) s(x, 12 + dy, x === 21 ? '#8a6a2a' : '#e9dcc0');
+    pix0(
+      [
+        [19, 11],
+        [23, 11],
+      ],
+      '#9a8a70',
+    );
+    pix0(
+      [
+        [18, 13],
+        [24, 13],
+        [19, 13],
+        [20, 13],
+        [22, 13],
+        [23, 13],
+        [21, 13],
+      ],
+      '#7a2a12',
+    );
   }
   // ——— Les nouveaux, et ceux de saison ———
   const blanc = '#fffaf0';
@@ -1251,4 +1291,22 @@ export function dessinerTrace(ctx: CanvasRenderingContext2D, x: number, y: numbe
   ctx.fillStyle = soir ? `rgba(160,180,210,${0.55 * a})` : `rgba(110,130,160,${0.45 * a})`;
   ctx.fillRect(Math.round(x), Math.round(y), 1, 1);
   ctx.fillRect(Math.round(x) + 2, Math.round(y), 1, 1);
+}
+
+/** La temari, la balle brodée avec laquelle il joue : 5 × 5, elle tourne en roulant. */
+export function dessinerBalle(ctx: CanvasRenderingContext2D, x: number, y: number, angle: number, soir: boolean) {
+  const X = Math.round(x) - 2;
+  const Y = Math.round(y) - 5;
+  const tour = Math.floor(angle / (Math.PI / 4)) % 2;
+  const motif = tour ? ['.RYR.', 'RWRWR', 'YRYRY', 'RWRWR', '.RYR.'] : ['.RWR.', 'RYRYR', 'WRWRW', 'RYRYR', '.RWR.'];
+  const c: Record<string, string> = { R: '#d0452b', Y: '#ffd36a', W: '#fffaf0' };
+  ctx.fillStyle = soir ? 'rgba(0,0,0,0.35)' : 'rgba(43,36,32,0.15)';
+  ctx.fillRect(X, Y + 5, 5, 1);
+  motif.forEach((l, j) =>
+    [...l].forEach((ch, i) => {
+      if (ch === '.') return;
+      ctx.fillStyle = c[ch];
+      ctx.fillRect(X + i, Y + j, 1, 1);
+    }),
+  );
 }

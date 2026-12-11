@@ -30,6 +30,7 @@ import { FORMES, compagnonActif, etapeForcee, formeSuivante, reglerCompagnon } f
 import { Decor } from '../familier/decor';
 import { estSoir, Vitrine } from '../familier/vitrine';
 import { Gei, Kizuna } from '../familier/lien';
+import { Photo } from '../familier/photo';
 import { bilanForce, etapeDe, rangDe } from '../rang';
 import { aller, retour } from '../route';
 import type { Donnees } from '../stockage';
@@ -78,6 +79,7 @@ export function FamilierEcran({ donnees }: { donnees: Donnees }) {
   const [essai, setEssai] = useState(0);
   const [nom, setNom] = useState(c.nom);
   const [actif, setActif] = useState(compagnonActif);
+  const [photo, setPhoto] = useState(false);
   // Les nouveautés pas encore vues gardent leur pastille jusqu'à la visite.
   const [neufs] = useState(() => {
     const n = nouveautes(s);
@@ -192,6 +194,9 @@ export function FamilierEcran({ donnees }: { donnees: Donnees }) {
         style={{ '--aura-1': pVu.aura[0], '--aura-2': pVu.aura[1] }}
       >
         <Decor id={decorVu} echelle={6} class="scene-decor" />
+        <button class="bouton-photo" onClick={() => setPhoto(true)} aria-label="Prendre une photo">
+          <span lang="ja">写真</span>
+        </button>
         <div class="scene-fond" aria-hidden="true" />
         <Vitrine
           pelage={v.pelage}
@@ -247,6 +252,7 @@ export function FamilierEcran({ donnees }: { donnees: Donnees }) {
       </section>
 
       <Kizuna donnees={donnees} />
+      {photo && <Photo donnees={donnees} onFin={() => setPhoto(false)} />}
 
       <label class="nom-familier">
         <span>Son nom</span>

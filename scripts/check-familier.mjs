@@ -13,7 +13,8 @@ const navigateur = await lancer();
 const erreurs = [];
 
 const preparer = async (page) => {
-  await page.evaluate(async () => {
+  await page.evaluate(async (forme) => {
+    localStorage.setItem('keiko.familier.etapeVue', forme);
     const jour = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     const journal = {};
     const maintenant = new Date();
@@ -51,7 +52,7 @@ const preparer = async (page) => {
     );
     localStorage.setItem('keiko.familier.kizuna', JSON.stringify({ x: { caresse: 3, tour: 6 } }));
     localStorage.setItem('keiko.mode', 'ecrit');
-  });
+  }, forme);
 };
 
 for (const [nom, taille] of Object.entries({ telephone: { width: 390, height: 844 }, pc: { width: 1280, height: 860 } })) {
@@ -84,6 +85,17 @@ for (const [nom, taille] of Object.entries({ telephone: { width: 390, height: 84
   await page.click('.gei-tape button');
   await page.waitForTimeout(500);
   await cap('5-pas-compris');
+  await page.click('.bouton-photo');
+  await page.waitForSelector('.photo-image');
+  await page.waitForTimeout(400);
+  await cap('5b-photo');
+  const png = await page.evaluate(async () => {
+    const b = await (await fetch(document.querySelector('.photo-image').src)).blob();
+    return [...new Uint8Array(await b.arrayBuffer())];
+  });
+  const { writeFile } = await import('node:fs/promises');
+  await writeFile(`captures/familier/${nom}-photo.png`, Buffer.from(png));
+  await page.click('.photo .discret:last-child');
   await page.click('.onglets-garde button:nth-child(2)');
   await page.waitForTimeout(400);
   await cap('6-accessoires', true);
@@ -106,6 +118,31 @@ for (const [nom, taille] of Object.entries({ telephone: { width: 390, height: 84
   await page.goto(`${base}?ambiance=jour&forme=${forme}`, { waitUntil: 'networkidle' });
   await page.waitForTimeout(2500);
   await cap('9-accueil');
+  // 進化 : il a changé de forme (forme vue 3, forme actuelle ${forme}).
+  await page.evaluate(() => localStorage.setItem('keiko.familier.etapeVue', '3'));
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForSelector('.evolution');
+  await page.waitForTimeout(2000);
+  await cap('13-evolution-alterne');
+  await page.waitForSelector('.evolution.phase-revele');
+  await page.waitForTimeout(700);
+  await cap('14-evolution');
+  await page.click('.evolution .lancer');
+  // Le rouleau : un palier gagné, il l'apporte au 型.
+  await page.goto(`${base}?ambiance=jour&forme=${forme}#/kata`, { waitUntil: 'networkidle' });
+  await page.waitForSelector('.case-kata');
+  const id = (await page.getAttribute('.famille:nth-of-type(3) .case-kata', 'href')).split('/').pop();
+  await page.evaluate((id) => localStorage.setItem('keiko.familier.colis', JSON.stringify([id])), id);
+  await page.goto(`${base}?ambiance=jour&forme=${forme}`, { waitUntil: 'networkidle' });
+  await page.waitForTimeout(1500);
+  await cap('10-il-porte-le-rouleau');
+  await page.evaluate(() => (location.hash = '#/kata'));
+  await page.waitForSelector('.case-kata');
+  await page.waitForTimeout(1700);
+  await cap('11-livraison');
+  await page.waitForTimeout(900);
+  await cap('12-livre');
+  if ((await page.evaluate(() => localStorage.getItem('keiko.familier.colis'))) !== '[]') erreurs.push(`${nom} : rouleau pas livré`);
   await ctx.close();
 }
 await navigateur.close();
