@@ -863,10 +863,10 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
         {oral ? (
           !resultat || resultat === 'faux' ? (
             <div class={`ecoute${parle ? ' parle' : ''}`} aria-live="polite">
-              <span class="ecoute-point" aria-hidden="true" />
+              <Onde parle={parle} />
               <span class="ecoute-texte" lang="ja">
                 {parle
-                  ? entendu || (ouvert ? 'Je t’écoute… Parle, puis « Envoyer ».' : 'Le micro s’ouvre…')
+                  ? entendu || (ouvert ? 'Je t’écoute…' : 'Le micro s’ouvre…')
                   : resultat === 'faux'
                     ? essai2 === true
                       ? 'Juste au deuxième essai.'
@@ -874,13 +874,13 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
                         ? `${entendu}　· pas encore`
                         : 'Redis-la pour t’entraîner : « Parler ».'
                     : ex.palier === 1
-                      ? 'Appuie sur « Parler », dis ce qui manque (ou la phrase), puis « Envoyer ».'
+                      ? 'Touche le micro, dis ce qui manque (ou toute la phrase).'
                       : ex.palier === 2
-                        ? 'Appuie sur « Parler », dis la phrase transformée, puis « Envoyer ».'
+                        ? 'Touche le micro, dis la phrase transformée.'
                         : ex.palier === 3
-                          ? 'Appuie sur « Parler », dis la phrase en japonais, puis « Envoyer ».'
+                          ? 'Touche le micro, dis la phrase en japonais.'
                           : ecoutee
-                            ? 'Appuie sur « Parler », réponds, puis « Envoyer ».'
+                            ? 'Touche le micro et réponds.'
                             : 'Écoute la question…'}
               </span>
             </div>
@@ -990,18 +990,80 @@ function BoutonsMicro({
   if (!parle)
     return (
       <button type="button" class={`${secondaire ? 'secondaire' : 'principal'} plein-large parler`} disabled={attente} onClick={onParler}>
-        <span lang="ja">話</span> {secondaire ? 'Redire' : 'Parler'}
+        <IconeMicro /> {secondaire ? 'Redire' : 'Parler'}
       </button>
     );
   return (
     <div class="micro-actions">
       <button type="button" class="secondaire" onClick={onParler}>
+        <svg
+          viewBox="0 0 24 24"
+          width="18"
+          height="18"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+          <path d="M3 3v5h5" />
+        </svg>
         Recommencer
       </button>
       <button type="button" class="principal" disabled={!entendu.trim()} onClick={onEnvoyer}>
         Envoyer
+        <svg
+          viewBox="0 0 24 24"
+          width="18"
+          height="18"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M5 12h14M13 6l6 6-6 6" />
+        </svg>
       </button>
     </div>
+  );
+}
+
+/** Le micro, dessiné. */
+export function IconeMicro({ taille = 20 }: { taille?: number }) {
+  return (
+    <svg
+      class="icone-micro"
+      viewBox="0 0 24 24"
+      width={taille}
+      height={taille}
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2.1"
+      stroke-linecap="round"
+      aria-hidden="true"
+    >
+      <rect x="9" y="3" width="6" height="11" rx="3" />
+      <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" />
+    </svg>
+  );
+}
+
+/** L'écoute : un point qui respire au repos, une onde qui bouge quand le micro est ouvert. */
+export function Onde({ parle }: { parle: boolean }) {
+  return parle ? (
+    <span class="onde" aria-hidden="true">
+      <i />
+      <i />
+      <i />
+      <i />
+      <i />
+    </span>
+  ) : (
+    <span class="ecoute-point" aria-hidden="true" />
   );
 }
 
@@ -1182,7 +1244,7 @@ function Fin({
           <b>{bilan.exercices}</b>
           <small>exercice{bilan.exercices > 1 ? 's' : ''}</small>
         </li>
-        <li class="fort">
+        <li class={taux >= 70 ? 'fort' : undefined}>
           <b>{taux}%</b>
           <small>du premier coup</small>
         </li>
@@ -1392,9 +1454,9 @@ function EcouteItem({
         )}
         {oral && !note && (
           <div class={`ecoute${parle ? ' parle' : ''}`} aria-live="polite">
-            <span class="ecoute-point" aria-hidden="true" />
+            <Onde parle={parle} />
             <span class="ecoute-texte" lang="ja">
-              {parle ? entendu || 'Je t’écoute… Redis-la, puis « Envoyer ».' : 'Appuie sur « Parler », redis la phrase, puis « Envoyer ».'}
+              {parle ? entendu || 'Je t’écoute…' : 'Touche le micro et redis la phrase.'}
             </span>
           </div>
         )}
