@@ -50,6 +50,23 @@ export function BandeRang({ force }: { force: number }) {
   );
 }
 
+/** Dans l'en-tête de l'accueil : le sceau du rang et le 力, en pastille. Un tap ouvre la page du rang. */
+export function PastilleRang({ force }: { force: number }) {
+  const v = versSuivant(force);
+  return (
+    <button class="pastille-rang" onClick={() => aller({ nom: 'rang' })} aria-label={`Rang ${v.rang.ja}, ${force} de force. Voir la progression`}>
+      <SceauRang rang={v.rang} taille={30} />
+      <span class="pastille-rang-texte">
+        <b lang="ja">{v.rang.ja}</b>
+        <small>
+          <span lang="ja">力</span> {nb(force)}
+        </small>
+      </span>
+      <span class="pastille-rang-anneau" style={{ '--part': v.part } as never} aria-hidden="true" />
+    </button>
+  );
+}
+
 /** Un nombre qui monte de `de` à `a`. */
 export function Compteur({ de, a, duree = 900, delai = 0 }: { de: number; a: number; duree?: number; delai?: number }) {
   const [v, setV] = useState(de);
@@ -151,7 +168,9 @@ export function Promotion({ rang, onSuite }: { rang: Rang; onSuite: () => void }
       <p class="promotion-nom">
         <b lang="ja">{rang.ja}</b> <span>{rang.lu}</span>
       </p>
-      <p class="promotion-texte">{rang.n === 10 ? 'Premier dan. Ce que tu as construit tient debout tout seul.' : 'Nouveau rang. Rien ne redescend.'}</p>
+      <p class="promotion-texte">
+        {rang.n === 10 ? 'Premier dan. Ce que tu as construit tient debout tout seul.' : 'Nouveau rang. Rien ne redescend.'}
+      </p>
       <button ref={bouton} class="lancer" onClick={onSuite}>
         <span lang="ja">押忍</span>
         <small>Continuer</small>

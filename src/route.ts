@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from 'preact/hooks';
 
-export type Espace = 'aujourdhui' | 'kata' | 'outils' | 'ecoute' | 'parole' | 'carnet';
+export type Espace = 'aujourdhui' | 'kata' | 'outils' | 'ecoute' | 'parole' | 'carnet' | 'reglages';
 
 export type Route =
   | { nom: Espace }
@@ -45,6 +45,7 @@ export function lire(hash: string): Route {
     case 'kumite':
       return { nom: a };
     case 'outils':
+    case 'reglages':
     case 'ecoute':
     case 'parole':
     case 'carnet':
@@ -154,7 +155,7 @@ export function useRoute(): Route {
 export const espaceDe = (r: Route): Espace | null =>
   r.nom === 'kata-detail'
     ? 'kata'
-    : r.nom === 'outils'
+    : r.nom === 'outils' || r.nom === 'reglages'
       ? 'carnet'
       : r.nom === 'keiko' ||
           r.nom === 'import' ||

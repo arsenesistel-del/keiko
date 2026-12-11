@@ -53,15 +53,16 @@ export function Outils({ donnees }: { donnees: Donnees }) {
 
   return (
     <main class="page outils">
-      <header class="entete">
-        <h1 class="titre" lang="ja">
-          道
-        </h1>
-        <p class="date">
-          <span class="date-fr">Outils</span>
-        </p>
+      <button class="retour" onClick={() => history.back()}>
+        ← Carnet
+      </button>
+      <header class="entete-espace">
+        <h1 lang="ja">道</h1>
+        <div>
+          <p class="espace-titre">Outils</p>
+          <p class="doux">La séance du jour en prend déjà le meilleur. Ici, pour y aller à la main.</p>
+        </div>
       </header>
-      <p class="doux outils-intro">La séance du jour en prend déjà le meilleur. Ici, pour y aller à la main.</p>
       {groupes.map((g) => (
         <section key={g.titre} class="bloc outils-groupe">
           <p class="surtitre">{g.titre}</p>

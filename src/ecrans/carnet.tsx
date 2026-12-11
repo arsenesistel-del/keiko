@@ -26,11 +26,14 @@ interface Props {
   setPreference: (p: Preference) => void;
   importer: () => void;
   synchroniser: () => Promise<boolean>;
+  /** L'écran des réglages (#/reglages) plutôt que le Carnet lui-même. */
+  reglages?: boolean;
 }
 
-export function Carnet({ donnees, maintenant, preference, setPreference, importer, synchroniser }: Props) {
-  const [son, setSon] = useState(sonActif);
+export function Carnet({ donnees, maintenant, preference, setPreference, importer, synchroniser, reglages }: Props) {
   const c = compteurs(donnees);
+  if (reglages)
+    return <EcranReglages donnees={donnees} preference={preference} setPreference={setPreference} importer={importer} synchroniser={synchroniser} />;
   const tot = totaux(donnees.journal);
   const sem = semaine(donnees.journal, maintenant);
   const cetteSemaine = sem.reduce((n, s) => n + (donnees.journal[s.cle]?.cartes ?? 0), 0);
@@ -43,6 +46,22 @@ export function Carnet({ donnees, maintenant, preference, setPreference, importe
           <p class="espace-titre">Carnet</p>
           <p class="doux">Ce que tu as construit. Rien ne redescend.</p>
         </div>
+        <button class="bouton-icone" aria-label="Réglages" title="Réglages" onClick={() => aller({ nom: 'reglages' })}>
+          <svg
+            viewBox="0 0 24 24"
+            width="22"
+            height="22"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
+          </svg>
+        </button>
       </header>
 
       <BandeRang force={force(donnees.cartes)} />
@@ -130,6 +149,41 @@ export function Carnet({ donnees, maintenant, preference, setPreference, importe
 
       <section class="bloc">
         <h2 class="section-titre">
+          <span lang="ja">設定</span> Réglages
+        </h2>
+        <div class="reglages-liste">
+          <button class="ligne-reglage" onClick={() => aller({ nom: 'familier' })}>
+            <span lang="ja">狐</span>
+            <span>
+              <b>狐の間, ton familier</b>
+              <small>Pelages, accessoires, décors, son nom</small>
+            </span>
+          </button>
+          <button class="ligne-reglage" onClick={() => aller({ nom: 'reglages' })}>
+            <span lang="ja">設</span>
+            <span>
+              <b>Réglages</b>
+              <small>IA et synchro, Anki, rappel, ambiance, son, voix</small>
+            </span>
+          </button>
+        </div>
+      </section>
+    </main>
+  );
+}
+
+function EcranReglages({ donnees, preference, setPreference, importer, synchroniser }: Omit<Props, 'maintenant' | 'reglages'>) {
+  const [son, setSon] = useState(sonActif);
+  return (
+    <main class="page carnet reglages">
+      <button class="retour" onClick={() => history.back()}>
+        ← Carnet
+      </button>
+      <header class="entete-app">
+        <h1 class="grand-titre">Réglages</h1>
+      </header>
+      <section class="bloc">
+        <h2 class="section-titre">
           <span lang="ja">先生</span> L’IA et la synchro
         </h2>
         <p class="doux">
@@ -215,7 +269,6 @@ export function Carnet({ donnees, maintenant, preference, setPreference, importe
     </main>
   );
 }
-
 /** La voix japonaise : la meilleure du système par défaut, ou celle qu'on choisit (sur PC, Edge a des voix neuronales). */
 function ChoixVoix() {
   const [voix, setVoix] = useState(() => voixDisponibles());

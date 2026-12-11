@@ -298,8 +298,9 @@ export function App() {
         {route.nom === 'outils' && <Outils donnees={donnees} />}
         {route.nom === 'ecoute' && <Bientot espace="ecoute" />}
         {route.nom === 'parole' && <Bientot espace="parole" />}
-        {route.nom === 'carnet' && (
+        {(route.nom === 'carnet' || route.nom === 'reglages') && (
           <Carnet
+            reglages={route.nom === 'reglages'}
             donnees={donnees}
             maintenant={maintenant}
             preference={preference}
