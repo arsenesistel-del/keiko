@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { kataParId } from './kata/catalogue';
 import { etatKata, clePlacer } from './kata/moteur';
-import { ciblesKumite, cleSpontane, fusionnerKumite, marquerSpontanes, mesurer, parPhrase, reperer, sujetDuJour, tendance, type RoundKumite } from './kumite';
+import { ciblesKumite, cleSpontane, fusionnerKumite, marquerSpontanes, mesurer, parPhrase, reperer, sujetDuJour, tendance, etapesRiho, preparations, SUJET_PREPA, type RoundKumite } from './kumite';
 import { anneau } from './journal';
 import { bilanForce, BONUS_SPONTANE } from './rang';
 
@@ -64,5 +64,20 @@ describe('組手', () => {
   it('propose la journée le soir', () => {
     expect(sujetDuJour(new Date('2026-12-09T21:00:00')).id).toBe('journee');
     expect(sujetDuJour(new Date('2026-12-09T10:00:00')).id).not.toBe('journee');
+  });
+});
+
+describe('Riho virtuelle', () => {
+  it('rejoue le déroulé du cours : rituel, nouvelles, article, question, fin', () => {
+    const e = etapesRiho(true).map((x) => x.id);
+    expect(e.slice(0, 2)).toEqual(['semaine', 'maison']);
+    expect(e).toContain('grammaire');
+    expect(e[e.length - 1]).toBe('fin');
+    expect(etapesRiho(false).map((x) => x.id)).not.toContain('article');
+  });
+  it('retrouve les préparations, la plus récente d’abord', () => {
+    const r = (le: string, sujet: string) => ({ le, sujet, cibles: [], tours: 1, caracteres: 1, latence: null, plusLongue: 1, aides: 0, oraux: 0 });
+    const p = preparations([r('2026-12-05', SUJET_PREPA), r('2026-12-12', SUJET_PREPA), r('2026-12-11', 'tour')]);
+    expect(p.map((x) => x.le)).toEqual(['2026-12-12', '2026-12-05']);
   });
 });

@@ -267,6 +267,10 @@ export interface DemandeKumite {
   reperees?: { id: string; ja: string; sens: string }[];
   messages: Message[];
   dernier?: boolean;
+  /** Riho virtuelle : la professeure, l'étape du cours, et l'article de la semaine. */
+  role?: 'riho';
+  etape?: string;
+  article?: string;
 }
 export interface BilanKumite {
   phrases: { dit: string; naturel: string; juste: boolean; remarque: string; categorie: Categorie }[];

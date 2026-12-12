@@ -28,6 +28,7 @@ export function Outils({ donnees }: { donnees: Donnees }) {
           dit: riho ? riho.article.titre : 'Le lire, dire ses phrases, le raconter',
           couleur: 'ai',
         },
+        { route: { nom: 'kumite', riho: true }, ja: '稽古前', nom: 'Riho virtuelle', dit: 'Répéter le cours, au micro, avant le vrai', couleur: 'sakura' },
       ],
     },
     {

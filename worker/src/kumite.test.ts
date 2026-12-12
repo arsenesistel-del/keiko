@@ -58,6 +58,21 @@ describe('kumite', () => {
     expect(c.vus[0].system).toContain('～ばよかった');
   });
 
+  it('Riho virtuelle : la professeure, son étape et l’article', async () => {
+    const e = env();
+    await brancher(e);
+    const c = client({ reponse: 'こんにちは！', traduction: 'Bonjour !' });
+    const corps = { ...base, action: 'tour', role: 'riho', etape: 'Demande-lui comment s’est passée sa semaine.', article: 'Titre : 七夕そうめん' };
+    const r = await traiter(req('/kumite', corps, 'une longue phrase'), e, c);
+    expect(r.status).toBe(200);
+    expect(c.vus[0].system).toContain('Riho');
+    expect(c.vus[0].system).toContain('sa semaine');
+    expect(c.vus[0].system).toContain('七夕そうめん');
+    expect(c.vus[0].messages[0].content).toContain('レッスン');
+    expect(lireKumite({ ...corps, role: 'autre' })).toBeNull();
+    expect(lireKumite({ ...corps, article: 'x'.repeat(3001) })).toBeNull();
+  });
+
   it('fait le bilan avec Sonnet et ne garde que les structures connues', async () => {
     const e = env();
     await brancher(e);

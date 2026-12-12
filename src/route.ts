@@ -21,7 +21,7 @@ export type Route =
   | { nom: 'rang' }
   | { nom: 'semaine' }
   | { nom: 'familier' }
-  | { nom: 'kumite' };
+  | { nom: 'kumite'; riho?: boolean };
 
 export function lire(hash: string): Route {
   const [a, b] = hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
@@ -42,8 +42,9 @@ export function lire(hash: string): Route {
     case 'rang':
     case 'semaine':
     case 'familier':
-    case 'kumite':
       return { nom: a };
+    case 'kumite':
+      return b === 'riho' ? { nom: 'kumite', riho: true } : { nom: 'kumite' };
     case 'outils':
     case 'reglages':
     case 'ecoute':
@@ -67,6 +68,8 @@ export function ecrire(r: Route): string {
       return `#/${r.nom}/${encodeURIComponent(r.id)}`;
     case 'keiko':
       return r.encore ? '#/keiko/encore' : r.focus ? `#/keiko/${encodeURIComponent(r.focus)}` : '#/keiko';
+    case 'kumite':
+      return r.riho ? '#/kumite/riho' : '#/kumite';
     default:
       return `#/${r.nom}`;
   }
