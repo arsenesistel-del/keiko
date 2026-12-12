@@ -51,6 +51,14 @@ export interface RoundKumite {
   occasions?: string[];
   /** Préparation du cours de Riho : ses phrases et leur version naturelle, à relire avant le cours. */
   fiche?: { dit: string; naturel: string }[];
+  /** Le speech de départ préparé pour ce cours. */
+  speech?: Speech;
+}
+
+export interface Speech {
+  /** Ce qu'il voulait raconter, en français. */
+  fr: string;
+  phrases: { ja: string; kana: string; fr: string }[];
 }
 
 export interface Sujet {
@@ -233,3 +241,13 @@ export function contexteArticle(s: SuiviArticle | undefined): string | undefined
 
 /** Les préparations déjà faites (les plus récentes d'abord). */
 export const preparations = (rounds: RoundKumite[]) => rounds.filter((r) => r.sujet === SUJET_PREPA).sort((a, b) => b.le.localeCompare(a.le));
+
+/** Les speechs de départ déjà préparés (le plus récent d'abord, un par texte). */
+export const speechsPasses = (rounds: RoundKumite[]) => {
+  const vus = new Set<string>();
+  return preparations(rounds).flatMap((r) => (r.speech && !vus.has(r.speech.fr) && vus.add(r.speech.fr) ? [{ le: r.le, ...r.speech }] : []));
+};
+
+/** Riho, à l'ouverture, sait ce qu'il a préparé : elle le laisse dérouler puis rebondit dessus. */
+export const avecSpeech = (consigne: string, s: Speech | null) =>
+  s ? `${consigne} Il a préparé ce qu’il veut raconter (${s.fr.slice(0, 220)}) : laisse-le dérouler, puis rebondis dessus.`.slice(0, 500) : consigne;

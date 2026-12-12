@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { kataParId } from './kata/catalogue';
 import { etatKata, clePlacer } from './kata/moteur';
-import { ciblesKumite, cleSpontane, fusionnerKumite, marquerSpontanes, mesurer, parPhrase, reperer, sujetDuJour, tendance, etapesRiho, preparations, SUJET_PREPA, type RoundKumite } from './kumite';
+import { ciblesKumite, cleSpontane, fusionnerKumite, marquerSpontanes, mesurer, parPhrase, reperer, sujetDuJour, tendance, etapesRiho, preparations, SUJET_PREPA, speechsPasses, avecSpeech, type RoundKumite } from './kumite';
 import { anneau } from './journal';
 import { bilanForce, BONUS_SPONTANE } from './rang';
 
@@ -79,5 +79,15 @@ describe('Riho virtuelle', () => {
     const r = (le: string, sujet: string) => ({ le, sujet, cibles: [], tours: 1, caracteres: 1, latence: null, plusLongue: 1, aides: 0, oraux: 0 });
     const p = preparations([r('2026-12-05', SUJET_PREPA), r('2026-12-12', SUJET_PREPA), r('2026-12-11', 'tour')]);
     expect(p.map((x) => x.le)).toEqual(['2026-12-12', '2026-12-05']);
+  });
+});
+
+describe('speech de départ', () => {
+  it('garde les speechs passés, sans doublon, et les donne à Riho', () => {
+    const sp = { fr: 'Je pars en Bretagne', phrases: [{ ja: 'ブルターニュに行きます。', kana: 'ぶるたーにゅにいきます。', fr: '' }] };
+    const r = (le: string, speech?: typeof sp) => ({ le, sujet: SUJET_PREPA, cibles: [], tours: 1, caracteres: 1, latence: null, plusLongue: 1, aides: 0, oraux: 0, speech });
+    expect(speechsPasses([r('2026-12-12T10', sp), r('2026-12-12T11', sp), r('2026-12-05')])).toHaveLength(1);
+    expect(avecSpeech('Ouvre le cours.', sp)).toContain('Bretagne');
+    expect(avecSpeech('Ouvre le cours.', null)).toBe('Ouvre le cours.');
   });
 });

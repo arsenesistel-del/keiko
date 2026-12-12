@@ -5,12 +5,19 @@
 
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { signaler } from '../familier/familier';
+import { speechRiho } from '../ia';
+import { procheDe } from '../riho';
+import { lecteur } from '../lecture';
+import { cleJour } from '../temps';
 import { aideKumite, bilanKumite, iaActive, MESSAGE_ECHEC, tourKumite, type BilanKumite, type DemandeKumite, type Echec, type Message } from '../ia';
 import type { Journee } from '../journal';
 import { kataParId, type Kata } from '../kata/catalogue';
 import {
   ciblesKumite,
+  avecSpeech,
   contexteArticle,
+  speechsPasses,
+  type Speech,
   etapesRiho,
   preparations,
   SUJET_PREPA,
@@ -60,6 +67,21 @@ interface Voix {
 /** L'article sert à la préparation pendant deux semaines (le cours a lieu toutes les deux semaines). */
 const JOURS_PREPA = 15;
 
+/** Le speech du jour, gardé sur l'appareil tant qu'on n'a pas fait le cours. */
+const CLE_SPEECH = 'keiko.speech';
+function lireSpeech(): Speech | null {
+  try {
+    const x = JSON.parse(localStorage.getItem(CLE_SPEECH) ?? 'null') as (Speech & { jour: string }) | null;
+    return x && x.jour === cleJour(new Date()) ? { fr: x.fr, phrases: x.phrases } : null;
+  } catch {
+    return null;
+  }
+}
+function garderSpeech(s: Speech | null) {
+  if (s) localStorage.setItem(CLE_SPEECH, JSON.stringify({ ...s, jour: cleJour(new Date()) }));
+  else localStorage.removeItem(CLE_SPEECH);
+}
+
 type Phase = 'accueil' | 'combat' | 'attente-bilan' | 'bilan';
 
 const cible = (k: Kata) => ({ id: k.id, ja: k.ja, sens: k.sens.slice(0, 280) });
@@ -70,6 +92,11 @@ export function Kumite({ donnees, setDonnees, changerJournee, onFin, riho = fals
     return a && Date.now() - new Date(a.ajoute).getTime() < JOURS_PREPA * 86400_000 ? a : undefined;
   }, []);
   const etapes = useMemo(() => etapesRiho(!!suivi), [suivi]);
+  const [speech, setSpeech] = useState<Speech | null>(() => (riho ? lireSpeech() : null));
+  const changerSpeech = (s: Speech | null) => {
+    setSpeech(s);
+    garderSpeech(s);
+  };
   const voix: Voix = riho
     ? { nom: 'Riho', avatar: 'り', titre: 'Riho virtuelle', tours: etapes.length - 1, etape: (n) => etapes[Math.min(n, etapes.length - 1)].fr }
     : { nom: 'Haruto', avatar: '晴', titre: '', tours: TOURS_PAR_ROUND };
@@ -117,7 +144,11 @@ export function Kumite({ donnees, setDonnees, changerJournee, onFin, riho = fals
     ...(riho
       ? {
           role: 'riho' as const,
-          etape: etapes[Math.min(rs.filter((r) => r.qui === 'moi').length, etapes.length - 1)].consigne,
+          etape: (() => {
+            const n = rs.filter((r) => r.qui === 'moi').length;
+            const c = etapes[Math.min(n, etapes.length - 1)].consigne;
+            return n <= 1 ? avecSpeech(c, speech) : c;
+          })(),
           article: contexteArticle(suivi),
         }
       : {}),
@@ -149,7 +180,13 @@ export function Kumite({ donnees, setDonnees, changerJournee, onFin, riho = fals
     const m = mesurer(rs);
     const dits = rs.filter((r) => r.qui === 'moi').map((r) => r.ja);
     const reperees = reperer(dits, cibles.map((k) => k.id)).map(cible);
-    const base: RoundKumite = { le: new Date().toISOString(), sujet: riho ? SUJET_PREPA : sujet.id, cibles: cibles.map((k) => k.id), ...m };
+    const base: RoundKumite = {
+      le: new Date().toISOString(),
+      sujet: riho ? SUJET_PREPA : sujet.id,
+      cibles: cibles.map((k) => k.id),
+      ...m,
+      ...(riho && speech ? { speech } : {}),
+    };
     changerJournee((j) => ({ ...j, kumite: (j.kumite ?? 0) + 1 }));
     const b = await bilanKumite({ ...demande(rs), reperees });
     if (typeof b === 'string') {
@@ -248,7 +285,17 @@ export function Kumite({ donnees, setDonnees, changerJournee, onFin, riho = fals
     );
 
   if (phase === 'accueil' && riho)
-    return <RihoAccueil titre={suivi?.article.titre} etapes={etapes} rounds={donnees.kumite} commencer={commencer} onFin={onFin} />;
+    return (
+      <RihoAccueil
+        titre={suivi?.article.titre}
+        etapes={etapes}
+        rounds={donnees.kumite}
+        speech={speech}
+        changerSpeech={changerSpeech}
+        commencer={commencer}
+        onFin={onFin}
+      />
+    );
 
   if (phase === 'accueil')
     return (
@@ -394,12 +441,16 @@ function RihoAccueil({
   titre,
   etapes,
   rounds,
+  speech,
+  changerSpeech,
   commencer,
   onFin,
 }: {
   titre?: string;
   etapes: { id: string; fr: string }[];
   rounds: RoundKumite[];
+  speech: Speech | null;
+  changerSpeech: (s: Speech | null) => void;
   commencer: () => void;
   onFin: () => void;
 }) {
@@ -427,6 +478,8 @@ function RihoAccueil({
           Tu appuies sur 話, tu parles, tu relis, tu envoies. On corrige à la fin.
         </p>
       </section>
+
+      <PreparerSpeech speech={speech} changer={changerSpeech} passes={speechsPasses(rounds)} />
 
       <section class="carte kumite-sujet">
         <span lang="ja" class="kumite-sujet-ja">
@@ -480,6 +533,182 @@ function RihoAccueil({
         </button>
       </div>
     </main>
+  );
+}
+
+/* ——— Le speech de départ : ce que tu veux raconter à Riho, prêt à dire ——— */
+
+function PreparerSpeech({
+  speech,
+  changer,
+  passes,
+}: {
+  speech: Speech | null;
+  changer: (s: Speech | null) => void;
+  passes: (Speech & { le: string })[];
+}) {
+  const [idee, setIdee] = useState(speech?.fr ?? '');
+  const [attente, setAttente] = useState(false);
+  const [echec, setEchec] = useState<Echec | null>(null);
+  const [dites, setDites] = useState<Record<number, 'juste' | 'faux'>>({});
+  const [fr, setFr] = useState<Record<number, boolean>>({});
+  const [ecoute, setEcoute] = useState<number | null>(null);
+  const [entendu, setEntendu] = useState('');
+  const [anciens, setAnciens] = useState(false);
+  const dernier = useRef<{ fin: string; inter: string; cands: string[] } | null>(null);
+
+  async function preparer() {
+    if (!idee.trim()) return;
+    setAttente(true);
+    setEchec(null);
+    const r = await speechRiho(idee.trim());
+    setAttente(false);
+    if (typeof r === 'string') return setEchec(r);
+    setDites({});
+    changer({ fr: idee.trim(), phrases: r.phrases });
+  }
+
+  function parler(i: number) {
+    speechSynthesis?.cancel();
+    micro.relancer();
+    dernier.current = null;
+    setEntendu('');
+    setEcoute(i);
+    micro.armer((e) => {
+      dernier.current = e;
+      setEntendu(e.fin + e.inter);
+    });
+  }
+
+  async function envoyer(i: number) {
+    const e = dernier.current;
+    micro.couper();
+    setEcoute(null);
+    if (!e || !(e.fin + e.inter).trim() || !speech) return;
+    const lire = lecteur() ?? (await chargerLecteur().catch(() => null)) ?? ((x: string) => x);
+    const cands = e.cands.length ? e.cands : [e.fin + e.inter];
+    const ok = cands.some((c) => procheDe(speech.phrases[i].kana || speech.phrases[i].ja, c, lire));
+    setDites((d) => ({ ...d, [i]: ok ? 'juste' : 'faux' }));
+    if (ok) sonJuste();
+    else dire(speech.phrases[i].ja, 0.8).catch(() => {});
+  }
+
+  function annuler() {
+    micro.couper();
+    setEcoute(null);
+    setEntendu('');
+  }
+
+  const justes = Object.values(dites).filter((x) => x === 'juste').length;
+
+  return (
+    <section class="carte speech">
+      <p class="surtitre">
+        <span lang="ja">挨拶</span> Ton speech de départ
+      </p>
+      {!speech ? (
+        <>
+          <p class="doux">Ce que tu veux raconter à Riho cette semaine, en français, comme ça vient. Keiko le met en phrases japonaises simples, à répéter.</p>
+          <textarea
+            class="champ"
+            rows={4}
+            value={idee}
+            onInput={(e) => setIdee((e.target as HTMLTextAreaElement).value)}
+            placeholder="Ex. : on approche des vacances de Noël. La semaine prochaine j’ai cours en visio, puis je pars en Bretagne voir mon frère, qui vient d’avoir une petite fille."
+            disabled={attente}
+          />
+          {echec && <p class="doux">{MESSAGE_ECHEC[echec]}</p>}
+          <button class="principal" disabled={!idee.trim() || attente} onClick={preparer}>
+            {attente ? 'Keiko écrit ton speech…' : 'Le mettre en japonais'}
+          </button>
+        </>
+      ) : (
+        <>
+          <p class="doux">
+            Écoute, puis dis chaque phrase au micro. {justes}/{speech.phrases.length} dites juste.
+          </p>
+          <ol class="speech-phrases">
+            {speech.phrases.map((p, i) => (
+              <li key={i} class={dites[i] ?? ''}>
+                <p lang="ja" class="speech-ja" onClick={() => setFr({ ...fr, [i]: !fr[i] })}>
+                  {p.ja}
+                </p>
+                {fr[i] && (
+                  <p class="doux">
+                    <span lang="ja">{p.kana}</span>
+                    <br />
+                    {p.fr}
+                  </p>
+                )}
+                {ecoute === i && entendu && (
+                  <p lang="ja" class="doux speech-entendu">
+                    {entendu}
+                  </p>
+                )}
+                <p class="bulle-outils">
+                  <button class="lien" onClick={() => dire(p.ja)} aria-label="Écouter">
+                    ♪
+                  </button>
+                  <button class="lien" onClick={() => dire(p.ja, 0.7)}>
+                    lent
+                  </button>
+                  <button class="lien" onClick={() => setFr({ ...fr, [i]: !fr[i] })}>
+                    FR
+                  </button>
+                  {microDisponible() &&
+                    (ecoute === i ? (
+                      <>
+                        <button class="lien" onClick={annuler}>
+                          Annuler
+                        </button>
+                        <button class="secondaire" onClick={() => envoyer(i)}>
+                          Envoyer
+                        </button>
+                      </>
+                    ) : (
+                      <button class="secondaire" onClick={() => parler(i)} disabled={ecoute !== null}>
+                        <span lang="ja">話</span> {dites[i] === 'juste' ? '✓' : dites[i] === 'faux' ? 'Encore' : 'Dire'}
+                      </button>
+                    ))}
+                </p>
+              </li>
+            ))}
+          </ol>
+          <p class="liens-bas">
+            <button
+              class="lien"
+              onClick={() => {
+                setDites({});
+                changer(null);
+              }}
+            >
+              Changer mon speech
+            </button>
+          </p>
+        </>
+      )}
+      {passes.length > 0 && (
+        <>
+          <button class="lien" onClick={() => setAnciens(!anciens)} aria-pressed={anciens}>
+            {anciens ? 'Cacher' : 'Tes speechs passés'} ({passes.length})
+          </button>
+          {anciens && (
+            <ul class="speech-passes">
+              {passes.slice(0, 8).map((p) => (
+                <li key={p.le}>
+                  <small class="doux">{new Date(p.le).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}</small>
+                  {p.phrases.map((x, i) => (
+                    <p key={i} lang="ja">
+                      {x.ja}
+                    </p>
+                  ))}
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+    </section>
   );
 }
 
