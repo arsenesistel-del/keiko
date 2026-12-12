@@ -24,6 +24,10 @@ export interface DemandeKumite {
   idee?: string;
   /** Le tour où l'ami conclut. */
   dernier?: boolean;
+  /** Riho virtuelle : la professeure rejoue le cours, étape par étape, sur l'article de la semaine. */
+  role?: 'riho';
+  etape?: string;
+  article?: string;
 }
 
 export interface ReponseTour {
@@ -122,18 +126,31 @@ ${liste(d.cibles)}
 ${d.dernier ? '- C\'est ta dernière réplique : réagis à ce qu\'il vient de dire, puis conclus chaleureusement en une phrase (pas de question).' : ''}
 - "traduction" : ta réplique en français.`;
 
+const consigneRiho = (d: DemandeKumite) => `Tu es Riho (りほ), professeure de conversation japonaise bilingue, douce, souriante et patiente. Tu donnes ton cours en visio à Arsène, un Français de niveau N3 qui veut gagner en aisance à l'oral. Ici, c'est une répétition du vrai cours, pour qu'il s'entraîne avant : joue-le comme le vrai.
+
+Comment tu parles :
+- Japonais poli simple (です・ます), à l'oral, phrases courtes et claires, débit de cours. Une ou deux phrases de réaction (そうなんですね、いいですね、へえ…), puis une seule question à la fois.
+- Réagis vraiment à ce qu'il dit, souviens-toi de ce qu'il a raconté plus tôt.
+- Ne corrige jamais pendant, ne parle jamais français. S'il fait une faute, comprends et continue. Si c'est incompréhensible, demande gentiment de redire (すみません、もう一度お願いします).
+- Vocabulaire courant ; si tu emploies un mot difficile, glisse un synonyme simple juste après.
+${d.article ? `\nL'article de la semaine (il l'a lu) :\n${d.article}\n` : ''}
+Étape du cours maintenant : ${d.etape ?? 'continue la conversation naturellement.'}
+${d.dernier ? "C'est ta dernière réplique : pas de question, conclus le cours." : ''}
+- "reponse" : ta réplique en japonais.
+- "traduction" : ta réplique en français.`;
+
 const CONSIGNE_AIDE = `Un Français de niveau N3+ converse à l'oral avec un ami japonais et bloque : il donne en français ce qu'il veut dire. Donne-lui la phrase qu'il dirait, en japonais oral naturel, à la forme neutre, la plus simple possible avec des mots courants (niveau N3), et courte (il doit pouvoir la redire de mémoire). Tiens compte de la conversation.
 - "ja" : la phrase en japonais (kanji usuels).
 - "kana" : la même en hiragana.
 - "note" : en français, au tutoiement, une phrase courte sur la tournure clé à retenir. Vide si rien à dire.`;
 
-const consigneBilan = (d: DemandeKumite) => `Tu es professeur de japonais. Un Français de niveau N3+ vient de faire un 組手 : une conversation orale libre avec un ami japonais (l'assistant), dictée au micro. La transcription peut contenir des kanji choisis au hasard pour un son juste : ne les compte jamais comme fautes. Tu fais le bilan, en français, au tutoiement.
+const consigneBilan = (d: DemandeKumite) => `Tu es professeur de japonais. Un Français de niveau N3+ vient de faire ${d.role === 'riho' ? 'la répétition de son cours de conversation : un échange oral avec sa professeure (l\'assistant)' : "un 組手 : une conversation orale libre avec un ami japonais (l'assistant)"}, dictée au micro. La transcription peut contenir des kanji choisis au hasard pour un son juste : ne les compte jamais comme fautes. Tu fais le bilan, en français, au tutoiement.
 
 Structures qu'il travaille :
 ${liste(d.cibles)}
 ${d.reperees.length ? `Structures du catalogue repérées dans ses phrases (à vérifier) :\n${liste(d.reperees)}` : ''}
 
-- "phrases" : une entrée par phrase de l'apprenant, dans l'ordre. "dit" : sa phrase telle quelle ; "naturel" : ce qu'un Japonais de son âge dirait à sa place, en gardant son idée et en changeant le moins possible (recopie-la si elle est déjà naturelle) ; "juste" : vrai si elle est correcte et compréhensible sans effort, même si elle n'est pas parfaite ; "remarque" : une phrase courte qui nomme la faute principale, ou vide ; "categorie" : jointure, particule, conjugaison, registre, vocabulaire, ordre, sens, structure, ou aucune.
+- "phrases" : une entrée par phrase de l'apprenant, dans l'ordre. "dit" : sa phrase telle quelle ; "naturel" : ce qu'un Japonais ${d.role === 'riho' ? 'dirait à sa place à sa professeure (です・ます)' : 'de son âge dirait à sa place'}, en gardant son idée et en changeant le moins possible (recopie-la si elle est déjà naturelle) ; "juste" : vrai si elle est correcte et compréhensible sans effort, même si elle n'est pas parfaite ; "remarque" : une phrase courte qui nomme la faute principale, ou vide ; "categorie" : jointure, particule, conjugaison, registre, vocabulaire, ordre, sens, structure, ou aucune.
 - "employes" : les structures des deux listes ci-dessus qu'il a employées lui-même, correctement et à propos, sans que l'ami les ait dites juste avant. "id" : l'identifiant donné dans la liste ; "phrase" : sa phrase. Sois exigeant : une jointure fausse ne compte pas.
 - "occasions" : au plus 3 moments où une structure qu'il travaille (première liste seulement) allait parfaitement et qu'il ne l'a pas employée. "id" : son identifiant ; "dit" : sa phrase ; "avec" : sa phrase redite avec la structure, naturelle ; "remarque" : pourquoi elle allait bien, en une phrase courte.
 - "point_fort" : une phrase, précise, sur ce qui était vraiment réussi (une tournure, une réaction, l'aisance). Pas de compliment vague.
@@ -148,6 +165,9 @@ export function lireKumite(x: any): DemandeKumite | null {
     x &&
     (x.action === 'tour' || x.action === 'aide' || x.action === 'bilan') &&
     texteValide(x.sujet, 300) &&
+    (x.role === undefined || x.role === 'riho') &&
+    (x.etape === undefined || texteValide(x.etape, 500)) &&
+    (x.article === undefined || texteValide(x.article, 3000)) &&
     Array.isArray(x.cibles) &&
     x.cibles.length <= 6 &&
     x.cibles.every(cibleValide) &&
@@ -168,12 +188,15 @@ export function lireKumite(x: any): DemandeKumite | null {
     messages: x.messages.map((m: any) => ({ role: m.role, content: m.content })),
     idee: x.action === 'aide' ? x.idee : undefined,
     dernier: !!x.dernier,
+    role: x.role === 'riho' ? 'riho' : undefined,
+    etape: x.role === 'riho' ? x.etape : undefined,
+    article: x.role === 'riho' ? x.article : undefined,
   };
 }
 
 /** La conversation, en texte, pour l'aide et le bilan. */
 const transcription = (d: DemandeKumite) =>
-  d.messages.map((m) => `${m.role === 'user' ? 'Apprenant' : 'Ami'} : ${m.content}`).join('\n');
+  d.messages.map((m) => `${m.role === 'user' ? 'Apprenant' : d.role === 'riho' ? 'Professeure' : 'Ami'} : ${m.content}`).join('\n');
 
 export async function kumite(
   d: DemandeKumite,
@@ -185,10 +208,11 @@ export async function kumite(
   let messages: { role: 'user' | 'assistant'; content: string }[];
   let max = 2000;
   if (d.action === 'tour') {
-    system = consigneTour(d);
+    system = d.role === 'riho' ? consigneRiho(d) : consigneTour(d);
     schema = SCHEMA_TOUR;
     // L'API veut un premier message de l'apprenant : au début, une indication de scène.
-    messages = d.messages.length && d.messages[0].role === 'user' ? d.messages : [{ role: 'user', content: '（カフェで会う）' }, ...d.messages];
+    messages =
+      d.messages.length && d.messages[0].role === 'user' ? d.messages : [{ role: 'user', content: d.role === 'riho' ? '（オンラインレッスンが始まる）' : '（カフェで会う）' }, ...d.messages];
     if (messages[messages.length - 1].role !== 'user') throw new Error('ordre');
   } else if (d.action === 'aide') {
     system = CONSIGNE_AIDE;

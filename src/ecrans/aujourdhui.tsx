@@ -15,6 +15,36 @@ import { cleJour, dateAffichee } from '../temps';
 import { Sceau } from '../ui/ornements';
 import { force as calculerForce } from '../rang';
 import { PastilleRang } from '../ui/rang';
+import { articleCourant } from '../riho';
+import { preparations } from '../kumite';
+
+/** La semaine du cours : l'article arrive le lundi, le cours a lieu le samedi (et on garde le dimanche). */
+const JOURS_COURS = 7;
+
+/** Le cours de Riho : l'article de la semaine et la répétition, sur l'accueil toute la semaine du cours. */
+function CoursRiho({ donnees, maintenant }: { donnees: Donnees; maintenant: Date }) {
+  const a = articleCourant(donnees.riho);
+  if (!a || maintenant.getTime() - new Date(a.ajoute).getTime() > JOURS_COURS * 86400_000) return null;
+  const prepa = preparations(donnees.kumite).find((r) => cleJour(new Date(r.le)) === cleJour(maintenant));
+  return (
+    <section class="carte cours-riho">
+      <p class="surtitre">
+        <span lang="ja">先生</span> {maintenant.getDay() === 6 ? 'Cours de Riho aujourd’hui' : 'Le cours de Riho'}
+      </p>
+      <p class="cours-riho-titre" lang="ja">
+        {a.article.titre}
+      </p>
+      <div class="cours-riho-boutons">
+        <button class="secondaire" onClick={() => aller({ nom: 'article' })}>
+          <span lang="ja">読</span> L’article
+        </button>
+        <button class={prepa ? 'secondaire' : 'principal'} onClick={() => aller({ nom: 'kumite', riho: true })}>
+          <span lang="ja">稽古前</span> {prepa ? 'Préparation faite ✓' : 'Répéter avec Riho'}
+        </button>
+      </div>
+    </section>
+  );
+}
 
 const jourLong = (d: Date) => {
   const x = new Date(d.getTime() - 4 * 3600 * 1000);
@@ -202,6 +232,8 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
           </>
         )}
       </section>
+
+      <CoursRiho donnees={donnees} maintenant={maintenant} />
 
       <h2 class="titre-section">Ta journée</h2>
       <section class="journee">

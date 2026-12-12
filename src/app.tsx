@@ -248,6 +248,8 @@ export function App() {
     if (route.nom === 'kumite')
       return (
         <Kumite
+          key={route.riho ? 'riho' : 'kumite'}
+          riho={route.riho}
           donnees={donnees}
           setDonnees={setDonnees}
           changerJournee={changerJournee}

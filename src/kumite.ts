@@ -49,6 +49,8 @@ export interface RoundKumite {
   justes?: number;
   employes?: string[];
   occasions?: string[];
+  /** Préparation du cours de Riho : ses phrases et leur version naturelle, à relire avant le cours. */
+  fiche?: { dit: string; naturel: string }[];
 }
 
 export interface Sujet {
@@ -192,3 +194,42 @@ export function tendance(rounds: RoundKumite[], f: (r: RoundKumite) => number | 
 
 /** Caractères par phrase, pour la courbe. */
 export const parPhrase = (r: RoundKumite) => (r.tours - r.aides > 0 ? Math.round(r.caracteres / (r.tours - r.aides)) : 0);
+
+/* ——— Riho virtuelle : la répétition du cours ——— */
+
+/** Le sujet d'un round de préparation (id 'prepa-riho' : la trace dans l'historique). */
+export const SUJET_PREPA = 'prepa-riho';
+
+/**
+ * Le déroulé du vrai cours, tour par tour (n : ses phrases déjà dites). D'abord les questions
+ * rituelles, puis ses nouvelles (2 ou 3 anecdotes), puis l'article : compréhension, avis, une
+ * tournure du texte, et pour finir c'est lui qui pose une question à Riho.
+ */
+export function etapesRiho(avecArticle: boolean): { id: string; fr: string; consigne: string }[] {
+  const debut = [
+    { id: 'semaine', fr: 'Ta semaine', consigne: 'Ouvre le cours : salue-le chaleureusement par son prénom (アルセーヌさん) et demande-lui comment s’est passée sa semaine (今週はどうでしたか).' },
+    { id: 'maison', fr: 'Chez toi ?', consigne: 'Réagis à ce qu’il a dit de sa semaine, puis demande-lui s’il est chez lui aujourd’hui (今日はお家ですか), comme tu le fais toujours.' },
+    { id: 'nouvelles', fr: 'Tes nouvelles', consigne: 'Réagis, puis demande-lui s’il y a eu du nouveau cette semaine : un jeu, une série, une sortie, quelque chose qu’il a fait.' },
+    { id: 'anecdote', fr: 'Raconte', consigne: 'Rebondis sur son anecdote avec curiosité : une question précise qui l’oblige à donner des détails (comment, pourquoi, avec qui, qu’est-ce qui lui plaît).' },
+    { id: 'autre', fr: 'Autre chose ?', consigne: 'Réagis, puis demande-lui s’il a autre chose à raconter (他に何かありましたか), un deuxième sujet.' },
+  ];
+  const article = [
+    { id: 'article', fr: 'L’article', consigne: 'Réagis brièvement, puis passe à l’article de la semaine (じゃあ、記事の話をしましょう) : pose une question simple de compréhension sur son contenu.' },
+    { id: 'avis', fr: 'Ton avis', consigne: 'Réagis, puis pose une question d’avis ou de comparaison liée à l’article (et en France ? et toi, tu as déjà… ? qu’en penses-tu ?).' },
+    { id: 'grammaire', fr: 'Grammaire', consigne: 'Comme en cours, prends une tournure de grammaire ou une expression de l’article : cite-la, et demande-lui de faire une phrase à lui avec (この表現を使って、文を作ってみてください).' },
+    { id: 'question', fr: 'Ta question', consigne: 'Réagis à sa phrase, puis invite-le à te poser une question à toi sur l’article ou sur toi (何か質問はありますか).' },
+  ];
+  const fin = { id: 'fin', fr: 'Fin', consigne: 'Réponds à sa question simplement et gentiment, en deux phrases, puis conclus le cours chaleureusement (今日もお疲れさまでした).' };
+  return [...debut, ...(avecArticle ? article : []), fin];
+}
+
+/** Ce que Riho doit savoir de l'article (titre, résumé, début du texte, tournures). */
+export function contexteArticle(s: SuiviArticle | undefined): string | undefined {
+  if (!s) return undefined;
+  const a = s.article;
+  const tournures = a.structures.map((x) => `${x.forme} (${x.sens})`).join(' ; ');
+  return `Titre : ${a.titre}\nRésumé : ${a.resume_fr}\nTournures : ${tournures}\nTexte : ${a.paragraphes.join('\n')}`.slice(0, 2800);
+}
+
+/** Les préparations déjà faites (les plus récentes d'abord). */
+export const preparations = (rounds: RoundKumite[]) => rounds.filter((r) => r.sujet === SUJET_PREPA).sort((a, b) => b.le.localeCompare(a.le));

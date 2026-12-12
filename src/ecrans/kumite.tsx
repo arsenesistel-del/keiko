@@ -10,6 +10,10 @@ import type { Journee } from '../journal';
 import { kataParId, type Kata } from '../kata/catalogue';
 import {
   ciblesKumite,
+  contexteArticle,
+  etapesRiho,
+  preparations,
+  SUJET_PREPA,
   cleSpontane,
   joursSpontanes,
   marquerSpontanes,
@@ -29,6 +33,7 @@ import { chargerLecteur } from '../lecture';
 import { micro, microDisponible } from '../micro';
 import { aller } from '../route';
 import { dire, sonCap, sonJuste, sonSceau } from '../sons';
+import { articleCourant } from '../riho';
 import { sauverCarte, sauverFautes, sauverKumite, type Donnees, type Faute } from '../stockage';
 import { CATEGORIES } from './fautes';
 import { Sceau } from '../ui/ornements';
@@ -38,13 +43,36 @@ interface Props {
   setDonnees: (f: (d: Donnees | null) => Donnees | null) => void;
   changerJournee: (f: (j: Journee) => Journee) => void;
   onFin: () => void;
+  /** Riho virtuelle : la répétition du cours de Riho. */
+  riho?: boolean;
 }
+
+/** Ce qui change d'un interlocuteur à l'autre. */
+interface Voix {
+  nom: string;
+  avatar: string;
+  titre: string;
+  tours: number;
+  /** Riho : le nom de l'étape en cours, selon le nombre de phrases dites. */
+  etape?: (moi: number) => string;
+}
+
+/** L'article sert à la préparation pendant deux semaines (le cours a lieu toutes les deux semaines). */
+const JOURS_PREPA = 15;
 
 type Phase = 'accueil' | 'combat' | 'attente-bilan' | 'bilan';
 
 const cible = (k: Kata) => ({ id: k.id, ja: k.ja, sens: k.sens.slice(0, 280) });
 
-export function Kumite({ donnees, setDonnees, changerJournee, onFin }: Props) {
+export function Kumite({ donnees, setDonnees, changerJournee, onFin, riho = false }: Props) {
+  const suivi = useMemo(() => {
+    const a = articleCourant(donnees.riho);
+    return a && Date.now() - new Date(a.ajoute).getTime() < JOURS_PREPA * 86400_000 ? a : undefined;
+  }, []);
+  const etapes = useMemo(() => etapesRiho(!!suivi), [suivi]);
+  const voix: Voix = riho
+    ? { nom: 'Riho', avatar: 'り', titre: 'Riho virtuelle', tours: etapes.length - 1, etape: (n) => etapes[Math.min(n, etapes.length - 1)].fr }
+    : { nom: 'Haruto', avatar: '晴', titre: '', tours: TOURS_PAR_ROUND };
   const [phase, setPhase] = useState<Phase>('accueil');
   const [graine, setGraine] = useState(() => donnees.kumite.length);
   const [sujet, setSujet] = useState<Sujet>(() => sujetDuJour(new Date(), donnees.riho));
@@ -86,18 +114,25 @@ export function Kumite({ donnees, setDonnees, changerJournee, onFin }: Props) {
     cibles: cibles.map(cible),
     messages: rs.map((r): Message => ({ role: r.qui === 'ami' ? 'assistant' : 'user', content: r.ja.slice(0, 600) })),
     dernier,
+    ...(riho
+      ? {
+          role: 'riho' as const,
+          etape: etapes[Math.min(rs.filter((r) => r.qui === 'moi').length, etapes.length - 1)].consigne,
+          article: contexteArticle(suivi),
+        }
+      : {}),
   });
 
   async function replique(rs: Replique[]) {
     const moi = rs.filter((r) => r.qui === 'moi').length;
     setAttente(true);
     setEchec(null);
-    const r = await tourKumite(demande(rs, moi >= TOURS_PAR_ROUND));
+    const r = await tourKumite(demande(rs, moi >= voix.tours));
     setAttente(false);
     if (typeof r === 'string') return setEchec(r);
     const suite = [...rs, { qui: 'ami' as const, ja: r.reponse, fr: r.traduction }];
     setRepliques(suite);
-    if (moi >= TOURS_PAR_ROUND) {
+    if (moi >= voix.tours) {
       await dire(r.reponse).catch(() => {});
       finir(suite);
     }
@@ -114,7 +149,7 @@ export function Kumite({ donnees, setDonnees, changerJournee, onFin }: Props) {
     const m = mesurer(rs);
     const dits = rs.filter((r) => r.qui === 'moi').map((r) => r.ja);
     const reperees = reperer(dits, cibles.map((k) => k.id)).map(cible);
-    const base: RoundKumite = { le: new Date().toISOString(), sujet: sujet.id, cibles: cibles.map((k) => k.id), ...m };
+    const base: RoundKumite = { le: new Date().toISOString(), sujet: riho ? SUJET_PREPA : sujet.id, cibles: cibles.map((k) => k.id), ...m };
     changerJournee((j) => ({ ...j, kumite: (j.kumite ?? 0) + 1 }));
     const b = await bilanKumite({ ...demande(rs), reperees });
     if (typeof b === 'string') {
@@ -129,6 +164,7 @@ export function Kumite({ donnees, setDonnees, changerJournee, onFin }: Props) {
       justes: b.phrases.filter((p) => p.juste).length,
       employes: [...new Set(b.employes.map((e) => e.id))],
       occasions: b.occasions.map((o) => o.id),
+      ...(riho ? { fiche: b.phrases.map((p) => ({ dit: p.dit.slice(0, 300), naturel: p.naturel.slice(0, 300) })) } : {}),
     };
     garder(complet, b);
     setRound(complet);
@@ -185,7 +221,8 @@ export function Kumite({ donnees, setDonnees, changerJournee, onFin }: Props) {
     setRound(null);
     setEchec(null);
     setGraine((g) => g + 1);
-    setSujet((s) => SUJETS[(SUJETS.findIndex((x) => x.id === s.id) + 1 + SUJETS.length) % SUJETS.length]);
+    if (!riho)
+      setSujet((s) => SUJETS[(SUJETS.findIndex((x) => x.id === s.id) + 1 + SUJETS.length) % SUJETS.length]);
     setPhase('accueil');
   }
 
@@ -210,6 +247,9 @@ export function Kumite({ donnees, setDonnees, changerJournee, onFin }: Props) {
       </main>
     );
 
+  if (phase === 'accueil' && riho)
+    return <RihoAccueil titre={suivi?.article.titre} etapes={etapes} rounds={donnees.kumite} commencer={commencer} onFin={onFin} />;
+
   if (phase === 'accueil')
     return (
       <Accueil
@@ -232,6 +272,7 @@ export function Kumite({ donnees, setDonnees, changerJournee, onFin }: Props) {
         echec={echec}
         rounds={donnees.kumite}
         cartes={donnees.cartes}
+        voix={voix}
         encore={encore}
         onFin={onFin}
       />
@@ -239,6 +280,7 @@ export function Kumite({ donnees, setDonnees, changerJournee, onFin }: Props) {
 
   return (
     <Combat
+      voix={voix}
       sujet={sujet}
       repliques={repliques}
       attente={attente}
@@ -346,9 +388,105 @@ function Accueil({
   );
 }
 
+/* ——— Riho virtuelle : avant la répétition ——— */
+
+function RihoAccueil({
+  titre,
+  etapes,
+  rounds,
+  commencer,
+  onFin,
+}: {
+  titre?: string;
+  etapes: { id: string; fr: string }[];
+  rounds: RoundKumite[];
+  commencer: () => void;
+  onFin: () => void;
+}) {
+  const faites = preparations(rounds);
+  const derniere = faites[0];
+  const [voir, setVoir] = useState(false);
+  return (
+    <main class="page plein kumite kumite-accueil">
+      <header class="barre">
+        <button class="fermer" onClick={onFin} aria-label="Fermer">
+          ✕
+        </button>
+        <span class="mission-titre">
+          <span lang="ja">稽古前</span> Riho virtuelle
+        </span>
+      </header>
+
+      <section class="kumite-tatami" data-sol>
+        <p class="kumite-kanji" lang="ja" aria-hidden="true">
+          予習
+        </p>
+        <h1>Répète ton cours avec Riho.</h1>
+        <p class="doux">
+          Le même déroulé que le vrai : ta semaine, chez toi, tes nouvelles, puis {titre ? 'l’article, une tournure de grammaire et ta question pour elle' : 'ta question pour elle'}.
+          Tu appuies sur 話, tu parles, tu relis, tu envoies. On corrige à la fin.
+        </p>
+      </section>
+
+      <section class="carte kumite-sujet">
+        <span lang="ja" class="kumite-sujet-ja">
+          読
+        </span>
+        <span class="kumite-sujet-texte">
+          <small class="surtitre">L’article</small>
+          <strong>{titre ?? 'Aucun article récent : ajoute-le dans Le cours de Riho'}</strong>
+        </span>
+        <button class="lien" onClick={() => aller({ nom: 'article' })}>
+          {titre ? 'Relire' : 'Ajouter'}
+        </button>
+      </section>
+
+      <section class="carte kumite-cibles">
+        <p class="surtitre">Le déroulé</p>
+        <ol class="prepa-etapes">
+          {etapes.map((e) => (
+            <li key={e.id}>{e.fr}</li>
+          ))}
+        </ol>
+      </section>
+
+      {derniere?.fiche && (
+        <section class="carte kumite-cibles">
+          <p class="surtitre">
+            Ta dernière préparation ({new Date(derniere.le).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })})
+            <button class="lien" onClick={() => setVoir(!voir)} aria-pressed={voir}>
+              {voir ? 'Cacher' : 'Relire'}
+            </button>
+          </p>
+          {voir && (
+            <ul class="kumite-liste-cibles">
+              {derniere.fiche.map((p, i) => (
+                <li key={i}>
+                  <span lang="ja">{p.naturel}</span>
+                  <button class="lien" onClick={() => dire(p.naturel)} aria-label="Écouter">
+                    ♪
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
+      <div class="kumite-pied" data-sol="bas">
+        <button class="lancer kumite-lancer" onClick={commencer}>
+          <span lang="ja">始めましょう</span>
+          <small>Commencer le cours</small>
+        </button>
+      </div>
+    </main>
+  );
+}
+
 /* ——— Pendant le round ——— */
 
 function Combat({
+  voix,
   sujet,
   repliques,
   attente,
@@ -358,6 +496,7 @@ function Combat({
   demande,
   onFin,
 }: {
+  voix: Voix;
   sujet: Sujet;
   repliques: Replique[];
   attente: boolean;
@@ -383,7 +522,7 @@ function Combat({
   const champ = useRef<HTMLTextAreaElement>(null);
   const moi = repliques.filter((r) => r.qui === 'moi').length;
   const derniere = repliques[repliques.length - 1];
-  const aMoi = !attente && derniere?.qui === 'ami' && moi < TOURS_PAR_ROUND;
+  const aMoi = !attente && derniere?.qui === 'ami' && moi < voix.tours;
 
   // L'ami parle : on lit sa réplique, puis le chrono du « temps avant de parler » démarre.
   useEffect(() => {
@@ -458,10 +597,18 @@ function Combat({
           ✕
         </button>
         <span class="mission-titre">
-          <span lang="ja">組手</span> {sujet.fr}
+          {voix.etape ? (
+            <>
+              <span lang="ja">稽古前</span> {voix.etape(moi)}
+            </>
+          ) : (
+            <>
+              <span lang="ja">組手</span> {sujet.fr}
+            </>
+          )}
         </span>
-        <ol class="kumite-tours" aria-label={`${moi} phrases sur ${TOURS_PAR_ROUND}`}>
-          {Array.from({ length: TOURS_PAR_ROUND }, (_, i) => (
+        <ol class="kumite-tours" aria-label={`${moi} phrases sur ${voix.tours}`}>
+          {Array.from({ length: voix.tours }, (_, i) => (
             <li key={i} class={i < moi ? 'fait' : i === moi ? 'courant' : ''} />
           ))}
         </ol>
@@ -472,7 +619,7 @@ function Combat({
           r.qui === 'ami' ? (
             <div key={i} class="bulle ami">
               <span class="kumite-avatar" lang="ja" aria-hidden="true">
-                晴
+                {voix.avatar}
               </span>
               <div>
                 <p lang="ja" class="bulle-ja" onClick={() => setFr({ ...fr, [i]: !fr[i] })}>
@@ -508,7 +655,7 @@ function Combat({
             <span class="kumite-avatar" lang="ja" aria-hidden="true">
               晴
             </span>
-            <p class="points" aria-label="Haruto réfléchit">
+            <p class="points" aria-label={`${voix.nom} réfléchit`}>
               <i />
               <i />
               <i />
@@ -649,9 +796,11 @@ function Bilan({
   echec,
   rounds,
   cartes,
+  voix,
   encore,
   onFin,
 }: {
+  voix: Voix;
   attente: boolean;
   bilan: BilanKumite | null;
   round: RoundKumite | null;
@@ -668,7 +817,7 @@ function Bilan({
           <p lang="ja" class="kumite-kanji">
             礼
           </p>
-          <p>Haruto relit ce que tu as dit…</p>
+          <p>{voix.nom} relit ce que tu as dit…</p>
           <p class="points">
             <i />
             <i />
@@ -688,11 +837,21 @@ function Bilan({
           ✕
         </button>
         <span class="mission-titre">
-          <span lang="ja">組手</span> Le bilan
+          <span lang="ja">{voix.etape ? '稽古前' : '組手'}</span> Le bilan
         </span>
       </header>
 
-      <section class="kumite-verdict" data-sol>
+      {voix.etape && (
+        <section class="kumite-verdict prepa-faite" data-sol>
+          <Sceau texte="済" taille={64} pose />
+          <p lang="ja" class="kumite-ippon">
+            準備完了
+          </p>
+          <p class="doux">Préparation faite. Relis tes phrases corrigées juste avant le cours : ce sont tes réponses pour Riho.</p>
+        </section>
+      )}
+
+      <section class="kumite-verdict" data-sol hidden={!!voix.etape}>
         <p lang="ja" class="kumite-ippon">
           {sortis.length ? '一本' : bilan && round.justes! >= round.tours - 1 ? '技あり' : 'お疲れ'}
         </p>
@@ -804,7 +963,7 @@ function Bilan({
           )}
 
           <section class="kumite-phrases">
-            <p class="surtitre">Tes phrases, comme un Japonais les dirait</p>
+            <p class="surtitre">{voix.etape ? 'Ta fiche pour le cours : tes phrases, comme tu les diras à Riho' : 'Tes phrases, comme un Japonais les dirait'}</p>
             <ul class="fautes">
               {bilan.phrases.map((p, i) => (
                 <li key={i} class={p.juste ? 'juste' : ''}>
@@ -832,12 +991,12 @@ function Bilan({
         </>
       )}
 
-      <Courbe rounds={rounds} sortis={totalSortis} />
+      {!voix.etape && <Courbe rounds={rounds} sortis={totalSortis} />}
 
       <div class="kumite-pied" data-sol="bas">
         <button class="lancer kumite-lancer" onClick={encore}>
-          <span lang="ja">もう一本</span>
-          <small>Un autre round</small>
+          <span lang="ja">{voix.etape ? 'もう一回' : 'もう一本'}</span>
+          <small>{voix.etape ? 'Refaire la répétition' : 'Un autre round'}</small>
         </button>
         <button class="lien" onClick={onFin}>
           Terminer
