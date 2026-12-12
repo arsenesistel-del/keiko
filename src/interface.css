@@ -524,3 +524,23 @@ strong, b { font-weight: 650; }
 .speech-entendu { font-style: italic; }
 .speech-passes { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
 .speech-passes p { margin: 0.1rem 0; }
+
+/* 録 Le cours enregistré (12/12) */
+.cours-enregistre .cours-import { display: flex; flex-direction: column; gap: 0.6rem; }
+.cours-date { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; white-space: nowrap; }
+.cours-date .champ { width: auto; }
+.cours-etat { display: flex; align-items: center; gap: 0.5rem; margin: 0; }
+.erreur-texte { color: var(--sceau, #c0392b); }
+.cours-tete h1 { font-size: 1.3rem; margin: 0.4rem 0 0; }
+.cours-tete p { margin: 0.2rem 0 0; }
+.cours-chiffres .mieux strong { color: var(--matcha, #4a7c59); }
+.cours-chiffres .moins strong { color: var(--sceau, #c0392b); }
+.cours-tendances table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.cours-tendances th { text-align: left; font-weight: 500; opacity: 0.7; padding: 0.2rem; }
+.cours-tendances td { padding: 0.25rem 0.2rem; white-space: nowrap; }
+.barre-mini { display: inline-block; height: 0.45rem; max-width: 3rem; border-radius: 1rem; background: currentColor; opacity: 0.35; vertical-align: middle; }
+.cours-transcription { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.cours-transcription li p { margin: 0.1rem 0 0; }
+.cours-transcription li.moi { padding-left: 1rem; border-left: 3px solid var(--sceau, #c0392b); }
+.cours-transcription li.elle { padding-left: 1rem; border-left: 3px solid var(--encre-douce, #999); }
+.cours-liste { display: flex; gap: 0.3rem; overflow-x: auto; }

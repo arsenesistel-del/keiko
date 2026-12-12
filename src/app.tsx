@@ -8,6 +8,7 @@ import { ArticleRiho } from './ecrans/article';
 import { DicteeEcran } from './ecrans/dictee';
 import { Journal } from './ecrans/journal';
 import { Kumite } from './ecrans/kumite';
+import { CoursEnregistreEcran } from './ecrans/cours';
 import { Trajet } from './ecrans/trajet';
 import { EcouteVideo } from './ecrans/video';
 import { SagaEcran } from './ecrans/saga';
@@ -56,7 +57,7 @@ export function App() {
 
   useEffect(() => {
     const id = setInterval(() => setMaintenant(new Date()), 60_000);
-    charger().then(setDonnees, () => setDonnees({ phrases: [], cartes: {}, journal: {}, ecrites: [], fautes: [], riho: [], saga: [], kumite: [] }));
+    charger().then(setDonnees, () => setDonnees({ phrases: [], cartes: {}, journal: {}, ecrites: [], fautes: [], riho: [], saga: [], kumite: [], cours: [] }));
     return () => clearInterval(id);
   }, []);
 
@@ -238,6 +239,18 @@ export function App() {
         <DicteeEcran
           donnees={donnees}
           changerJournee={changerJournee}
+          onFin={() => {
+            setTimeout(lancerSynchro, 0);
+            retour();
+          }}
+        />
+      );
+
+    if (route.nom === 'cours')
+      return (
+        <CoursEnregistreEcran
+          donnees={donnees}
+          setDonnees={setDonnees}
           onFin={() => {
             setTimeout(lancerSynchro, 0);
             retour();

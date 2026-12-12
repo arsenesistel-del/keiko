@@ -21,7 +21,8 @@ export type Route =
   | { nom: 'rang' }
   | { nom: 'semaine' }
   | { nom: 'familier' }
-  | { nom: 'kumite'; riho?: boolean };
+  | { nom: 'kumite'; riho?: boolean }
+  | { nom: 'cours' };
 
 export function lire(hash: string): Route {
   const [a, b] = hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
@@ -42,6 +43,7 @@ export function lire(hash: string): Route {
     case 'rang':
     case 'semaine':
     case 'familier':
+    case 'cours':
       return { nom: a };
     case 'kumite':
       return b === 'riho' ? { nom: 'kumite', riho: true } : { nom: 'kumite' };
@@ -173,6 +175,7 @@ export const espaceDe = (r: Route): Espace | null =>
           r.nom === 'rang' ||
           r.nom === 'semaine' ||
           r.nom === 'familier' ||
-          r.nom === 'kumite'
+          r.nom === 'kumite' ||
+          r.nom === 'cours'
         ? null
         : r.nom;

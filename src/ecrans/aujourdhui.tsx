@@ -42,6 +42,11 @@ function CoursRiho({ donnees, maintenant }: { donnees: Donnees; maintenant: Date
           <span lang="ja">稽古前</span> {prepa ? 'Préparation faite ✓' : 'Répéter avec Riho'}
         </button>
       </div>
+      {maintenant.getDay() === 6 || maintenant.getDay() === 0 ? (
+        <button class="lien" onClick={() => aller({ nom: 'cours' })}>
+          <span lang="ja">録</span> Après le cours : importer l’enregistrement
+        </button>
+      ) : null}
     </section>
   );
 }

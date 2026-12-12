@@ -6,6 +6,7 @@ import type { Journee } from './journal';
 import type { SuiviArticle } from './riho';
 import type { EpisodeSaga } from './saga';
 import type { RoundKumite } from './kumite';
+import type { CoursEnregistre } from './cours';
 import type { EtatCarte } from './srs';
 
 const BASE = 'keiko';
@@ -67,6 +68,8 @@ export interface Donnees {
   saga: EpisodeSaga[];
   /** Les rounds de 組手 (oral spontané), le plus récent en dernier. */
   kumite: RoundKumite[];
+  /** Les cours de Riho enregistrés, transcrits et audités. */
+  cours: CoursEnregistre[];
 }
 
 /** Une faute au carnet : ce qui a été répondu, et ce qu'il fallait. */
@@ -103,6 +106,7 @@ export async function charger(): Promise<Donnees> {
     riho: (reglages.riho as SuiviArticle[] | undefined) ?? [],
     saga: (reglages.saga as EpisodeSaga[] | undefined) ?? [],
     kumite: (reglages.kumite as RoundKumite[] | undefined) ?? [],
+    cours: (reglages.cours as CoursEnregistre[] | undefined) ?? [],
   };
 }
 
@@ -119,12 +123,14 @@ export const sauverFautes = (fs: Faute[]) => ecrire('reglages', [['fautes', fs.s
 export const sauverRiho = (r: SuiviArticle[]) => ecrire('reglages', [['riho', r]]);
 export const sauverSaga = (s: EpisodeSaga[]) => ecrire('reglages', [['saga', s]]);
 export const sauverKumite = (k: RoundKumite[]) => ecrire('reglages', [['kumite', k]]);
+export const sauverCours = (c: CoursEnregistre[]) => ecrire('reglages', [['cours', c]]);
 /** Après une synchro : cartes, journées, fautes et articles fusionnés. */
-export const sauverTout = async (d: Pick<Donnees, 'cartes' | 'journal' | 'fautes' | 'riho' | 'saga'> & { kumite?: RoundKumite[] }) => {
+export const sauverTout = async (d: Pick<Donnees, 'cartes' | 'journal' | 'fautes' | 'riho' | 'saga'> & { kumite?: RoundKumite[]; cours?: CoursEnregistre[] }) => {
   await ecrire('cartes', Object.entries(d.cartes));
   await ecrire('journal', Object.entries(d.journal));
   await sauverFautes(d.fautes);
   await sauverRiho(d.riho);
   await sauverSaga(d.saga);
   if (d.kumite) await sauverKumite(d.kumite);
+  if (d.cours) await sauverCours(d.cours);
 };

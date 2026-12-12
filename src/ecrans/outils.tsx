@@ -29,6 +29,7 @@ export function Outils({ donnees }: { donnees: Donnees }) {
           couleur: 'ai',
         },
         { route: { nom: 'kumite', riho: true }, ja: '稽古前', nom: 'Riho virtuelle', dit: 'Répéter le cours, au micro, avant le vrai', couleur: 'sakura' },
+        { route: { nom: 'cours' }, ja: '録', nom: 'Ton cours, audité', dit: 'L’enregistrement transcrit, ta part de français, le bilan', couleur: 'fuji' },
       ],
     },
     {

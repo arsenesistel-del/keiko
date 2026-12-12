@@ -7,10 +7,13 @@ import { estIdVideo, sousTitres } from './video';
 import { abonner, clesVapid, desabonner, envoyer, estAbonnement, rappelDuSoir } from './push';
 import { analyserSaga } from './saga';
 import { kumite, lireKumite } from './kumite';
+import { AUDIO_MAX, bilanCours, lancer, lireTours, PRIX_HEURE, suivre } from './cours';
 import { analyserArticle, estUrlArticle, extraireTexte, lireFlux, nettoyerColle, SITE } from './article';
 
 export interface Env {
   ANTHROPIC_API_KEY: string;
+  /** Soniox : la transcription des cours enregistrés (facultatif). */
+  SONIOX_API_KEY?: string;
   KEIKO: KVNamespace;
   /** Origines autorisées, séparées par des virgules. */
   ORIGINES: string;
@@ -514,6 +517,67 @@ export async function traiter(
       const corps = JSON.stringify({ ...a.article, url: estUrlArticle(url) ? url : undefined });
       await env.KEIKO.put(cle, corps, { expirationTtl: 60 * 60 * 24 * 365 });
       return new Response(corps, { headers: { 'content-type': 'application/json', ...cors } });
+    }
+
+    if (chemin.startsWith('/cours/')) {
+      if (!(await autorise(req, env))) throw new Erreur(401, 'phrase-secrete');
+      const ici = recuperer ?? fetch;
+      if (req.method === 'POST' && chemin === '/cours/audio') {
+        if (!env.SONIOX_API_KEY) throw new Erreur(503, 'sans-transcription');
+        if ((await depense(env)) >= Number(env.PLAFOND_USD)) throw new Erreur(429, 'plafond');
+        const taille = Number(req.headers.get('content-length') ?? 0);
+        if (taille > AUDIO_MAX) throw new Erreur(413, 'trop-gros');
+        const corps = await req.arrayBuffer();
+        if (!corps.byteLength || corps.byteLength > AUDIO_MAX) throw new Erreur(corps.byteLength ? 413 : 400, corps.byteLength ? 'trop-gros' : 'demande-invalide');
+        const nom = (new URL(req.url).searchParams.get('nom') ?? 'cours.m4a').replace(/[^\w.\-]/g, '_').slice(0, 80) || 'cours.m4a';
+        const type = req.headers.get('content-type') ?? 'application/octet-stream';
+        try {
+          return enJson(await lancer(new Blob([corps], { type }), nom, env.SONIOX_API_KEY, ici), 200, cors);
+        } catch (e) {
+          console.error(e);
+          throw new Erreur(502, 'transcription');
+        }
+      }
+      if (req.method === 'GET' && chemin === '/cours/suivre') {
+        if (!env.SONIOX_API_KEY) throw new Erreur(503, 'sans-transcription');
+        const p = new URL(req.url).searchParams;
+        const id = p.get('id') ?? '';
+        if (!/^[\w-]{1,100}$/.test(id)) throw new Erreur(400, 'demande-invalide');
+        const fichier = p.get('fichier');
+        const cle = `cours:${id}`;
+        const connu = await env.KEIKO.get(cle);
+        if (connu) return new Response(connu, { headers: { 'content-type': 'application/json', ...cors } });
+        let e;
+        try {
+          e = await suivre(id, fichier && /^[\w-]{1,100}$/.test(fichier) ? fichier : null, env.SONIOX_API_KEY, ici);
+        } catch (x) {
+          console.error(x);
+          throw new Erreur(502, 'transcription');
+        }
+        if (e.statut === 'pret') {
+          await ajouterDepense(env, (e.duree / 3_600_000) * PRIX_HEURE);
+          const s = JSON.stringify(e);
+          await env.KEIKO.put(cle, s, { expirationTtl: 60 * 60 * 24 * 30 });
+          return new Response(s, { headers: { 'content-type': 'application/json', ...cors } });
+        }
+        return enJson(e, 200, cors);
+      }
+      if (req.method === 'POST' && chemin === '/cours/bilan') {
+        const x = ((await req.json().catch(() => ({}))) ?? {}) as { tours?: unknown; eleve?: unknown; precedent?: unknown };
+        const tours = lireTours(x.tours);
+        if (!tours || !texteValide(x.eleve, 10) || (x.precedent !== undefined && !texteValide(x.precedent, 600))) throw new Erreur(400, 'demande-invalide');
+        if ((await depense(env)) >= Number(env.PLAFOND_USD)) throw new Erreur(429, 'plafond');
+        let b;
+        try {
+          b = await bilanCours(tours, x.eleve, x.precedent as string | undefined, client ?? new Anthropic({ apiKey: env.ANTHROPIC_API_KEY }), MODELE_CONVERSATION);
+        } catch (e) {
+          if (e instanceof Anthropic.APIError) throw e;
+          throw new Erreur(502, 'reponse-incomplete');
+        }
+        await ajouterDepense(env, (b.entree * PRIX_CONVERSATION.entree + b.sortie * PRIX_CONVERSATION.sortie) / 1e6);
+        return enJson(b.bilan, 200, cors);
+      }
+      return enJson({ erreur: 'introuvable' }, 404, cors);
     }
 
     if (req.method === 'POST' && chemin === '/saga') {
