@@ -425,7 +425,7 @@ export async function traiter(
       if (!d) throw new Erreur(400, 'demande-invalide');
       if ((await depense(env)) >= Number(env.PLAFOND_USD)) throw new Erreur(429, 'plafond');
       // La réplique et le coup de main doivent venir vite (Haiku) ; le bilan, juste (Sonnet).
-      const bilan = d.action === 'bilan';
+      const bilan = d.action === 'bilan' || d.action === 'speech';
       let k;
       try {
         k = await kumite(d, client ?? new Anthropic({ apiKey: env.ANTHROPIC_API_KEY }), bilan ? MODELE_CONVERSATION : MODELE);

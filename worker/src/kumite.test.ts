@@ -73,6 +73,19 @@ describe('kumite', () => {
     expect(lireKumite({ ...corps, article: 'x'.repeat(3001) })).toBeNull();
   });
 
+  it('speech de départ : ses idées en phrases à apprendre, avec Sonnet', async () => {
+    const e = env();
+    await brancher(e);
+    const c = client({ phrases: [{ ja: '来週は休みです。', kana: 'らいしゅうはやすみです。', fr: 'La semaine prochaine, je suis en vacances.' }] });
+    const corps = { ...base, action: 'speech', idee: 'Je pars en Bretagne voir ma nièce.' };
+    const r = await traiter(req('/kumite', corps, 'une longue phrase'), e, c);
+    expect(r.status).toBe(200);
+    expect(((await r.json()) as any).phrases).toHaveLength(1);
+    expect(c.vus[0].model).toBe('claude-sonnet-5-5');
+    expect(c.vus[0].messages[0].content).toContain('Bretagne');
+    expect(lireKumite({ ...base, action: 'speech' })).toBeNull();
+  });
+
   it('fait le bilan avec Sonnet et ne garde que les structures connues', async () => {
     const e = env();
     await brancher(e);

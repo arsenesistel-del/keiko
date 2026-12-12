@@ -283,4 +283,12 @@ const kumite = <T>(corps: object, delai: number) => demander<T>('/kumite', { met
 export const tourKumite = (d: DemandeKumite) => kumite<{ reponse: string; traduction: string }>({ action: 'tour', ...d }, 30_000);
 export const aideKumite = (d: DemandeKumite, idee: string) =>
   kumite<{ ja: string; kana: string; note: string }>({ action: 'aide', ...d, idee: idee.slice(0, 300) }, 30_000);
+/** Le speech de départ du cours de Riho : ses idées, en français, rendues en phrases à apprendre. */
+export const speechRiho = (idee: string) =>
+  kumite<{ phrases: PhraseSpeech[] }>({ action: 'speech', sujet: 'speech', cibles: [], messages: [], idee: idee.slice(0, 2000) }, 90_000);
+export interface PhraseSpeech {
+  ja: string;
+  kana: string;
+  fr: string;
+}
 export const bilanKumite = (d: DemandeKumite) => kumite<BilanKumite>({ action: 'bilan', ...d }, 90_000);

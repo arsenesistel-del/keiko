@@ -13,7 +13,7 @@ export interface Cible {
 }
 
 export interface DemandeKumite {
-  action: 'tour' | 'aide' | 'bilan';
+  action: 'tour' | 'aide' | 'bilan' | 'speech';
   sujet: string;
   /** Les structures qu'il travaille (au plus 6) : l'ami les amène, le bilan les cherche. */
   cibles: Cible[];
@@ -42,6 +42,11 @@ export interface ReponseAide {
   note: string;
 }
 
+/** Le speech de départ : ce qu'il veut raconter à Riho, en phrases à apprendre. */
+export interface ReponseSpeech {
+  phrases: { ja: string; kana: string; fr: string }[];
+}
+
 export interface BilanKumite {
   phrases: { dit: string; naturel: string; juste: boolean; remarque: string; categorie: string }[];
   employes: { id: string; phrase: string }[];
@@ -65,6 +70,30 @@ const SCHEMA_AIDE = {
   required: ['ja', 'kana', 'note'],
   additionalProperties: false,
 } as const;
+
+const SCHEMA_SPEECH = {
+  type: 'object',
+  properties: {
+    phrases: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: { ja: { type: 'string' }, kana: { type: 'string' }, fr: { type: 'string' } },
+        required: ['ja', 'kana', 'fr'],
+        additionalProperties: false,
+      },
+    },
+  },
+  required: ['phrases'],
+  additionalProperties: false,
+} as const;
+
+const CONSIGNE_SPEECH = `Un Français de niveau N3 prépare le début de son cours de conversation avec sa professeure japonaise, Riho. Elle ouvre toujours par « 今週はどうでしたか » puis « 今日はお家ですか ». Il te donne en français ce qu'il veut raconter cette semaine. Fais-en son petit speech de départ, à apprendre et à dire à l'oral.
+- Japonais poli oral (です・ます), naturel, chaleureux, comme on parle à une professeure qu'on aime bien.
+- Niveau N3 : mots courants, phrases courtes (au plus 25 caractères environ), une idée par phrase, des liaisons simples (～て、～けど、～ので、実は、それで). Il doit pouvoir les retenir et les redire.
+- Garde toutes ses idées, dans son ordre, sans en inventer. Tu peux ajouter une petite phrase d'ouverture (はい、今週は…) et une de fin qui relance (リホさんはどうでしたか？).
+- Entre 4 et 10 phrases.
+- Pour chaque phrase : "ja" (kanji usuels), "kana" (tout en hiragana, même phrase), "fr" (traduction).`;
 
 const SCHEMA_BILAN = {
   type: 'object',
@@ -163,7 +192,7 @@ const cibleValide = (c: any) => c && texteValide(c.id, 60) && texteValide(c.ja, 
 export function lireKumite(x: any): DemandeKumite | null {
   const ok =
     x &&
-    (x.action === 'tour' || x.action === 'aide' || x.action === 'bilan') &&
+    (x.action === 'tour' || x.action === 'aide' || x.action === 'bilan' || x.action === 'speech') &&
     texteValide(x.sujet, 300) &&
     (x.role === undefined || x.role === 'riho') &&
     (x.etape === undefined || texteValide(x.etape, 500)) &&
@@ -178,6 +207,7 @@ export function lireKumite(x: any): DemandeKumite | null {
       (m: any, i: number) => m && (m.role === 'user' || m.role === 'assistant') && texteValide(m.content, 600) && (i === 0 || m.role !== x.messages[i - 1].role),
     ) &&
     (x.action !== 'aide' || texteValide(x.idee, 300)) &&
+    (x.action !== 'speech' || texteValide(x.idee, 2000)) &&
     (x.action !== 'bilan' || x.messages.some((m: any) => m.role === 'user'));
   if (!ok) return null;
   return {
@@ -186,7 +216,7 @@ export function lireKumite(x: any): DemandeKumite | null {
     cibles: x.cibles.map((c: Cible) => ({ id: c.id, ja: c.ja, sens: c.sens })),
     reperees: (x.reperees ?? []).map((c: Cible) => ({ id: c.id, ja: c.ja, sens: c.sens })),
     messages: x.messages.map((m: any) => ({ role: m.role, content: m.content })),
-    idee: x.action === 'aide' ? x.idee : undefined,
+    idee: x.action === 'aide' || x.action === 'speech' ? x.idee : undefined,
     dernier: !!x.dernier,
     role: x.role === 'riho' ? 'riho' : undefined,
     etape: x.role === 'riho' ? x.etape : undefined,
@@ -202,7 +232,7 @@ export async function kumite(
   d: DemandeKumite,
   client: Pick<Anthropic, 'messages'>,
   modele: string,
-): Promise<{ resultat: ReponseTour | ReponseAide | BilanKumite; entree: number; sortie: number }> {
+): Promise<{ resultat: ReponseTour | ReponseAide | BilanKumite | ReponseSpeech; entree: number; sortie: number }> {
   let system: string;
   let schema: object;
   let messages: { role: 'user' | 'assistant'; content: string }[];
@@ -218,6 +248,10 @@ export async function kumite(
     system = CONSIGNE_AIDE;
     schema = SCHEMA_AIDE;
     messages = [{ role: 'user', content: `Conversation jusqu'ici :\n${transcription(d) || '(début)'}\n\nCe qu'il veut dire : ${d.idee}` }];
+  } else if (d.action === 'speech') {
+    system = CONSIGNE_SPEECH;
+    schema = SCHEMA_SPEECH;
+    messages = [{ role: 'user', content: d.idee! }];
   } else {
     system = consigneBilan(d);
     schema = SCHEMA_BILAN;

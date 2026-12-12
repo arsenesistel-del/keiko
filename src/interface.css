@@ -516,3 +516,11 @@ strong, b { font-weight: 650; }
 .cours-riho-boutons > button { flex: 1 1 10rem; }
 .prepa-etapes { margin: 0.3rem 0 0; padding-left: 1.4rem; display: grid; gap: 0.25rem; }
 .prepa-faite { display: flex; flex-direction: column; align-items: center; gap: 0.4rem; text-align: center; }
+.speech { display: flex; flex-direction: column; gap: 0.6rem; }
+.speech-phrases { margin: 0; padding-left: 1.4rem; display: grid; gap: 0.7rem; }
+.speech-phrases li.juste .speech-ja { color: var(--matcha, #4a7c59); }
+.speech-phrases li.faux .speech-ja { color: var(--sceau, #c0392b); }
+.speech-ja { font-size: 1.1rem; margin: 0; cursor: pointer; }
+.speech-entendu { font-style: italic; }
+.speech-passes { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+.speech-passes p { margin: 0.1rem 0; }
