@@ -68,6 +68,12 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: printf '%s' "$ANTHROPIC_API_KEY" | npx wrangler secret put ANTHROPIC_API_KEY
 
+      - name: Clé Soniox (transcription des cours, facultative)
+        env:
+          SONIOX_API_KEY: ${{ secrets.SONIOX_API_KEY }}
+        run: |
+          if [ -n "$SONIOX_API_KEY" ]; then printf '%s' "$SONIOX_API_KEY" | npx wrangler secret put SONIOX_API_KEY; else echo "pas de clé Soniox"; fi
+
       - name: Oublier la phrase secrète
         if: ${{ inputs.oublier_phrase }}
         run: npx wrangler kv key delete phrase --namespace-id "$KV_ID" --remote

@@ -292,3 +292,63 @@ export interface PhraseSpeech {
   fr: string;
 }
 export const bilanKumite = (d: DemandeKumite) => kumite<BilanKumite>({ action: 'bilan', ...d }, 90_000);
+
+/* ——— 録 Le cours enregistré (worker/src/cours.ts) ——— */
+
+export interface TourCours {
+  qui: string;
+  texte: string;
+  debut: number;
+  fin: number;
+  ja: number;
+  fr: number;
+}
+export interface BilanCoursIA {
+  resume: string;
+  francais: { dit: string; ja: string; kana: string }[];
+  fautes: { dit: string; naturel: string; remarque: string; categorie: Categorie }[];
+  reussites: string[];
+  a_travailler: string;
+  vocabulaire: { mot: string; lecture: string; sens: string }[];
+  a_preparer: string[];
+}
+export type EchecCours = Echec | 'sans-transcription' | 'trop-gros' | 'transcription';
+export const MESSAGE_COURS: Record<EchecCours, string> = {
+  ...MESSAGE_ECHEC,
+  'sans-ia': 'Il faut l’IA : branche-la dans le Carnet (phrase secrète).',
+  'sans-transcription': 'La transcription n’est pas encore branchée : il manque la clé Soniox dans les secrets du dépôt.',
+  'trop-gros': 'Le fichier dépasse 95 Mo. Enregistre en qualité normale (m4a), ou coupe-le en deux.',
+  transcription: 'Le service de transcription a refusé le fichier ou n’a pas répondu. Réessaie dans un moment.',
+};
+
+async function appelCours<T>(chemin: string, init: RequestInit, delai: number): Promise<T | EchecCours> {
+  if (!iaActive()) return 'sans-ia';
+  try {
+    const r = await fetch(`${SERVEUR}${chemin}`, { ...init, headers: { ...entetes(), ...(init.headers ?? {}) }, signal: AbortSignal.timeout(delai) });
+    if (r.status === 429) return 'plafond';
+    if (r.status === 401) return 'phrase';
+    if (r.status === 503) return 'sans-transcription';
+    if (r.status === 413) return 'trop-gros';
+    if (r.status === 502) return 'transcription';
+    if (!r.ok) return 'reseau';
+    return (await r.json()) as T;
+  } catch {
+    return 'reseau';
+  }
+}
+
+/** Envoie l'enregistrement : la transcription démarre chez Soniox. */
+export const envoyerCours = (f: File) =>
+  appelCours<{ id: string; fichier: string }>(
+    `/cours/audio?nom=${encodeURIComponent(f.name || 'cours.m4a')}`,
+    { method: 'POST', body: f, headers: { 'content-type': f.type || 'application/octet-stream' } },
+    15 * 60_000,
+  );
+export const suivreCours = (id: string, fichier: string) =>
+  appelCours<{ statut: 'attente' } | { statut: 'erreur'; message: string } | { statut: 'pret'; duree: number; tours: TourCours[] }>(
+    `/cours/suivre?id=${encodeURIComponent(id)}&fichier=${encodeURIComponent(fichier)}`,
+    { method: 'GET' },
+    60_000,
+  );
+export const bilanDuCours = (tours: TourCours[], eleve: string, precedent?: string) =>
+  appelCours<BilanCoursIA>('/cours/bilan', { method: 'POST', body: JSON.stringify({ tours, eleve, precedent: precedent?.slice(0, 600) || undefined }) }, 180_000);

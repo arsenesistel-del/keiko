@@ -41,6 +41,7 @@ import { micro, microDisponible } from '../micro';
 import { aller } from '../route';
 import { dire, sonCap, sonJuste, sonSceau } from '../sons';
 import { articleCourant } from '../riho';
+import { dernierBilan } from '../cours';
 import { sauverCarte, sauverFautes, sauverKumite, type Donnees, type Faute } from '../stockage';
 import { CATEGORIES } from './fautes';
 import { Sceau } from '../ui/ornements';
@@ -290,6 +291,7 @@ export function Kumite({ donnees, setDonnees, changerJournee, onFin, riho = fals
         titre={suivi?.article.titre}
         etapes={etapes}
         rounds={donnees.kumite}
+        rappel={dernierBilan(donnees.cours)?.bilan}
         speech={speech}
         changerSpeech={changerSpeech}
         commencer={commencer}
@@ -441,11 +443,13 @@ function RihoAccueil({
   titre,
   etapes,
   rounds,
+  rappel,
   speech,
   changerSpeech,
   commencer,
   onFin,
 }: {
+  rappel?: { a_travailler: string; a_preparer: string[] };
   titre?: string;
   etapes: { id: string; fr: string }[];
   rounds: RoundKumite[];
@@ -478,6 +482,22 @@ function RihoAccueil({
           Tu appuies sur 話, tu parles, tu relis, tu envoies. On corrige à la fin.
         </p>
       </section>
+
+      {rappel && (rappel.a_preparer.length > 0 || rappel.a_travailler) && (
+        <section class="carte kumite-cibles">
+          <p class="surtitre">
+            <span lang="ja">録</span> Retenu du dernier cours
+          </p>
+          {rappel.a_travailler && <p>{rappel.a_travailler}</p>}
+          {rappel.a_preparer.length > 0 && (
+            <ul class="prepa-etapes">
+              {rappel.a_preparer.map((p, i) => (
+                <li key={i}>{p}</li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
 
       <PreparerSpeech speech={speech} changer={changerSpeech} passes={speechsPasses(rounds)} />
 
