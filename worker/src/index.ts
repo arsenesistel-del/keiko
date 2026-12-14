@@ -8,6 +8,7 @@ import { abonner, clesVapid, desabonner, envoyer, estAbonnement, rappelDuSoir } 
 import { analyserSaga } from './saga';
 import { kumite, lireKumite } from './kumite';
 import { AUDIO_MAX, bilanCours, lancer, lireTours, PRIX_HEURE, suivre } from './cours';
+import { cleTemporaire } from './micro';
 import { analyserArticle, estUrlArticle, extraireTexte, lireFlux, nettoyerColle, SITE } from './article';
 
 export interface Env {
@@ -517,6 +518,18 @@ export async function traiter(
       const corps = JSON.stringify({ ...a.article, url: estUrlArticle(url) ? url : undefined });
       await env.KEIKO.put(cle, corps, { expirationTtl: 60 * 60 * 24 * 365 });
       return new Response(corps, { headers: { 'content-type': 'application/json', ...cors } });
+    }
+
+    // Le micro des séances : une clé Soniox temporaire, la vraie ne quitte jamais le serveur.
+    if (req.method === 'POST' && chemin === '/micro/cle') {
+      if (!(await autorise(req, env))) throw new Erreur(401, 'phrase-secrete');
+      if (!env.SONIOX_API_KEY) throw new Erreur(503, 'sans-transcription');
+      try {
+        return enJson(await cleTemporaire(env.SONIOX_API_KEY, recuperer ?? fetch), 200, { ...cors, 'cache-control': 'no-store' });
+      } catch (e) {
+        console.error(e);
+        throw new Erreur(502, 'transcription');
+      }
     }
 
     if (chemin.startsWith('/cours/')) {

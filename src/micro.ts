@@ -1,7 +1,11 @@
-// Le micro : Web Speech API de Chrome (ja-JP), une seule écoute continue pour toute l'appli
-// (repris de Kotodama, src/mic.js). Chrome ne redemande pas la permission et l'écoute ne se
+// Le micro de toute l'appli. Par défaut Soniox (micro-soniox.ts), bien plus fiable, en japonais
+// comme en français, dès que le serveur de Keiko est branché. En secours, et sans serveur, la
+// Web Speech API de Chrome (ja-JP), une seule écoute continue (repris de Kotodama, src/mic.js). Chrome ne redemande pas la permission et l'écoute ne se
 // coupe pas d'un exercice à l'autre. Chaque exercice ne lit que ce qui est dit après son départ
 // (`armer`). `ecouter` abonne une fonction aux changements d'état.
+
+import { iaActive } from './ia';
+import { MicroSoniox, sonioxPossible } from './micro-soniox';
 
 export interface Entendu {
   /** Ce qui est définitif. */
@@ -33,7 +37,14 @@ const SR =
   (globalThis as unknown as { SpeechRecognition?: new () => Reconnaissance; webkitSpeechRecognition?: new () => Reconnaissance }).SpeechRecognition ??
   (globalThis as unknown as { webkitSpeechRecognition?: new () => Reconnaissance }).webkitSpeechRecognition;
 
-export const microDisponible = () => !!SR;
+/** Réglage : 'chrome' force la reconnaissance de Chrome au lieu de Soniox. */
+export const CLE_MOTEUR = 'keiko.micro';
+export type NomMoteur = 'soniox' | 'chrome';
+export const moteurVoulu = (): NomMoteur => (localStorage.getItem(CLE_MOTEUR) === 'chrome' ? 'chrome' : 'soniox');
+
+const sonioxUtilisable = () => sonioxPossible() && iaActive() && moteurVoulu() === 'soniox';
+
+export const microDisponible = () => !!SR || sonioxUtilisable();
 
 /** Délai après l'ouverture pendant lequel un résultat définitif est un reste de l'écoute d'avant. */
 const RESTE_MS = 600;
@@ -58,9 +69,9 @@ export function recoller(morceaux: string[]): string {
   return acc;
 }
 
-class Micro {
+class MicroChrome {
+  emettre: () => void = () => {};
   private rec: Reconnaissance | null = null;
-  private abonnes: (() => void)[] = [];
   private veut = false;
   actif = false;
   refuse = false;
@@ -246,6 +257,92 @@ class Micro {
     this.emettre();
   }
 
+  /** Pour les vérifications automatiques : fait comme si la phrase avait été dite. */
+  injecter(texte: string) {
+    this.gestion?.({ fin: '', inter: texte, cands: [texte], pose: false });
+    this.gestion?.({ fin: texte, inter: '', cands: [texte], pose: true });
+  }
+}
+
+/**
+ * Le micro vu du reste de l'appli : Soniox quand c'est possible, Chrome sinon. Si Soniox tombe
+ * en panne (pas de clé, réseau, refus), l'écoute en cours repart aussitôt sur Chrome, et Chrome
+ * reste le moteur jusqu'au prochain lancement de l'appli.
+ */
+class Micro {
+  private chrome = new MicroChrome();
+  private soniox = new MicroSoniox();
+  private abonnes: (() => void)[] = [];
+  /** Soniox est tombé : Chrome jusqu'à la fin. */
+  private panne = false;
+  private courant: MicroChrome | MicroSoniox | null = null;
+
+  constructor() {
+    const emettre = () => this.emettre();
+    this.chrome.emettre = emettre;
+    this.soniox.emettre = emettre;
+    this.soniox.panne = (g) => {
+      this.panne = true;
+      if (this.courant !== this.soniox) return;
+      this.courant = this.chrome;
+      if (!SR) return this.emettre();
+      this.chrome.relancer();
+      if (g) this.chrome.armer(g);
+      this.emettre();
+    };
+  }
+
+  /** Le moteur en service : Soniox, Chrome, ou aucun. */
+  get moteur(): NomMoteur | null {
+    const m = this.choisir();
+    return m === this.soniox ? 'soniox' : m ? 'chrome' : null;
+  }
+
+  get actif() {
+    return (this.courant ?? this.choisir())?.actif ?? false;
+  }
+
+  get refuse() {
+    return (this.courant ?? this.choisir())?.refuse ?? false;
+  }
+
+  private choisir(): MicroChrome | MicroSoniox | null {
+    if (!this.panne && sonioxUtilisable()) return this.soniox;
+    return SR ? this.chrome : null;
+  }
+
+  /** Le moteur à employer maintenant ; on coupe l'autre s'il tournait. */
+  private prendre() {
+    const m = this.choisir();
+    if (this.courant && this.courant !== m) this.courant.arreter();
+    this.courant = m;
+    return m;
+  }
+
+  demarrer(): boolean {
+    return this.prendre()?.demarrer() ?? false;
+  }
+
+  relancer(): boolean {
+    return this.prendre()?.relancer() ?? false;
+  }
+
+  armer(g: Gestion) {
+    (this.courant ?? this.prendre())?.armer(g);
+  }
+
+  desarmer() {
+    this.courant?.desarmer();
+  }
+
+  couper() {
+    this.courant?.couper();
+  }
+
+  arreter() {
+    this.courant?.arreter();
+  }
+
   ecouter(f: () => void) {
     this.abonnes.push(f);
     return () => {
@@ -259,8 +356,7 @@ class Micro {
 
   /** Pour les vérifications automatiques : fait comme si la phrase avait été dite. */
   injecter(texte: string) {
-    this.gestion?.({ fin: '', inter: texte, cands: [texte], pose: false });
-    this.gestion?.({ fin: texte, inter: '', cands: [texte], pose: true });
+    this.courant?.injecter(texte);
   }
 }
 
