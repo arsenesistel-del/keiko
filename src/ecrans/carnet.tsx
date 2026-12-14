@@ -16,6 +16,8 @@ import { BandeRang, Compteur } from '../ui/rang';
 import { compagnonActif, reglerCompagnon } from '../familier/formes';
 import { force } from '../rang';
 import { ReglageIA } from './reglage-ia';
+import { iaActive } from '../ia';
+import { CLE_MOTEUR, moteurVoulu } from '../micro';
 
 const nb = (n: number) => n.toLocaleString('fr-FR');
 
@@ -263,6 +265,7 @@ function EcranReglages({ donnees, preference, setPreference, importer, synchroni
           ))}
         </div>
         <ChoixVoix />
+        <ChoixMicro />
         <ChoixCompagnon />
       </section>
       <p class="note version">Version du {__VERSION__} (UTC)</p>
@@ -302,6 +305,42 @@ function ChoixVoix() {
           </button>
         ))}
       </div>
+    </>
+  );
+}
+
+/** La reconnaissance du micro : Soniox (par le serveur de Keiko) ou celle de Chrome. */
+function ChoixMicro() {
+  const [m, setM] = useState(moteurVoulu);
+  if (!iaActive()) return null;
+  return (
+    <>
+      <h2 class="section-titre">
+        <span lang="ja">耳</span> Reconnaissance du micro
+      </h2>
+      <div class="choix" role="radiogroup" aria-label="Reconnaissance du micro">
+        {(
+          [
+            ['soniox', 'Soniox'],
+            ['chrome', 'Chrome'],
+          ] as const
+        ).map(([v, l]) => (
+          <button
+            key={v}
+            role="radio"
+            aria-checked={m === v}
+            class={m === v ? 'actif' : ''}
+            onClick={() => {
+              if (v === 'chrome') localStorage.setItem(CLE_MOTEUR, 'chrome');
+              else localStorage.removeItem(CLE_MOTEUR);
+              setM(v);
+            }}
+          >
+            {l}
+          </button>
+        ))}
+      </div>
+      <p class="note">Soniox comprend bien mieux, en japonais comme en français. Chrome sert de secours s’il ne répond pas.</p>
     </>
   );
 }
