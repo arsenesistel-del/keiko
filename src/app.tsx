@@ -34,6 +34,8 @@ import { charger, sauverCarte, sauverJournee, sauverTout, type Donnees } from '.
 import { fusionner, synchroniser } from './synchro';
 import { ambianceA, cleJour, type Ambiance } from './temps';
 import { Coquille } from './ui/navigation';
+import { useLangue } from './langue';
+import { EstructurasEs, HoyEs, SeanceEs } from './es/ecrans';
 import { Raccourcis } from './ui/raccourcis';
 
 export type Preference = Ambiance | 'auto';
@@ -48,6 +50,7 @@ function ambianceForcee(): Ambiance | null {
 export function App() {
   const route = useRoute();
   const [maintenant, setMaintenant] = useState(() => new Date());
+  const langue = useLangue();
   const [donnees, setDonnees] = useState<Donnees | null>(null);
   const [preference, setPreferenceBrute] = useState<Preference>(() => (localStorage.getItem(CLE_AMBIANCE) as Preference | null) ?? 'auto');
   const setPreference = (p: Preference) => {
@@ -57,7 +60,9 @@ export function App() {
 
   useEffect(() => {
     const id = setInterval(() => setMaintenant(new Date()), 60_000);
-    charger().then(setDonnees, () => setDonnees({ phrases: [], cartes: {}, journal: {}, ecrites: [], fautes: [], riho: [], saga: [], kumite: [], cours: [] }));
+    charger().then(setDonnees, () =>
+      setDonnees({ phrases: [], cartes: {}, journal: {}, ecrites: [], fautes: [], riho: [], saga: [], kumite: [], cours: [] }),
+    );
     return () => clearInterval(id);
   }, []);
 
@@ -285,6 +290,23 @@ export function App() {
         />
       );
 
+    if (route.nom === 'es')
+      return (
+        <SeanceEs
+          key={`es${route.focus ?? ''}${route.encore ? '+' : ''}`}
+          donnees={donnees}
+          focus={route.focus}
+          encore={!!route.encore}
+          setDonnees={setDonnees}
+          changerJournee={changerJournee}
+          onFin={() => {
+            setMaintenant(new Date());
+            setTimeout(lancerSynchro, 0);
+            retour();
+          }}
+        />
+      );
+
     if (route.nom === 'keiko')
       return (
         <Keiko
@@ -307,8 +329,13 @@ export function App() {
     return (
       <Coquille actif={espace}>
         <Raccourcis />
-        {route.nom === 'aujourdhui' && <Aujourdhui donnees={donnees} maintenant={maintenant} changerJournee={changerJournee} />}
-        {route.nom === 'kata' && <CarteKata donnees={donnees} />}
+        {route.nom === 'aujourdhui' &&
+          (langue === 'es' ? (
+            <HoyEs donnees={donnees} maintenant={maintenant} />
+          ) : (
+            <Aujourdhui donnees={donnees} maintenant={maintenant} changerJournee={changerJournee} />
+          ))}
+        {route.nom === 'kata' && (langue === 'es' ? <EstructurasEs donnees={donnees} /> : <CarteKata donnees={donnees} />)}
         {route.nom === 'kata-detail' && <DetailKata id={route.id} donnees={donnees} sauter={sauter} />}
         {route.nom === 'outils' && <Outils donnees={donnees} />}
         {route.nom === 'ecoute' && <Bientot espace="ecoute" />}

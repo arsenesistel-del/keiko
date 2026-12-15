@@ -219,10 +219,15 @@ export interface Options {
   /** Exercices neufs venus de la Saga : proposés d'abord, en plus des kata (au plus `extraMax`). */
   extra?: Exercice[];
   extraMax?: number;
+  /**
+   * La leçon du jour a une taille : s'il n'y a pas assez de dû ni de neuf, on la complète avec
+   * des exercices déjà vus des kata commencés, ceux qui reviendraient le plus tôt.
+   */
+  remplir?: boolean;
 }
 
 /** Les kata qui reçoivent de nouveaux exercices : déjà commencés, puis les suivants du catalogue. */
-export function katasActifs(cartes: Record<string, EtatCarte>, focus?: string, canal: Canal = 'ecrit'): Kata[] {
+export function katasActifs(cartes: Record<string, EtatCarte>, focus?: string, canal: Canal = 'ecrit', n = KATA_ACTIFS): Kata[] {
   if (focus) return [kataParId.get(focus)!].filter(Boolean);
   const avecDuNeuf = (k: Kata) => {
     const e = etatKata(k, cartes);
@@ -230,7 +235,7 @@ export function katasActifs(cartes: Record<string, EtatCarte>, focus?: string, c
   };
   const commences = CATALOGUE.filter((k) => estCommence(etatKata(k, cartes)) && avecDuNeuf(k));
   const neufs = CATALOGUE.filter((k) => !estCommence(etatKata(k, cartes)));
-  return [...commences, ...neufs].slice(0, KATA_ACTIFS);
+  return [...commences, ...neufs].slice(0, n);
 }
 
 /** Le 稽古 : d'abord ce qui est dû, puis du neuf sur les kata actifs, en alternant. */
@@ -244,16 +249,30 @@ export function composer(cartes: Record<string, EtatCarte>, o: Options): Item[] 
     .sort((a, b) => c(a).fsrs.due.localeCompare(c(b).fsrs.due))
     .slice(0, taille);
 
-  const files = katasActifs(cartes, o.focus, canal).map((k) => {
-    const e = etatKata(k, cartes);
-    return exercicesDuKata(k).filter((x) => aProposer(x, e) && !c(x));
-  });
-  const neufs: Exercice[] = [];
   const place = Math.min(taille - dues.length, Math.max(0, o.nouveaux));
+  // Deux kata reçoivent du neuf ; si la leçon est plus longue que ce qu'ils offrent, un troisième s'y ajoute.
+  const filesDe = (n: number) =>
+    katasActifs(cartes, o.focus, canal, n).map((k) => {
+      const e = etatKata(k, cartes);
+      return exercicesDuKata(k).filter((x) => aProposer(x, e) && !c(x));
+    });
+  let files = filesDe(KATA_ACTIFS);
+  if (!o.focus && files.reduce((n, f) => n + f.length, 0) < place) files = filesDe(KATA_ACTIFS + 1);
+  const neufs: Exercice[] = [];
   for (let tour = 0; neufs.length < place && files.some((f) => f.length); tour++)
     for (const f of files) if (f.length && neufs.length < place) neufs.push(f.shift()!);
 
   const enPlus = (o.extra ?? []).filter((e) => dans(e) && !c(e)).slice(0, o.focus ? taille : (o.extraMax ?? Infinity));
+
+  const pris = new Set([...dues, ...neufs, ...enPlus].map((e) => e.id));
+  const manque = o.remplir && !o.focus ? taille - pris.size : 0;
+  const renforts =
+    manque > 0
+      ? [...EXERCICES.values()]
+          .filter((e) => !pris.has(e.id) && !e.kata.etiquette && c(e) && etatKata(e.kata, cartes).ouverts.includes(e.palier))
+          .sort((a, b) => c(a).fsrs.due.localeCompare(c(b).fsrs.due))
+          .slice(0, manque)
+      : [];
 
   // Depuis la page d'un kata (ou la Saga), s'il n'y a plus rien de dû ni de neuf : on revoit quand même.
   if (o.focus && !dues.length && !neufs.length && !enPlus.length) {
@@ -269,7 +288,9 @@ export function composer(cartes: Record<string, EtatCarte>, o: Options): Item[] 
 
   const items: Item[] = [];
   const presentes = new Set<string>();
-  for (const ex of [...dues, ...enPlus, ...neufs]) {
+  // Les extras (Riho, phrases de secours) au milieu du neuf : la leçon ouvre sur ses kata.
+  const moitie = Math.ceil(neufs.length / 2);
+  for (const ex of [...dues, ...neufs.slice(0, moitie), ...enPlus, ...neufs.slice(moitie), ...renforts]) {
     const k = ex.kata;
     if (!k.etiquette && !presentes.has(k.id) && !estCommence(etatKata(k, cartes))) items.push({ type: 'intro', kata: k });
     presentes.add(k.id);

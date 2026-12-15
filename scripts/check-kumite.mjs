@@ -42,6 +42,7 @@ for (const [nom, viewport] of Object.entries({ telephone: { width: 390, height: 
   const ctx = await navigateur.newContext({ viewport, deviceScaleFactor: 2, reducedMotion: 'reduce', serviceWorkers: 'block' });
   await ctx.addInitScript(() => {
     localStorage.setItem('keiko.mode', 'oral');
+    localStorage.setItem('keiko.micro', 'chrome');
     localStorage.setItem('keiko.phrase', 'phrase d’essai');
     window.SpeechRecognition = window.webkitSpeechRecognition = class {
       start() {
@@ -150,11 +151,10 @@ for (const [nom, viewport] of Object.entries({ telephone: { width: 390, height: 
       }),
   );
   await page.reload({ waitUntil: 'networkidle' });
-  await page.waitForSelector('.suggestion');
-  verifier((await page.textContent('.suggestion'))?.includes('組手'), `${nom} : l'accueil ne propose pas le 組手`);
+  await page.waitForSelector('.heros');
   await cap('1-accueil');
 
-  await page.click('.suggestion');
+  await page.goto(`${base}?ambiance=jour#/kumite`, { waitUntil: 'networkidle' });
   await page.waitForSelector('.kumite-accueil');
   await page.click('.kumite-cibles .lien');
   await page.waitForTimeout(400);
@@ -173,6 +173,21 @@ for (const [nom, viewport] of Object.entries({ telephone: { width: 390, height: 
       await page.evaluate(() => window.keikoMicro.injecter('明日はたぶん雨が降ると思う'));
       await page.waitForTimeout(150);
       await cap('4-coup-de-main');
+    } else if (i === 4) {
+      // Il repasse au français : la phrase est arrêtée avant de partir, il la redit en japonais.
+      await page.click('.kumite-micro');
+      await page.waitForTimeout(100);
+      await page.evaluate(() => window.keikoMicro.injecter('ce weekend je vais jouer avec mes potes'));
+      await page.waitForTimeout(120);
+      await page.click('.kumite-micro');
+      await page.click('.kumite-envoyer');
+      await page.waitForSelector('.kumite-francais');
+      await page.waitForTimeout(300);
+      await cap('3c-francais');
+      await page.click('text=Redire en japonais');
+      await page.waitForTimeout(150);
+      await page.evaluate((t) => window.keikoMicro.injecter(t), DIT[i]);
+      await page.waitForTimeout(120);
     } else {
       await page.waitForTimeout(i * 120); // des temps avant de parler différents
       await page.click('.kumite-micro');
@@ -193,6 +208,7 @@ for (const [nom, viewport] of Object.entries({ telephone: { width: 390, height: 
   await cap('5-bilan');
   await cap('6-bilan-entier', true);
   verifier((await page.textContent('.kumite-ippon'))?.includes('一本'), `${nom} : pas de 一本`);
+  verifier((await page.textContent('.kumite-francais-bilan'))?.includes('1 fois'), `${nom} : le rattrapage n'est pas compté`);
   verifier(await page.$('.kumite-ji'), `${nom} : pas de 自`);
   const bilan = corps.find((c) => c.action === 'bilan');
   verifier(bilan && bilan.messages.filter((m) => m.role === 'user').length === 6, `${nom} : le bilan n'a pas les 6 phrases`);

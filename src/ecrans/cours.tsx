@@ -3,6 +3,7 @@
 // français, tes hésitations, ton temps de parole, et le bilan. D'un cours à l'autre, les tendances.
 
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { OBJECTIF_FRANCAIS } from '../aisance';
 import { chiffres, COURS_MAX, dernierBilan, eleveProbable, voix, type CoursEnregistre } from '../cours';
 import { bilanDuCours, envoyerCours, iaActive, MESSAGE_COURS, suivreCours, type EchecCours } from '../ia';
 import { aller } from '../route';
@@ -151,7 +152,7 @@ export function CoursEnregistreEcran({ donnees, setDonnees, onFin }: Props) {
   const chPrec = precedent ? chiffres(precedent) : null;
   const evol = (a: number, b: number | undefined, mieuxSiBas: boolean) => {
     if (b === undefined || Math.abs(a - b) < 0.005) return '';
-    return (a < b) === mieuxSiBas ? ' mieux' : ' moins';
+    return a < b === mieuxSiBas ? ' mieux' : ' moins';
   };
 
   return (
@@ -231,6 +232,10 @@ export function CoursEnregistreEcran({ donnees, setDonnees, onFin }: Props) {
             </p>
           </section>
 
+          <p class={`objectif-cours${ch.francais <= OBJECTIF_FRANCAIS ? ' atteint' : ''}`}>
+            <span lang="ja">目標</span> Rester en japonais : moins de {pct(OBJECTIF_FRANCAIS)} de français.{' '}
+            <b>{ch.francais <= OBJECTIF_FRANCAIS ? 'Atteint ✓' : `Ce cours : ${pct(ch.francais)}.`}</b>
+          </p>
           <section class="kumite-chiffres cours-chiffres">
             <div class={`carte${evol(ch.francais, chPrec?.francais, true)}`}>
               <strong>{pct(ch.francais)}</strong>
@@ -406,7 +411,8 @@ function Tendances({ cours }: { cours: CoursEnregistre[] }) {
                 <span class="barre-mini" style={{ width: `${Math.round(d.francais * 100)}%` }} /> {pct(d.francais)}
               </td>
               <td>
-                <span class="barre-mini" style={{ width: `${Math.round((d.hesitations / maxH) * 100)}%` }} /> {String(d.hesitations).replace('.', ',')}
+                <span class="barre-mini" style={{ width: `${Math.round((d.hesitations / maxH) * 100)}%` }} />{' '}
+                {String(d.hesitations).replace('.', ',')}
               </td>
               <td>
                 <span class="barre-mini" style={{ width: `${Math.round(d.parole * 100)}%` }} /> {pct(d.parole)}

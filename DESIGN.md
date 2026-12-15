@@ -198,7 +198,15 @@ Une grille par familles. Chaque structure est une case avec son nom en japonais 
 
 ## 16. L'espagnol
 
-Même moteur, langue en paramètre, catalogue de kata espagnols (ser/estar, subjonctif, pretérito/imperfecto…), reconnaissance vocale plus fiable. Une fois le japonais solide.
+Commencé le 15/12. Bascule 日本語 / Español en haut de l'accueil (localStorage keiko.langue) : en espagnol, Hoy, ses propres structures (17, de ser/estar au subjonctif) et sa propre leçon du jour, rangée à part (src/es/, clés « es: », journée.es). Le japonais n'est pas touché : sa leçon, son anneau et ses rangs restent les siens. Paliers 1 à 3 (compléter, transformer, dire), correction locale tolérante (pronom sujet facultatif, accents signalés sans pénaliser), IA via /juger langue 'es'. Micro en es-ES. Suite : plus de structures, oral libre, le R roulé.
+
+## 16 bis. Leçon du jour et progression (15/12)
+
+La séance du jour est une leçon numérotée (第n課), de durée réglable (courte, normale, longue). Elle se ferme par un sceau 完 plein écran ; ce qui vient après est du bonus, compté à part. L'accueil montre alors « Leçon N faite » et le chemin : leçons faites, kata maîtrisés, kata en chantier, programme de demain.
+
+## 16 ter. Rester en japonais (15/12)
+
+Problème n°1 en cours : passer au français dès que c'est compliqué. Deux pseudo-kata glissés dans chaque leçon (phrases de secours 逃げ道, dire autrement 言い換え) ; le 組手 et Riho virtuelle arrêtent une phrase en français et proposent de la redire ; objectif du cours : moins de 10 % de français, mesuré par l'audit 録.
 
 ## 17. Exclu
 

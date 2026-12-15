@@ -44,6 +44,7 @@ import { etapeForcee } from '../familier/formes';
 import { creerLecteur, type LecteurYT } from '../ui/youtube';
 import { garderVideo, videosSuivies } from '../video';
 import { avancee, garderSeance, lireSeance, oublierSeance } from '../seance-sauvee';
+import { leconFaite, leconJa, numeroLecon } from '../lecon';
 
 interface Props {
   donnees: Donnees;
@@ -82,8 +83,14 @@ export function Keiko({ donnees, focus, encore, setDonnees, changerJournee, onFi
   /** Réponses justes d'affilée, du premier coup. */
   const [serie, setSerie] = useState(() => (noterCombo(reprise?.serie ?? 0), reprise?.serie ?? 0));
   const [meilleure, setMeilleure] = useState(reprise?.meilleure ?? 0);
+  // La leçon du jour, ou du bonus : une fois la leçon faite, tout ce qui suit le même jour est en plus.
+  const [bonus, setBonus] = useState(
+    () => reprise?.bonus ?? (!!encore || (!focus && leconFaite(donnees.journal[cleJour(new Date())], cleJour(new Date())))),
+  );
+  const [numero] = useState(() => numeroLecon(donnees.journal, new Date()));
+  const [ceremonieVue, setCeremonieVue] = useState(false);
   useEffect(() => {
-    garderSeance({ jour: cleJour(new Date()), focus: focus ?? '', file, i, bilan, gagnes, serie, meilleure, forceAvant });
+    garderSeance({ jour: cleJour(new Date()), focus: focus ?? '', file, i, bilan, gagnes, serie, meilleure, forceAvant, bonus });
   }, [file, i]);
   const setMode = (m: Canal) => {
     retenirMode(m);
@@ -108,10 +115,22 @@ export function Keiko({ donnees, focus, encore, setDonnees, changerJournee, onFi
   // Le total ne compte ni les présentations ni les retours d'une faute : il ne grossit pas en route.
   const { faites, total } = avancee(file, i);
   const enRetour = item?.type === 'ex' && item.essai === 2;
+  const estLecon = !focus && !bonus;
+  // La leçon est finie : on la marque une fois pour toutes (完), le reste de la journée sera du bonus.
+  useEffect(() => {
+    if (item || !estLecon || !file.length) return;
+    changerJournee((j) => (j.lecon ? j : { ...j, lecon: true }));
+  }, [!item]);
+
+  if (!item && estLecon && file.length && !ceremonieVue) return <LeconFinie n={numero} bilan={bilan} onSuite={() => setCeremonieVue(true)} />;
 
   if (!item)
     return (
       <Fin
+        titre={
+          estLecon && file.length ? { ja: leconJa(numero), fr: `Leçon ${numero} terminée` } : bonus ? { ja: 'ボーナス', fr: 'Bonus fait' } : null
+        }
+        bonus={!focus}
         donnees={donnees}
         bilan={bilan}
         gagnes={gagnes}
@@ -122,6 +141,7 @@ export function Keiko({ donnees, focus, encore, setDonnees, changerJournee, onFi
           const suite = construire(donnees, focus, true, mode);
           oublierSeance();
           if (!suite.length) return onFin();
+          if (!focus) setBonus(true);
           setFile(suite);
           setI(0);
           setBilan({ exercices: 0, justes: 0, reflexes: 0 });
@@ -137,11 +157,16 @@ export function Keiko({ donnees, focus, encore, setDonnees, changerJournee, onFi
     );
 
   return (
-    <main class="page plein keiko">
+    <main class={`page plein keiko${bonus && !focus ? ' en-bonus' : ''}`}>
       <header class="barre">
         <button class="fermer" onClick={onFin} aria-label="Arrêter">
           ✕
         </button>
+        {!focus && (
+          <span class={`puce-lecon${bonus ? ' bonus' : ''}`} lang="ja" title={bonus ? 'Bonus : la leçon du jour est faite' : `Leçon ${numero}`}>
+            {bonus ? 'ボーナス' : leconJa(numero)}
+          </span>
+        )}
         <Pinceau part={total ? faites / total : 0} feu={serie >= 3} />
         {serie >= 2 ? (
           <span key={serie} class={`serie${serie >= 5 ? ' feu' : ''}`} aria-label={`${serie} justes d'affilée`}>
@@ -259,6 +284,7 @@ export function Keiko({ donnees, focus, encore, setDonnees, changerJournee, onFi
                 nouvelles: j.nouvelles + (avant ? 0 : 1),
                 caracteres: j.caracteres + (mode === 'ecrit' ? caracteresJaponais(saisie) : 0),
                 dites: (j.dites ?? 0) + (mode === 'oral' ? 1 : 0),
+                bonus: bonus ? (j.bonus ?? 0) + 1 : j.bonus,
                 reactions: mode === 'oral' && temps != null && resultat !== 'faux' ? [...(j.reactions ?? []), Math.round(temps)] : j.reactions,
               }));
               setBilan((b) => ({
@@ -668,6 +694,10 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
                 'Dis-le en japonais, poliment'
               ) : ex.kata.etiquette && (ex.kata.ja === 'サガ' || ex.kata.ja === '読') ? (
                 'Dis-le en japonais'
+              ) : ex.kata.id === 'secours' || ex.kata.id === 'iikae' ? (
+                <>
+                  <span lang="ja">{ex.kata.ja}</span> · Dis-le en japonais, sans repasser au français
+                </>
               ) : (
                 <>
                   Dis-le en japonais, avec <span lang="ja">{ex.kata.ja}</span>
@@ -681,6 +711,11 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
                   <>
                     <span class="etiquette">Tournure de l’article</span> {ex.kata.sens}
                     <small>Une piste : toute phrase juste qui dit l’idée compte.</small>
+                  </>
+                ) : ex.kata.id === 'secours' || ex.kata.id === 'iikae' ? (
+                  <>
+                    <span class="etiquette">Astuce</span> {ex.kata.jointures[0]}
+                    <small>Toute phrase juste en japonais compte, même très simple.</small>
                   </>
                 ) : (
                   <small>Aucune structure imposée : toute phrase juste qui dit l’idée compte.</small>
@@ -1027,7 +1062,7 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
  * Au micro, deux temps seulement. « Parler » ouvre une écoute neuve ; pendant l'écoute,
  * « Annuler » coupe tout et oublie ce qui a été entendu, « Envoyer » fait juger. Rien ne part seul.
  */
-function BoutonsMicro({
+export function BoutonsMicro({
   parle,
   entendu,
   attente,
@@ -1187,7 +1222,7 @@ function frapperSceau(n: number) {
 }
 
 /** Le rond du verdict : un trait d'encre qui coche, ou une vague pour « pas encore ». Plus la série monte, plus ça éclate. */
-function Pastille({ juste }: { juste: boolean }) {
+export function Pastille({ juste }: { juste: boolean }) {
   // La série que cette bonne réponse atteint (elle n'est notée qu'au « Continuer »).
   const [n] = useState(() => (juste ? comboActuel() + 1 : 0));
   useEffect(() => {
@@ -1239,7 +1274,58 @@ function Pastille({ juste }: { juste: boolean }) {
   );
 }
 
+/**
+ * La leçon du jour est finie : le sceau 完 tombe, l'écran tremble, c'est fait pour aujourd'hui.
+ * Un toucher (ou quelques secondes) mène au bilan.
+ */
+export function LeconFinie({
+  n,
+  bilan,
+  onSuite,
+  es = false,
+}: {
+  n: number;
+  bilan: { exercices: number; justes: number };
+  onSuite: () => void;
+  /** La lección d'espagnol : mêmes gestes, autres mots. */
+  es?: boolean;
+}) {
+  const bouton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const ts = [
+      setTimeout(() => {
+        sonSceau();
+        signaler('anneau');
+      }, 520),
+      setTimeout(() => bouton.current?.focus(), 900),
+      setTimeout(onSuite, 5200),
+    ];
+    return () => ts.forEach(clearTimeout);
+  }, []);
+  return (
+    <main class="page plein lecon-finie" onClick={onSuite}>
+      <div class="lecon-finie-fond" aria-hidden="true" />
+      <p class="lecon-finie-num" lang={es ? 'es' : 'ja'}>
+        {es ? `Lección ${n}` : leconJa(n)}
+      </p>
+      <div class="lecon-finie-sceau">
+        <Sceau texte={es ? '¡Ya!' : '完'} taille={148} />
+      </div>
+      <h1 class="lecon-finie-titre">{es ? `Lección ${n} completada` : `Leçon ${n} terminée`}</h1>
+      <p class="lecon-finie-dit">
+        {bilan.exercices} exercice{bilan.exercices > 1 ? 's' : ''} · c’est fait pour aujourd’hui. Ce que tu feras en plus, c’est du bonus.
+      </p>
+      <button ref={bouton} class="lancer" onClick={onSuite}>
+        <span lang="ja">次へ</span>
+        <small>Voir le bilan</small>
+      </button>
+    </main>
+  );
+}
+
 function Fin({
+  titre,
+  bonus,
   donnees,
   bilan,
   gagnes,
@@ -1250,6 +1336,9 @@ function Fin({
   onFin,
   suggestion,
 }: {
+  titre: { ja: string; fr: string } | null;
+  /** Encore = du bonus (séance du jour), sinon on continue le même kata. */
+  bonus: boolean;
   donnees: Donnees;
   bilan: { exercices: number; justes: number; reflexes: number };
   gagnes: Gagne[];
@@ -1292,7 +1381,16 @@ function Fin({
       {ceremonie && ceremonie.length > 0 && !promotion && (
         <Deblocage ids={ceremonie} etape={etapeForcee() ?? etapeDe(rangDe(forceApres))} onFin={() => setCeremonie([])} />
       )}
-      <h2 lang="ja">お疲れさま</h2>
+      {titre ? (
+        <header class="fin-titre">
+          <span class="fin-titre-ja" lang="ja">
+            {titre.ja}
+          </span>
+          <h2>{titre.fr}</h2>
+        </header>
+      ) : (
+        <h2 lang="ja">お疲れさま</h2>
+      )}
       <div class="compagnon-fin" data-sol="bas" />
       <ul class="fin-chiffres">
         <li>
@@ -1362,9 +1460,9 @@ function Fin({
         </button>
       )}
       <div class="actions colonne">
-        <button class="lancer" onClick={onEncore}>
-          <span lang="ja">もう一度</span>
-          <small>Encore</small>
+        <button class={bonus ? 'lancer bonus' : 'lancer'} onClick={onEncore}>
+          <span lang="ja">{bonus ? 'ボーナス' : 'もう一度'}</span>
+          <small>{bonus ? 'Continuer en bonus' : 'Encore'}</small>
         </button>
         <button class="discret" onClick={onFin}>
           Terminer

@@ -64,7 +64,7 @@ for (const [nom, taille] of Object.entries(formats)) {
     await page.keyboard.press('Enter');
 
     let tours = 0;
-    while (!(await page.$('.fin')) && tours++ < 40) {
+    while (!(await page.$('.fin, .lecon-finie')) && tours++ < 60) {
       if (await page.$('.presentation')) {
         await page.click("text=C'est parti");
         continue;
@@ -74,14 +74,17 @@ for (const [nom, taille] of Object.entries(formats)) {
         await cap('5b-repete');
         await page.click('text=Je n’ai pas compris');
         await page.waitForSelector('.verdict');
-        await page.click('text=Suivant');
+        await page.click('button:text-is("Suivant")');
         continue;
       }
       if (await page.$('.consigne')) await cap('5-transforme');
       await page.click('text=Je sèche');
       await page.waitForSelector('.verdict');
-      await page.click('text=Suivant');
+      await page.click('button:text-is("Suivant")');
     }
+    await page.waitForSelector('.lecon-finie');
+    await cap('5c-lecon-finie');
+    await page.click('.lecon-finie .lancer');
     await page.waitForSelector('text=du premier coup');
     verifier(await page.$('.pour-finir'), `${ici} : pas de « Pour finir » en fin de séance`);
     await cap('6-fin');
@@ -203,7 +206,7 @@ for (const [nom, taille] of Object.entries(formats)) {
   await page.waitForSelector('.verdict.juste', { timeout: 30000 });
   verifier(await page.$('.reaction'), 'micro : pas de temps de réaction');
   await page.screenshot({ path: 'captures/telephone-soir-14-micro-juste.png' });
-  await page.click('text=Suivant');
+  await page.click('button:text-is("Suivant")');
   await page.click("text=C'est parti");
   await page.waitForSelector('.ecoute');
   // ～てほしい.1.0 : 話してほしい. On dit 話してほしかった : faux, avec la différence.
@@ -695,7 +698,7 @@ for (const [nom, taille] of Object.entries(formats)) {
         window.onYouTubeIframeAPIReady && window.onYouTubeIframeAPIReady();`,
     }),
   );
-  await page.click('.entree.fuji');
+  await page.click('.entree.fuji:has-text("Une vidéo")');
   await page.fill('.video-ecran .champ', 'https://youtu.be/A8GE2aUMzco?si=x');
   await page.click('.video-ecran .lancer');
   // Sans IA sur l'appareil : on propose de coller la transcription.
@@ -704,7 +707,7 @@ for (const [nom, taille] of Object.entries(formats)) {
   await page.evaluate(() => localStorage.setItem('keiko.phrase', 'phrase d’essai'));
   await page.click('.fermer');
   await page.waitForSelector('.outils');
-  await page.click('.entree.fuji');
+  await page.click('.entree.fuji:has-text("Une vidéo")');
   await page.fill('.video-ecran .champ', 'https://youtu.be/A8GE2aUMzco?si=x');
   await page.click('.video-ecran .lancer');
   await page.waitForSelector('.passage');

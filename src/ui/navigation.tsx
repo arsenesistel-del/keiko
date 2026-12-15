@@ -3,6 +3,10 @@
 import type { ComponentChildren } from 'preact';
 import { signaler } from '../familier/familier';
 import { aller, type Espace } from '../route';
+import { useLangue } from '../langue';
+
+/** En espagnol, les onglets changent de nom (les kanji restent la marque de l'appli). */
+const ES: Partial<Record<Espace, [string, string]>> = { aujourdhui: ['Hoy', 'Hoy'], kata: ['Ñ', 'Structures'] };
 
 export const ESPACES: { id: Espace; ja: string; fr: string }[] = [
   { id: 'aujourdhui', ja: '今日', fr: "Aujourd'hui" },
@@ -11,6 +15,7 @@ export const ESPACES: { id: Espace; ja: string; fr: string }[] = [
 ];
 
 export function Coquille({ actif, children }: { actif: Espace; children: ComponentChildren }) {
+  const langue = useLangue();
   return (
     <div class="coquille">
       <nav class="navigation" aria-label="Espaces" data-sol-nav>
@@ -30,10 +35,10 @@ export function Coquille({ actif, children }: { actif: Espace; children: Compone
               aller({ nom: e.id }, true);
             }}
           >
-            <span class="onglet-ja" lang="ja">
-              {e.id === 'aujourdhui' ? '今' : e.ja}
+            <span class="onglet-ja" lang={langue === 'es' && ES[e.id] ? 'es' : 'ja'}>
+              {e.id === 'aujourdhui' ? '今' : langue === 'es' && ES[e.id] ? ES[e.id]![0] : e.ja}
             </span>
-            <span class="onglet-fr">{e.fr}</span>
+            <span class="onglet-fr">{langue === 'es' && ES[e.id] ? ES[e.id]![1] : e.fr}</span>
           </a>
         ))}
         <p class="astuce-clavier" data-sol-pc>

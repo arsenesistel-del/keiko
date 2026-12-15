@@ -1,3 +1,4 @@
+import { partFrancais } from './aisance';
 // 組手 Kumite : l'oral spontané, là où tout le reste mène. Un ami japonais converse avec toi sur
 // un sujet de ta vie et amène, sans les dire, les structures que tu travailles. Personne ne
 // corrige pendant : on parle. À la fin, le bilan : tes phrases rendues naturelles, les kata
@@ -30,6 +31,8 @@ export interface Replique {
   aide?: boolean;
   /** Moi : dit au micro (sinon tapé). */
   oral?: boolean;
+  /** Moi : la phrase était d'abord partie en français, puis redite en japonais. */
+  rattrape?: boolean;
 }
 
 /** Ce qu'on garde d'un round, pour la courbe. */
@@ -53,6 +56,9 @@ export interface RoundKumite {
   fiche?: { dit: string; naturel: string }[];
   /** Le speech de départ préparé pour ce cours. */
   speech?: Speech;
+  /** Part de français dans ce qu'il a dit (0 à 1), et fois où il est repassé au japonais. */
+  francais?: number;
+  rattrapages?: number;
 }
 
 export interface Speech {
@@ -70,14 +76,44 @@ export interface Sujet {
 }
 
 export const SUJETS: Sujet[] = [
-  { id: 'journee', ja: '今日', fr: 'Ta journée', pour: 'sa journée d’aujourd’hui : ce qu’il a fait, ce qui l’a agacé ou fait plaisir, ce qu’il aurait voulu faire autrement' },
-  { id: 'japon', ja: '旅', fr: 'Ton voyage au Japon', pour: 'son futur voyage au Japon : où il veut aller, ce qu’il craint, ce qu’il espère, ce qu’il ferait si…' },
-  { id: 'travail', ja: '仕事', fr: 'L’alternance', pour: 'son alternance : les semaines en entreprise et à l’école, ses collègues, ce qui est dur, ce qu’il changerait' },
+  {
+    id: 'journee',
+    ja: '今日',
+    fr: 'Ta journée',
+    pour: 'sa journée d’aujourd’hui : ce qu’il a fait, ce qui l’a agacé ou fait plaisir, ce qu’il aurait voulu faire autrement',
+  },
+  {
+    id: 'japon',
+    ja: '旅',
+    fr: 'Ton voyage au Japon',
+    pour: 'son futur voyage au Japon : où il veut aller, ce qu’il craint, ce qu’il espère, ce qu’il ferait si…',
+  },
+  {
+    id: 'travail',
+    ja: '仕事',
+    fr: 'L’alternance',
+    pour: 'son alternance : les semaines en entreprise et à l’école, ses collègues, ce qui est dur, ce qu’il changerait',
+  },
   { id: 'jeux', ja: 'ゲーム', fr: 'Les jeux', pour: 'les jeux vidéo qu’il aime (gacha, RPG) : pourquoi il y joue, ce qui le lasse, ses souvenirs' },
-  { id: 'japonais', ja: '勉強', fr: 'Apprendre le japonais', pour: 'comment il apprend le japonais : ce qui marche, ce qui bloque, ses regrets, ses conseils' },
+  {
+    id: 'japonais',
+    ja: '勉強',
+    fr: 'Apprendre le japonais',
+    pour: 'comment il apprend le japonais : ce qui marche, ce qui bloque, ses regrets, ses conseils',
+  },
   { id: 'souvenir', ja: '思い出', fr: 'Un souvenir', pour: 'un souvenir d’enfance ou de lycée en France, et ce qui a changé depuis' },
-  { id: 'avenir', ja: '将来', fr: 'Plus tard', pour: 'ses projets après l’alternance : métier, ville, vie au Japon peut-être, ce qu’il hésite à faire' },
-  { id: 'debat', ja: '意見', fr: 'Un avis', pour: 'une question d’opinion simple à débattre gentiment (vaut-il mieux vivre en ville ou à la campagne, les réseaux sociaux, le travail à distance)' },
+  {
+    id: 'avenir',
+    ja: '将来',
+    fr: 'Plus tard',
+    pour: 'ses projets après l’alternance : métier, ville, vie au Japon peut-être, ce qu’il hésite à faire',
+  },
+  {
+    id: 'debat',
+    ja: '意見',
+    fr: 'Un avis',
+    pour: 'une question d’opinion simple à débattre gentiment (vaut-il mieux vivre en ville ou à la campagne, les réseaux sociaux, le travail à distance)',
+  },
 ];
 
 /** Le sujet du jour : le soir, la journée ; la semaine du cours, l'article de Riho ; sinon un tour. */
@@ -113,7 +149,8 @@ export function ciblesKumite(cartes: Record<string, EtatCarte>, n = CIBLES_PAR_R
   const prets = commences.filter((x) => x.e.ouverts.length >= 2 || x.e.acquis >= 1).sort((a, b) => b.score - a.score);
   const reste = commences.filter((x) => !prets.includes(x)).sort((a, b) => b.score - a.score);
   const choix = [...prets, ...reste].map((x) => x.k);
-  if (choix.length < n) for (const k of CATALOGUE.filter((k) => !k.kit && k.niveau !== 'N2')) if (choix.length < n && !choix.includes(k)) choix.push(k);
+  if (choix.length < n)
+    for (const k of CATALOGUE.filter((k) => !k.kit && k.niveau !== 'N2')) if (choix.length < n && !choix.includes(k)) choix.push(k);
   // Un peu de variété d'un round à l'autre parmi les huit premières.
   const tete = choix.slice(0, Math.max(n, 8));
   const decale = tete.map((_, i) => tete[(i + graine) % tete.length]);
@@ -154,6 +191,8 @@ export function mesurer(repliques: Replique[]) {
     plusLongue: Math.max(0, ...siennes.map((r) => japonais(r.ja))),
     aides: moi.length - siennes.length,
     oraux: moi.filter((r) => r.oral).length,
+    francais: Math.round(partFrancais(siennes.map((r) => r.ja).join(' ')) * 100) / 100,
+    rattrapages: moi.filter((r) => r.rattrape).length,
   };
 }
 
@@ -174,8 +213,7 @@ export function marquerSpontanes(cartes: Record<string, EtatCarte>, ids: string[
 }
 
 /** Les kata sortis tout seuls au moins une fois. */
-export const spontanes = (cartes: Record<string, EtatCarte>) =>
-  CATALOGUE.filter((k) => !k.kit && joursSpontanes(cartes, k.id) > 0);
+export const spontanes = (cartes: Record<string, EtatCarte>) => CATALOGUE.filter((k) => !k.kit && joursSpontanes(cartes, k.id) > 0);
 
 /** Fusion de deux historiques (synchro) : par date. */
 export function fusionnerKumite(a: RoundKumite[], b: RoundKumite[]): RoundKumite[] {
@@ -215,19 +253,64 @@ export const SUJET_PREPA = 'prepa-riho';
  */
 export function etapesRiho(avecArticle: boolean): { id: string; fr: string; consigne: string }[] {
   const debut = [
-    { id: 'semaine', fr: 'Ta semaine', consigne: 'Ouvre le cours : salue-le chaleureusement par son prénom (アルセーヌさん) et demande-lui comment s’est passée sa semaine (今週はどうでしたか).' },
-    { id: 'maison', fr: 'Chez toi ?', consigne: 'Réagis à ce qu’il a dit de sa semaine, puis demande-lui s’il est chez lui aujourd’hui (今日はお家ですか), comme tu le fais toujours.' },
-    { id: 'nouvelles', fr: 'Tes nouvelles', consigne: 'Réagis, puis demande-lui s’il y a eu du nouveau cette semaine : un jeu, une série, une sortie, quelque chose qu’il a fait.' },
-    { id: 'anecdote', fr: 'Raconte', consigne: 'Rebondis sur son anecdote avec curiosité : une question précise qui l’oblige à donner des détails (comment, pourquoi, avec qui, qu’est-ce qui lui plaît).' },
-    { id: 'autre', fr: 'Autre chose ?', consigne: 'Réagis, puis demande-lui s’il a autre chose à raconter (他に何かありましたか), un deuxième sujet.' },
+    {
+      id: 'semaine',
+      fr: 'Ta semaine',
+      consigne:
+        'Ouvre le cours : salue-le chaleureusement par son prénom (アルセーヌさん) et demande-lui comment s’est passée sa semaine (今週はどうでしたか).',
+    },
+    {
+      id: 'maison',
+      fr: 'Chez toi ?',
+      consigne:
+        'Réagis à ce qu’il a dit de sa semaine, puis demande-lui s’il est chez lui aujourd’hui (今日はお家ですか), comme tu le fais toujours.',
+    },
+    {
+      id: 'nouvelles',
+      fr: 'Tes nouvelles',
+      consigne: 'Réagis, puis demande-lui s’il y a eu du nouveau cette semaine : un jeu, une série, une sortie, quelque chose qu’il a fait.',
+    },
+    {
+      id: 'anecdote',
+      fr: 'Raconte',
+      consigne:
+        'Rebondis sur son anecdote avec curiosité : une question précise qui l’oblige à donner des détails (comment, pourquoi, avec qui, qu’est-ce qui lui plaît).',
+    },
+    {
+      id: 'autre',
+      fr: 'Autre chose ?',
+      consigne: 'Réagis, puis demande-lui s’il a autre chose à raconter (他に何かありましたか), un deuxième sujet.',
+    },
   ];
   const article = [
-    { id: 'article', fr: 'L’article', consigne: 'Réagis brièvement, puis passe à l’article de la semaine (じゃあ、記事の話をしましょう) : pose une question simple de compréhension sur son contenu.' },
-    { id: 'avis', fr: 'Ton avis', consigne: 'Réagis, puis pose une question d’avis ou de comparaison liée à l’article (et en France ? et toi, tu as déjà… ? qu’en penses-tu ?).' },
-    { id: 'grammaire', fr: 'Grammaire', consigne: 'Comme en cours, prends une tournure de grammaire ou une expression de l’article : cite-la, et demande-lui de faire une phrase à lui avec (この表現を使って、文を作ってみてください).' },
-    { id: 'question', fr: 'Ta question', consigne: 'Réagis à sa phrase, puis invite-le à te poser une question à toi sur l’article ou sur toi (何か質問はありますか).' },
+    {
+      id: 'article',
+      fr: 'L’article',
+      consigne:
+        'Réagis brièvement, puis passe à l’article de la semaine (じゃあ、記事の話をしましょう) : pose une question simple de compréhension sur son contenu.',
+    },
+    {
+      id: 'avis',
+      fr: 'Ton avis',
+      consigne: 'Réagis, puis pose une question d’avis ou de comparaison liée à l’article (et en France ? et toi, tu as déjà… ? qu’en penses-tu ?).',
+    },
+    {
+      id: 'grammaire',
+      fr: 'Grammaire',
+      consigne:
+        'Comme en cours, prends une tournure de grammaire ou une expression de l’article : cite-la, et demande-lui de faire une phrase à lui avec (この表現を使って、文を作ってみてください).',
+    },
+    {
+      id: 'question',
+      fr: 'Ta question',
+      consigne: 'Réagis à sa phrase, puis invite-le à te poser une question à toi sur l’article ou sur toi (何か質問はありますか).',
+    },
   ];
-  const fin = { id: 'fin', fr: 'Fin', consigne: 'Réponds à sa question simplement et gentiment, en deux phrases, puis conclus le cours chaleureusement (今日もお疲れさまでした).' };
+  const fin = {
+    id: 'fin',
+    fr: 'Fin',
+    consigne: 'Réponds à sa question simplement et gentiment, en deux phrases, puis conclus le cours chaleureusement (今日もお疲れさまでした).',
+  };
   return [...debut, ...(avecArticle ? article : []), fin];
 }
 
