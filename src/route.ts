@@ -2,6 +2,7 @@
 // l'historique du navigateur marchent comme dans une vraie appli.
 
 import { useEffect, useState } from 'preact/hooks';
+import { ESPAGNOL_ACTIF } from './langue';
 
 export type Espace = 'aujourdhui' | 'kata' | 'outils' | 'ecoute' | 'parole' | 'carnet' | 'reglages';
 
@@ -48,6 +49,7 @@ export function lire(hash: string): Route {
     case 'cours':
       return { nom: a };
     case 'es':
+      if (!ESPAGNOL_ACTIF) return { nom: 'aujourdhui' };
       return b === 'encore' ? { nom: 'es', encore: true } : { nom: 'es', focus: b || undefined };
     case 'kumite':
       return b === 'riho' ? { nom: 'kumite', riho: true } : { nom: 'kumite' };

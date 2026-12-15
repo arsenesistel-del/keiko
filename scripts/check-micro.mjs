@@ -92,6 +92,7 @@ async function contexte(cle) {
   verifier(vu.config?.model && vu.config.audio_format === 'pcm_s16le' && vu.config.sample_rate === 16000, `soniox : config ${JSON.stringify(vu.config)}`);
   verifier(!JSON.stringify(vu.config ?? {}).includes('snx_temp'), 'soniox : clé dans le message de départ');
   verifier(vu.config?.language_hints?.includes('fr') && vu.config.language_hints.includes('ja'), 'soniox : pas de japonais + français');
+  verifier(vu.config?.context?.terms?.includes('リホ'), `soniox : pas de noms propres dans le contexte ${JSON.stringify(vu.config?.context)}`);
   // Annuler : connexion fermée, texte oublié.
   await page.click('text=Annuler');
   await page.waitForSelector('button.parler');

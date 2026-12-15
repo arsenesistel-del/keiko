@@ -41,7 +41,7 @@ import {
   type Sujet,
 } from '../kumite';
 import { chargerLecteur } from '../lecture';
-import { micro, microDisponible } from '../micro';
+import { attendreMots, micro, microDisponible } from '../micro';
 import { aller } from '../route';
 import { dire, sonCap, sonJuste, sonSceau } from '../sons';
 import { articleCourant } from '../riho';
@@ -639,6 +639,7 @@ function PreparerSpeech({
 
   function parler(i: number) {
     speechSynthesis?.cancel();
+    attendreMots([]);
     micro.relancer();
     dernier.current = null;
     setEntendu('');

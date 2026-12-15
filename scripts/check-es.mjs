@@ -1,9 +1,15 @@
+import { readFileSync } from 'node:fs';
 // L'espagnol dans Chrome sans écran : la bascule, Hoy, une lección au clavier (une réponse juste
 // tapée, le reste « Je sèche »), la cérémonie, Hoy après, les structures. Captures dans captures/es/.
 // CHROME=/opt/pw-browsers/chromium node scripts/check-es.mjs   (après npm run build)
 import { mkdir } from 'node:fs/promises';
 import { preview } from 'vite';
 import { lancer } from './chrome.mjs';
+
+if (/ESPAGNOL_ACTIF = false/.test(readFileSync(new URL('../src/langue.ts', import.meta.url), 'utf8'))) {
+  console.log('Espagnol débranché (src/langue.ts) : rien à vérifier.');
+  process.exit(0);
+}
 
 const serveur = await preview({ preview: { port: 4175, strictPort: true } });
 const base = 'http://localhost:4175/';

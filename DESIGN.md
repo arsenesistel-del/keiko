@@ -198,7 +198,7 @@ Une grille par familles. Chaque structure est une case avec son nom en japonais 
 
 ## 16. L'espagnol
 
-Commencé le 15/12. Bascule 日本語 / Español en haut de l'accueil (localStorage keiko.langue) : en espagnol, Hoy, ses propres structures (17, de ser/estar au subjonctif) et sa propre leçon du jour, rangée à part (src/es/, clés « es: », journée.es). Le japonais n'est pas touché : sa leçon, son anneau et ses rangs restent les siens. Paliers 1 à 3 (compléter, transformer, dire), correction locale tolérante (pronom sujet facultatif, accents signalés sans pénaliser), IA via /juger langue 'es'. Micro en es-ES. Suite : plus de structures, oral libre, le R roulé.
+Commencé puis débranché le 15/12 (ESPAGNOL_ACTIF = false dans src/langue.ts, code gardé) : le japonais d’abord. Bascule 日本語 / Español en haut de l'accueil (localStorage keiko.langue) : en espagnol, Hoy, ses propres structures (17, de ser/estar au subjonctif) et sa propre leçon du jour, rangée à part (src/es/, clés « es: », journée.es). Le japonais n'est pas touché : sa leçon, son anneau et ses rangs restent les siens. Paliers 1 à 3 (compléter, transformer, dire), correction locale tolérante (pronom sujet facultatif, accents signalés sans pénaliser), IA via /juger langue 'es'. Micro en es-ES. Suite : plus de structures, oral libre, le R roulé.
 
 ## 16 bis. Leçon du jour et progression (15/12)
 
