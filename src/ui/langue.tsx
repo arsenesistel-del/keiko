@@ -1,8 +1,9 @@
 // La bascule de langue, en haut de l'accueil : 日本語 / Español.
 
-import { changerLangue, useLangue } from '../langue';
+import { changerLangue, ESPAGNOL_ACTIF, useLangue } from '../langue';
 
 export function BasculeLangue() {
+  if (!ESPAGNOL_ACTIF) return null;
   const l = useLangue();
   return (
     <div class="bascule-langue" role="radiogroup" aria-label="Langue travaillée">

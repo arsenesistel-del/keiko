@@ -7,7 +7,11 @@ export type Langue = 'ja' | 'es';
 const CLE = 'keiko.langue';
 const EVENEMENT = 'keiko-langue';
 
+/** L'espagnol est débranché pour l'instant (15/12) : on fait d'abord le japonais à fond. Le code reste. */
+export const ESPAGNOL_ACTIF = false;
+
 export function langueCourante(): Langue {
+  if (!ESPAGNOL_ACTIF) return 'ja';
   try {
     return localStorage.getItem(CLE) === 'es' ? 'es' : 'ja';
   } catch {

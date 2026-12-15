@@ -74,6 +74,27 @@ registerProcessor('keiko-prise', Prise);
 export const sonioxPossible = () =>
   typeof WebSocket !== 'undefined' && typeof AudioContext !== 'undefined' && !!globalThis.navigator?.mediaDevices?.getUserMedia;
 
+// Les noms propres (Kaito, Riho…) sont mal reconnus sans aide : 回答 pour カイト. On donne à Soniox,
+// pour chaque écoute, les mots en katakana de la réponse attendue et quelques noms fixes.
+// Pas la phrase entière : elle pousserait la reconnaissance vers la bonne réponse et cacherait les fautes.
+const NOMS = ['リホ', 'リホ先生', 'ハルト', 'ケイコ'];
+let motsAttendus: string[] = [];
+
+/** Les mots que la prochaine écoute doit savoir écrire. */
+export function attendreMots(textes: string[]) {
+  const mots = textes.flatMap((t) => t.match(/[ァ-ヶー・]{2,}/g) ?? []);
+  motsAttendus = [...new Set(mots)].slice(0, 40);
+}
+
+function contexte() {
+  return {
+    context: {
+      general: [{ key: 'sujet', value: 'Exercice de japonais d’un francophone, qui glisse parfois un mot de français' }],
+      terms: [...new Set([...NOMS, ...motsAttendus])],
+    },
+  };
+}
+
 export class MicroSoniox {
   actif = false;
   refuse = false;
@@ -254,6 +275,7 @@ export class MicroSoniox {
           num_channels: 1,
           language_hints: langueCourante() === 'es' ? ['es', 'fr'] : ['ja', 'fr'],
           enable_endpoint_detection: true,
+          ...contexte(),
         }),
       );
       for (const pcm of this.attente) ws.send(pcm);

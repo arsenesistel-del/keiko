@@ -6,6 +6,7 @@
 
 import { iaActive } from './ia';
 import { MicroSoniox, sonioxPossible } from './micro-soniox';
+export { attendreMots } from './micro-soniox';
 import { langueCourante } from './langue';
 
 export interface Entendu {
