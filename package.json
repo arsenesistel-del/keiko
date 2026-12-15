@@ -13,7 +13,8 @@
     "dict": "node scripts/dict.mjs",
     "predev": "node scripts/dict.mjs",
     "prebuild": "node scripts/dict.mjs",
-    "check:kumite": "node scripts/check-kumite.mjs"
+    "check:kumite": "node scripts/check-kumite.mjs",
+    "check:es": "node scripts/check-es.mjs"
   },
   "dependencies": {
     "fflate": "^0.8.3",

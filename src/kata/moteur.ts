@@ -288,7 +288,9 @@ export function composer(cartes: Record<string, EtatCarte>, o: Options): Item[] 
 
   const items: Item[] = [];
   const presentes = new Set<string>();
-  for (const ex of [...dues, ...enPlus, ...neufs, ...renforts]) {
+  // Les extras (Riho, phrases de secours) au milieu du neuf : la leçon ouvre sur ses kata.
+  const moitie = Math.ceil(neufs.length / 2);
+  for (const ex of [...dues, ...neufs.slice(0, moitie), ...enPlus, ...neufs.slice(moitie), ...renforts]) {
     const k = ex.kata;
     if (!k.etiquette && !presentes.has(k.id) && !estCommence(etatKata(k, cartes))) items.push({ type: 'intro', kata: k });
     presentes.add(k.id);

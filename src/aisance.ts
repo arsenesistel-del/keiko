@@ -156,8 +156,7 @@ export function partFrancais(s: string): number {
  * La phrase repasse au français : deux mots latins d'affilée (un nom de jeu seul ne compte pas)
  * et une part notable, ou presque tout en français.
  */
-export const passeAuFrancais = (s: string) =>
-  (/[a-zA-ZÀ-ÿ]{2,}[ ,'’]+[a-zA-ZÀ-ÿ]{2,}/.test(s) && partFrancais(s) >= 0.2) || partFrancais(s) >= 0.6;
+export const passeAuFrancais = (s: string) => (/[a-zA-ZÀ-ÿ]{2,}[ ,'’]+[a-zA-ZÀ-ÿ]{2,}/.test(s) && partFrancais(s) >= 0.2) || partFrancais(s) >= 0.6;
 
 /** Le morceau en français d'une phrase mélangée, pour le mettre dans le coup de main. */
 export const morceauFrancais = (s: string) => (s.match(/[a-zA-ZÀ-ÿœŒ][a-zA-ZÀ-ÿœŒ' ,’-]*[a-zA-ZÀ-ÿœŒ]/g) ?? []).join(' … ').trim() || s;

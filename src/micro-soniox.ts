@@ -6,6 +6,7 @@
 
 import { SERVEUR, entetes } from './ia';
 import type { Entendu } from './micro';
+import { langueCourante } from './langue';
 
 const ADRESSE = 'wss://stt-rt.soniox.com/transcribe-websocket';
 const MODELE = 'stt-rt-v6';
@@ -251,7 +252,7 @@ export class MicroSoniox {
           audio_format: 'pcm_s16le',
           sample_rate: TAUX,
           num_channels: 1,
-          language_hints: ['ja', 'fr'],
+          language_hints: langueCourante() === 'es' ? ['es', 'fr'] : ['ja', 'fr'],
           enable_endpoint_detection: true,
         }),
       );

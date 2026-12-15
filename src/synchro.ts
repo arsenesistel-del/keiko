@@ -67,6 +67,17 @@ export function fusionnerJournal(a: Record<string, Journee>, b: Record<string, J
       dictees: Math.max(m.dictees ?? 0, j.dictees ?? 0),
       dicteesJustes: Math.max(m.dicteesJustes ?? 0, j.dicteesJustes ?? 0),
       reactions: plusLongues,
+      es:
+        m.es || j.es
+          ? {
+              cartes: Math.max(m.es?.cartes ?? 0, j.es?.cartes ?? 0),
+              justes: Math.max(m.es?.justes ?? 0, j.es?.justes ?? 0),
+              nouvelles: Math.max(m.es?.nouvelles ?? 0, j.es?.nouvelles ?? 0),
+              dites: Math.max(m.es?.dites ?? 0, j.es?.dites ?? 0),
+              lecon: m.es?.lecon || j.es?.lecon || undefined,
+              bonus: Math.max(m.es?.bonus ?? 0, j.es?.bonus ?? 0) || undefined,
+            }
+          : undefined,
     };
   }
   return res;
@@ -80,7 +91,12 @@ export function fusionnerFautes(a: Faute[], b: Faute[]): Faute[] {
 
 type Partage = Pick<Donnees, 'cartes' | 'journal' | 'fautes' | 'riho' | 'saga'> & { kumite?: RoundKumite[]; cours?: CoursEnregistre[] };
 
-export function fusionner(local: Partage, distant: (Omit<Partage, 'riho' | 'saga'> & { riho?: SuiviArticle[]; saga?: EpisodeSaga[]; kumite?: RoundKumite[]; cours?: CoursEnregistre[] }) | null): Partage {
+export function fusionner(
+  local: Partage,
+  distant:
+    | (Omit<Partage, 'riho' | 'saga'> & { riho?: SuiviArticle[]; saga?: EpisodeSaga[]; kumite?: RoundKumite[]; cours?: CoursEnregistre[] })
+    | null,
+): Partage {
   if (!distant) return local;
   return {
     cartes: fusionnerCartes(local.cartes, distant.cartes ?? {}),

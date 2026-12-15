@@ -80,6 +80,8 @@ export interface DemandeJuger {
   oral?: { lecture: string };
   /** Aucune structure imposée (article de Riho, Saga, kit Japon) : toute phrase juste qui dit l'idée compte. */
   libre?: boolean;
+  /** L'espagnol (sinon le japonais). */
+  langue?: 'es';
 }
 
 export interface Jugement {
@@ -153,7 +155,47 @@ LA PHRASE A ÉTÉ DITE À VOIX HAUTE. Elle t'arrive par la reconnaissance vocale
 - Les vraies fautes (forme du verbe, particule, structure, sens) restent des fautes.
 - "correction" : la phrase juste, écrite normalement (kanji usuels).`;
 
+/** L'espagnol : un francophone qui reprend ses bases (B1 scolaire, oublié). */
+const CONSIGNE_ES = `Tu es professeur d'espagnol. Un apprenant francophone reprend l'espagnol après des années sans pratiquer (bases du collège et du lycée, à retrouver). On lui donne une consigne (compléter une phrase, la transformer, ou dire une idée en espagnol) autour d'une structure. Tu juges sa réponse.
+
+- "juste" : la réponse fait ce que demande la consigne, est grammaticale et naturelle pour un hispanophone. Espagnol d'Espagne ou d'Amérique, sujet exprimé ou non, autre vocabulaire, autre ordre des mots : tout cela est juste. Les réponses connues ne sont que des exemples. Un accent écrit oublié n'est pas une faute (signale-le seulement dans l'explication).
+- "presque" : une seule petite faute (accord, article, préposition, une terminaison) et l'idée est là.
+- "faux" : la consigne n'est pas respectée (mauvais temps, structure absente), le sens n'est pas le bon, ou plusieurs fautes.
+
+"structure" : vrai si la structure travaillée est employée correctement, ou si la consigne n'en exige pas d'autre.
+"correction" : la réponse corrigée en changeant le moins possible, en espagnol. Si elle est juste, recopie-la.
+"explication" : en français, au tutoiement, une ou deux phrases courtes. Nomme la faute et la règle (« estar pour un état passager », « au passé : trabajé »), sans compliment ni formule. Si c'est juste, laisse vide ou signale un accent. Toujours en français.
+"categorie" : "conjugaison", "vocabulaire", "ordre" des mots, "sens", "structure" quand la structure demandée manque, "particule" pour un article ou une préposition, "registre" (tú / usted), "prononciation" (à l'oral seulement). Jamais "jointure". "aucune" si c'est juste.`;
+
+const CONSIGNE_ES_ORAL = `
+
+LA RÉPONSE A ÉTÉ DITE À VOIX HAUTE et t'arrive par la reconnaissance vocale. Les accents écrits, la ponctuation et les majuscules n'ont aucune importance. Un mot qui sonne presque pareil (rr mal roulé, b / v, s final avalé) est une imprécision de prononciation ou de reconnaissance : si le reste est juste, verdict "juste" ou "presque", catégorie "prononciation", et l'explication dit quel son travailler.`;
+
 export async function juger(d: DemandeJuger, client: Pick<Anthropic, 'messages'>): Promise<{ jugement: Jugement; usd: number }> {
+  if (d.langue === 'es') {
+    const r = await client.messages.create({
+      model: MODELE,
+      max_tokens: 2000,
+      system: CONSIGNE_ES + (d.oral ? CONSIGNE_ES_ORAL : ''),
+      messages: [
+        {
+          role: 'user',
+          content: [
+            `Structure travaillée : ${d.kata.ja} (${d.kata.sens}) Formes : ${d.kata.jointures.join(' ; ')}`,
+            `Consigne : ${d.idee}`,
+            `Réponses connues : ${d.attendues.join(' / ')}`,
+            `Réponse de l'apprenant : ${d.reponse}`,
+          ].join('\n'),
+        },
+      ],
+      output_config: { effort: 'low', format: { type: 'json_schema', schema: SCHEMA } },
+    });
+    const usd = (r.usage.input_tokens * PRIX.entree + r.usage.output_tokens * PRIX.sortie) / 1e6;
+    if (r.stop_reason === 'refusal') throw new Erreur(502, 'refus');
+    const texte = r.content.find((b) => b.type === 'text');
+    if (!texte || texte.type !== 'text' || r.stop_reason === 'max_tokens') throw new Erreur(502, 'reponse-incomplete');
+    return { jugement: JSON.parse(texte.text) as Jugement, usd };
+  }
   const demande = [
     d.libre
       ? `Aucune structure imposée.${d.kata.sens ? ` Piste donnée à l'apprenant (facultative) : ${d.kata.sens}` : ''}`
@@ -359,6 +401,7 @@ function lireDemande(x: any): DemandeJuger {
     kata: { ja: x.kata.ja, sens: x.kata.sens, jointures: x.kata.jointures },
     ...(x.oral && typeof x.oral.lecture === 'string' ? { oral: { lecture: x.oral.lecture.slice(0, 400) } } : {}),
     ...(x.libre === true ? { libre: true } : {}),
+    ...(x.langue === 'es' ? { langue: 'es' as const } : {}),
   };
 }
 
@@ -404,7 +447,7 @@ export async function traiter(
     if (req.method === 'POST' && chemin === '/juger') {
       if (!(await autorise(req, env))) throw new Erreur(401, 'phrase-secrete');
       const d = lireDemande(await req.json().catch(() => null));
-      const cle = `juge:${await empreinte(JSON.stringify(['v2', d.id, d.reponse, d.attendues, d.oral ? 'oral' : '', d.libre ? 'libre' : '']))}`;
+      const cle = `juge:${await empreinte(JSON.stringify(['v2', d.id, d.reponse, d.attendues, d.oral ? 'oral' : '', d.libre ? 'libre' : '', d.langue ?? '']))}`;
       const connu = await env.KEIKO.get(cle);
       if (connu) return enJson({ ...JSON.parse(connu), cache: true }, 200, cors);
       if ((await depense(env)) >= Number(env.PLAFOND_USD)) throw new Erreur(429, 'plafond');
@@ -541,7 +584,8 @@ export async function traiter(
         const taille = Number(req.headers.get('content-length') ?? 0);
         if (taille > AUDIO_MAX) throw new Erreur(413, 'trop-gros');
         const corps = await req.arrayBuffer();
-        if (!corps.byteLength || corps.byteLength > AUDIO_MAX) throw new Erreur(corps.byteLength ? 413 : 400, corps.byteLength ? 'trop-gros' : 'demande-invalide');
+        if (!corps.byteLength || corps.byteLength > AUDIO_MAX)
+          throw new Erreur(corps.byteLength ? 413 : 400, corps.byteLength ? 'trop-gros' : 'demande-invalide');
         const nom = (new URL(req.url).searchParams.get('nom') ?? 'cours.m4a').replace(/[^\w.\-]/g, '_').slice(0, 80) || 'cours.m4a';
         const type = req.headers.get('content-type') ?? 'application/octet-stream';
         try {
@@ -578,11 +622,18 @@ export async function traiter(
       if (req.method === 'POST' && chemin === '/cours/bilan') {
         const x = ((await req.json().catch(() => ({}))) ?? {}) as { tours?: unknown; eleve?: unknown; precedent?: unknown };
         const tours = lireTours(x.tours);
-        if (!tours || !texteValide(x.eleve, 10) || (x.precedent !== undefined && !texteValide(x.precedent, 600))) throw new Erreur(400, 'demande-invalide');
+        if (!tours || !texteValide(x.eleve, 10) || (x.precedent !== undefined && !texteValide(x.precedent, 600)))
+          throw new Erreur(400, 'demande-invalide');
         if ((await depense(env)) >= Number(env.PLAFOND_USD)) throw new Erreur(429, 'plafond');
         let b;
         try {
-          b = await bilanCours(tours, x.eleve, x.precedent as string | undefined, client ?? new Anthropic({ apiKey: env.ANTHROPIC_API_KEY }), MODELE_CONVERSATION);
+          b = await bilanCours(
+            tours,
+            x.eleve,
+            x.precedent as string | undefined,
+            client ?? new Anthropic({ apiKey: env.ANTHROPIC_API_KEY }),
+            MODELE_CONVERSATION,
+          );
         } catch (e) {
           if (e instanceof Anthropic.APIError) throw e;
           throw new Erreur(502, 'reponse-incomplete');

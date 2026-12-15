@@ -6,6 +6,7 @@
 
 import { iaActive } from './ia';
 import { MicroSoniox, sonioxPossible } from './micro-soniox';
+import { langueCourante } from './langue';
 
 export interface Entendu {
   /** Ce qui est définitif. */
@@ -89,7 +90,7 @@ class MicroChrome {
     if (!SR) return false;
     if (this.rec) return true;
     const r = (this.rec = new SR());
-    r.lang = 'ja-JP';
+    r.lang = langueCourante() === 'es' ? 'es-ES' : 'ja-JP';
     r.continuous = true;
     r.interimResults = true;
     r.maxAlternatives = 5;

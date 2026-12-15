@@ -27,8 +27,19 @@ export interface Journee {
   lecon?: boolean;
   /** Exercices faits en bonus, après la leçon. */
   bonus?: number;
+  /** L'espagnol, à part : sa leçon, ses exercices. */
+  es?: JourneeEs;
   /** Temps avant de commencer à répondre (ms), réponses justes. */
   reactions?: number[];
+}
+
+export interface JourneeEs {
+  cartes: number;
+  justes: number;
+  nouvelles: number;
+  dites?: number;
+  lecon?: boolean;
+  bonus?: number;
 }
 
 export const journeeVide = (): Journee => ({ cartes: 0, justes: 0, nouvelles: 0, caracteres: 0 });
@@ -42,7 +53,8 @@ export function anneau(j: Journee | undefined) {
   return { anki: !!j?.anki, saga: !!j?.saga, keiko, complet: !!j?.anki && !!j?.saga && keiko >= 1 };
 }
 
-export const estPratique = (j: Journee | undefined) => !!j && (j.cartes > 0 || !!j.kumite || !!j.anki || !!j.saga || !!j.video || !!j.texte);
+export const estPratique = (j: Journee | undefined) =>
+  !!j && (j.cartes > 0 || (j.es?.cartes ?? 0) > 0 || !!j.kumite || !!j.anki || !!j.saga || !!j.video || !!j.texte);
 
 export function totaux(journal: Record<string, Journee>) {
   const jours = Object.values(journal);

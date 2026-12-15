@@ -21,6 +21,7 @@ import { leconFaite, leconJa, leconsFaites, numeroLecon } from '../lecon';
 import { CATALOGUE, type Kata } from '../kata/catalogue';
 import { estCommence, etatKata, NETS_POUR_ACQUERIR, PALIERS } from '../kata/moteur';
 import { Traits } from '../ui/ornements';
+import { BasculeLangue } from '../ui/langue';
 import type { EtatCarte } from '../srs';
 
 /** Les kata en chantier : commencés, pas encore au bout, les plus avancés d'abord. */
@@ -237,7 +238,10 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
           </p>
           <h1 class="grand-titre">Aujourd'hui</h1>
         </div>
-        <PastilleRang force={force} />
+        <div class="entete-droite">
+          <BasculeLangue />
+          <PastilleRang force={force} />
+        </div>
       </header>
 
       <div class="colonne-gauche">

@@ -59,7 +59,7 @@ for (const [nom, taille] of Object.entries(formats)) {
         await page.click('text=Je n’ai pas compris');
       } else await page.click('text=Je sèche');
       await page.waitForSelector('.verdict');
-      await page.click('text=Suivant');
+      await page.click('button:text-is("Suivant")');
     }
     if (await page.$('.lecon-finie')) {
       await page.waitForTimeout(300);

@@ -694,6 +694,10 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
                 'Dis-le en japonais, poliment'
               ) : ex.kata.etiquette && (ex.kata.ja === 'サガ' || ex.kata.ja === '読') ? (
                 'Dis-le en japonais'
+              ) : ex.kata.id === 'secours' || ex.kata.id === 'iikae' ? (
+                <>
+                  <span lang="ja">{ex.kata.ja}</span> · Dis-le en japonais, sans repasser au français
+                </>
               ) : (
                 <>
                   Dis-le en japonais, avec <span lang="ja">{ex.kata.ja}</span>
@@ -707,6 +711,11 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
                   <>
                     <span class="etiquette">Tournure de l’article</span> {ex.kata.sens}
                     <small>Une piste : toute phrase juste qui dit l’idée compte.</small>
+                  </>
+                ) : ex.kata.id === 'secours' || ex.kata.id === 'iikae' ? (
+                  <>
+                    <span class="etiquette">Astuce</span> {ex.kata.jointures[0]}
+                    <small>Toute phrase juste en japonais compte, même très simple.</small>
                   </>
                 ) : (
                   <small>Aucune structure imposée : toute phrase juste qui dit l’idée compte.</small>
@@ -1053,7 +1062,7 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
  * Au micro, deux temps seulement. « Parler » ouvre une écoute neuve ; pendant l'écoute,
  * « Annuler » coupe tout et oublie ce qui a été entendu, « Envoyer » fait juger. Rien ne part seul.
  */
-function BoutonsMicro({
+export function BoutonsMicro({
   parle,
   entendu,
   attente,
@@ -1213,7 +1222,7 @@ function frapperSceau(n: number) {
 }
 
 /** Le rond du verdict : un trait d'encre qui coche, ou une vague pour « pas encore ». Plus la série monte, plus ça éclate. */
-function Pastille({ juste }: { juste: boolean }) {
+export function Pastille({ juste }: { juste: boolean }) {
   // La série que cette bonne réponse atteint (elle n'est notée qu'au « Continuer »).
   const [n] = useState(() => (juste ? comboActuel() + 1 : 0));
   useEffect(() => {
@@ -1269,7 +1278,18 @@ function Pastille({ juste }: { juste: boolean }) {
  * La leçon du jour est finie : le sceau 完 tombe, l'écran tremble, c'est fait pour aujourd'hui.
  * Un toucher (ou quelques secondes) mène au bilan.
  */
-function LeconFinie({ n, bilan, onSuite }: { n: number; bilan: { exercices: number; justes: number }; onSuite: () => void }) {
+export function LeconFinie({
+  n,
+  bilan,
+  onSuite,
+  es = false,
+}: {
+  n: number;
+  bilan: { exercices: number; justes: number };
+  onSuite: () => void;
+  /** La lección d'espagnol : mêmes gestes, autres mots. */
+  es?: boolean;
+}) {
   const bouton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     const ts = [
@@ -1285,13 +1305,13 @@ function LeconFinie({ n, bilan, onSuite }: { n: number; bilan: { exercices: numb
   return (
     <main class="page plein lecon-finie" onClick={onSuite}>
       <div class="lecon-finie-fond" aria-hidden="true" />
-      <p class="lecon-finie-num" lang="ja">
-        {leconJa(n)}
+      <p class="lecon-finie-num" lang={es ? 'es' : 'ja'}>
+        {es ? `Lección ${n}` : leconJa(n)}
       </p>
       <div class="lecon-finie-sceau">
-        <Sceau texte="完" taille={148} />
+        <Sceau texte={es ? '¡Ya!' : '完'} taille={148} />
       </div>
-      <h1 class="lecon-finie-titre">Leçon {n} terminée</h1>
+      <h1 class="lecon-finie-titre">{es ? `Lección ${n} completada` : `Leçon ${n} terminée`}</h1>
       <p class="lecon-finie-dit">
         {bilan.exercices} exercice{bilan.exercices > 1 ? 's' : ''} · c’est fait pour aujourd’hui. Ce que tu feras en plus, c’est du bonus.
       </p>

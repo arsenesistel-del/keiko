@@ -22,7 +22,9 @@ export type Route =
   | { nom: 'semaine' }
   | { nom: 'familier' }
   | { nom: 'kumite'; riho?: boolean }
-  | { nom: 'cours' };
+  | { nom: 'cours' }
+  /** La lección d'espagnol (ou une structure seule, ou du bonus). */
+  | { nom: 'es'; focus?: string; encore?: boolean };
 
 export function lire(hash: string): Route {
   const [a, b] = hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
@@ -45,6 +47,8 @@ export function lire(hash: string): Route {
     case 'familier':
     case 'cours':
       return { nom: a };
+    case 'es':
+      return b === 'encore' ? { nom: 'es', encore: true } : { nom: 'es', focus: b || undefined };
     case 'kumite':
       return b === 'riho' ? { nom: 'kumite', riho: true } : { nom: 'kumite' };
     case 'outils':
@@ -72,6 +76,8 @@ export function ecrire(r: Route): string {
       return r.encore ? '#/keiko/encore' : r.focus ? `#/keiko/${encodeURIComponent(r.focus)}` : '#/keiko';
     case 'kumite':
       return r.riho ? '#/kumite/riho' : '#/kumite';
+    case 'es':
+      return r.encore ? '#/es/encore' : r.focus ? `#/es/${encodeURIComponent(r.focus)}` : '#/es';
     default:
       return `#/${r.nom}`;
   }
@@ -104,7 +110,7 @@ const plein = (r: Route) => espaceDe(r) === null;
  */
 function morphe(avant: Route, apres: Route): string {
   const paire = (a: Route['nom'], b: Route['nom']) => (avant.nom === a && apres.nom === b) || (avant.nom === b && apres.nom === a);
-  if (paire('aujourdhui', 'keiko')) return 'seance';
+  if (paire('aujourdhui', 'keiko') || paire('aujourdhui', 'es')) return 'seance';
   if (paire('kata', 'kata-detail')) return 'kata';
   if (paire('aujourdhui', 'rang') || paire('carnet', 'rang')) return 'sceau';
   if (paire('rang', 'familier')) return 'renard';
@@ -163,6 +169,7 @@ export const espaceDe = (r: Route): Espace | null =>
     : r.nom === 'outils' || r.nom === 'reglages'
       ? 'carnet'
       : r.nom === 'keiko' ||
+          r.nom === 'es' ||
           r.nom === 'import' ||
           r.nom === 'mission' ||
           r.nom === 'placer' ||
