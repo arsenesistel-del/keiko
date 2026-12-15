@@ -56,6 +56,8 @@ export function fusionnerJournal(a: Record<string, Journee>, b: Record<string, J
       saga: m.saga || j.saga,
       video: m.video || j.video,
       texte: m.texte || j.texte,
+      lecon: m.lecon || j.lecon || undefined,
+      bonus: Math.max(m.bonus ?? 0, j.bonus ?? 0) || undefined,
       cartes: Math.max(m.cartes, j.cartes),
       justes: Math.max(m.justes, j.justes),
       nouvelles: Math.max(m.nouvelles, j.nouvelles),

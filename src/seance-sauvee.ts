@@ -25,6 +25,8 @@ export interface SeanceSauvee {
   serie: number;
   meilleure: number;
   forceAvant: number;
+  /** Une séance de bonus, après la leçon du jour. */
+  bonus?: boolean;
 }
 
 /** Les kata et exercices relus retrouvent leurs objets d'origine (le moteur compare par identité). */

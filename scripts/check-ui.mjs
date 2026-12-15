@@ -64,7 +64,7 @@ for (const [nom, taille] of Object.entries(formats)) {
     await page.keyboard.press('Enter');
 
     let tours = 0;
-    while (!(await page.$('.fin')) && tours++ < 40) {
+    while (!(await page.$('.fin, .lecon-finie')) && tours++ < 60) {
       if (await page.$('.presentation')) {
         await page.click("text=C'est parti");
         continue;
@@ -82,6 +82,9 @@ for (const [nom, taille] of Object.entries(formats)) {
       await page.waitForSelector('.verdict');
       await page.click('text=Suivant');
     }
+    await page.waitForSelector('.lecon-finie');
+    await cap('5c-lecon-finie');
+    await page.click('.lecon-finie .lancer');
     await page.waitForSelector('text=du premier coup');
     verifier(await page.$('.pour-finir'), `${ici} : pas de « Pour finir » en fin de séance`);
     await cap('6-fin');

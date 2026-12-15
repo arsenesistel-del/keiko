@@ -5,7 +5,7 @@
 import { composerDictee, phrasesAnki, phrasesDesKata, phrasesRiho, type PhraseDictee } from './ecoute';
 import type { Journee } from './journal';
 import type { Kata } from './kata/catalogue';
-import { composer, enregistrer, NOUVEAUX_PAR_JOUR, type Exercice, type Item } from './kata/moteur';
+import { composer, enregistrer, type Exercice, type Item } from './kata/moteur';
 import { exercicesRecents, SAGA_PAR_SEANCE } from './saga';
 import type { Canal } from './srs';
 import { cleJour } from './temps';
@@ -14,6 +14,7 @@ import type { Route } from './route';
 import { hache } from './srs';
 import { passageDuJour, type VideoSuivie } from './video';
 import type { Donnees } from './stockage';
+import { DUREES, dureeChoisie, type Duree } from './lecon';
 
 /** Phrases de l'article par séance, et phrases à répéter. */
 export const RIHO_PAR_SEANCE = 2;
@@ -153,10 +154,13 @@ export function composerSeance(
     ecoute?: boolean;
     /** Les vidéos suivies (localStorage) : un passage de la dernière entre dans la séance. */
     videos?: VideoSuivie[];
+    /** Durée de la leçon (réglage) : sa taille et ses nouveaux du jour. */
+    duree?: Duree;
   },
 ): Item[] {
   const maintenant = o.maintenant ?? new Date();
   const j = d.journal[cleJour(maintenant)];
+  const cal = DUREES[o.duree ?? dureeChoisie()];
   const saga = exercicesRecents(d.saga);
   const riho = exercicesRiho(d.riho, maintenant);
   enregistrer([...saga, ...riho]);
@@ -167,7 +171,9 @@ export function composerSeance(
     // La Saga n'entre plus d'elle-même dans le 稽古 : seulement depuis son écran (#/keiko/saga).
     extra: o.focus === 'saga' ? saga : o.focus ? [] : riho,
     extraMax: o.focus ? SAGA_PAR_SEANCE : RIHO_PAR_SEANCE,
-    nouveaux: o.encore || o.focus ? Infinity : NOUVEAUX_PAR_JOUR - (j?.nouvelles ?? 0),
+    taille: o.focus ? undefined : cal.taille,
+    remplir: !o.focus,
+    nouveaux: o.encore || o.focus ? Infinity : cal.nouveaux - (j?.nouvelles ?? 0),
   });
   return o.focus || o.ecoute === false ? items : avecVideo(avecEcoute(items, phrasesEcoute(d)), passageDuJour(o.videos ?? []));
 }

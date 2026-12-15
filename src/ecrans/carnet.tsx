@@ -1,4 +1,5 @@
 // 記 : ce qui s'accumule, la semaine, l'import Anki et les réglages.
+import { choisirDuree, dureeChoisie, DUREES, type Duree } from '../lecon';
 import { nombreSortis } from './kumite';
 
 import { useState } from 'preact/hooks';
@@ -176,6 +177,7 @@ export function Carnet({ donnees, maintenant, preference, setPreference, importe
 
 function EcranReglages({ donnees, preference, setPreference, importer, synchroniser }: Omit<Props, 'maintenant' | 'reglages'>) {
   const [son, setSon] = useState(sonActif);
+  const [duree, setDuree] = useState(dureeChoisie);
   return (
     <main class="page carnet reglages">
       <button class="retour" onClick={() => history.back()}>
@@ -221,6 +223,30 @@ function EcranReglages({ donnees, preference, setPreference, importer, synchroni
           <span lang="ja">鈴</span> Rappel du soir
         </h2>
         <Rappel />
+      </section>
+
+      <section class="bloc">
+        <h2 class="section-titre">
+          <span lang="ja">課</span> Durée de la leçon du jour
+        </h2>
+        <p class="doux">Une fois la leçon faite, elle se ferme (完) ; tout ce que tu fais ensuite compte en bonus.</p>
+        <div class="choix" role="radiogroup" aria-label="Durée de la leçon">
+          {(Object.keys(DUREES) as Duree[]).map((v) => (
+            <button
+              key={v}
+              role="radio"
+              aria-checked={duree === v}
+              class={duree === v ? 'actif' : ''}
+              onClick={() => {
+                choisirDuree(v);
+                setDuree(v);
+              }}
+            >
+              {DUREES[v].nom}
+              <small> · {DUREES[v].taille} exercices</small>
+            </button>
+          ))}
+        </div>
       </section>
 
       <section class="bloc">

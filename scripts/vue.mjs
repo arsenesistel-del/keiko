@@ -48,7 +48,7 @@ for (const [nom, taille] of Object.entries(formats)) {
     await cap('04-faux');
     await page.keyboard.press('Enter');
     let tours = 0;
-    while (!(await page.$('.fin')) && tours++ < 40) {
+    while (!(await page.$('.fin, .lecon-finie')) && tours++ < 60) {
       if (await page.$('.presentation')) {
         await page.click("text=C'est parti");
         continue;
@@ -61,9 +61,17 @@ for (const [nom, taille] of Object.entries(formats)) {
       await page.waitForSelector('.verdict');
       await page.click('text=Suivant');
     }
+    if (await page.$('.lecon-finie')) {
+      await page.waitForTimeout(300);
+      await cap('05b-lecon-finie');
+      await page.click('.lecon-finie .lancer');
+    }
     await page.waitForSelector('.fin');
     await page.waitForTimeout(400);
     await cap('06-fin');
+    await aller('', '.heros');
+    await cap('06b-accueil-lecon-faite');
+    if (nom === 'telephone') await cap('06c-accueil-lecon-faite-entier', true);
     await aller('kata', '.grille-kata');
     await cap('07-kata');
     await page.click('.case-kata >> nth=0');

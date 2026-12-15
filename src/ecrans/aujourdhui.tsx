@@ -17,6 +17,83 @@ import { force as calculerForce } from '../rang';
 import { PastilleRang } from '../ui/rang';
 import { articleCourant } from '../riho';
 import { preparations } from '../kumite';
+import { leconFaite, leconJa, leconsFaites, numeroLecon } from '../lecon';
+import { CATALOGUE, type Kata } from '../kata/catalogue';
+import { estCommence, etatKata, NETS_POUR_ACQUERIR, PALIERS } from '../kata/moteur';
+import { Traits } from '../ui/ornements';
+import type { EtatCarte } from '../srs';
+
+/** Les kata en chantier : commencés, pas encore au bout, les plus avancés d'abord. */
+function enChantier(cartes: Record<string, EtatCarte>, n = 3) {
+  return CATALOGUE.map((k) => ({ k, e: etatKata(k, cartes) }))
+    .filter(({ e }) => estCommence(e) && e.acquis < 5)
+    .sort((a, b) => b.e.acquis - a.e.acquis || b.e.vus - a.e.vus)
+    .slice(0, n);
+}
+
+/** Ton chemin : le rang, les kata en chantier palier par palier, les leçons faites, demain. */
+function Chemin({ donnees, maintenant, demain }: { donnees: Donnees; maintenant: Date; demain: { revoir: number; nouveau: Kata | null } | null }) {
+  const chantier = useMemo(() => enChantier(donnees.cartes), [donnees.cartes]);
+  const acquis = useMemo(() => CATALOGUE.filter((k) => etatKata(k, donnees.cartes).acquis >= 4).length, [donnees.cartes]);
+  const lecons = leconsFaites(donnees.journal);
+  const faite = leconFaite(donnees.journal[cleJour(maintenant)], cleJour(maintenant));
+  return (
+    <section class="chemin">
+      <div class="chemin-chiffres">
+        <div>
+          <b>{lecons}</b>
+          <small>
+            leçon{lecons > 1 ? 's' : ''} faite{lecons > 1 ? 's' : ''}
+          </small>
+        </div>
+        <div>
+          <b>{acquis}</b>
+          <small>kata maîtrisé{acquis > 1 ? 's' : ''}</small>
+        </div>
+        <div>
+          <b>{CATALOGUE.length - acquis}</b>
+          <small>encore à conquérir</small>
+        </div>
+      </div>
+      {chantier.length > 0 && (
+        <ul class="chantier">
+          {chantier.map(({ k, e }) => {
+            const suivant = PALIERS[Math.min(4, e.acquis)];
+            const part = e.acquis < 4 ? Math.min(1, (e.nets[(e.acquis + 1) as 1 | 2 | 3 | 4] ?? 0) / NETS_POUR_ACQUERIR) : e.placer.jours / 2;
+            return (
+              <li key={k.id} data-famille={k.famille}>
+                <button class="chantier-ligne" onClick={() => aller({ nom: 'kata-detail', id: k.id })}>
+                  <span class="chantier-ja" lang="ja">
+                    {k.ja}
+                  </span>
+                  <span class="chantier-corps">
+                    <Traits acquis={e.acquis} enCours={Math.max(0.08, part)} />
+                    <small>
+                      palier {suivant.n} · {suivant.nom.toLowerCase()} {Math.round(part * 100)} %
+                    </small>
+                  </span>
+                  <i aria-hidden="true">›</i>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {faite && demain && (
+        <p class="chemin-demain">
+          <span lang="ja">明日</span> Leçon {numeroLecon(donnees.journal, maintenant) + 1}
+          {demain.revoir > 0 ? ` · ${demain.revoir} à revoir` : ''}
+          {demain.nouveau ? (
+            <>
+              {' '}
+              · nouveau : <b lang="ja">{demain.nouveau.ja}</b>
+            </>
+          ) : null}
+        </p>
+      )}
+    </section>
+  );
+}
 
 /** La semaine du cours : l'article arrive le lundi, le cours a lieu le samedi (et on garde le dimanche). */
 const JOURS_COURS = 7;
@@ -133,6 +210,21 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
     return () => clearTimeout(id);
   }, [releve]);
 
+  const faite = leconFaite(j, jour);
+  const numero = numeroLecon(donnees.journal, maintenant);
+  const bonusEnPause = faite && !!enCours?.bonus;
+  const demain = useMemo(() => {
+    if (!faite) return null;
+    const its = composerSeance(donnees, { maintenant: new Date(maintenant.getTime() + 86400_000), canal, ecoute: false });
+    return {
+      revoir: its.filter((i) => i.type === 'ex' && donnees.cartes[`kata:${i.ex.id}:${canal}`]).length,
+      nouveau: its.flatMap((i) => (i.type === 'intro' ? [i.kata] : []))[0] ?? null,
+    };
+  }, [faite, donnees, canal]);
+  const bonusFait = j?.bonus ?? 0;
+  const leconExos = Math.max(0, (j?.cartes ?? 0) - bonusFait);
+  const taux = j?.cartes ? Math.round((j.justes / j.cartes) * 100) : 0;
+
   const katas = [...new Map(exercices.flatMap((i) => (i.type === 'ex' ? [[i.ex.kata.etiquette ?? i.ex.kata.ja, i.ex.kata] as const] : []))).values()];
   const minutes = Math.max(3, Math.round(etapes * 0.8));
 
@@ -148,97 +240,125 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
         <PastilleRang force={force} />
       </header>
 
-      <section class="heros" data-sol>
-        <p class="surtitre" lang="ja">
-          今日の稽古
-        </p>
-        {etapes ? (
-          <>
-            <h2 class="heros-titre">{enCours ? 'Ta séance, en pause' : 'Ta séance'}</h2>
-            <p class="heros-duree">
-              {enCours ? (
-                <>
-                  {dejaFaites} faites sur {dejaFaites + etapes} · encore {etapes}, environ {minutes} min
-                </>
-              ) : (
-                <>
-                  {etapes} exercices · environ {minutes} min{canal === 'oral' ? ' · au micro' : ''}
-                </>
+      <div class="colonne-gauche">
+        <section class={`heros${faite ? ' fait' : ''}`} data-sol>
+          <p class="surtitre" lang="ja">
+            今日の稽古 · {leconJa(numero)}
+          </p>
+          {faite ? (
+            <>
+              <div class="heros-fait">
+                <Sceau texte="完" taille={64} pose />
+                <div>
+                  <h2 class="heros-titre">Leçon {numero} faite</h2>
+                  <p class="heros-duree">
+                    {leconExos} exercice{leconExos > 1 ? 's' : ''}
+                    {j?.cartes ? ` · ${taux} % justes` : ''}
+                    {j?.kumite && !j.cartes ? ' · un round d’oral libre' : ''}
+                  </p>
+                </div>
+              </div>
+              {bonusFait > 0 && (
+                <p class="heros-bonus">
+                  <span lang="ja">ボーナス</span> +{bonusFait} exercice{bonusFait > 1 ? 's' : ''} en plus aujourd’hui
+                </p>
               )}
-            </p>
-            <ul class="programme">
-              {katas.slice(0, 4).map((k) => {
-                const neuf = presentes.some((p) => p.ja === k.ja);
-                return (
-                  <li key={k.id + (k.etiquette ?? '')} data-famille={k.famille}>
-                    <span class={`puce-programme${neuf ? ' neuf' : ''}`} lang="ja" aria-hidden="true">
-                      {neuf ? '新' : '型'}
+              <button class="lancer secondaire-lancer" onClick={() => aller({ nom: 'keiko', encore: true })}>
+                <span lang="ja">ボーナス</span>
+                <small>{bonusEnPause ? 'Reprendre le bonus' : 'Bonus, sans limite'}</small>
+              </button>
+            </>
+          ) : etapes ? (
+            <>
+              <h2 class="heros-titre">{enCours ? `Leçon ${numero}, en pause` : `Leçon ${numero}`}</h2>
+              <p class="heros-duree">
+                {enCours ? (
+                  <>
+                    {dejaFaites} faites sur {dejaFaites + etapes} · encore {etapes}, environ {minutes} min
+                  </>
+                ) : (
+                  <>
+                    {etapes} exercices · environ {minutes} min{canal === 'oral' ? ' · au micro' : ''}
+                  </>
+                )}
+              </p>
+              <ul class="programme">
+                {katas.slice(0, 4).map((k) => {
+                  const neuf = presentes.some((p) => p.ja === k.ja);
+                  return (
+                    <li key={k.id + (k.etiquette ?? '')} data-famille={k.famille}>
+                      <span class={`puce-programme${neuf ? ' neuf' : ''}`} lang="ja" aria-hidden="true">
+                        {neuf ? '新' : '型'}
+                      </span>
+                      <span class="programme-texte">
+                        <b lang="ja">{k.etiquette ?? k.ja}</b>
+                        <small>
+                          {neuf ? 'nouveau · ' : ''}
+                          {k.sens}
+                        </small>
+                      </span>
+                    </li>
+                  );
+                })}
+                {katas.length > 4 && <li class="programme-plus">et {katas.length - 4} autres kata</li>}
+                {dues > 0 && (
+                  <li>
+                    <span class="puce-programme revoir" lang="ja" aria-hidden="true">
+                      復
                     </span>
                     <span class="programme-texte">
-                      <b lang="ja">{k.etiquette ?? k.ja}</b>
-                      <small>
-                        {neuf ? 'nouveau · ' : ''}
-                        {k.sens}
-                      </small>
+                      <b>{dues} à revoir</b>
+                      <small>ce qui revient aujourd'hui</small>
                     </span>
                   </li>
-                );
-              })}
-              {katas.length > 4 && <li class="programme-plus">et {katas.length - 4} autres kata</li>}
-              {dues > 0 && (
-                <li>
-                  <span class="puce-programme revoir" lang="ja" aria-hidden="true">
-                    復
-                  </span>
-                  <span class="programme-texte">
-                    <b>{dues} à revoir</b>
-                    <small>ce qui revient aujourd'hui</small>
-                  </span>
-                </li>
-              )}
-              {aLoreille > 0 && (
-                <li>
-                  <span class="puce-programme oreille" lang="ja" aria-hidden="true">
-                    聞
-                  </span>
-                  <span class="programme-texte">
-                    <b>{aLoreille > 1 ? `${aLoreille} phrases à répéter` : 'Une phrase à répéter'}</b>
-                    <small>écoute</small>
-                  </span>
-                </li>
-              )}
-              {passageVideo && (
-                <li>
-                  <span class="puce-programme oreille" lang="ja" aria-hidden="true">
-                    観
-                  </span>
-                  <span class="programme-texte">
-                    <b>Un passage de ta vidéo</b>
-                    <small>écoute</small>
-                  </span>
-                </li>
-              )}
-            </ul>
-            <button class="lancer" onClick={() => aller({ nom: 'keiko' })}>
-              <span lang="ja">{enCours ? '続ける' : '始める'}</span>
-              <small>{enCours ? 'Reprendre' : 'Commencer'}</small>
-            </button>
-          </>
-        ) : (
-          <>
-            <h2 class="heros-titre" lang="ja">
-              お疲れさま
-            </h2>
-            <p class="heros-duree">Le 稽古 du jour est fait. Tu peux continuer sans limite.</p>
-            <button class="lancer secondaire-lancer" onClick={() => aller({ nom: 'keiko', encore: true })}>
-              <span lang="ja">もう一度</span>
-              <small>Encore</small>
-            </button>
-          </>
-        )}
-      </section>
+                )}
+                {aLoreille > 0 && (
+                  <li>
+                    <span class="puce-programme oreille" lang="ja" aria-hidden="true">
+                      聞
+                    </span>
+                    <span class="programme-texte">
+                      <b>{aLoreille > 1 ? `${aLoreille} phrases à répéter` : 'Une phrase à répéter'}</b>
+                      <small>écoute</small>
+                    </span>
+                  </li>
+                )}
+                {passageVideo && (
+                  <li>
+                    <span class="puce-programme oreille" lang="ja" aria-hidden="true">
+                      観
+                    </span>
+                    <span class="programme-texte">
+                      <b>Un passage de ta vidéo</b>
+                      <small>écoute</small>
+                    </span>
+                  </li>
+                )}
+              </ul>
+              <button class="lancer" onClick={() => aller({ nom: 'keiko' })}>
+                <span lang="ja">{enCours ? '続ける' : '始める'}</span>
+                <small>{enCours ? 'Reprendre' : 'Commencer'}</small>
+              </button>
+            </>
+          ) : (
+            <>
+              <h2 class="heros-titre" lang="ja">
+                お疲れさま
+              </h2>
+              <p class="heros-duree">Le 稽古 du jour est fait. Tu peux continuer sans limite.</p>
+              <button class="lancer secondaire-lancer" onClick={() => aller({ nom: 'keiko', encore: true })}>
+                <span lang="ja">もう一度</span>
+                <small>Encore</small>
+              </button>
+            </>
+          )}
+        </section>
 
-      <CoursRiho donnees={donnees} maintenant={maintenant} />
+        <CoursRiho donnees={donnees} maintenant={maintenant} />
+
+        <h2 class="titre-section titre-chemin">Ton chemin</h2>
+        <Chemin donnees={donnees} maintenant={maintenant} demain={demain} />
+      </div>
 
       <h2 class="titre-section">Ta journée</h2>
       <section class="journee">
