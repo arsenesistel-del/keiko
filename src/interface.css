@@ -631,3 +631,37 @@ strong, b { font-weight: 650; }
 @media (prefers-reduced-motion: reduce) {
   .lecon-finie, .lecon-finie *, .lecon-finie-fond { animation: none !important; }
 }
+
+/* ═════════════════ Rester en japonais (15/12) ═════════════════ */
+.kumite-francais { display: grid; gap: 0.55rem; border-left: 3px solid var(--sceau); animation: monter 0.3s var(--doux) both; }
+.kumite-francais .surtitre [lang='ja'] { font-size: 0.95rem; margin-right: 0.3rem; }
+.kumite-francais-dit { margin: 0; font-style: italic; color: var(--encre); }
+.kumite-francais p { margin: 0; }
+.secours-puces { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.puce-secours {
+  border: none; border-radius: 999px; padding: 0.35rem 0.7rem; cursor: pointer; font: 600 0.88rem var(--serif);
+  background: var(--papier-2); color: var(--encre);
+}
+.puce-secours:hover { background: color-mix(in srgb, var(--sceau) 12%, var(--papier-2)); }
+.kumite-francais-boutons { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.kumite-francais .lien { justify-self: center; }
+
+.kumite-francais-bilan {
+  display: flex; align-items: center; gap: 0.9rem; padding: 0.9rem 1.1rem; border-radius: var(--r-l); background: var(--papier); box-shadow: var(--elev-1);
+}
+.kumite-francais-bilan > [lang='ja'] { font: 700 1rem var(--serif); color: var(--encre-pale); writing-mode: vertical-rl; }
+.kumite-francais-bilan.fort > [lang='ja'] { color: var(--sceau); }
+.kumite-francais-bilan p { margin: 0; display: grid; gap: 0.2rem; }
+.kumite-francais-bilan b { font-size: 1.3rem; }
+.kumite-francais-bilan small { color: var(--encre-douce); }
+
+.objectif-japonais { display: grid; gap: 0.6rem; }
+.objectif-japonais p { margin: 0; }
+.objectif-barres { list-style: none; margin: 0.2rem 0; padding: 0; display: flex; align-items: flex-end; gap: 0.4rem; height: 72px; }
+.objectif-barres li { flex: 1; max-width: 2.6rem; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 0.2rem; }
+.objectif-barres span { width: 100%; border-radius: 6px 6px 2px 2px; background: color-mix(in srgb, var(--sceau) 55%, transparent); }
+.objectif-barres li.ok span { background: var(--reussite); background: #4f8a5b; }
+.objectif-barres small { font-size: 0.65rem; color: var(--encre-douce); }
+.objectif-cours { margin: 0; padding: 0.75rem 1rem; border-radius: var(--r-m); background: var(--papier-2); font-size: 0.9rem; }
+.objectif-cours [lang='ja'] { color: var(--sceau); margin-right: 0.3rem; }
+.objectif-cours.atteint b { color: #4f8a5b; }

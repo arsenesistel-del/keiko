@@ -78,7 +78,8 @@ function cache(): Record<string, Jugement> {
 }
 
 /** Aucune structure annoncée (phrase de l'article, de la Saga sans tournure, kit Japon) : toute phrase juste compte. */
-export const estLibre = (ex: Exercice) => !!ex.kata.kit || ex.kata.ja === '読' || ex.kata.ja === 'サガ';
+export const estLibre = (ex: Exercice) =>
+  !!ex.kata.kit || ex.kata.ja === '読' || ex.kata.ja === 'サガ' || ex.kata.id === 'secours' || ex.kata.id === 'iikae';
 
 /** Demande à l'IA de juger une réponse libre. Les jugements sont gardés sur l'appareil. */
 export async function juger(ex: Exercice, reponse: string, oral?: { lecture: string }): Promise<Jugement | Echec> {
@@ -351,4 +352,8 @@ export const suivreCours = (id: string, fichier: string) =>
     60_000,
   );
 export const bilanDuCours = (tours: TourCours[], eleve: string, precedent?: string) =>
-  appelCours<BilanCoursIA>('/cours/bilan', { method: 'POST', body: JSON.stringify({ tours, eleve, precedent: precedent?.slice(0, 600) || undefined }) }, 180_000);
+  appelCours<BilanCoursIA>(
+    '/cours/bilan',
+    { method: 'POST', body: JSON.stringify({ tours, eleve, precedent: precedent?.slice(0, 600) || undefined }) },
+    180_000,
+  );

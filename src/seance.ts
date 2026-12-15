@@ -14,7 +14,11 @@ import type { Route } from './route';
 import { hache } from './srs';
 import { passageDuJour, type VideoSuivie } from './video';
 import type { Donnees } from './stockage';
+import { EXERCICES_AISANCE, exercicesAisance, AISANCE_PAR_SEANCE } from './aisance';
 import { DUREES, dureeChoisie, type Duree } from './lecon';
+
+// Les exercices pour rester en japonais : connus du moteur dès le départ, pour que leurs révisions reviennent.
+enregistrer(EXERCICES_AISANCE);
 
 /** Phrases de l'article par séance, et phrases à répéter. */
 export const RIHO_PAR_SEANCE = 2;
@@ -169,8 +173,9 @@ export function composerSeance(
     focus: o.focus,
     canal: o.canal,
     // La Saga n'entre plus d'elle-même dans le 稽古 : seulement depuis son écran (#/keiko/saga).
-    extra: o.focus === 'saga' ? saga : o.focus ? [] : riho,
-    extraMax: o.focus ? SAGA_PAR_SEANCE : RIHO_PAR_SEANCE,
+    // La leçon : les phrases de Riho la semaine du cours, puis de quoi rester en japonais (逃げ道, 言い換え).
+    extra: o.focus === 'saga' ? saga : o.focus ? [] : [...riho.slice(0, RIHO_PAR_SEANCE), ...exercicesAisance()],
+    extraMax: o.focus ? SAGA_PAR_SEANCE : Math.min(RIHO_PAR_SEANCE, riho.length) + AISANCE_PAR_SEANCE,
     taille: o.focus ? undefined : cal.taille,
     remplir: !o.focus,
     nouveaux: o.encore || o.focus ? Infinity : cal.nouveaux - (j?.nouvelles ?? 0),

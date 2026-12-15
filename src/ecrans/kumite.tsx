@@ -4,6 +4,10 @@
 // ce qu'un Japonais aurait dit, les occasions manquées, et ta courbe d'un round à l'autre.
 
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { morceauFrancais, OBJECTIF_FRANCAIS, passeAuFrancais } from '../aisance';
+
+/** Les phrases de secours à portée de main quand le français revient. */
+const SECOURS_RAPIDES = ['ちょっと待ってください', '何て言えばいいかな', '簡単に言うと…', '〜みたいな感じ'];
 import { signaler } from '../familier/familier';
 import { speechRiho } from '../ia';
 import { procheDe } from '../riho';
@@ -41,7 +45,7 @@ import { micro, microDisponible } from '../micro';
 import { aller } from '../route';
 import { dire, sonCap, sonJuste, sonSceau } from '../sons';
 import { articleCourant } from '../riho';
-import { dernierBilan } from '../cours';
+import { chiffres, dernierBilan } from '../cours';
 import { sauverCarte, sauverFautes, sauverKumite, type Donnees, type Faute } from '../stockage';
 import { CATEGORIES } from './fautes';
 import { Sceau } from '../ui/ornements';
@@ -180,7 +184,10 @@ export function Kumite({ donnees, setDonnees, changerJournee, onFin, riho = fals
     setPhase('attente-bilan');
     const m = mesurer(rs);
     const dits = rs.filter((r) => r.qui === 'moi').map((r) => r.ja);
-    const reperees = reperer(dits, cibles.map((k) => k.id)).map(cible);
+    const reperees = reperer(
+      dits,
+      cibles.map((k) => k.id),
+    ).map(cible);
     const base: RoundKumite = {
       le: new Date().toISOString(),
       sujet: riho ? SUJET_PREPA : sujet.id,
@@ -259,8 +266,7 @@ export function Kumite({ donnees, setDonnees, changerJournee, onFin, riho = fals
     setRound(null);
     setEchec(null);
     setGraine((g) => g + 1);
-    if (!riho)
-      setSujet((s) => SUJETS[(SUJETS.findIndex((x) => x.id === s.id) + 1 + SUJETS.length) % SUJETS.length]);
+    if (!riho) setSujet((s) => SUJETS[(SUJETS.findIndex((x) => x.id === s.id) + 1 + SUJETS.length) % SUJETS.length]);
     setPhase('accueil');
   }
 
@@ -292,6 +298,7 @@ export function Kumite({ donnees, setDonnees, changerJournee, onFin, riho = fals
         etapes={etapes}
         rounds={donnees.kumite}
         rappel={dernierBilan(donnees.cours)?.bilan}
+        coursFr={donnees.cours.length ? chiffres(donnees.cours[donnees.cours.length - 1]).francais : undefined}
         speech={speech}
         changerSpeech={changerSpeech}
         commencer={commencer}
@@ -384,8 +391,8 @@ function Accueil({
         </p>
         <h1>Parle. On corrige à la fin.</h1>
         <p class="doux">
-          Haruto, 22 ans, étudiant à Tokyo, discute avec toi. Six de tes phrases, environ quatre minutes. Pas de faute qui coupe : tu dis, tu relis, tu
-          envoies.
+          Haruto, 22 ans, étudiant à Tokyo, discute avec toi. Six de tes phrases, environ quatre minutes. Pas de faute qui coupe : tu dis, tu relis,
+          tu envoies.
         </p>
       </section>
 
@@ -444,12 +451,14 @@ function RihoAccueil({
   etapes,
   rounds,
   rappel,
+  coursFr,
   speech,
   changerSpeech,
   commencer,
   onFin,
 }: {
   rappel?: { a_travailler: string; a_preparer: string[] };
+  coursFr?: number;
   titre?: string;
   etapes: { id: string; fr: string }[];
   rounds: RoundKumite[];
@@ -478,8 +487,9 @@ function RihoAccueil({
         </p>
         <h1>Répète ton cours avec Riho.</h1>
         <p class="doux">
-          Le même déroulé que le vrai : ta semaine, chez toi, tes nouvelles, puis {titre ? 'l’article, une tournure de grammaire et ta question pour elle' : 'ta question pour elle'}.
-          Tu appuies sur 話, tu parles, tu relis, tu envoies. On corrige à la fin.
+          Le même déroulé que le vrai : ta semaine, chez toi, tes nouvelles, puis{' '}
+          {titre ? 'l’article, une tournure de grammaire et ta question pour elle' : 'ta question pour elle'}. Tu appuies sur 話, tu parles, tu relis,
+          tu envoies. On corrige à la fin.
         </p>
       </section>
 
@@ -498,6 +508,8 @@ function RihoAccueil({
           )}
         </section>
       )}
+
+      <ObjectifJaponais rounds={faites} coursFr={coursFr} />
 
       <PreparerSpeech speech={speech} changer={changerSpeech} passes={speechsPasses(rounds)} />
 
@@ -553,6 +565,43 @@ function RihoAccueil({
         </button>
       </div>
     </main>
+  );
+}
+
+/**
+ * L'objectif du prochain cours : rester en japonais. La part de français du dernier vrai cours,
+ * puis celle des répétitions, de la plus ancienne à la plus récente.
+ */
+function ObjectifJaponais({ rounds, coursFr }: { rounds: RoundKumite[]; coursFr?: number }) {
+  const mesures = rounds
+    .filter((r) => typeof r.francais === 'number')
+    .slice(0, 8)
+    .reverse();
+  const pct = (x: number) => `${Math.round(x * 100)} %`;
+  return (
+    <section class="carte objectif-japonais">
+      <p class="surtitre">
+        <span lang="ja">目標</span> L’objectif du prochain cours
+      </p>
+      <p>
+        <b>Rester en japonais</b> : moins de {pct(OBJECTIF_FRANCAIS)} de français avec Riho.
+        {coursFr !== undefined && <> Au dernier cours, tu étais à {pct(coursFr)}.</>}
+      </p>
+      {mesures.length > 0 && (
+        <ol class="objectif-barres" aria-label="Part de français à chaque répétition">
+          {mesures.map((r) => (
+            <li key={r.le} class={r.francais! <= OBJECTIF_FRANCAIS ? 'ok' : ''} title={pct(r.francais!)}>
+              <span style={{ height: `${Math.max(6, Math.min(100, r.francais! * 250))}%` }} />
+              <small>{pct(r.francais!)}</small>
+            </li>
+          ))}
+        </ol>
+      )}
+      <p class="doux">
+        Quand ça coince, ne repasse pas au français : <span lang="ja">ちょっと待ってください</span>, <span lang="ja">何て言えばいいかな</span>, puis
+        dis l’idée avec des mots simples. Si tu bascules pendant la répétition, Riho t’arrête pour la redire.
+      </p>
+    </section>
   );
 }
 
@@ -628,7 +677,9 @@ function PreparerSpeech({
       </p>
       {!speech ? (
         <>
-          <p class="doux">Ce que tu veux raconter à Riho cette semaine, en français, comme ça vient. Keiko le met en phrases japonaises simples, à répéter.</p>
+          <p class="doux">
+            Ce que tu veux raconter à Riho cette semaine, en français, comme ça vient. Keiko le met en phrases japonaises simples, à répéter.
+          </p>
           <textarea
             class="champ"
             rows={4}
@@ -761,6 +812,9 @@ function Combat({
   const [aide, setAide] = useState<null | 'ouverte' | 'attente' | { ja: string; kana: string; note: string }>(null);
   const [idee, setIdee] = useState('');
   const [fr, setFr] = useState<Record<number, boolean>>({});
+  /** La phrase est repartie en français : on l'arrête avant qu'elle parte, pour la redire en japonais. */
+  const [francais, setFrancais] = useState<string | null>(null);
+  const rattrape = useRef(false);
   const pret = useRef<number | null>(null);
   const premier = useRef<number | null>(null);
   const aidee = useRef(false);
@@ -815,12 +869,20 @@ function Combat({
     return () => micro.desarmer();
   }, [ecoute]);
 
-  function partir() {
+  function partir(quandMeme = false) {
     const t = texte.trim();
     if (!t || !aMoi) return;
     setEcoute(false);
+    if (!quandMeme && !aidee.current && passeAuFrancais(t)) {
+      setFrancais(t);
+      rattrape.current = true;
+      signaler('ecoute');
+      return;
+    }
     const latence = premier.current !== null && pret.current !== null ? premier.current - pret.current : undefined;
-    envoyer({ qui: 'moi', ja: t, latence, aide: aidee.current, oral: !clavier });
+    envoyer({ qui: 'moi', ja: t, latence, aide: aidee.current, oral: !clavier, rattrape: rattrape.current && !passeAuFrancais(t) });
+    rattrape.current = false;
+    setFrancais(null);
     sonJuste();
     signaler('frappe');
     setTexte('');
@@ -924,6 +986,48 @@ function Combat({
 
       {aMoi && (
         <section class="kumite-saisie" data-sol="bas">
+          {francais && !aide && (
+            <div class="carte kumite-francais" role="alert">
+              <p class="surtitre">
+                <span lang="ja">日本語で！</span> Tu es repassé au français
+              </p>
+              <p class="kumite-francais-dit">« {morceauFrancais(francais)} »</p>
+              <p class="doux">Dis-le autrement, en japonais simple. Pour gagner du temps :</p>
+              <p class="secours-puces">
+                {SECOURS_RAPIDES.map((p) => (
+                  <button key={p} class="puce-secours" lang="ja" onClick={() => dire(p)}>
+                    {p}
+                  </button>
+                ))}
+              </p>
+              <div class="kumite-francais-boutons">
+                <button
+                  class="principal"
+                  onClick={() => {
+                    setTexte('');
+                    setFrancais(null);
+                    if (!clavier) setEcoute(true);
+                    else setTimeout(() => champ.current?.focus(), 0);
+                  }}
+                >
+                  Redire en japonais
+                </button>
+                <button
+                  class="secondaire"
+                  onClick={() => {
+                    setIdee(morceauFrancais(francais));
+                    setFrancais(null);
+                    setAide('ouverte');
+                  }}
+                >
+                  <span lang="ja">助け舟</span> Aide-moi
+                </button>
+              </div>
+              <button class="lien" onClick={() => partir(true)}>
+                Envoyer quand même
+              </button>
+            </div>
+          )}
           {aide && (
             <div class="carte kumite-aide">
               <p class="surtitre">
@@ -1007,7 +1111,7 @@ function Combat({
                 Effacer
               </button>
             )}
-            <button class="principal kumite-envoyer" disabled={!texte.trim()} onClick={partir}>
+            <button class="principal kumite-envoyer" disabled={!texte.trim()} onClick={() => partir()}>
               Envoyer
             </button>
           </div>
@@ -1113,6 +1217,21 @@ function Bilan({
         </p>
       </section>
 
+      {round.francais !== undefined && (
+        <section class={`kumite-francais-bilan${round.francais <= 0.1 ? ' fort' : ''}`}>
+          <span lang="ja">日本語</span>
+          <p>
+            <b>{Math.round((1 - round.francais) * 100)} %</b> en japonais
+            {round.rattrapages ? ` · ${round.rattrapages} fois repassé du français au japonais` : ''}
+            <small>
+              {round.francais <= 0.1
+                ? 'Tu es resté en japonais. C’est exactement ce qu’il faut samedi.'
+                : 'Le but pour le cours : moins de 10 % de français.'}
+            </small>
+          </p>
+        </section>
+      )}
+
       <section class="kumite-chiffres">
         <div class="carte">
           <strong>{nombre(round.latence, ' s')}</strong>
@@ -1212,7 +1331,9 @@ function Bilan({
           )}
 
           <section class="kumite-phrases">
-            <p class="surtitre">{voix.etape ? 'Ta fiche pour le cours : tes phrases, comme tu les diras à Riho' : 'Tes phrases, comme un Japonais les dirait'}</p>
+            <p class="surtitre">
+              {voix.etape ? 'Ta fiche pour le cours : tes phrases, comme tu les diras à Riho' : 'Tes phrases, comme un Japonais les dirait'}
+            </p>
             <ul class="fautes">
               {bilan.phrases.map((p, i) => (
                 <li key={i} class={p.juste ? 'juste' : ''}>
@@ -1274,7 +1395,10 @@ export function Courbe({ rounds, sortis }: { rounds: RoundKumite[]; sortis: numb
   return (
     <section class="carte kumite-courbe">
       <p class="surtitre">
-        Ton oral spontané <span class="doux">· {rounds.length} round{rounds.length > 1 ? 's' : ''}</span>
+        Ton oral spontané{' '}
+        <span class="doux">
+          · {rounds.length} round{rounds.length > 1 ? 's' : ''}
+        </span>
       </p>
       <div class="kumite-barres" aria-hidden="true">
         {derniers.map((r) => (
@@ -1300,5 +1424,6 @@ export function Courbe({ rounds, sortis }: { rounds: RoundKumite[]; sortis: numb
 }
 
 /** Pour le Carnet : le nombre de kata sortis tout seuls. */
-export const nombreSortis = (cartes: Donnees['cartes']) => Object.keys(cartes).filter((c) => c.startsWith('spontane:') && cartes[c]?.nets?.length).length;
+export const nombreSortis = (cartes: Donnees['cartes']) =>
+  Object.keys(cartes).filter((c) => c.startsWith('spontane:') && cartes[c]?.nets?.length).length;
 export { cleSpontane };
