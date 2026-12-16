@@ -74,6 +74,12 @@ jobs:
         run: |
           if [ -n "$SONIOX_API_KEY" ]; then printf '%s' "$SONIOX_API_KEY" | npx wrangler secret put SONIOX_API_KEY; else echo "pas de clé Soniox"; fi
 
+      - name: Clé ElevenLabs (voix naturelles, facultative)
+        env:
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+        run: |
+          if [ -n "$ELEVENLABS_API_KEY" ]; then printf '%s' "$ELEVENLABS_API_KEY" | npx wrangler secret put ELEVENLABS_API_KEY; else echo "pas de clé ElevenLabs"; fi
+
       - name: Oublier la phrase secrète
         if: ${{ inputs.oublier_phrase }}
         run: npx wrangler kv key delete phrase --namespace-id "$KV_ID" --remote
