@@ -180,5 +180,7 @@ export function composerSeance(
     remplir: !o.focus,
     nouveaux: o.encore || o.focus ? Infinity : cal.nouveaux - (j?.nouvelles ?? 0),
   });
-  return o.focus || o.ecoute === false ? items : avecVideo(avecEcoute(items, phrasesEcoute(d)), passageDuJour(o.videos ?? []));
+  // 聞 Répète retiré de la leçon le 16/12 (Arsène : phrases sans contexte, ça passe à l'oreille, peu utile).
+  // avecEcoute reste pour un futur exercice d'écoute mieux pensé.
+  return o.focus || o.ecoute === false ? items : avecVideo(items, passageDuJour(o.videos ?? []));
 }
