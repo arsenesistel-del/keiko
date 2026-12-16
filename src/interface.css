@@ -2543,3 +2543,21 @@ b {
   font-family: var(--sans) !important;
   letter-spacing: 0;
 }
+
+/* Journal du micro (Carnet) */
+.journal-micro {
+  margin-top: 0.6rem;
+  font-size: 0.8rem;
+  opacity: 0.85;
+}
+.journal-micro summary {
+  cursor: pointer;
+}
+.journal-micro ul {
+  margin: 0.4rem 0 0;
+  padding-left: 1rem;
+  line-height: 1.6;
+}
+.journal-micro .panne {
+  color: var(--vermillon, #d9482b);
+}

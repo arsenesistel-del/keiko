@@ -18,7 +18,7 @@ import { compagnonActif, reglerCompagnon } from '../familier/formes';
 import { force } from '../rang';
 import { ReglageIA } from './reglage-ia';
 import { iaActive } from '../ia';
-import { CLE_MOTEUR, moteurVoulu } from '../micro';
+import { CLE_MOTEUR, journalMicro, moteurVoulu } from '../micro';
 
 const nb = (n: number) => n.toLocaleString('fr-FR');
 
@@ -367,7 +367,30 @@ function ChoixMicro() {
         ))}
       </div>
       <p class="note">Soniox comprend bien mieux, en japonais comme en français. Chrome sert de secours s’il ne répond pas.</p>
+      <JournalMicro />
     </>
+  );
+}
+
+/** Les dernières écoutes au micro : où passe le temps (micro, connexion, premier mot), et les pannes. */
+function JournalMicro() {
+  const [ouvert, setOuvert] = useState(false);
+  const j = journalMicro();
+  if (!j.length) return null;
+  const ms = (x: number | null) => (x == null ? '–' : x < 1000 ? `${x} ms` : `${(x / 1000).toFixed(1)} s`);
+  return (
+    <details class="journal-micro" open={ouvert} onToggle={(e) => setOuvert((e.target as HTMLDetailsElement).open)}>
+      <summary>Journal du micro ({j.length} écoutes)</summary>
+      <ul>
+        {j.slice(0, 15).map((t) => (
+          <li key={t.quand}>
+            <b>{new Date(t.quand).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</b> micro {ms(t.micro)} · connexion{' '}
+            {ms(t.connexion)} · 1er mot {ms(t.premier)} · durée {ms(t.duree)}
+            {t.panne && <span class="panne"> · panne : {t.panne}</span>}
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }
 

@@ -10,7 +10,7 @@ describe('micro', () => {
   });
 });
 
-import { lireReponse, Reechantillonneur } from './micro-soniox';
+import { lireReponse, nettoyer, Reechantillonneur } from './micro-soniox';
 
 describe('micro Soniox', () => {
   it('ajoute le définitif, remplace ce qui est en cours, ignore les jetons spéciaux', () => {
@@ -43,5 +43,12 @@ describe('micro Soniox', () => {
     expect(a.length).toBe(1600);
     expect(a[0]).toBe(Math.trunc(0.5 * 0x7fff));
     expect(r.pousser(new Float32Array(1)).length + r.pousser(new Float32Array(2)).length).toBe(1);
+  });
+
+  it('enlève la ponctuation ajoutée au japonais, garde le français', () => {
+    expect(nettoyer('6時になっても、外はまだ暗いです。')).toBe('6時になっても外はまだ暗いです');
+    expect(nettoyer('、もっと 早く 出れば よかった?')).toBe('もっと早く出ればよかった');
+    expect(nettoyer('リホ先生、 comment dire, 週末は')).toBe('リホ先生 comment dire, 週末は');
+    expect(nettoyer('Bonjour, ça va ?')).toBe('Bonjour, ça va ?');
   });
 });

@@ -20,6 +20,30 @@ interface Jeton {
   is_final?: boolean;
 }
 
+/** Un caractère japonais (kana, kanji, ー, chiffres pleine chasse). */
+const JA = /[\u3040-\u30ff\u3400-\u9fff\uff10-\uff19々ー]/;
+const PONCT = /[、。，．,.？！?!…]/;
+
+/**
+ * Le texte de Soniox tel qu'on le relit : sans la ponctuation qu'il ajoute après un mot japonais
+ * (« 、 », « 。 », « ? »), sans espace entre deux mots japonais. Le français garde la sienne.
+ */
+export function nettoyer(t: string): string {
+  const c = [...t];
+  let r = '';
+  for (let k = 0; k < c.length; k++) {
+    const x = c[k];
+    const avant = r.replace(/\s+$/, '').slice(-1);
+    if (PONCT.test(x) && (!avant || JA.test(avant))) continue;
+    if (/\s/.test(x)) {
+      const apres = c.slice(k + 1).find((y) => !/\s/.test(y)) ?? '';
+      if (!avant || (JA.test(avant) && (JA.test(apres) || PONCT.test(apres)))) continue;
+    }
+    r += x;
+  }
+  return r;
+}
+
 /** Les jetons spéciaux de Soniox (<end> fin de phrase, <fin> finalisation) ne sont pas du texte. */
 const special = (t: string) => /^<\w+>$/.test(t.trim());
 
@@ -95,26 +119,65 @@ function contexte() {
   };
 }
 
+/** Une écoute, pour le journal du micro (Carnet) : où passe le temps. */
+export interface Trace {
+  quand: number;
+  /** Ouverture du micro (0 s'il était déjà ouvert). */
+  micro: number | null;
+  /** Connexion à Soniox prête. */
+  connexion: number | null;
+  /** Premier mot affiché. */
+  premier: number | null;
+  duree: number;
+  panne?: string;
+}
+
+const CLE_JOURNAL = 'keiko.micro.journal';
+export const journalMicro = (): Trace[] => {
+  try {
+    return JSON.parse(localStorage.getItem(CLE_JOURNAL) ?? '[]');
+  } catch {
+    return [];
+  }
+};
+
+/** 100 ms de son par envoi (1 600 échantillons à 16 kHz). */
+const LOT = TAUX / 10;
+/** Ce qui précède l'appui sur « Parler » et qu'on garde : le début du premier mot. */
+const AVANT = 3;
+/** Le micro reste ouvert entre deux écoutes, puis se ferme après ce temps sans servir. */
+const VEILLE_MS = 45_000;
+
 export class MicroSoniox {
   actif = false;
   refuse = false;
   /** Appelé quand Soniox ne répond pas (clé absente, réseau, refus) : on passe à Chrome. */
-  panne: ((g: Gestion | null) => void) | null = null;
+  panne: ((g: Gestion | null, pourquoi: string) => void) | null = null;
   emettre: () => void = () => {};
 
   private cle: { cle: string; jusqua: number } | null = null;
   private cleEnCours: Promise<string> | null = null;
+  // Le micro : ouvert à la première écoute, gardé ouvert (rouvrir le micro d'Android prend
+  // du temps et mange le début de la phrase), fermé après un moment sans servir.
   private flux: MediaStream | null = null;
   private ctx: AudioContext | null = null;
   private noeud: AudioNode | null = null;
   private source: MediaStreamAudioSourceNode | null = null;
+  private ouverture: Promise<void> | null = null;
+  private veille: ReturnType<typeof setTimeout> | null = null;
+  private lot: Int16Array<ArrayBuffer> = new Int16Array(LOT);
+  private dansLot = 0;
+  private avant: Int16Array<ArrayBuffer>[] = [];
+  // L'écoute en cours.
   private ws: WebSocket | null = null;
   private attente: Int16Array<ArrayBuffer>[] = [];
   private ecoute = 0;
+  private ecouteOuverte = false;
   private fin = '';
   private inter = '';
   private base = 0;
-  private recu = false;
+  private trace: Trace | null = null;
+  private t0 = 0;
   private gestion: Gestion | null = null;
 
   /** Prépare une clé d'avance : le premier « Parler » part plus vite. */
@@ -128,7 +191,7 @@ export class MicroSoniox {
     this.cleEnCours ??= (async () => {
       try {
         const r = await fetch(`${SERVEUR}/micro/cle`, { method: 'POST', headers: entetes(), signal: AbortSignal.timeout(10_000) });
-        if (!r.ok) throw new Error(`micro/cle ${r.status}`);
+        if (!r.ok) throw new Error(`clé ${r.status}`);
         const j = (await r.json()) as { cle: string; expire: string };
         this.cle = { cle: j.cle, jusqua: Date.parse(j.expire) || Date.now() + 5 * 60_000 };
         return j.cle;
@@ -141,29 +204,30 @@ export class MicroSoniox {
 
   /** Repart de zéro : nouvelle écoute, rien de ce qui précède. */
   relancer(): boolean {
-    this.fermer();
+    this.fermerEcoute();
     this.ouvrir();
     return true;
   }
 
   armer(g: Gestion) {
     this.gestion = g;
-    if (this.ecoute) this.base = this.fin.length;
+    if (this.ecouteOuverte) this.base = this.fin.length;
     else this.ouvrir();
   }
 
   desarmer() {
     this.gestion = null;
-    this.fermer();
+    this.fermerEcoute();
   }
 
   couper() {
     this.gestion = null;
-    this.fermer();
+    this.fermerEcoute();
   }
 
   arreter() {
     this.couper();
+    this.fermerMicro();
   }
 
   injecter(texte: string) {
@@ -172,88 +236,127 @@ export class MicroSoniox {
   }
 
   private rendre() {
-    const fin = this.fin.slice(this.base).replace(/^\s+/, '');
-    const inter = fin ? this.inter : this.inter.replace(/^\s+/, '');
+    const fin = nettoyer(this.fin.slice(this.base).replace(/^\s+/, ''));
+    const inter = nettoyer(fin ? this.inter : this.inter.replace(/^\s+/, ''));
+    if ((fin || inter) && this.trace && this.trace.premier == null) this.trace.premier = Math.round(performance.now() - this.t0);
     this.gestion?.({ fin, inter, cands: [fin + inter], pose: !!fin.trim() && !inter.trim() });
   }
 
-  private echouer(n: number, pourquoi: unknown) {
+  private echouer(n: number, pourquoi: string) {
     if (n !== this.ecoute) return;
     console.warn('soniox', pourquoi);
+    if (this.trace) this.trace.panne = pourquoi;
     const g = this.gestion;
     this.gestion = null;
-    this.fermer();
-    this.panne?.(g);
+    this.fermerEcoute();
+    this.panne?.(g, pourquoi);
   }
 
-  /** Ouvre le micro et la connexion ; le son dit en attendant est gardé. */
+  /** Une nouvelle écoute : le micro (déjà ouvert le plus souvent) et une connexion à Soniox. */
   private ouvrir() {
     const n = ++this.ecoute;
+    this.ecouteOuverte = true;
     this.fin = this.inter = '';
     this.base = 0;
-    this.attente = [];
-    this.recu = false;
-    this.ouvrirMicro(n).catch((e: unknown) => {
-      if (n !== this.ecoute) return;
-      const nom = (e as { name?: string })?.name;
-      if (nom === 'NotAllowedError' || nom === 'SecurityError') {
-        this.refuse = true;
-        this.gestion = null;
-        this.fermer();
-        this.emettre();
-      } else this.echouer(n, e);
-    });
+    this.t0 = performance.now();
+    this.trace = { quand: Date.now(), micro: this.flux ? 0 : null, connexion: null, premier: null, duree: 0 };
+    if (this.veille) clearTimeout(this.veille);
+    this.veille = null;
+    // Le son des derniers instants avant l'appui part avec : le premier mot n'est pas coupé.
+    this.attente = this.flux ? [...this.avant, this.lot.slice(0, this.dansLot)] : [];
+    this.avant = [];
+    this.dansLot = 0;
+    if (this.flux) {
+      this.actif = true;
+      this.emettre();
+    } else
+      this.ouvrirMicro().then(
+        () => {
+          if (n !== this.ecoute) return;
+          if (this.trace) this.trace.micro = Math.round(performance.now() - this.t0);
+          this.actif = true;
+          this.emettre();
+        },
+        (e: unknown) => {
+          if (n !== this.ecoute) return;
+          const nom = (e as { name?: string })?.name;
+          if (nom === 'NotAllowedError' || nom === 'SecurityError') {
+            this.refuse = true;
+            this.gestion = null;
+            this.fermerEcoute();
+            this.emettre();
+          } else this.echouer(n, `micro ${nom ?? e}`);
+        },
+      );
     this.obtenirCle().then(
       (cle) => this.connecter(n, cle),
-      (e) => this.echouer(n, e),
+      (e: unknown) => this.echouer(n, String((e as Error)?.message ?? e)),
     );
   }
 
-  private async ouvrirMicro(n: number) {
-    const flux = await navigator.mediaDevices.getUserMedia({
-      audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-    });
-    if (n !== this.ecoute) return flux.getTracks().forEach((t) => t.stop());
-    const ctx = new AudioContext();
-    await ctx.resume().catch(() => {});
-    const re = new Reechantillonneur(ctx.sampleRate);
-    const prendre = (x: Float32Array) => {
-      if (n !== this.ecoute) return;
-      const pcm = re.pousser(x);
-      if (!pcm.length) return;
-      if (this.ws?.readyState === WebSocket.OPEN && this.attente.length === 0) this.ws.send(pcm);
-      else if (this.attente.length < 2000) this.attente.push(pcm);
-    };
-    const source = ctx.createMediaStreamSource(flux);
-    let noeud: AudioNode;
-    if (ctx.audioWorklet) {
-      const url = URL.createObjectURL(new Blob([PROCESSEUR], { type: 'application/javascript' }));
-      await ctx.audioWorklet.addModule(url);
-      URL.revokeObjectURL(url);
-      const w = new AudioWorkletNode(ctx, 'keiko-prise');
-      w.port.onmessage = (e) => prendre(e.data as Float32Array);
-      noeud = w;
-    } else {
-      const p = ctx.createScriptProcessor(4096, 1, 1);
-      p.onaudioprocess = (e) => prendre(e.inputBuffer.getChannelData(0));
-      noeud = p;
-    }
-    if (n !== this.ecoute) {
-      flux.getTracks().forEach((t) => t.stop());
-      void ctx.close();
+  /** Un lot de 100 ms est prêt : à Soniox pendant une écoute, sinon gardé un court instant. */
+  private envoyerLot(pcm: Int16Array<ArrayBuffer>) {
+    if (!this.ecouteOuverte) {
+      this.avant.push(pcm);
+      if (this.avant.length > AVANT) this.avant.shift();
       return;
     }
-    source.connect(noeud);
-    // Relié à la sortie sans son : certains navigateurs ne font tourner le nœud qu'ainsi.
-    const muet = ctx.createGain();
-    muet.gain.value = 0;
-    noeud.connect(muet).connect(ctx.destination);
-    this.flux = flux;
-    this.ctx = ctx;
-    this.source = source;
-    this.noeud = noeud;
-    this.actif = true;
-    this.emettre();
+    if (this.ws?.readyState === WebSocket.OPEN && this.attente.length === 0) this.ws.send(pcm);
+    else if (this.attente.length < 3000) this.attente.push(pcm);
+  }
+
+  private ouvrirMicro(): Promise<void> {
+    this.ouverture ??= (async () => {
+      try {
+        // Sans annulation d'écho : sur Android, elle fait passer le téléphone en mode « appel »
+        // (son plus faible, micro plus lent à s'ouvrir). Le micro n'écoute que quand on parle.
+        const flux = await navigator.mediaDevices.getUserMedia({
+          audio: { channelCount: 1, echoCancellation: false, noiseSuppression: true, autoGainControl: true },
+        });
+        const ctx = new AudioContext();
+        await ctx.resume().catch(() => {});
+        const re = new Reechantillonneur(ctx.sampleRate);
+        const prendre = (x: Float32Array) => {
+          const pcm = re.pousser(x);
+          for (let k = 0; k < pcm.length; k++) {
+            this.lot[this.dansLot++] = pcm[k];
+            if (this.dansLot === LOT) {
+              const plein = this.lot;
+              this.lot = new Int16Array(LOT);
+              this.dansLot = 0;
+              this.envoyerLot(plein);
+            }
+          }
+        };
+        const source = ctx.createMediaStreamSource(flux);
+        let noeud: AudioNode;
+        if (ctx.audioWorklet) {
+          const url = URL.createObjectURL(new Blob([PROCESSEUR], { type: 'application/javascript' }));
+          await ctx.audioWorklet.addModule(url);
+          URL.revokeObjectURL(url);
+          const w = new AudioWorkletNode(ctx, 'keiko-prise');
+          w.port.onmessage = (e) => prendre(e.data as Float32Array);
+          noeud = w;
+        } else {
+          const p = ctx.createScriptProcessor(2048, 1, 1);
+          p.onaudioprocess = (e) => prendre(e.inputBuffer.getChannelData(0));
+          noeud = p;
+        }
+        source.connect(noeud);
+        // Relié à la sortie sans son : certains navigateurs ne font tourner le nœud qu'ainsi.
+        const muet = ctx.createGain();
+        muet.gain.value = 0;
+        noeud.connect(muet).connect(ctx.destination);
+        this.flux = flux;
+        this.ctx = ctx;
+        this.source = source;
+        this.noeud = noeud;
+        if (!this.ecouteOuverte) this.mettreEnVeille();
+      } finally {
+        this.ouverture = null;
+      }
+    })();
+    return this.ouverture;
   }
 
   private connecter(n: number, cle: string) {
@@ -261,12 +364,16 @@ export class MicroSoniox {
     const ws = new WebSocket(ADRESSE, ['soniox-api-key', cle]);
     ws.binaryType = 'arraybuffer';
     this.ws = ws;
-    // Rien de Soniox au bout de 8 s : on passe à Chrome.
+    let ouverte = false;
+    // Pas de connexion au bout de 6 s : on passe à Chrome pour cette écoute.
     const garde = setTimeout(() => {
-      if (!this.recu) this.echouer(n, 'pas de réponse');
-    }, 8000);
+      if (!ouverte) this.echouer(n, 'connexion trop lente');
+    }, 6000);
     ws.onopen = () => {
       if (n !== this.ecoute) return;
+      ouverte = true;
+      clearTimeout(garde);
+      if (this.trace) this.trace.connexion = Math.round(performance.now() - this.t0);
       ws.send(
         JSON.stringify({
           model: MODELE,
@@ -290,13 +397,10 @@ export class MicroSoniox {
         return;
       }
       if (r.error_code) {
-        clearTimeout(garde);
         // La clé a pu expirer entre-temps : la suivante sera neuve.
         this.cle = null;
-        return this.echouer(n, `${r.error_code} ${r.error_message ?? ''}`);
+        return this.echouer(n, `soniox ${r.error_code} ${r.error_message ?? ''}`.trim());
       }
-      this.recu = true;
-      clearTimeout(garde);
       const l = lireReponse(r, this.fin);
       const change = l.fin !== this.fin || l.inter !== this.inter;
       this.fin = l.fin;
@@ -304,31 +408,35 @@ export class MicroSoniox {
       if (change) this.rendre();
     };
     ws.onerror = () => {
-      clearTimeout(garde);
-      if (!this.recu) this.echouer(n, 'connexion');
+      if (!ouverte) {
+        clearTimeout(garde);
+        this.echouer(n, 'connexion refusée');
+      }
     };
     ws.onclose = () => {
       clearTimeout(garde);
       if (n !== this.ecoute || ws !== this.ws) return;
       this.ws = null;
-      if (!this.recu) return this.echouer(n, 'fermé');
+      if (!ouverte) return this.echouer(n, 'connexion fermée');
       // Coupé en route (durée maximale, réseau) alors qu'on écoute encore : on rouvre une
       // connexion, ce qui a déjà été entendu reste.
       if (this.gestion)
         this.obtenirCle().then(
           (c) => n === this.ecoute && this.connecter(n, c),
-          (x) => this.echouer(n, x),
+          (x: unknown) => this.echouer(n, String((x as Error)?.message ?? x)),
         );
     };
   }
 
-  /** Ferme la connexion et le micro (plus rien ne part). */
-  private fermer() {
+  /** Fin d'une écoute : la connexion se ferme, plus rien ne part ; le micro reste un moment. */
+  private fermerEcoute() {
     this.ecoute++;
+    const ouverte = this.ecouteOuverte;
+    this.ecouteOuverte = false;
     const ws = this.ws;
     this.ws = null;
     if (ws) {
-      ws.onmessage = ws.onerror = ws.onclose = null;
+      ws.onmessage = ws.onerror = ws.onclose = ws.onopen = null;
       try {
         if (ws.readyState === WebSocket.OPEN) ws.send('');
         ws.close();
@@ -337,13 +445,40 @@ export class MicroSoniox {
       }
     }
     this.attente = [];
+    this.avant = [];
+    if (ouverte && this.trace) {
+      this.trace.duree = Math.round(performance.now() - this.t0);
+      if (this.trace.duree > 300 || this.trace.premier != null || this.trace.panne) {
+        const j = [this.trace, ...journalMicro()].slice(0, 30);
+        try {
+          localStorage.setItem(CLE_JOURNAL, JSON.stringify(j));
+        } catch {
+          /* plein */
+        }
+      }
+    }
+    this.trace = null;
+    if (this.flux) this.mettreEnVeille();
+    const etait = this.actif;
+    this.actif = false;
+    if (etait) this.emettre();
+  }
+
+  private mettreEnVeille() {
+    if (this.veille) clearTimeout(this.veille);
+    this.veille = setTimeout(() => !this.ecouteOuverte && this.fermerMicro(), VEILLE_MS);
+  }
+
+  /** Le micro se ferme vraiment (fin de séance, ou plus servi depuis un moment). */
+  private fermerMicro() {
+    if (this.veille) clearTimeout(this.veille);
+    this.veille = null;
     this.source?.disconnect();
     this.noeud?.disconnect();
     this.flux?.getTracks().forEach((t) => t.stop());
     void this.ctx?.close().catch(() => {});
     this.flux = this.ctx = this.source = this.noeud = null;
-    const etait = this.actif;
-    this.actif = false;
-    if (etait) this.emettre();
+    this.avant = [];
+    this.dansLot = 0;
   }
 }
