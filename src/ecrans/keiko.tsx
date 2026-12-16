@@ -947,7 +947,7 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
               <Onde parle={parle} />
               <span class="ecoute-texte" lang="ja">
                 {parle
-                  ? entendu || (ouvert ? 'Je t’écoute…' : 'Le micro s’ouvre…')
+                  ? entendu || (ouvert ? (micro.moteur === 'chrome' && iaActive() ? 'Je t’écoute… (Chrome, Soniox ne répond pas)' : 'Je t’écoute…') : 'Le micro s’ouvre…')
                   : resultat === 'faux'
                     ? essai2 === true
                       ? 'Juste au deuxième essai.'

@@ -6,7 +6,7 @@
 
 import { iaActive } from './ia';
 import { MicroSoniox, sonioxPossible } from './micro-soniox';
-export { attendreMots } from './micro-soniox';
+export { attendreMots, journalMicro, type Trace } from './micro-soniox';
 import { langueCourante } from './langue';
 
 export interface Entendu {
@@ -269,14 +269,14 @@ class MicroChrome {
 /**
  * Le micro vu du reste de l'appli : Soniox quand c'est possible, Chrome sinon. Si Soniox tombe
  * en panne (pas de clé, réseau, refus), l'écoute en cours repart aussitôt sur Chrome, et Chrome
- * reste le moteur jusqu'au prochain lancement de l'appli.
+ * sert deux minutes avant qu'on réessaie Soniox.
  */
 class Micro {
   private chrome = new MicroChrome();
   private soniox = new MicroSoniox();
   private abonnes: (() => void)[] = [];
-  /** Soniox est tombé : Chrome jusqu'à la fin. */
-  private panne = false;
+  /** Soniox est tombé : Chrome jusqu'à cette heure. */
+  private panneJusqua = 0;
   private courant: MicroChrome | MicroSoniox | null = null;
 
   constructor() {
@@ -284,7 +284,7 @@ class Micro {
     this.chrome.emettre = emettre;
     this.soniox.emettre = emettre;
     this.soniox.panne = (g) => {
-      this.panne = true;
+      this.panneJusqua = Date.now() + 2 * 60_000;
       if (this.courant !== this.soniox) return;
       this.courant = this.chrome;
       if (!SR) return this.emettre();
@@ -296,7 +296,7 @@ class Micro {
 
   /** Le moteur en service : Soniox, Chrome, ou aucun. */
   get moteur(): NomMoteur | null {
-    const m = this.choisir();
+    const m = this.courant ?? this.choisir();
     return m === this.soniox ? 'soniox' : m ? 'chrome' : null;
   }
 
@@ -309,7 +309,7 @@ class Micro {
   }
 
   private choisir(): MicroChrome | MicroSoniox | null {
-    if (!this.panne && sonioxUtilisable()) return this.soniox;
+    if (Date.now() > this.panneJusqua && sonioxUtilisable()) return this.soniox;
     return SR ? this.chrome : null;
   }
 
