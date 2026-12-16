@@ -8,6 +8,7 @@ import { Installation } from '../ui/installation';
 import { Rappel } from '../ui/rappel';
 import type { Preference } from '../app';
 import { choisirVoix, dire, reglerSon, sonActif, voixChoisie, voixDisponibles } from '../sons';
+import { choisirVoixDuRole, listeVoix, parler, voixNaturelleVoulue, voixParDefaut, vouloirVoixNaturelle, type ListeVoix, type Role } from '../voix';
 import { useEffect } from 'preact/hooks';
 import { compteurs } from '../compteurs';
 import { semaine, totaux } from '../journal';
@@ -291,6 +292,7 @@ function EcranReglages({ donnees, preference, setPreference, importer, synchroni
           ))}
         </div>
         <ChoixVoix />
+        <ChoixVoixNaturelle />
         <ChoixMicro />
         <ChoixCompagnon />
       </section>
@@ -331,6 +333,90 @@ function ChoixVoix() {
           </button>
         ))}
       </div>
+    </>
+  );
+}
+
+/** Les voix naturelles (ElevenLabs) de Riho virtuelle et d'Haruto. */
+function ChoixVoixNaturelle() {
+  const [l, setL] = useState<ListeVoix | null | undefined>(undefined);
+  const [oui, setOui] = useState(voixNaturelleVoulue);
+  const [, rafraichir] = useState(0);
+  useEffect(() => {
+    if (iaActive()) listeVoix(true).then(setL);
+  }, []);
+  if (!iaActive() || l === undefined) return null;
+  if (!l || !l.voix.length)
+    return (
+      <>
+        <h2 class="section-titre">
+          <span lang="ja">肉声</span> Voix naturelles
+        </h2>
+        <p class="note">Ajoute la clé ElevenLabs au serveur (secret ELEVENLABS_API_KEY) pour que Riho et Haruto aient une vraie voix.</p>
+      </>
+    );
+  const roles: [Role, string, string][] = [
+    ['riho', 'Riho', 'はじめまして、リホです。今日はどんな一週間でしたか？'],
+    ['ami', 'Haruto', 'よう！最近どう？週末は何してた？'],
+  ];
+  return (
+    <>
+      <h2 class="section-titre">
+        <span lang="ja">肉声</span> Voix naturelles
+      </h2>
+      <div class="choix" role="radiogroup" aria-label="Voix naturelles">
+        {(
+          [
+            [true, 'ElevenLabs'],
+            [false, 'Voix du téléphone'],
+          ] as const
+        ).map(([v, t]) => (
+          <button
+            key={t}
+            role="radio"
+            aria-checked={oui === v}
+            class={oui === v ? 'actif' : ''}
+            onClick={() => {
+              vouloirVoixNaturelle(v);
+              setOui(v);
+            }}
+          >
+            {t}
+          </button>
+        ))}
+      </div>
+      {oui &&
+        roles.map(([r, nom, essai]) => {
+          const actuelle = voixParDefaut(l.voix, r)?.id;
+          return (
+            <div key={r}>
+              <p class="note">
+                <b>{nom}</b>
+              </p>
+              <div class="liste-voix" role="radiogroup" aria-label={`Voix de ${nom}`}>
+                {l.voix.slice(0, 12).map((v) => (
+                  <button
+                    key={v.id}
+                    role="radio"
+                    aria-checked={actuelle === v.id}
+                    class={`voix-choix${actuelle === v.id ? ' actif' : ''}`}
+                    onClick={() => {
+                      choisirVoixDuRole(r, v.id);
+                      rafraichir((n) => n + 1);
+                      parler(essai, r);
+                    }}
+                  >
+                    {v.nom}
+                  </button>
+                ))}
+              </div>
+            </div>
+          );
+        })}
+      <p class="note">
+        {l.utilise.toLocaleString('fr-FR')} caractères sur {l.plafond.toLocaleString('fr-FR')} ce mois-ci. Au-delà, ou sans réseau, Keiko reprend la
+        voix du téléphone. Les voix japonaises ajoutées à ton compte ElevenLabs (bibliothèque) passent en premier.
+      </p>
     </>
   );
 }

@@ -44,6 +44,7 @@ import { chargerLecteur } from '../lecture';
 import { attendreMots, micro, microDisponible } from '../micro';
 import { aller } from '../route';
 import { dire, sonCap, sonJuste, sonSceau } from '../sons';
+import { parler, taire } from '../voix';
 import { articleCourant } from '../riho';
 import { chiffres, dernierBilan } from '../cours';
 import { sauverCarte, sauverFautes, sauverKumite, type Donnees, type Faute } from '../stockage';
@@ -137,7 +138,7 @@ export function Kumite({ donnees, setDonnees, changerJournee, onFin, riho = fals
     chargerLecteur().catch(() => {});
     return () => {
       micro.desarmer();
-      speechSynthesis?.cancel();
+      taire();
     };
   }, []);
 
@@ -169,7 +170,7 @@ export function Kumite({ donnees, setDonnees, changerJournee, onFin, riho = fals
     const suite = [...rs, { qui: 'ami' as const, ja: r.reponse, fr: r.traduction }];
     setRepliques(suite);
     if (moi >= voix.tours) {
-      await dire(r.reponse).catch(() => {});
+      await parler(r.reponse, riho ? 'riho' : 'ami').catch(() => {});
       finir(suite);
     }
   }
@@ -807,6 +808,7 @@ function Combat({
   demande: () => DemandeKumite;
   onFin: () => void;
 }) {
+  const role = voix.nom === 'Riho' ? 'riho' : 'ami';
   const [texte, setTexte] = useState('');
   const [ecoute, setEcoute] = useState(false);
   const [clavier, setClavier] = useState(!microDisponible());
@@ -838,7 +840,7 @@ function Combat({
       if (!fini) pret.current = Date.now();
     };
     // dire() se résout quand la voix se tait (ou après un délai, sans voix japonaise).
-    dire(derniere.ja).then(go, go);
+    parler(derniere.ja, role).then(go, go);
     return () => {
       fini = true;
     };
@@ -855,7 +857,7 @@ function Combat({
   // Le micro : on appuie, on parle, on appuie pour finir. Rien ne part tout seul.
   useEffect(() => {
     if (!ecoute) return micro.desarmer();
-    speechSynthesis?.cancel();
+    taire();
     pret.current ??= Date.now();
     micro.demarrer();
     base.current = courant.current ? courant.current + ' ' : '';
@@ -899,7 +901,7 @@ function Combat({
     if (typeof r === 'string') return setAide('ouverte');
     aidee.current = true;
     setAide(r);
-    dire(r.ja);
+    parler(r.ja, role);
   }
 
   return (
@@ -939,10 +941,10 @@ function Combat({
                 </p>
                 {fr[i] && <p class="bulle-fr">{r.fr}</p>}
                 <p class="bulle-outils">
-                  <button class="lien" onClick={() => dire(r.ja)} aria-label="Réécouter">
+                  <button class="lien" onClick={() => parler(r.ja, role)} aria-label="Réécouter">
                     ♪
                   </button>
-                  <button class="lien" onClick={() => dire(r.ja, 0.7)}>
+                  <button class="lien" onClick={() => parler(r.ja, role, 0.75)}>
                     lent
                   </button>
                   <button class="lien" onClick={() => setFr({ ...fr, [i]: !fr[i] })}>
@@ -1038,7 +1040,7 @@ function Combat({
                 <>
                   <p lang="ja" class="kumite-aide-ja">
                     {aide.ja}
-                    <button class="lien" onClick={() => dire(aide.ja)} aria-label="Réécouter">
+                    <button class="lien" onClick={() => parler(aide.ja, role)} aria-label="Réécouter">
                       ♪
                     </button>
                   </p>

@@ -9,12 +9,17 @@ import { analyserSaga } from './saga';
 import { kumite, lireKumite } from './kumite';
 import { AUDIO_MAX, bilanCours, lancer, lireTours, PRIX_HEURE, suivre } from './cours';
 import { cleTemporaire } from './micro';
+import { lireDemandeVoix, listerVoix, PLAFOND_CARACTERES, syntheser } from './voix';
 import { analyserArticle, estUrlArticle, extraireTexte, lireFlux, nettoyerColle, SITE } from './article';
 
 export interface Env {
   ANTHROPIC_API_KEY: string;
   /** Soniox : la transcription des cours enregistrés (facultatif). */
   SONIOX_API_KEY?: string;
+  /** ElevenLabs : les voix naturelles de Riho et Haruto (facultatif). */
+  ELEVENLABS_API_KEY?: string;
+  /** Caractères ElevenLabs par mois (facultatif). */
+  VOIX_PLAFOND?: string;
   KEIKO: KVNamespace;
   /** Origines autorisées, séparées par des virgules. */
   ORIGINES: string;
@@ -561,6 +566,48 @@ export async function traiter(
       const corps = JSON.stringify({ ...a.article, url: estUrlArticle(url) ? url : undefined });
       await env.KEIKO.put(cle, corps, { expirationTtl: 60 * 60 * 24 * 365 });
       return new Response(corps, { headers: { 'content-type': 'application/json', ...cors } });
+    }
+
+    // Les voix naturelles (ElevenLabs) : la liste du compte, puis le son d'une réplique.
+    if (chemin === '/voix/liste' && req.method === 'GET') {
+      if (!(await autorise(req, env))) throw new Erreur(401, 'phrase-secrete');
+      if (!env.ELEVENLABS_API_KEY) throw new Erreur(503, 'sans-voix');
+      let voix = JSON.parse((await env.KEIKO.get('voix:liste')) ?? 'null');
+      if (!voix) {
+        try {
+          voix = await listerVoix(env.ELEVENLABS_API_KEY, recuperer ?? fetch);
+        } catch (e) {
+          console.error(e);
+          throw new Erreur(502, 'voix');
+        }
+        await env.KEIKO.put('voix:liste', JSON.stringify(voix), { expirationTtl: 60 * 60 * 6 });
+      }
+      const utilise = Number((await env.KEIKO.get(`voix:car:${mois()}`)) ?? 0);
+      return enJson({ voix, utilise, plafond: Number(env.VOIX_PLAFOND ?? PLAFOND_CARACTERES) }, 200, cors);
+    }
+
+    if (chemin === '/voix' && req.method === 'POST') {
+      if (!(await autorise(req, env))) throw new Erreur(401, 'phrase-secrete');
+      if (!env.ELEVENLABS_API_KEY) throw new Erreur(503, 'sans-voix');
+      const d = lireDemandeVoix(await req.json().catch(() => null));
+      if (!d) throw new Erreur(400, 'demande-invalide');
+      const son = { 'content-type': 'audio/mpeg', 'cache-control': 'private, max-age=2592000', ...cors };
+      const cle = `voix:son:${await empreinte(JSON.stringify([d.voix, d.vitesse, d.texte]))}`;
+      const connu = await env.KEIKO.get(cle, 'arrayBuffer');
+      if (connu) return new Response(connu, { headers: son });
+      const compte = `voix:car:${mois()}`;
+      const utilise = Number((await env.KEIKO.get(compte)) ?? 0);
+      if (utilise + d.texte.length > Number(env.VOIX_PLAFOND ?? PLAFOND_CARACTERES)) throw new Erreur(429, 'plafond-voix');
+      let audio: ArrayBuffer;
+      try {
+        audio = await syntheser(env.ELEVENLABS_API_KEY, d, recuperer ?? fetch);
+      } catch (e) {
+        console.error(e);
+        throw new Erreur(502, 'voix');
+      }
+      await env.KEIKO.put(compte, String(utilise + d.texte.length), { expirationTtl: 60 * 60 * 24 * 400 });
+      await env.KEIKO.put(cle, audio, { expirationTtl: 60 * 60 * 24 * 30 });
+      return new Response(audio, { headers: son });
     }
 
     // Le micro des séances : une clé Soniox temporaire, la vraie ne quitte jamais le serveur.
