@@ -3,7 +3,7 @@
 // CHROME=/opt/pw-browsers/chromium node scripts/vue.mjs [telephone|pc] [jour|soir]
 import { mkdir } from 'node:fs/promises';
 import { preview } from 'vite';
-import { lancer } from './chrome.mjs';
+import { lancer, passerRafale } from './chrome.mjs';
 
 const serveur = await preview({ preview: { port: 4174, strictPort: true } });
 const base = 'http://localhost:4174/';
@@ -49,6 +49,7 @@ for (const [nom, taille] of Object.entries(formats)) {
     await page.keyboard.press('Enter');
     let tours = 0;
     while (!(await page.$('.fin, .lecon-finie')) && tours++ < 60) {
+      if (await passerRafale(page)) continue;
       if (await page.$('.presentation')) {
         await page.click("text=C'est parti");
         continue;

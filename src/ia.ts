@@ -79,7 +79,7 @@ function cache(): Record<string, Jugement> {
 
 /** Aucune structure annoncée (phrase de l'article, de la Saga sans tournure, kit Japon) : toute phrase juste compte. */
 export const estLibre = (ex: Exercice) =>
-  !!ex.kata.kit || ex.kata.ja === '読' || ex.kata.ja === 'サガ' || ex.kata.id === 'secours' || ex.kata.id === 'iikae';
+  !!ex.kata.kit || ex.kata.ja === '読' || ex.kata.ja === 'サガ' || ex.kata.id === 'secours' || ex.kata.id === 'iikae' || ex.kata.id === 'randori';
 
 /** Demande à l'IA de juger une réponse libre. Les jugements sont gardés sur l'appareil. */
 export async function juger(ex: Exercice, reponse: string, oral?: { lecture: string }): Promise<Jugement | Echec> {

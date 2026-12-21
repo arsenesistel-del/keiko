@@ -718,6 +718,10 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
                 'Dis-le en japonais, poliment'
               ) : ex.kata.etiquette && (ex.kata.ja === 'サガ' || ex.kata.ja === '読') ? (
                 'Dis-le en japonais'
+              ) : ex.kata.id === 'randori' ? (
+                <>
+                  <span lang="ja">乱取り</span> · Dis-le en japonais : à toi de trouver la structure
+                </>
               ) : ex.kata.id === 'secours' || ex.kata.id === 'iikae' ? (
                 <>
                   <span lang="ja">{ex.kata.ja}</span> · Dis-le en japonais, sans repasser au français
@@ -736,6 +740,8 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
                     <span class="etiquette">Tournure de l’article</span> {ex.kata.sens}
                     <small>Une piste : toute phrase juste qui dit l’idée compte.</small>
                   </>
+                ) : ex.kata.id === 'randori' ? (
+                  <small>Tu as déjà réussi cette phrase, structure annoncée. Cette fois rien ne t’aide, et toute phrase juste compte.</small>
                 ) : ex.kata.id === 'secours' || ex.kata.id === 'iikae' ? (
                   <>
                     <span class="etiquette">Astuce</span> {ex.kata.jointures[0]}
