@@ -1,6 +1,7 @@
 // Le moteur des kata : la liste des exercices, le palier de chaque structure et la
 // composition du 稽古 du jour. DESIGN.md, section 6.
 
+import type { PhraseRafale } from '../rafale';
 import type { PhraseDictee } from '../ecoute';
 import { mores } from '../kana';
 import { cle, estDue, hache, TAILLE_SEANCE, type Canal, type EtatCarte } from '../srs';
@@ -205,7 +206,9 @@ export type Item =
   /** 聞 Une phrase connue, entendue puis répétée (séance du jour). */
   | { type: 'ecoute'; phrase: PhraseDictee }
   /** 観 Un passage de sa dernière vidéo YouTube, à répéter ou à écrire (séance du jour). */
-  | { type: 'video'; id: string; n: number };
+  | { type: 'video'; id: string; n: number }
+  /** 瞬間作文 Une rafale : des idées déjà sues, à dire en japonais en moins de 3 s chacune (séance du jour). */
+  | { type: 'rafale'; phrases: PhraseRafale[] };
 
 export interface Options {
   maintenant: Date;

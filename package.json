@@ -15,7 +15,8 @@
     "prebuild": "node scripts/dict.mjs",
     "check:kumite": "node scripts/check-kumite.mjs",
     "check:es": "node scripts/check-es.mjs",
-    "check:voix": "node scripts/check-voix.mjs"
+    "check:voix": "node scripts/check-voix.mjs",
+    "check:oral": "node scripts/check-oral.mjs"
   },
   "dependencies": {
     "fflate": "^0.8.3",

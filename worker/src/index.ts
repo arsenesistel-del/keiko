@@ -9,6 +9,7 @@ import { analyserSaga } from './saga';
 import { kumite, lireKumite } from './kumite';
 import { AUDIO_MAX, bilanCours, lancer, lireTours, PRIX_HEURE, suivre } from './cours';
 import { cleTemporaire } from './micro';
+import { bilanRecit, lireRecit } from './recit';
 import { lireDemandeVoix, listerVoix, PLAFOND_CARACTERES, syntheser } from './voix';
 import { analyserArticle, estUrlArticle, extraireTexte, lireFlux, nettoyerColle, SITE } from './article';
 
@@ -488,6 +489,22 @@ export async function traiter(
       const prix = bilan ? PRIX_CONVERSATION : PRIX;
       await ajouterDepense(env, (k.entree * prix.entree + k.sortie * prix.sortie) / 1e6);
       return enJson(k.resultat, 200, cors);
+    }
+
+    if (req.method === 'POST' && chemin === '/recit') {
+      if (!(await autorise(req, env))) throw new Erreur(401, 'phrase-secrete');
+      const d = lireRecit(await req.json().catch(() => null));
+      if (!d) throw new Erreur(400, 'demande-invalide');
+      if ((await depense(env)) >= Number(env.PLAFOND_USD)) throw new Erreur(429, 'plafond');
+      let b;
+      try {
+        b = await bilanRecit(d, client ?? new Anthropic({ apiKey: env.ANTHROPIC_API_KEY }), MODELE_CONVERSATION);
+      } catch (e) {
+        if (e instanceof Anthropic.APIError) throw e;
+        throw new Erreur(502, 'reponse-incomplete');
+      }
+      await ajouterDepense(env, (b.entree * PRIX_CONVERSATION.entree + b.sortie * PRIX_CONVERSATION.sortie) / 1e6);
+      return enJson(b.bilan, 200, cors);
     }
 
     if (req.method === 'POST' && chemin === '/journal') {

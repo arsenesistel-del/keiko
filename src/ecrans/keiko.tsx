@@ -38,6 +38,8 @@ import { force as calculerForce, etapeDe, rangDe } from '../rang';
 import { GainForce, Promotion } from '../ui/rang';
 import { ChampAuto } from '../ui/champ';
 import { signaler } from '../familier/familier';
+import { RafaleItem } from '../ui/rafale';
+import { bilanRafale } from '../rafale';
 import { noterSerie, nouveautes, stats } from '../familier/garde-robe';
 import { Deblocage } from '../familier/deblocage';
 import { etapeForcee } from '../familier/formes';
@@ -214,6 +216,27 @@ export function Keiko({ donnees, focus, encore, setDonnees, changerJournee, onFi
                 dictees: (j.dictees ?? 0) + 1,
                 dicteesJustes: (j.dicteesJustes ?? 0) + (note === 'faux' ? 0 : 1),
               }));
+            setI(i + 1);
+          }}
+        />
+      ) : item.type === 'rafale' ? (
+        <RafaleItem
+          key={`${i}-rafale-${mode}`}
+          phrases={item.phrases}
+          mode={mode}
+          onFait={(rs) => {
+            const b = bilanRafale(rs);
+            const temps = rs.filter((r) => r.temps != null && r.verdict !== 'faux').map((r) => Math.round(r.temps!));
+            changerJournee((j) => ({
+              ...j,
+              rafales: (j.rafales ?? 0) + rs.length,
+              rafalesJustes: (j.rafalesJustes ?? 0) + b.justes,
+              rafalesReflexes: (j.rafalesReflexes ?? 0) + b.reflexes,
+              rafaleTemps: [...(j.rafaleTemps ?? []), ...temps],
+              dites: (j.dites ?? 0) + (mode === 'oral' ? rs.filter((r) => r.dit).length : 0),
+              bonus: bonus ? (j.bonus ?? 0) + 1 : j.bonus,
+            }));
+            setBilan((x) => ({ exercices: x.exercices + rs.length, justes: x.justes + b.justes, reflexes: x.reflexes + b.reflexes }));
             setI(i + 1);
           }}
         />
@@ -947,7 +970,12 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
               <Onde parle={parle} />
               <span class="ecoute-texte" lang="ja">
                 {parle
-                  ? entendu || (ouvert ? (micro.moteur === 'chrome' && iaActive() ? 'Je t’écoute… (Chrome, Soniox ne répond pas)' : 'Je t’écoute…') : 'Le micro s’ouvre…')
+                  ? entendu ||
+                    (ouvert
+                      ? micro.moteur === 'chrome' && iaActive()
+                        ? 'Je t’écoute… (Chrome, Soniox ne répond pas)'
+                        : 'Je t’écoute…'
+                      : 'Le micro s’ouvre…')
                   : resultat === 'faux'
                     ? essai2 === true
                       ? 'Juste au deuxième essai.'
