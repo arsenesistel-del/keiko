@@ -145,7 +145,7 @@ export const PELAGES: Pelage[] = [
     nom: 'Sumi',
     dit: 'Encre de chine, yeux d’or. Il pâlit le soir comme l’encre sous la lanterne.',
     c: { B: '#2b2420', D: '#120e0b', W: '#fffaf0', M: '#d0452b', E: '#f3c34a', N: '#120e0b', O: '#f08a3c', Y: '#ffd36a' },
-    soir: { B: '#efe2c8', D: '#b9a88f', W: '#ffffff', E: '#c8452a', N: '#2b2420' },
+    soir: { B: '#efdcb9', D: '#a5875f', W: '#ffffff', E: '#2b1c14', N: '#2b1c14' },
     contour: 'rgba(18,14,11,0)',
     particule: null,
     aura: ['rgba(240,138,60,0.55)', 'rgba(255,211,106,0.5)'],

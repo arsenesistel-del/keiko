@@ -750,6 +750,8 @@ export interface PropsPaysage {
   ambiance?: Ambiance;
   /** Fixe : peint une fois, sans rien qui bouge (les vignettes). */
   fixe?: boolean;
+  /** Au loin, derrière une leçon : moins d'images et moins de points, pour ménager la batterie. */
+  lent?: boolean;
   class?: string;
 }
 
@@ -765,7 +767,7 @@ function momentForce(m: Date): Date {
   return d;
 }
 
-export function Paysage({ etape, maintenant = new Date(), ambiance, fixe, class: classe = '' }: PropsPaysage) {
+export function Paysage({ etape, maintenant = new Date(), ambiance, fixe, lent, class: classe = '' }: PropsPaysage) {
   const ref = useRef<HTMLCanvasElement>(null);
   const m = momentForce(maintenant);
   const amb = ambiance ?? (document.documentElement.dataset.ambiance as Ambiance | undefined) ?? ambianceA(m);
@@ -830,6 +832,63 @@ export function Paysage({ etape, maintenant = new Date(), ambiance, fixe, class:
       }
     };
 
+    /** De loin en loin, quelque chose passe : un vol de grues le jour, une étoile filante la nuit. */
+    let passe: { debut: number; duree: number; y: number; sens: 1 | -1; n: number } | null = null;
+    let prochain = performance.now() + 2500 + Math.random() * 6000;
+    const dessinerPassage = (t: number) => {
+      if (calme) return;
+      if (!passe) {
+        if (t < prochain) return;
+        passe = {
+          debut: t,
+          duree: l.nuit ? 900 : 15000 + Math.random() * 5000,
+          y: 0.12 + Math.random() * 0.2,
+          sens: Math.random() < 0.5 ? 1 : -1,
+          n: 4 + Math.floor(Math.random() * 4),
+        };
+      }
+      const k = (t - passe.debut) / passe.duree;
+      if (k >= 1) {
+        passe = null;
+        prochain = t + 14000 + Math.random() * 20000;
+        return;
+      }
+      const { sens } = passe;
+      if (l.nuit) {
+        const x = (sens > 0 ? 0.15 + k * 0.45 : 0.85 - k * 0.45) * w;
+        const y = (passe.y * 0.6 + k * 0.2) * h;
+        const g = c.createLinearGradient(x, y, x - sens * 70, y - 28);
+        const a = Math.sin(k * Math.PI);
+        g.addColorStop(0, `rgba(255,248,224,${a})`);
+        g.addColorStop(1, 'rgba(255,248,224,0)');
+        c.strokeStyle = g;
+        c.lineWidth = 1.6;
+        c.beginPath();
+        c.moveTo(x, y);
+        c.lineTo(x - sens * 70, y - 28);
+        c.stroke();
+        return;
+      }
+      c.strokeStyle = css(l.pres, 0.62);
+      c.lineWidth = 1.5;
+      c.lineCap = 'round';
+      const x0 = sens > 0 ? -40 + k * (w + 160) : w + 40 - k * (w + 160);
+      for (let i = 0; i < passe.n; i++) {
+        // En V, chacune un peu en retard sur la précédente.
+        const rang = Math.ceil(i / 2);
+        const x = x0 - sens * rang * 15;
+        const y = passe.y * h + (i % 2 ? -1 : 0.8) * rang * 8 + Math.sin(t / 1400 + i) * 3;
+        const aile = Math.sin(t / 170 - i * 0.7) * 4;
+        c.beginPath();
+        c.moveTo(x - 7, y - aile);
+        c.quadraticCurveTo(x - 3, y - aile * 0.2 - 2, x, y);
+        c.quadraticCurveTo(x + 3, y - aile * 0.2 - 2, x + 7, y - aile);
+        c.moveTo(x - sens * 2, y);
+        c.lineTo(x + sens * 4.5, y - 0.8);
+        c.stroke();
+      }
+    };
+
     const mesurer = () => {
       const r = cv.getBoundingClientRect();
       const nw = Math.round(cv.clientWidth || r.width);
@@ -837,7 +896,7 @@ export function Paysage({ etape, maintenant = new Date(), ambiance, fixe, class:
       if (!nw || !nh || (nw === w && nh === h)) return;
       w = nw;
       h = nh;
-      dpr = Math.min(2, devicePixelRatio || 1);
+      dpr = Math.min(lent ? 1.25 : 2, devicePixelRatio || 1);
       cv.width = fond.width = Math.round(w * dpr);
       cv.height = fond.height = Math.round(h * dpr);
       const f = fond.getContext('2d')!;
@@ -853,7 +912,7 @@ export function Paysage({ etape, maintenant = new Date(), ambiance, fixe, class:
     const boucle = (t: number) => {
       rafId = vu && !document.hidden ? requestAnimationFrame(boucle) : 0;
       // Vingt-cinq images par seconde suffisent à la brume, et ménagent la batterie.
-      if (t - avant < 40) return;
+      if (t - avant < (lent ? 80 : 40)) return;
       const dt = Math.min(0.1, (t - avant) / 1000);
       avant = t;
       if (!lucioles)
@@ -864,6 +923,7 @@ export function Paysage({ etape, maintenant = new Date(), ambiance, fixe, class:
           if (g.x > 1.03) g.x -= 1.06;
         }
       dessiner(t);
+      dessinerPassage(t);
     };
     const relancer = () => {
       if (!calme && !rafId && vu && !document.hidden) rafId = requestAnimationFrame(boucle);

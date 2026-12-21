@@ -1,0 +1,608 @@
+/* ═════════════════ Un seul monde (22/12) ═════════════════
+   Importé en dernier. Le paysage de la voie tient toute l'appli : derrière les titres, au loin
+   pendant les leçons. Les surfaces s'allègent, la barre du bas flotte, le micro devient rond. */
+
+:root {
+  --fond: #f4eee3;
+  --r-l: 26px;
+  --r-m: 18px;
+  --action: linear-gradient(180deg, #3a302a, #241d19);
+  --lueur-action: 0 12px 26px -14px rgba(50, 32, 18, 0.7), inset 0 1px 0 rgba(255, 246, 230, 0.14);
+  --elev-1: 0 1px 1px rgba(70, 45, 20, 0.03), 0 10px 28px -16px rgba(70, 45, 20, 0.24);
+  --elev-2: 0 1px 2px rgba(70, 45, 20, 0.04), 0 26px 54px -26px rgba(70, 45, 20, 0.42);
+  --verre: color-mix(in srgb, var(--papier) 80%, transparent);
+}
+:root[data-ambiance='soir'] {
+  --fond: #100d0e;
+  --papier: #1d1818;
+  --papier-2: #272020;
+  --action: linear-gradient(180deg, #ee6a47, #cf4326);
+  --lueur-action: 0 14px 30px -14px rgba(239, 90, 54, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  --elev-1: inset 0 1px 0 rgba(255, 236, 214, 0.055), 0 16px 34px -22px #000;
+  --elev-2: inset 0 1px 0 rgba(255, 236, 214, 0.08), 0 28px 54px -26px #000;
+  --verre: color-mix(in srgb, var(--papier) 76%, transparent);
+}
+
+/* ——— Le paysage partout ——— */
+.bande-paysage {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 250px;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(#000 45%, transparent);
+  mask-image: linear-gradient(#000 45%, transparent);
+}
+.horizon {
+  position: fixed;
+  z-index: -1;
+  inset: auto 0 0 0;
+  height: min(46svh, 420px);
+  pointer-events: none;
+  opacity: 0.42;
+  -webkit-mask-image: linear-gradient(transparent 4%, #000 62%);
+  mask-image: linear-gradient(transparent 4%, #000 62%);
+}
+:root[data-ambiance='soir'] .horizon {
+  opacity: 0.7;
+}
+/* En défilant, le paysage glisse moins vite que la page. */
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .aujourdhui > .vue,
+    .bande-paysage {
+      animation: recule linear both !important;
+      animation-timeline: scroll(root) !important;
+      animation-range: 0 420px !important;
+    }
+  }
+}
+@keyframes recule {
+  to {
+    transform: translateY(130px) scale(1.06);
+    opacity: 0.25;
+  }
+}
+
+/* ——— La barre du bas : une tablette de papier qui flotte ——— */
+@media (max-width: 899px) {
+  :root {
+    --nav-h: 64px;
+  }
+  .contenu {
+    padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 2.4rem);
+  }
+  .navigation {
+    left: 50%;
+    right: auto;
+    width: min(21rem, calc(100vw - 2.5rem));
+    translate: -50% 0;
+    bottom: calc(env(safe-area-inset-bottom) + 0.75rem);
+    height: var(--nav-h);
+    padding: 0 0.4rem;
+    border: none;
+    border-radius: 999px;
+    background: var(--verre);
+    backdrop-filter: blur(22px) saturate(1.5);
+    box-shadow:
+      0 0 0 1px var(--filet),
+      0 18px 40px -16px rgba(50, 30, 10, 0.45);
+  }
+  :root[data-ambiance='soir'] .navigation {
+    box-shadow:
+      0 0 0 1px rgba(255, 230, 200, 0.1),
+      0 18px 40px -12px #000;
+  }
+  /* Le galet d'encre glisse d'un espace à l'autre. */
+  .navigation::before {
+    content: '';
+    position: absolute;
+    top: 0.4rem;
+    bottom: 0.4rem;
+    left: 0.4rem;
+    width: calc((100% - 0.8rem) / 3);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--sceau) 11%, transparent);
+    transform: translateX(calc(var(--i, 0) * 100%));
+    transition: transform 0.45s cubic-bezier(0.3, 1.25, 0.5, 1);
+  }
+  .onglet {
+    position: relative;
+    flex: 1;
+    padding: 0;
+    gap: 0;
+  }
+  .onglet-ja {
+    height: 1.75rem;
+    font-size: 1.28rem;
+  }
+  .onglet-fr {
+    color: var(--encre-douce);
+  }
+  .onglet.actif .onglet-fr {
+    color: var(--encre);
+  }
+}
+
+/* ——— Titres des espaces : posés sur le paysage, sans boîte ——— */
+.contenu > .page:not(.aujourdhui) {
+  position: relative;
+}
+.entete-espace {
+  min-height: 7.4rem;
+  align-items: flex-start;
+}
+.entete-espace h1 {
+  order: 2;
+  width: auto;
+  height: auto;
+  background: var(--sceau);
+  color: #fff8ec;
+  border-radius: 5px;
+  font: 700 1.05rem/1 var(--serif);
+  padding: 0.5rem 0.4rem;
+  box-shadow:
+    inset 0 0 0 1.5px var(--sceau),
+    inset 0 0 0 2.5px rgba(255, 248, 236, 0.55);
+}
+.entete-espace > div {
+  flex: 1;
+}
+.entete-espace .bouton-icone {
+  order: 3;
+  align-self: flex-start;
+  margin-top: -0.15rem;
+  background: var(--verre);
+  backdrop-filter: blur(14px);
+}
+.espace-titre {
+  font: 750 2rem/1.1 var(--sans);
+  letter-spacing: -0.025em;
+}
+.entete-espace .doux {
+  color: color-mix(in srgb, var(--encre) 72%, transparent);
+}
+
+/* ——— Boutons : des galets ——— */
+.lancer,
+.principal,
+.actions button,
+.secondaire {
+  border-radius: 999px;
+}
+.lancer {
+  min-height: 3.7rem;
+}
+.secondaire {
+  background: color-mix(in srgb, var(--encre) 6%, var(--papier));
+  box-shadow: none;
+}
+
+/* ——— L'accueil ——— */
+.heros {
+  padding: 1.5rem 1.4rem 1.4rem;
+}
+:root[data-ambiance='soir'] .heros {
+  box-shadow: var(--elev-2);
+  background: linear-gradient(180deg, rgba(255, 236, 214, 0.05), transparent 60%), var(--papier);
+}
+.heros-titre {
+  font-size: 1.75rem;
+}
+/* Les structures du jour : des mots à l'encre, une goutte de couleur devant chacun. */
+.menu-lecon {
+  gap: 0.35rem 1.15rem;
+  margin: 1.05rem 0 1.35rem;
+}
+.menu-lecon li,
+.menu-lecon li.neuf {
+  padding: 0;
+  background: none;
+  color: var(--encre);
+  font-size: 1.08rem;
+  align-items: center;
+  gap: 0.45rem;
+}
+.menu-lecon li::before {
+  content: '';
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 58% 42% 55% 45% / 48% 60% 40% 52%;
+  background: var(--fam, var(--encre-pale));
+}
+.menu-lecon li.neuf small {
+  padding: 0.12rem 0.45rem;
+  border-radius: 99px;
+  color: var(--sceau);
+  background: color-mix(in srgb, var(--sceau) 12%, transparent);
+}
+.menu-lecon li.reste {
+  color: var(--encre-douce);
+}
+.menu-lecon li.reste::before {
+  display: none;
+}
+.titre-section {
+  font: 700 1.15rem var(--sans);
+  letter-spacing: -0.015em;
+  color: var(--encre);
+  margin-top: 1.3rem;
+}
+.section-titre {
+  font: 700 1.08rem var(--sans);
+  letter-spacing: -0.015em;
+  color: var(--encre);
+  align-items: center;
+}
+.coche,
+.journee .coche {
+  min-height: 2.3rem;
+}
+.jours li {
+  background: color-mix(in srgb, var(--encre) 5%, transparent);
+}
+
+/* ——— Kata : chaque case prend la teinte de sa famille ——— */
+.grille-kata {
+  gap: 0.75rem;
+}
+.case-kata {
+  height: 100%;
+  padding: 1rem 1rem 0.95rem;
+  border-radius: 22px;
+  box-shadow: var(--elev-1);
+}
+.case-kata.commence {
+  background: linear-gradient(165deg, color-mix(in srgb, var(--fam-c) 82%, var(--papier)), var(--papier) 78%);
+  box-shadow: var(--elev-1);
+}
+.case-ja {
+  font-size: 1.12rem;
+}
+.case-kata .traits {
+  margin-top: auto;
+  gap: 0.35rem;
+}
+.case-kata .trait {
+  flex: none;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 58% 42% 55% 45% / 48% 60% 40% 52%;
+}
+.case-kata .trait.plein {
+  background: var(--fam);
+}
+.filtre-famille,
+.cherche-kata {
+  background: var(--verre);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 0 0 1px var(--filet);
+}
+.filtre-famille.actif {
+  background: var(--encre);
+  color: var(--papier);
+}
+.cherche-kata {
+  border-radius: 999px;
+  padding-inline: 1.25rem;
+}
+
+/* ——— Carnet : un seul panneau de chiffres à l'encre ——— */
+.tuiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  padding: 0.4rem 1.35rem;
+  border-radius: var(--r-l);
+  background: var(--papier);
+  box-shadow: var(--elev-1);
+}
+.tuiles .tuile {
+  position: relative;
+  padding: 1.15rem 0.6rem 1.15rem 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  border-top: 1px solid var(--filet) !important;
+  text-align: left;
+  align-items: flex-start;
+}
+.tuiles .tuile:first-child {
+  grid-column: 1 / -1;
+  border-top: none !important;
+}
+.tuiles .tuile > b {
+  color: var(--encre) !important;
+  font: 700 2rem/1.1 var(--serif);
+  font-variant-numeric: lining-nums;
+}
+.tuiles .tuile:first-child > b {
+  font-size: 3.4rem;
+  color: var(--sceau) !important;
+}
+.tuiles .tuile > span[lang='ja'] {
+  padding: 0;
+  background: none;
+  font-size: 0.92rem;
+}
+@media (min-width: 900px) {
+  .tuiles {
+    grid-template-columns: repeat(3, 1fr);
+    padding: 0.6rem 1.8rem;
+  }
+}
+.jours-encre {
+  display: grid;
+  gap: 1rem;
+  padding: 1.25rem 1.35rem 1.35rem;
+}
+.jours-encre h2 {
+  margin: 0;
+}
+.jours-encre h2 small {
+  font: 500 0.85rem var(--sans);
+  letter-spacing: 0;
+  color: var(--encre-douce);
+}
+.jours-encre ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  row-gap: 0.45rem;
+  justify-items: center;
+  align-items: center;
+}
+.jours-encre li {
+  position: relative;
+  width: 1.9rem;
+  height: 1.9rem;
+  display: grid;
+  place-items: center;
+}
+.jours-encre li.tete {
+  height: 1.3rem;
+  font: 600 0.82rem var(--serif);
+  color: var(--encre-pale);
+}
+.jours-encre li:not(.tete)::before {
+  content: '';
+  width: 0.38rem;
+  height: 0.38rem;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--encre) 14%, transparent);
+}
+.jours-encre li.fait::before {
+  width: calc(var(--t) * 100%);
+  height: calc(var(--t) * 100%);
+  background: var(--sceau);
+  border-radius: 54% 46% 52% 48% / 47% 55% 45% 53%;
+}
+.jours-encre li.fait:nth-child(3n)::before {
+  rotate: 70deg;
+}
+.jours-encre li.fait:nth-child(5n)::before {
+  rotate: 160deg;
+}
+.jours-encre li.futur {
+  opacity: 0.4;
+}
+.jours-encre li.ici::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  border: 1.5px solid var(--encre);
+}
+.defi-mini.carnet-semaine {
+  padding: 1rem 1.2rem;
+}
+.reglages-liste {
+  display: grid;
+  gap: 0 !important;
+  border-radius: var(--r-l);
+  background: var(--papier);
+  box-shadow: var(--elev-1);
+  overflow: hidden;
+}
+.reglages-liste .ligne-reglage {
+  border-radius: 0;
+  box-shadow: none;
+  background: none;
+  padding: 1rem 1.2rem;
+}
+.reglages-liste .ligne-reglage + .ligne-reglage {
+  border-top: 1px solid var(--filet) !important;
+}
+
+/* ——— L'exercice : la phrase au centre, le micro sous le pouce ——— */
+.keiko .carte.exercice {
+  margin-block: auto;
+}
+.keiko .phrase {
+  font-size: clamp(1.9rem, 7.6vw, 2.3rem);
+  line-height: 1.7;
+}
+.bequilles-aide {
+  background: var(--verre);
+  backdrop-filter: blur(10px);
+  border-radius: 20px;
+}
+.keiko .ecoute:not(.parle) {
+  background: none;
+  justify-content: center;
+  text-align: center;
+  min-height: 0;
+  padding: 0.4rem 1rem;
+}
+.keiko .ecoute:not(.parle) > :not(.ecoute-texte) {
+  display: none;
+}
+.keiko .ecoute:not(.parle) .ecoute-texte {
+  color: color-mix(in srgb, var(--encre) 74%, transparent);
+}
+.parler.principal {
+  position: relative;
+  flex: none;
+  align-self: center;
+  justify-self: center;
+  margin-inline: auto;
+  width: 6.4rem !important;
+  height: 6.4rem;
+  min-height: 6.4rem !important;
+  max-height: none;
+  padding: 0;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.88rem;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 22%, #ea6a4c, #cf4128 72%);
+  box-shadow:
+    0 18px 34px -16px rgba(200, 60, 35, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+.parler.principal .icone-micro {
+  width: 30px;
+  height: 30px;
+}
+.parler.principal::after {
+  content: '';
+  position: absolute;
+  inset: -9px;
+  border-radius: 50%;
+  border: 1.5px solid color-mix(in srgb, var(--sceau) 45%, transparent);
+  animation: souffle-micro 3.4s ease-in-out infinite;
+}
+@keyframes souffle-micro {
+  50% {
+    transform: scale(1.07);
+    opacity: 0.35;
+  }
+}
+.petites-actions button {
+  background: var(--verre);
+}
+.fermer,
+.bascule-mode {
+  background: var(--verre);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .parler.principal::after {
+    animation: none;
+  }
+  .navigation::before {
+    transition: none;
+  }
+}
+
+/* Pages toujours sombres (rang, garde-robe) : le verre y est sombre aussi, même le jour. */
+.rang-page .fermer,
+.garde-robe .fermer {
+  background: rgba(255, 240, 220, 0.08);
+}
+.jointures li {
+  border-left: none !important;
+  padding: 0.75rem 1rem;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--fam, var(--encre)) 8%, var(--papier));
+}
+.defi-carte {
+  margin-top: 2.6rem;
+}
+
+.bande-paysage {
+  overflow: hidden;
+}
+/* L'astre passe à droite du titre, pas dessous. */
+@media (max-width: 899px) {
+  .bande-paysage .paysage {
+    width: 128%;
+  }
+  .navigation {
+    background: color-mix(in srgb, var(--papier) 90%, transparent);
+  }
+  /* Le bas de la page se perd dans le papier, sous la barre. */
+  .coquille::after {
+    content: '';
+    position: fixed;
+    z-index: 9;
+    inset: auto 0 0 0;
+    height: calc(var(--nav-h) + env(safe-area-inset-bottom) + 2.2rem);
+    background: linear-gradient(transparent, var(--fond) 78%);
+    pointer-events: none;
+  }
+  .contenu .pied-action {
+    bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 1.4rem);
+  }
+}
+@media (min-width: 900px) {
+  .keiko .phrase {
+    font-size: 1.95rem;
+  }
+}
+/* Petit téléphone : le micro se fait plus discret pour que tout tienne sans défiler. */
+@media (max-width: 899px) and (max-height: 760px) {
+  .parler.principal {
+    width: 5.2rem !important;
+    height: 5.2rem;
+    min-height: 5.2rem !important;
+  }
+  .keiko .phrase {
+    font-size: 1.75rem;
+  }
+  .page.keiko {
+    gap: 0.4rem;
+    padding-block: 0.5rem;
+  }
+  .keiko .carte.exercice {
+    gap: 0.65rem;
+  }
+}
+/* Au micro, tout tient sous le pouce : l'indice à gauche, « Je sèche » à droite.
+   Le clavier reste à un geste, sur la bascule en haut à droite. */
+@media (max-width: 899px) {
+  .saisie:has(> .parler.principal):has(> .petites-actions) {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    justify-items: center;
+    gap: 0.9rem 0.6rem;
+  }
+  .saisie:has(> .parler.principal):has(> .petites-actions) > * {
+    grid-column: 1 / -1;
+  }
+  .saisie:has(> .petites-actions) > .parler.principal {
+    grid-column: 2;
+    order: 11;
+  }
+  .saisie:has(> .parler.principal) > .petites-actions {
+    display: contents;
+  }
+  .saisie:has(> .parler.principal) > .petites-actions button {
+    order: 10;
+    grid-column: 1;
+    min-height: 2.9rem;
+  }
+  .saisie:has(> .parler.principal) > .petites-actions button:nth-child(2) {
+    order: 12;
+    grid-column: 3;
+  }
+  .saisie:has(> .parler.principal) > .petites-actions button:nth-child(3) {
+    display: none;
+  }
+  .bequilles-aide li {
+    line-height: 1.65;
+  }
+}
+
+/* 組手 : la nuit indigo garde ses propres couleurs, boutons compris. */
+.kumite {
+  --verre: color-mix(in srgb, var(--papier) 80%, transparent);
+  --action: linear-gradient(180deg, #f6f1e6, #d9d3c6);
+  --action-texte: #171b2c;
+  --lueur-action: 0 14px 30px -16px rgba(150, 170, 240, 0.7);
+}
+.recit-accueil .recit-pied {
+  background: none;
+}

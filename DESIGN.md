@@ -277,3 +277,14 @@ Question d'Arsène (19/12) : qu'est-ce que l'appli apporte dans le temps, est-ce
 - **Les preuves** : une faute du carnet, réussie plus tard sans indice. Une par jour sur l'accueil.
 - **La capsule de voix** : une minute par mois, même question, rien de corrigé, à réécouter des mois plus tard.
 - **Le paysage** : l'étape donne le lieu, l'heure le ciel, la date la lune et la saison. Pas de nouvelle monnaie ni de nouveau compteur : tout vient des acquis existants, et rien ne redescend.
+
+## 20. Un seul monde (22/12)
+
+Retour d'Arsène : le fond est là, la forme reste brute ; le renard a « un museau chelou » et n'est plus facile d'accès.
+
+- **Le renard.** Deux causes : sur l'accueil il passait à 45 % d'opacité (le paysage est un bouton, il croyait gêner), et sa tête couchée était dessinée à part, sans truffe. Il a maintenant une seule tête (oreilles à pointe sombre, arête droite, truffe au bout, œil de deux pixels), la même dans toutes les poses, une lumière venue d'en haut et un trait d'ombre devant ses queues. Hors séance il reste opaque et touchable, sauf devant le bouton principal et les champs.
+- **Ses perchoirs.** `data-perchoir` marque les cartes où il peut se poser. Sur téléphone, sa place est sur « Ta voie », près du pouce ; réveillé, il change de perchoir tout seul. On peut l'emporter (tirer franchement) et le lâcher : il tombe sur la carte du dessous. Vérif : `npm run check:renard`.
+- **Le paysage partout.** `src/ui/scene.tsx` : une bande derrière le titre de Kata et Carnet, un horizon pâle au bas des leçons et des outils. Un vol de grues passe le jour, une étoile filante la nuit.
+- **Les surfaces.** `src/monde.css`, importé en dernier : ombres chaudes au lieu des filets, barre du bas flottante avec un galet qui glisse, boutons en galets, structures du jour en mots à l'encre, cases de kata teintées par famille.
+- **La leçon.** Micro rond sous le pouce, indice à gauche, « Je sèche » à droite ; le clavier est sur la bascule en haut. Tout tient sans défiler sur un petit téléphone.
+- **Le Carnet.** Un seul panneau de chiffres, et cinq semaines de pratique en ronds d'encre (plus la journée a compté, plus le rond est grand).

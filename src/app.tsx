@@ -39,6 +39,8 @@ import { ambianceA, cleJour, type Ambiance } from './temps';
 import { Coquille } from './ui/navigation';
 import { useLangue } from './langue';
 import { EstructurasEs, HoyEs, SeanceEs } from './es/ecrans';
+import { etapeVoie } from './voie';
+import { Horizon } from './ui/scene';
 import { Raccourcis } from './ui/raccourcis';
 
 export type Preference = Ambiance | 'auto';
@@ -145,11 +147,15 @@ export function App() {
         : [],
     [donnees?.cartes],
   );
+  const etape = useMemo(() => (donnees ? etapeVoie(donnees) : 1), [donnees]);
   if (!donnees) return <main class="page" />;
   // Le familier vit au-dessus de tous les écrans ; il n'a pas de sol sur sa garde-robe et le 段位.
   const dort = route.nom === 'aujourdhui' && !estPratique(donnees.journal[cleJour(maintenant)]);
+  // Pendant une leçon ou un outil, le lieu de la voie reste au loin, au bas de l'écran.
+  const horizon = !espaceDe(route) && !['familier', 'rang', 'voie', 'capsule', 'kumite'].includes(route.nom);
   return (
     <>
+      {horizon && <Horizon etape={etape} />}
       {ecran(donnees)}
       {route.nom !== 'familier' && route.nom !== 'rang' && (
         <Familier force={force} dort={dort} ecran={route.nom} nouveau={nouveau} souffle={souffle} annonce={annonce} />
@@ -345,7 +351,7 @@ export function App() {
 
     const espace = espaceDe(route) ?? 'aujourdhui';
     return (
-      <Coquille actif={espace}>
+      <Coquille actif={espace} etape={etape}>
         <Raccourcis />
         {route.nom === 'aujourdhui' &&
           (langue === 'es' ? (
