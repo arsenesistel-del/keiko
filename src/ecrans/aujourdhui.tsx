@@ -35,7 +35,7 @@ function CarteVoie({ donnees, maintenant }: { donnees: Donnees; maintenant: Date
   const preuve = pr[hache(cleJour(maintenant)) % (pr.length || 1)];
   const [due] = useState(() => capsuleDue(maintenant));
   return (
-    <section class="carte carte-voie">
+    <section class="carte carte-voie" data-perchoir>
       <button class="carte-voie-tete" onClick={() => aller({ nom: 'voie' })}>
         <span class="carte-voie-age" lang="ja" aria-hidden="true">
           {e.age}
@@ -326,7 +326,7 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
       </div>
 
       <h2 class="titre-section">Ta journée</h2>
-      <section class="journee">
+      <section class="journee" data-perchoir>
         <div class={`anneau${a.complet ? ' complet' : ''}`} aria-label="Anneau du jour">
           <svg viewBox="0 0 120 120" aria-hidden="true">
             {[0, 1, 2].map((i) => (

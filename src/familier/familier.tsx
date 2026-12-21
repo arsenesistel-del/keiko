@@ -2,7 +2,7 @@
 // au-dessus des écrans. Il marche sur un « sol » que chaque écran désigne (l'élément marqué
 // data-sol : le 稽古 sur l'accueil, la réponse pendant la séance ; sinon la barre des onglets),
 // et bondit de l'un à l'autre quand on change d'écran. On peut le toucher (il réagit et parle),
-// le caresser (glisser le doigt dessus), le garder appuyé pour ouvrir sa garde-robe ; sur PC il
+// le caresser (glisser le doigt dessus), l'emporter ailleurs (tirer franchement, puis lâcher), le garder appuyé pour ouvrir sa garde-robe ; sur PC il
 // regarde le curseur. Il réagit à la séance : juste, faux, série, micro, clavier, palier, rang.
 
 import { useEffect, useRef, useState } from 'preact/hooks';
@@ -100,6 +100,16 @@ const DIT: Record<string, Replique[]> = {
     ['気持ちいい…', 'Que c’est bon…'],
     ['もっと！', 'Encore !'],
     ['ふふっ', 'Hihi'],
+  ],
+  porte: [
+    ['うわっ！', 'Ouah !'],
+    ['高い高い！', 'Tout là-haut !'],
+    ['どこ行くの？', 'On va où ?'],
+  ],
+  pose: [
+    ['着いた！', 'Arrivé !'],
+    ['ここ、いいね', 'On est bien, ici'],
+    ['もう一回！', 'Encore !'],
   ],
   reveil: [['おはよう！稽古する？', 'Bonjour ! On s’entraîne ?']],
   ecoute: [['聞いてるよ', 'Je t’écoute']],
@@ -241,7 +251,7 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
 
     // ——— L'état du renard (en px CSS) ———
     const s = {
-      x: innerWidth * 0.6,
+      x: innerWidth * 0.74,
       y: -1,
       dir: 1 as 1 | -1,
       cible: innerWidth * 0.5,
@@ -264,7 +274,12 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
       flash: 0,
       emote: null as null | { e: Emote; fin: number },
       sol: null as Element | null,
-      bond: null as null | { x0: number; y0: number; debut: number; duree: number },
+      bond: null as null | { x0: number; y0: number; debut: number; duree: number; arc: number },
+      /** Le perchoir où il s'est posé (ou où on l'a déposé) ; null : le sol de l'écran. */
+      perche: null as Element | null,
+      prochainPerchoir: 14_000,
+      /** On le tient : où est le doigt (px CSS), et son balancement. */
+      porte: null as null | { x: number; y: number; vx: number },
       /** ドロン : caché dans sa fumée jusqu'à ce moment, le temps que l'écran change. */
       cache: 0,
       revient: false,
@@ -470,7 +485,7 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
     addEventListener('keiko-compagnon', surSignal);
 
     // ——— Le toucher ———
-    let appui: { x: number; y: number; debut: number; bouge: number; long: ReturnType<typeof setTimeout> } | null = null;
+    let appui: { x: number; y: number; debut: number; bouge: number; vers: number; long: ReturnType<typeof setTimeout> } | null = null;
     const hit = touche.current!;
     const down = (e: PointerEvent) => {
       e.preventDefault();
@@ -480,6 +495,7 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
         y: e.clientY,
         debut: performance.now(),
         bouge: 0,
+        vers: 0,
         long: setTimeout(() => {
           if (appui && appui.bouge < 30) {
             appui = null;
@@ -491,6 +507,23 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
     };
     const move = (e: PointerEvent) => {
       if (!appui) return;
+      // On l'emporte : le doigt s'éloigne franchement (une caresse, elle, va et vient sur place).
+      if (s.porte) {
+        s.porte.vx += (e.clientX - s.porte.x) * 0.5;
+        s.porte.x = e.clientX;
+        s.porte.y = e.clientY;
+        return;
+      }
+      if (!vivant.current.ecran.startsWith('keiko') && (Math.abs(e.clientY - appui.y) > 38 || Math.abs(e.clientX - appui.x) > 62)) {
+        clearTimeout(appui.long);
+        s.porte = { x: e.clientX, y: e.clientY, vx: 0 };
+        s.action = s.bond = s.mulot = s.balle = null;
+        s.eveil = 60_000;
+        s.calme = 0;
+        emote('exclam', 700);
+        dire('porte', 0.7);
+        return;
+      }
       appui.bouge += Math.abs(e.movementX) + Math.abs(e.movementY);
       if (appui.bouge > 30) {
         clearTimeout(appui.long);
@@ -518,6 +551,11 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
     const up = () => {
       if (!appui) return;
       clearTimeout(appui.long);
+      if (s.porte) {
+        appui = null;
+        lacher();
+        return;
+      }
       const court = performance.now() - appui.debut < 400 && appui.bouge < 30;
       appui = null;
       if (!court) return;
@@ -561,7 +599,10 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
     hit.addEventListener('pointerdown', down);
     hit.addEventListener('pointermove', move);
     hit.addEventListener('pointerup', up);
-    hit.addEventListener('pointercancel', () => (appui = null));
+    hit.addEventListener('pointercancel', () => {
+      if (s.porte) lacher();
+      appui = null;
+    });
     // Sur PC : il tourne la tête vers le curseur quand il passe près.
     const curseur = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse') return;
@@ -620,9 +661,55 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
     addEventListener('scroll', defile, { passive: true });
 
     // ——— Le sol de l'écran ———
+    /** Où il peut se poser en ce moment : le bord des cartes marquées, la barre du bas. */
+    const perchoirs = () =>
+      [...document.querySelectorAll('[data-sol], [data-perchoir], [data-sol-nav], [data-sol-pc]')].filter((el) => {
+        const r = el.getBoundingClientRect();
+        return r.width > 90 && r.top > 84 && r.top < innerHeight - 20;
+      });
+    const tient = (el: Element) => {
+      const r = el.getBoundingClientRect();
+      return el.isConnected && r.width > 0 && r.top > 70 && r.top < innerHeight - 10;
+    };
+    /** Il passe sur un autre perchoir : d'un bond (arc) ou en tombant (arc 0). */
+    const passerSur = (el: Element, x: number, x0: number, y0: number, arc: number) => {
+      const r = el.getBoundingClientRect();
+      const chute = Math.abs(r.top - y0);
+      s.perche = s.sol = el;
+      s.x = s.cible = Math.min(r.right - 26, Math.max(r.left + 26, x));
+      s.dir = s.x >= x0 ? 1 : -1;
+      s.bond = immobile ? null : { x0, y0, debut: s.t, duree: arc ? 520 + chute * 0.5 : Math.min(620, 120 + chute * 1.3), arc };
+      s.pause = 700;
+      s.action = null;
+      s.traces = [];
+    };
+    /** On le lâche : il tombe sur le premier perchoir en dessous (sinon, la barre du bas). */
+    function lacher() {
+      const p = s.porte!;
+      s.porte = null;
+      const tous = perchoirs().sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
+      const dessous = tous.find((el) => {
+        const r = el.getBoundingClientRect();
+        return r.top >= p.y - 6 && p.x > r.left - 10 && p.x < r.right + 10;
+      });
+      const el = dessous ?? tous[tous.length - 1];
+      s.prochainPerchoir = s.t + 22_000;
+      if (el) passerSur(el, p.x, p.x, p.y + 34, 0);
+      emote('note', 1200);
+      dire('pose', 0.6);
+    }
     const trouverSol = (): Element | null => {
+      if (s.perche) {
+        if (tient(s.perche)) return s.perche;
+        s.perche = null;
+      }
       const marque = document.querySelector('[data-sol]');
-      if (marque) return marque;
+      // Sur l'accueil du téléphone, sa place est en bas, près du pouce : sur la carte de la voie,
+      // sinon sur la barre. Il monte de lui-même.
+      if (vivant.current.ecran === 'aujourdhui' && innerWidth < 900 && marque) {
+        const bas = document.querySelector('[data-perchoir]');
+        if (bas && tient(bas)) return bas;
+      } else if (marque) return marque;
       if (innerWidth >= 900) return document.querySelector('[data-sol-pc]');
       return document.querySelector('[data-sol-nav]');
     };
@@ -787,10 +874,30 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
       }
 
       // Le sol.
+      // De temps en temps, il change de perchoir tout seul.
+      if (s.t > s.prochainPerchoir) {
+        s.prochainPerchoir = s.t + 16_000 + Math.random() * 22_000;
+        const libre =
+          !immobile &&
+          !(dort && s.eveil <= 0) &&
+          !s.porte &&
+          !s.bond &&
+          !s.action &&
+          !s.mulot &&
+          !s.balle &&
+          !s.colis.length &&
+          !document.querySelector('.keiko');
+        const autres = libre ? perchoirs().filter((el) => el !== s.sol) : [];
+        if (autres.length && s.sol) {
+          const el = auHasard(autres);
+          const r = el.getBoundingClientRect();
+          passerSur(el, Math.min(r.right - 30, Math.max(r.left + 30, s.x + (Math.random() - 0.5) * 160)), s.x, s.solY, 60);
+        }
+      }
       const sol = trouverSol();
       const rect = sol?.getBoundingClientRect();
       const visible = !!rect && rect.width > 0 && rect.top > 30 && rect.top < innerHeight + 4;
-      if (sol !== s.sol) {
+      if (sol !== s.sol && !s.porte) {
         const ancien = s.sol;
         s.sol = sol;
         // Le même sol (la barre des onglets) : il court. Un autre : ドロン, il disparaît dans sa fumée
@@ -809,7 +916,7 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
         else if (rect) s.cible = Math.min(rect.right - 30, Math.max(rect.left + 30, s.x));
         if (s.revient && rect) s.x = s.ongletX ?? rect.left + rect.width * (0.3 + Math.random() * 0.4);
         s.ongletX = null;
-        if (!s.salue && sol?.classList.contains('heros')) {
+        if (!s.salue && sol && vivant.current.ecran === 'aujourdhui') {
           s.salue = true;
           if (!vivant.current.dort) setTimeout(() => parler.current(salut()), 900);
           // Puis, une fois par jour, ce qu'il a à annoncer (une saison, une tenue presque gagnée).
@@ -940,7 +1047,7 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
         }
       }
       let vitesse = 0;
-      if (!endormi && !s.bond && !immobile) {
+      if (!endormi && !s.bond && !s.porte && !immobile) {
         if (s.action) {
           if (s.action.nom === 'tourne' && Math.floor(s.t / 110) % 2) s.dir = (s.dir * -1) as 1 | -1;
           // Il court après sa queue : demi-tours rapides et petits bonds, puis le vertige.
@@ -979,7 +1086,7 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
         }
       }
       s.cible = Math.min(xmax, Math.max(xmin, s.cible));
-      s.x = Math.min(xmax, Math.max(xmin, s.x));
+      if (!s.porte) s.x = Math.min(xmax, Math.max(xmin, s.x));
       s.vitesse = vitesse;
 
       // Le bond d'un sol à l'autre.
@@ -988,8 +1095,9 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
       if (s.bond) {
         const k = Math.min(1, (s.t - s.bond.debut) / s.bond.duree);
         x = s.bond.x0 + (s.x - s.bond.x0) * k;
-        y = s.bond.y0 + (solY - s.bond.y0) * k - Math.sin(k * Math.PI) * 70;
+        y = s.bond.y0 + (solY - s.bond.y0) * (s.bond.arc ? k : k * k) - Math.sin(k * Math.PI) * s.bond.arc;
         if (k >= 1) {
+          s.sautMax = s.bond.arc ? 420 : 620;
           s.bond = null;
           eclats(6, ['#ffffff', pelage.c.Y]);
         }
@@ -997,6 +1105,13 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
       if (s.regard && s.t < s.regard.jusqua && !s.bond && s.pause > 0) s.dir = s.regard.x >= s.x ? 1 : -1;
       else if (s.regard && s.t >= s.regard.jusqua) s.regard = null;
       if (s.saut > 0) y -= Math.sin((1 - s.saut / s.sautMax) * Math.PI) * s.hautSaut * ECHELLE;
+      if (s.porte) {
+        // Tenu par la peau du cou : il pend sous le doigt et se balance.
+        s.porte.vx *= Math.pow(0.992, dt);
+        x = s.x = s.porte.x;
+        y = s.porte.y + 34;
+        if (Math.abs(s.porte.vx) > 5) s.dir = s.porte.vx > 0 ? 1 : -1;
+      }
       s.y = y;
       s.solY = solY;
       // L'atterrissage : un instant écrasé, un peu de poussière.
@@ -1008,30 +1123,34 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
       s.etaitEnLair = enLair;
 
       const galope = vitesse > 0 && s.joie > 0;
-      const pose: Pose = endormi
-        ? 'couche'
-        : s.atterrit > 0
-          ? 'accroupi'
-          : s.bond || s.saut > 0
-            ? 'saut'
-            : s.action?.nom === 'courbette'
-              ? 'courbette'
-              : s.action?.nom === 'assis' ||
-                  s.action?.nom === 'baille' ||
-                  s.action?.nom === 'triste' ||
-                  s.action?.nom === 'ecoute' ||
-                  s.action?.nom === 'kon' ||
-                  s.action?.nom === 'lit'
-                ? 'assis'
-                : s.action?.nom === 'renifle' || s.action?.nom === 'creuse'
-                  ? 'renifle'
-                  : galope
-                    ? Math.floor(s.t / 85) % 2
-                      ? 'galop1'
-                      : 'galop2'
-                    : vitesse > 0 && Math.floor(s.t / 150) % 2
-                      ? 'marche'
-                      : 'debout';
+      const pose: Pose = s.porte
+        ? Math.floor(s.t / 180) % 2
+          ? 'leve'
+          : 'porte'
+        : endormi
+          ? 'couche'
+          : s.atterrit > 0
+            ? 'accroupi'
+            : s.bond || s.saut > 0
+              ? 'saut'
+              : s.action?.nom === 'courbette'
+                ? 'courbette'
+                : s.action?.nom === 'assis' ||
+                    s.action?.nom === 'baille' ||
+                    s.action?.nom === 'triste' ||
+                    s.action?.nom === 'ecoute' ||
+                    s.action?.nom === 'kon' ||
+                    s.action?.nom === 'lit'
+                  ? 'assis'
+                  : s.action?.nom === 'renifle' || s.action?.nom === 'creuse'
+                    ? 'renifle'
+                    : galope
+                      ? Math.floor(s.t / 85) % 2
+                        ? 'galop1'
+                        : 'galop2'
+                      : vitesse > 0 && Math.floor(s.t / 150) % 2
+                        ? 'marche'
+                        : 'debout';
       if (galope && Math.random() < 0.15) poussiere(1, s.dir);
       s.pose = pose;
       const yeux: Yeux =
@@ -1159,7 +1278,7 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
       }
       s.traces = s.traces.filter((tr) => s.t - tr.t < 5000).slice(-40);
       for (const tr of s.traces) dessinerTrace(ctx, tr.x, tr.y, s.t - tr.t, soir);
-      if (!s.bond) dessinerOmbre(ctx, cx, sy, (s.solY - y) / ECHELLE, soir);
+      if (!s.bond && !s.porte) dessinerOmbre(ctx, cx, sy, (s.solY - y) / ECHELLE, soir);
       dessinerFeux(false);
 
       if (s.flash > 0) {
@@ -1261,20 +1380,23 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
           [(boite.x + 4) * ECHELLE, (boite.y + boite.h * 0.8) * ECHELLE],
           [(boite.x + boite.w - 4) * ECHELLE, (boite.y + boite.h * 0.5) * ECHELLE],
         ];
-        s.gene = points.some(([px, py]) => {
-          const el = document.elementFromPoint(px, py);
-          return (
-            !!el && !el.closest('.familier, [data-sol], [data-sol-nav], [data-sol-pc]') && !!el.closest('button, a, input, textarea, select, label')
-          );
-        });
+        // En séance, il s'efface devant tout ce qui se touche. Ailleurs, on peut toujours l'attraper,
+        // sauf devant le bouton principal et les champs.
+        const devant = (sel: string) =>
+          points.some(([px, py]) => {
+            const el = document.elementFromPoint(px, py);
+            return !!el && !el.closest('.familier, [data-sol-nav], [data-sol-pc]') && !!el.closest(sel);
+          });
+        const masque = devant('button:not(.vue), a, input, textarea, select, label');
+        s.gene = !s.porte && (s.enSeance ? masque : devant('.lancer, .principal, input, textarea, select'));
         hit.style.pointerEvents = '';
         // Et il va voir plus loin s'il trouve une place libre.
-        if (s.gene && !s.action && s.pause > 0 && rect) {
+        if (masque && !s.action && s.pause > 0 && rect) {
           s.pause = 0;
           s.cible = xmin + Math.random() * (xmax - xmin);
         }
       }
-      c.style.opacity = s.gene ? '0.45' : '1';
+      c.style.opacity = s.gene ? '0.6' : '1';
 
       // La zone qu'on peut toucher, et la bulle.
       hit.style.display = s.gene ? 'none' : 'block';
@@ -1325,7 +1447,7 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
   return (
     <div class="familier" aria-hidden="true">
       <canvas ref={toile} class="familier-toile" />
-      <div ref={touche} class="familier-touche" title="Touche-le, caresse-le, ou garde le doigt appuyé pour sa garde-robe" />
+      <div ref={touche} class="familier-touche" title="Touche-le, caresse-le, déplace-le, ou garde le doigt appuyé pour sa garde-robe" />
       {replique && (
         <div
           ref={bulle}

@@ -7,6 +7,7 @@ import './finition.css';
 import './kumite.css';
 import './interface.css';
 import './voie.css';
+import './monde.css';
 import { installerEncre } from './ui/encre';
 
 // La nouvelle version s'installe d'elle-même : on la cherche au lancement, au retour sur

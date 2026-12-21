@@ -16,6 +16,7 @@ import type { Donnees } from '../stockage';
 import { Fautes } from './fautes';
 import { BandeRang, Compteur } from '../ui/rang';
 import { compagnonActif, reglerCompagnon } from '../familier/formes';
+import { JoursEncre } from '../ui/jours-encre';
 import { force } from '../rang';
 import { ReglageIA } from './reglage-ia';
 import { iaActive } from '../ia';
@@ -70,12 +71,7 @@ export function Carnet({ donnees, maintenant, preference, setPreference, importe
 
       <BandeRang force={force(donnees.cartes)} />
 
-      <button class="defi-mini carnet-semaine" onClick={() => aller({ nom: 'semaine' })}>
-        <span lang="ja">週</span> Ta semaine : le défi, les écarts, huit semaines en courbe
-        <i aria-hidden="true">›</i>
-      </button>
-
-      <section class="tuiles">
+      <section class="tuiles" data-perchoir>
         <div class="tuile">
           <span lang="ja">型</span>
           <b>
@@ -131,6 +127,13 @@ export function Carnet({ donnees, maintenant, preference, setPreference, importe
         </div>
       </section>
 
+      <JoursEncre journal={donnees.journal} maintenant={maintenant} />
+
+      <button class="defi-mini carnet-semaine" onClick={() => aller({ nom: 'semaine' })}>
+        <span lang="ja">週</span> Ta semaine : le défi, les écarts, huit semaines en courbe
+        <i aria-hidden="true">›</i>
+      </button>
+
       <section class="bloc">
         <h2 class="section-titre">
           <span lang="ja">誤</span> Carnet de fautes
@@ -139,23 +142,14 @@ export function Carnet({ donnees, maintenant, preference, setPreference, importe
       </section>
 
       <section class="bloc">
-        <h2 class="section-titre">
-          <span lang="ja">道</span> Tous les outils
-        </h2>
-        <p class="doux">
-          La séance du jour prend déjà le meilleur de chacun. Ici, pour y aller à la main : dictée, mains libres, vidéo, article, journal,
-          conversations, Saga.
-        </p>
-        <button class="secondaire large" onClick={() => aller({ nom: 'outils' })}>
-          Ouvrir les outils
-        </button>
-      </section>
-
-      <section class="bloc">
-        <h2 class="section-titre">
-          <span lang="ja">設定</span> Réglages
-        </h2>
         <div class="reglages-liste">
+          <button class="ligne-reglage" onClick={() => aller({ nom: 'outils' })}>
+            <span lang="ja">道</span>
+            <span>
+              <b>Ouvrir les outils</b>
+              <small>Dictée, mains libres, vidéo, article, journal, conversations, Saga</small>
+            </span>
+          </button>
           <button class="ligne-reglage" onClick={() => aller({ nom: 'familier' })}>
             <span lang="ja">狐</span>
             <span>

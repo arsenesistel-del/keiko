@@ -4,46 +4,62 @@
 
 import type { Particule, Pelage } from './garde-robe';
 
-export type Pose = 'debout' | 'marche' | 'saut' | 'couche' | 'assis' | 'renifle' | 'accroupi' | 'galop1' | 'galop2' | 'courbette' | 'patte' | 'leve';
+export type Pose =
+  | 'debout'
+  | 'marche'
+  | 'saut'
+  | 'couche'
+  | 'assis'
+  | 'renifle'
+  | 'accroupi'
+  | 'galop1'
+  | 'galop2'
+  | 'courbette'
+  | 'patte'
+  | 'leve'
+  | 'porte';
 export type Yeux = 'ouverts' | 'fermes' | 'heureux';
 export type Oreilles = 'normales' | 'dressees' | 'basses';
 export type Emote = 'coeur' | 'exclam' | 'question' | 'note' | 'zz' | 'goutte' | 'etoile' | 'colere';
 
 // Les sprites, tournés vers la droite. 22 × 16 ; les pattes touchent la dernière ligne.
+// La tête, de trois quarts : oreilles à pointe sombre, arête droite, truffe au bout du museau,
+// joue blanche qui remonte vers l'oreille. L'œil fait deux pixels de haut.
 const TETE = [
-  '...............B...B..',
-  '..............BR..BR..',
+  '..............D....D..',
+  '..............BR..RB..',
   '..............BBBBBB..',
-  '.............BBBBBBBB.',
-  '.............BBBBEBBBB',
-  '.............BBBBBWWWN',
-  '..............WWWWWW..',
-  '....BBBBBBBBBBWWWWW...',
-  '...BBBBMMBBBBBBWWWW...',
-  '...BBBBBMMBBBBBBWW....',
+  '.............BBBBEBBB.',
+  '.............BBBBEBBBN',
+  '.............WBBBWWWW.',
+  '..............WWWWW...',
+  '....BBBBBBBBBBDWWW....',
+  '...BBBBMMBBBBBBWWW....',
+  '...BBBBBMMBBBBBBW.....',
   '...BBBBBBBBBBBBBB.....',
   '....BBBBBBBBBBBBB.....',
 ];
 const VIDE = '......................';
 const SPRITES: Record<Pose, string[]> = {
-  debout: [...TETE, '....BB.BB.....BB.BB...', '....BB.BB.....BB.BB...', '....BB.BB.....BB.BB...', '....DD.DD.....DD.DD...'],
-  marche: [...TETE, '....BB.BB.....BB.BB...', '...BB...BB...BB...BB..', '..BB.....BB.BB.....BB.', '..DD.....DD.DD.....DD.'],
+  debout: [...TETE, '....BB.BB....BB.BB....', '....BB.BB....BB.BB....', '....DD.DD....DD.DD....', '....DD.DD....DD.DD....'],
+  marche: [...TETE, '....BB.BB....BB.BB....', '...BB...BB..BB...BB...', '..DD.....DDDD.....DD..', '..DD.....DDDD.....DD..'],
   saut: [...TETE, '...BBB.......BBBB.....', '..BB..........BB......', '.DD..........DD.......', VIDE],
+  // Couché : le dos rond, la même tête que debout, posée sur les pattes de devant.
   couche: [
     ...Array.from({ length: 8 }, () => VIDE),
-    '...............B...B..',
-    '..............BR..BR..',
-    '..............BBBBBB..',
-    '....BBBBBBBBBBBBEBBBB.',
-    '...BBBBMMBBBBBBBBBWWN.',
-    '...BBBBBMMBBBBBBBWWW..',
-    '...BBBBBBBBBBBBBBBB...',
-    '....DDDDBBBBBBDDDD....',
+    '..............D....D..',
+    '..............BR..RB..',
+    '.....BBBBBB...BBBBBB..',
+    '...BBBBBBBBBBBBBBEBBB.',
+    '...BBBMMBBBBBBBBBEBBBN',
+    '...BBBBMMBBBBWBBBWWWW.',
+    '...BBBBBBBBBBBWWWWW...',
+    '....DDDBBBBBBDDDDDD...',
   ],
   assis: [
     ...TETE.slice(0, 7),
-    '...........BBBWWWWW...',
-    '..........BBBBBWWWW...',
+    '...........BBBDWWW....',
+    '..........BBBBBWWW....',
     '.........BBMMBBBWW....',
     '........BBBBMMBBB.....',
     '.......BBBBBBBBBB.....',
@@ -61,11 +77,12 @@ const SPRITES: Record<Pose, string[]> = {
   courbette: [],
   patte: [],
   leve: [],
+  porte: [],
 };
 // La courbette (on joue ?) : l'avant du corps se baisse de trois lignes, l'arrière reste haut.
 SPRITES.courbette = SPRITES.debout.map((ligne, y) => {
   const avant = y >= 3 ? SPRITES.debout[y - 3].slice(11) : '...........';
-  return ligne.slice(0, 11) + (y === 15 ? '...DD.DD...' : avant);
+  return ligne.slice(0, 11) + (y === 15 ? '..DD.DD....' : avant);
 });
 // お手 : assis, une patte avant levée et tendue.
 SPRITES.patte = SPRITES.assis.map((ligne, y) => {
@@ -79,14 +96,16 @@ SPRITES.leve = [
   VIDE,
   VIDE,
   ...TETE.slice(0, 7),
-  '...........BBBWWWWW...',
-  '..........BBBBBWWWW.B.',
-  '..........BBMMBBWW..D.',
+  '...........BBBDWWW....',
+  '..........BBBBBWWWBB..',
+  '..........BBMMBBWW.D..',
   '..........BBBMMBBB....',
   '...........BBBBBB.....',
   '...........BB..BB.....',
   '...........DD..DD.....',
 ];
+// Tenu par la peau du cou : comme debout, mais les pattes pendent.
+SPRITES.porte = SPRITES.leve.map((ligne, y) => (y === 14 ? '..........BB....BB....' : y === 15 ? '..........DD....DD....' : ligne));
 // Renifler : la tête descend de deux lignes.
 SPRITES.renifle = SPRITES.debout.map((ligne, y) => ligne.slice(0, 13) + (y < 2 ? '.........' : y < 9 ? TETE[y - 2].slice(13) : ligne.slice(13)));
 
@@ -106,6 +125,7 @@ const ATTACHE: Record<Pose, { x: number; y: number; bas?: boolean }> = {
   courbette: { x: 4, y: 8 },
   patte: { x: 7, y: 13, bas: true },
   leve: { x: 10, y: 13, bas: true },
+  porte: { x: 10, y: 13, bas: true },
 };
 /** Décalage de la tête (pour les accessoires), selon la pose. */
 const TETE_DY: Record<Pose, number> = {
@@ -114,13 +134,14 @@ const TETE_DY: Record<Pose, number> = {
   saut: 0,
   assis: 0,
   renifle: 2,
-  couche: 7,
+  couche: 8,
   accroupi: 1,
   galop1: 0,
   galop2: 0,
   courbette: 3,
   patte: 0,
   leve: 2,
+  porte: 2,
 };
 
 export const QUEUES = [0, 1, 2, 3, 4, 5, 7, 9];
@@ -161,6 +182,28 @@ export interface Renard {
   /** Salto : quarts de tour (0 à 3), autour du centre du corps. */
   tourne?: number;
 }
+
+const rvb = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+const memoMelange = new Map<string, string>();
+/** Le mélange de deux couleurs #rrggbb (k = part de la seconde). */
+function melange(a: string, b: string, k: number): string {
+  if (a.length !== 7 || b.length !== 7) return a;
+  const cle = a + b + k;
+  let c = memoMelange.get(cle);
+  if (!c) {
+    const [x, y] = [rvb(a), rvb(b)];
+    c = `#${x
+      .map((v, i) =>
+        Math.round(v + (y[i] - v) * k)
+          .toString(16)
+          .padStart(2, '0'),
+      )
+      .join('')}`;
+    memoMelange.set(cle, c);
+  }
+  return c;
+}
+const clarte = (c: string) => (c.length === 7 ? rvb(c).reduce((n, v) => n + v, 0) / 765 : 0.5);
 
 export function couleurs(p: Pelage, soir: boolean, etape: number) {
   const c = { ...p.c, ...(soir ? p.soir : {}), R: '#d0452b' } as Record<string, string>;
@@ -218,7 +261,7 @@ export function dessinerRenard(r: Renard): { x: number; y: number; w: number; h:
     const uy = -Math.sin(theta);
     const niji = pelage.id === 'niji';
     const teinte = (k: number) => Math.round((t / 8 + q * 40 + k * 120) % 360);
-    const bord = niji ? `hsl(${teinte(0)} 60% 38%)` : q % 2 ? pal.D : pal.B;
+    const bord = niji ? `hsl(${teinte(0)} 60% 38%)` : q % 2 ? pal.D : melange(pal.B, pal.D, 0.45);
     const points: [number, number, number, string][] = [];
     for (let k = 0; k <= 1.001; k += 0.05) {
       const plie = Math.sin(k * Math.PI) * 2.4 + k * k * 2.2;
@@ -241,14 +284,37 @@ export function dessinerRenard(r: Renard): { x: number; y: number; w: number; h:
   // Le corps.
   const sprite = SPRITES[pose];
   const clin = Math.floor(t / 3000) % 7 === 6 && t % 3000 < 160;
+  const clos = r.yeux === 'fermes' || r.yeux === 'heureux' || clin;
+  // La lumière vient d'en haut : l'échine s'éclaire, le ventre s'assombrit.
+  const clair = melange(pal.B, '#ffffff', 0.17);
+  const sombre = melange(pal.B, pal.D, 0.42);
+  const plein = (x: number, y: number) => (sprite[y]?.[x] ?? '.') !== '.';
+  // Un trait d'ombre détache le corps des queues qui passent derrière.
+  if (pelage.id !== 'niji')
+    sprite.forEach((ligne, y) =>
+      [...ligne].forEach((ch, x) => {
+        if (ch === '.') return;
+        for (const [i, j] of [
+          [1, 0],
+          [-1, 0],
+          [0, -1],
+        ]) {
+          const X = Math.round(ox + vers(x + i));
+          if (!plein(x + i, y + j) && px.has((Math.round(oy) + y + j) * W + X)) s(x + i, y + j, melange(pal.B, pal.D, 0.75));
+        }
+      }),
+    );
   sprite.forEach((ligne, y) =>
     [...ligne].forEach((ch, x) => {
       if (ch === '.') return;
       if (r.oreilles === 'basses' && y === TETE_DY[pose] && pose !== 'couche') return;
       let col = pal[ch] ?? pal.B;
       if (ch === 'E') {
-        if (r.yeux === 'fermes' || r.yeux === 'heureux' || clin) col = pal.D;
-        if (pose === 'couche' && r.yeux !== 'ouverts') col = pal.D;
+        if (clos) col = pal.B;
+      }
+      if (ch === 'B') {
+        if (y < 12 && !plein(x, y - 1)) col = clair;
+        else if (y >= 9 && y < 14 && !plein(x, y + 1)) col = sombre;
       }
       // Pelages vivants : étoiles qui clignent, flammes qui courent.
       if (ch === 'B' && pelage.particule === 'etoiles' && Math.sin(t / 200 + x * 7.3 + y * 3.1) > 0.97) col = '#ffffff';
@@ -274,12 +340,20 @@ export function dessinerRenard(r: Renard): { x: number; y: number; w: number; h:
     }),
   );
   if (r.oreilles === 'dressees' && pose !== 'couche') {
-    s(15, -1 + TETE_DY[pose], pal.B);
-    s(19, -1 + TETE_DY[pose], pal.B);
+    s(14, -1 + TETE_DY[pose], pal.D);
+    s(14, TETE_DY[pose], pal.B);
+    s(19, TETE_DY[pose], pal.B);
+    s(19, -1 + TETE_DY[pose], pal.D);
   }
-  if (r.yeux === 'heureux') {
-    s(17, 3 + TETE_DY[pose], pal.D);
-    s(16, 5 + TETE_DY[pose], '#ff8fa8');
+  if (clos) {
+    // Fermés : un petit arc ; heureux : l'arc à l'envers, et du rose aux joues.
+    const cil = clarte(pal.B) < 0.35 ? pal.E : melange(pal.D, '#1a120c', 0.45);
+    const dy = TETE_DY[pose];
+    const joie = r.yeux === 'heureux';
+    s(16, (joie ? 4 : 3) + dy, cil);
+    s(17, (joie ? 3 : 4) + dy, cil);
+    s(18, (joie ? 4 : 3) + dy, cil);
+    if (joie) s(16, 5 + dy, '#ff8fa8');
   }
 
   accessoires(r, s, pal, TETE_DY[pose], r.tenue);

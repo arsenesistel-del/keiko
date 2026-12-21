@@ -15,6 +15,7 @@
     "prebuild": "node scripts/dict.mjs",
     "check:kumite": "node scripts/check-kumite.mjs",
     "check:voie": "node scripts/vue-voie.mjs",
+    "check:renard": "node scripts/check-renard.mjs",
     "check:es": "node scripts/check-es.mjs",
     "check:voix": "node scripts/check-voix.mjs",
     "check:oral": "node scripts/check-oral.mjs"

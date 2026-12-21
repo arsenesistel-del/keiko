@@ -3,6 +3,7 @@
 import type { ComponentChildren } from 'preact';
 import { signaler } from '../familier/familier';
 import { aller, type Espace } from '../route';
+import { Bande } from './scene';
 import { useLangue } from '../langue';
 
 /** En espagnol, les onglets changent de nom (les kanji restent la marque de l'appli). */
@@ -14,11 +15,11 @@ export const ESPACES: { id: Espace; ja: string; fr: string }[] = [
   { id: 'carnet', ja: '記', fr: 'Carnet' },
 ];
 
-export function Coquille({ actif, children }: { actif: Espace; children: ComponentChildren }) {
+export function Coquille({ actif, etape, children }: { actif: Espace; etape: number; children: ComponentChildren }) {
   const langue = useLangue();
   return (
     <div class="coquille">
-      <nav class="navigation" aria-label="Espaces" data-sol-nav>
+      <nav class="navigation" aria-label="Espaces" data-sol-nav style={{ '--i': String(ESPACES.findIndex((e) => e.id === actif)) }}>
         <p class="marque" lang="ja" aria-hidden="true">
           稽古
         </p>
@@ -45,7 +46,10 @@ export function Coquille({ actif, children }: { actif: Espace; children: Compone
           <kbd>?</kbd> raccourcis
         </p>
       </nav>
-      <div class="contenu">{children}</div>
+      <div class="contenu">
+        {actif !== 'aujourdhui' && <Bande etape={etape} />}
+        {children}
+      </div>
     </div>
   );
 }
