@@ -25,7 +25,7 @@ function note(c: AudioContext, freq: number, debut: number, duree: number, volum
   o.stop(c.currentTime + debut + duree + 0.05);
 }
 
-const vibrer = (ms: number | number[]) => {
+export const vibrer = (ms: number | number[]) => {
   if (sonActif()) navigator.vibrate?.(ms);
 };
 

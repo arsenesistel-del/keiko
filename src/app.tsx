@@ -8,6 +8,7 @@ import { ArticleRiho } from './ecrans/article';
 import { DicteeEcran } from './ecrans/dictee';
 import { Journal } from './ecrans/journal';
 import { Kumite } from './ecrans/kumite';
+import { Recit } from './ecrans/recit';
 import { CoursEnregistreEcran } from './ecrans/cours';
 import { Trajet } from './ecrans/trajet';
 import { EcouteVideo } from './ecrans/video';
@@ -270,6 +271,19 @@ export function App() {
           riho={route.riho}
           donnees={donnees}
           setDonnees={setDonnees}
+          changerJournee={changerJournee}
+          onFin={() => {
+            setMaintenant(new Date());
+            setTimeout(lancerSynchro, 0);
+            retour();
+          }}
+        />
+      );
+
+    if (route.nom === 'recit')
+      return (
+        <Recit
+          donnees={donnees}
           changerJournee={changerJournee}
           onFin={() => {
             setMaintenant(new Date());
