@@ -18,6 +18,7 @@ import { EXERCICES_AISANCE, exercicesAisance, AISANCE_PAR_SEANCE } from './aisan
 import { DUREES, dureeChoisie, type Duree } from './lecon';
 import { EXERCICES_RANDORI, exercicesRandori } from './randori';
 import { etapeVoie, ETAPES_VOIE } from './voie';
+import { composerRafale, type PhraseRafale } from './rafale';
 
 // Les exercices pour rester en japonais : connus du moteur dès le départ, pour que leurs révisions reviennent.
 enregistrer([...EXERCICES_AISANCE, ...EXERCICES_RANDORI]);
@@ -83,6 +84,14 @@ export function avecEcoute(items: Item[], phrases: PhraseDictee[]): Item[] {
   return res;
 }
 
+/** Glisse la rafale aux deux tiers de la leçon, quand il y a de quoi la remplir. */
+export function avecRafale(items: Item[], phrases: PhraseRafale[]): Item[] {
+  if (items.length < 6 || phrases.length < 4) return items;
+  const res = [...items];
+  res.splice(Math.round((items.length * 2) / 3), 0, { type: 'rafale', phrases });
+  return res;
+}
+
 /** Glisse le passage vidéo du jour vers la fin, avant les deux derniers exercices. */
 export function avecVideo(items: Item[], choix: { video: VideoSuivie; n: number } | null): Item[] {
   if (!choix || items.length < 4) return items;
@@ -119,6 +128,15 @@ export function suggestionDuJour(m: Date, d: Pick<Donnees, 'riho'>, j: Journee |
       nom: 'Le nouvel article de Riho',
       dit: 'Il sort le lundi : prépare-le',
       couleur: 'ai',
+    };
+  // 4・3・2 : mardi (jour creux), vendredi (la veille du cours de Riho) et dimanche. Il faut l'IA pour le bilan.
+  if (kumite && !j?.recits && (jourSemaine === 2 || jourSemaine === 5 || jourSemaine === 0))
+    return {
+      route: { nom: 'recit' },
+      ja: '四三二',
+      nom: 'Raconter trois fois',
+      dit: 'Une histoire en 90, 60 puis 45 secondes',
+      couleur: 'sakura',
     };
   if (recent && jourSemaine >= 2 && jourSemaine <= 5)
     return {
@@ -188,5 +206,8 @@ export function composerSeance(
   });
   // 聞 Répète retiré de la leçon le 16/12 (Arsène : phrases sans contexte, ça passe à l'oreille, peu utile).
   // avecEcoute reste pour un futur exercice d'écoute mieux pensé.
-  return o.focus || o.ecoute === false ? items : avecVideo(items, passageDuJour(o.videos ?? []));
+  if (o.focus || o.ecoute === false) return items;
+  // 瞬間作文 : une rafale par leçon (et par bonus), au micro comme au clavier.
+  const rafale = composerRafale(d.cartes, `${cleJour(maintenant)}${o.encore ? '+' : ''}${j?.bonus ?? 0}`);
+  return avecVideo(avecRafale(items, rafale), passageDuJour(o.videos ?? []));
 }

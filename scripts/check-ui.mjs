@@ -4,7 +4,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { preview } from 'vite';
 import { apkgEssai, PHRASES_ESSAI } from './apkg-essai.mjs';
-import { lancer } from './chrome.mjs';
+import { lancer, passerRafale } from './chrome.mjs';
 
 const serveur = await preview({ preview: { port: 4173, strictPort: true } });
 const base = 'http://localhost:4173/';
@@ -65,6 +65,7 @@ for (const [nom, taille] of Object.entries(formats)) {
 
     let tours = 0;
     while (!(await page.$('.fin, .lecon-finie')) && tours++ < 60) {
+      if (await passerRafale(page)) continue;
       if (await page.$('.presentation')) {
         await page.click("text=C'est parti");
         continue;

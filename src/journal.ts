@@ -29,6 +29,15 @@ export interface Journee {
   bonus?: number;
   /** L'espagnol, à part : sa leçon, ses exercices. */
   es?: JourneeEs;
+  /** 瞬間作文 Phrases dites en rafale, justes, justes commencées en moins de 3 s, et temps avant de parler (ms). */
+  rafales?: number;
+  rafalesJustes?: number;
+  rafalesReflexes?: number;
+  rafaleTemps?: number[];
+  /** 4・3・2 faits ; vitesse du 3e tour (kana/min, le meilleur du jour) et sa part de français (0 à 1). */
+  recits?: number;
+  recitDebit?: number;
+  recitFrancais?: number;
   /** Temps avant de commencer à répondre (ms), réponses justes. */
   reactions?: number[];
 }
@@ -49,12 +58,12 @@ export const MINIMUM_KEIKO = TAILLE_SEANCE;
 
 export function anneau(j: Journee | undefined) {
   // Un round de 組手, c'est une vraie séance d'oral : il remplit la part de Keiko.
-  const keiko = j?.kumite || j?.lecon ? 1 : Math.min(1, (j?.cartes ?? 0) / MINIMUM_KEIKO);
+  const keiko = j?.kumite || j?.lecon || j?.recits ? 1 : Math.min(1, (j?.cartes ?? 0) / MINIMUM_KEIKO);
   return { anki: !!j?.anki, saga: !!j?.saga, keiko, complet: !!j?.anki && !!j?.saga && keiko >= 1 };
 }
 
 export const estPratique = (j: Journee | undefined) =>
-  !!j && (j.cartes > 0 || (j.es?.cartes ?? 0) > 0 || !!j.kumite || !!j.anki || !!j.saga || !!j.video || !!j.texte);
+  !!j && (j.cartes > 0 || (j.es?.cartes ?? 0) > 0 || !!j.kumite || !!j.recits || !!j.anki || !!j.saga || !!j.video || !!j.texte);
 
 export function totaux(journal: Record<string, Journee>) {
   const jours = Object.values(journal);

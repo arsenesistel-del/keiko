@@ -26,6 +26,8 @@ export type Route =
   | { nom: 'familier' }
   | { nom: 'kumite'; riho?: boolean }
   | { nom: 'cours' }
+  /** 4・3・2 : raconter trois fois, de plus en plus vite. */
+  | { nom: 'recit' }
   /** La lección d'espagnol (ou une structure seule, ou du bonus). */
   | { nom: 'es'; focus?: string; encore?: boolean };
 
@@ -51,6 +53,7 @@ export function lire(hash: string): Route {
     case 'capsule':
     case 'familier':
     case 'cours':
+    case 'recit':
       return { nom: a };
     case 'es':
       if (!ESPAGNOL_ACTIF) return { nom: 'aujourdhui' };
@@ -192,6 +195,7 @@ export const espaceDe = (r: Route): Espace | null =>
           r.nom === 'capsule' ||
           r.nom === 'familier' ||
           r.nom === 'kumite' ||
-          r.nom === 'cours'
+          r.nom === 'cours' ||
+          r.nom === 'recit'
         ? null
         : r.nom;

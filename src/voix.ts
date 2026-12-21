@@ -38,7 +38,8 @@ export function listeVoix(forcer = false): Promise<ListeVoix | null> {
     liste = fetch(`${SERVEUR}/voix/liste`, { headers: entetes(), signal: AbortSignal.timeout(10_000) })
       .then(async (r) => {
         if (r.status === 503) indisponible = true;
-        return r.ok ? ((await r.json()) as ListeVoix) : null;
+        const l = r.ok ? ((await r.json()) as ListeVoix) : null;
+        return Array.isArray(l?.voix) ? l : null;
       })
       .catch(() => null);
   return liste;

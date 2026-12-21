@@ -11,7 +11,7 @@ import { LecteurCapsule } from '../ui/lecteur-capsule';
 import { Traits } from '../ui/ornements';
 import { Paysage } from '../ui/paysage';
 import { Compteur } from '../ui/rang';
-import { atteint, etapeVoie, ETAPES_VOIE, mesurer, montee, partCritere, preuves, projection, vitesse, type Critere, type Mesures, type Preuve } from '../voie';
+import { atteint, debit, etapeVoie, ETAPES_VOIE, mesurer, montee, partCritere, preuves, projection, vitesse, type Critere, type Mesures, type Preuve } from '../voie';
 
 const nb = (n: number) => n.toLocaleString('fr-FR');
 const jourCourt = (k: string) => new Date(`${k}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
@@ -143,6 +143,9 @@ export function VoieEcran({ donnees, maintenant }: { donnees: Donnees; maintenan
   const proj = useMemo(() => projection(donnees, maintenant), [donnees.cartes, donnees.journal]);
   const pr = useMemo(() => preuves(donnees), [donnees.cartes, donnees.fautes]);
   const v = useMemo(() => vitesse(donnees), [donnees.journal]);
+  const plusVite = v && v.maintenant < v.avant ? v : null;
+  const db = useMemo(() => debit(donnees), [donnees.journal]);
+  const plusFluide = db && db.maintenant > db.avant ? db : null;
   const [toutes, setToutes] = useState(false);
   const [capsules, setCapsules] = useState<Capsule[]>([]);
   const rouleau = useRef<HTMLDivElement>(null);
@@ -240,7 +243,7 @@ export function VoieEcran({ donnees, maintenant }: { donnees: Donnees; maintenan
         )}
       </section>
 
-      {(pr.length > 0 || (v && v.maintenant < v.avant)) && (
+      {(pr.length > 0 || plusVite || plusFluide) && (
         <section class="carte preuves">
           <h2 class="voie-titre">
             Tes preuves
@@ -250,9 +253,14 @@ export function VoieEcran({ donnees, maintenant }: { donnees: Donnees; maintenan
               </em>
             )}
           </h2>
-          {v && v.maintenant < v.avant && (
+          {plusVite && (
             <p class="preuve-vitesse">
-              Avant de parler, tu prenais <b>{nb(v.avant)} s</b> au début. Maintenant, <b>{nb(v.maintenant)} s</b>.
+              Avant de parler, tu prenais <b>{nb(plusVite.avant)} s</b> au début. Maintenant, <b>{nb(plusVite.maintenant)} s</b>.
+            </p>
+          )}
+          {plusFluide && (
+            <p class="preuve-vitesse">
+              Quand tu racontes, tu es passé de <b>{nb(plusFluide.avant)}</b> à <b>{nb(plusFluide.maintenant)} kana par minute</b>.
             </p>
           )}
           {pr.length > 0 && <p class="doux">Des phrases que tu as ratées, puis réussies sans aucun indice.</p>}

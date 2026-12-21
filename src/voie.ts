@@ -284,3 +284,11 @@ export function vitesse(d: Pick<Donnees, 'journal'>): { avant: number; maintenan
   const med = (t: number[]) => Math.round([...t].sort((a, b) => a - b)[Math.floor(t.length / 2)] / 100) / 10;
   return { avant: med(r.slice(0, 40)), maintenant: med(r.slice(-40)) };
 }
+
+/** 四三二 : le débit de la dernière version de ses récits, le premier jour face au plus récent (kana par minute). */
+export function debit(d: Pick<Donnees, 'journal'>): { avant: number; maintenant: number } | null {
+  const r = Object.keys(d.journal)
+    .sort()
+    .flatMap((k) => (d.journal[k].recitDebit ? [Math.round(d.journal[k].recitDebit!)] : []));
+  return r.length < 3 ? null : { avant: r[0], maintenant: r[r.length - 1] };
+}

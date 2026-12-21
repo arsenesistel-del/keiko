@@ -260,3 +260,20 @@ Une séance par fil, sur sa branche, fusionnée dans `main` à la fin. À partir
 | 16 | Revue générale après un mois d'usage | Ses retours |
 | 17 à 20 | Espagnol : moteur multilingue, kata espagnols, conversations | Son niveau actuel |
 | 21 et plus | Ce que l'usage demande | |
+
+## 19. La voie (21/12) : comment Keiko évolue
+
+Question d'Arsène (19/12) : qu'est-ce que l'appli apporte dans le temps, est-ce que ça diffère de Duolingo ? Réponse : **守破離**. Suivre la forme, s'en détacher, la quitter. Keiko aide de moins en moins, et ça se mesure.
+
+| Étape | Lieu | Pour la passer | 乱取り par leçon |
+| --- | --- | --- | --- |
+| 1 守 | 里 Le village | 10 structures commencées, 5 au palier 2 | 0 |
+| 2 守 | 杉道 Le chemin des cèdres | 20 au palier 3, 150 phrases dites justes sans indice | 1 |
+| 3 破 | 峠 Le col | 40 au palier 4, 3 s ou moins avant de parler (meilleure semaine) | 2 |
+| 4 破 | 海 La côte | 25 structures sorties seules en 組手, 10 % de français ou moins sur trois rounds | 4 |
+| 5 離 | 都 La capitale | (la dernière) | 6 |
+
+- **乱取り** : une phrase déjà réussie revient sans dire quelle structure utiliser. Elle prend la place d'un exercice guidé, la leçon ne s'allonge pas.
+- **Les preuves** : une faute du carnet, réussie plus tard sans indice. Une par jour sur l'accueil.
+- **La capsule de voix** : une minute par mois, même question, rien de corrigé, à réécouter des mois plus tard.
+- **Le paysage** : l'étape donne le lieu, l'heure le ciel, la date la lune et la saison. Pas de nouvelle monnaie ni de nouveau compteur : tout vient des acquis existants, et rien ne redescend.

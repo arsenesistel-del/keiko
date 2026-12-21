@@ -1,0 +1,184 @@
+/* 瞬間作文 La rafale (dans la leçon) et 四三二 Raconter trois fois (écran plein).
+   Mêmes jetons que l'interface (washi le jour, laque le soir) ; le vermillon marque le temps qui file. */
+
+/* ——— La rafale ——— */
+.rafale { display: flex; flex-direction: column; gap: 1rem; align-items: stretch; padding: 0.5rem 0 1rem; }
+.rafale-pret { text-align: center; align-items: center; padding-top: 1.6rem; }
+.rafale-pret h2 { margin: 0; font-size: 1.45rem; font-weight: 750; }
+.rafale-pret .doux { margin: 0; max-width: 26rem; line-height: 1.55; }
+.rafale-pret .principal { margin-top: 0.6rem; }
+.rafale-kanji {
+  margin: 0; font-family: var(--serif); font-weight: 900; font-size: 2.6rem; letter-spacing: 0.18em; line-height: 1.1; color: var(--sceau);
+  animation: rafale-elan 2.4s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+}
+@keyframes rafale-elan { 0%, 70%, 100% { transform: none; } 78% { transform: translateX(6px) skewX(-8deg); } 86% { transform: translateX(-2px); } }
+
+.rafale-points { list-style: none; display: flex; gap: 0.4rem; justify-content: center; margin: 0; padding: 0; }
+.rafale-points li { width: 22px; height: 5px; border-radius: 3px; background: var(--trait); transition: background 0.25s, width 0.25s; }
+.rafale-points li.fait { background: var(--encre-pale); }
+.rafale-points li.ici { background: var(--sceau); width: 34px; }
+
+.rafale-tir { align-items: center; text-align: center; animation: rafale-entre 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes rafale-entre { from { opacity: 0; transform: translateX(28px); } }
+.rafale-chrono { position: relative; width: 92px; height: 92px; }
+.rafale-chrono svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.rafale-chrono circle { fill: none; stroke-width: 7; }
+.rafale-chrono .fond { stroke: var(--trait); }
+.rafale-chrono .reste {
+  stroke: var(--sceau); stroke-linecap: round; stroke-dasharray: 339.3; stroke-dashoffset: 0;
+  animation: rafale-file var(--delai, 3000ms) linear forwards;
+}
+@keyframes rafale-file { to { stroke-dashoffset: 339.3; stroke: var(--encre-pale); } }
+.rafale-num { position: absolute; inset: 0; display: grid; place-items: center; font: 800 1.6rem var(--sans); }
+.rafale-idee { margin: 0.2rem 0 0; font-size: 1.35rem; font-weight: 650; line-height: 1.35; max-width: 28rem; text-wrap: balance; }
+.rafale-entendu { margin: 0; min-height: 3.2rem; font-size: 1.25rem; line-height: 1.45; display: flex; align-items: center; justify-content: center; gap: 0.5rem; }
+.rafale-entendu.vide { color: var(--encre-pale); font-size: 1rem; font-weight: 500; }
+.rafale-tir form { display: flex; flex-direction: column; gap: 0.7rem; width: 100%; }
+.rafale-tir .principal { width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 0.6rem; }
+.rafale .touche { font: 600 0.7rem var(--sans); opacity: 0.6; border: 1px solid currentColor; border-radius: 6px; padding: 0.05rem 0.35rem; }
+@media (pointer: coarse) { .rafale .touche { display: none; } }
+.rafale-passer { align-self: center; }
+
+.rafale-score { display: flex; align-items: center; gap: 1rem; padding: 0.4rem 0.2rem 0.2rem; }
+.rafale-gros { font: 800 2.8rem var(--sans); line-height: 1; color: var(--sceau); }
+.rafale-gros small { font-size: 1.1rem; color: var(--encre-pale); font-weight: 600; }
+.rafale-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.55rem; }
+.rafale-liste li {
+  background: var(--papier); border-radius: var(--r-m); box-shadow: var(--elev-1); padding: 0.75rem 0.9rem 0.75rem 1.05rem;
+  display: flex; flex-direction: column; gap: 0.3rem; position: relative; overflow: hidden;
+}
+.rafale-liste li::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--trait); }
+.rafale-liste li.v-juste::before { background: var(--matcha, #6f9a4a); }
+.rafale-liste li.v-presque::before { background: var(--yamabuki, #d9a23a); }
+.rafale-liste li.v-faux::before { background: var(--sceau); }
+.rafale-liste p { margin: 0; line-height: 1.45; }
+.rafale-fr { font-size: 0.88rem; color: var(--encre-douce); }
+.rafale-dit { font-size: 1.08rem; display: flex; justify-content: space-between; gap: 0.6rem; align-items: baseline; }
+.rafale-temps { font: 600 0.75rem var(--sans); color: var(--encre-pale); white-space: nowrap; }
+.rafale-modele { font-size: 1.02rem; color: var(--sceau-fonce); }
+:root[data-ambiance='soir'] .rafale-modele { color: var(--reussite); }
+.rafale-note { font-size: 0.85rem; }
+.rafale-bilan > .principal { margin-top: 0.4rem; }
+
+/* ——— 四三二 Raconter trois fois ——— */
+.recit { gap: 1.1rem; }
+.recit .barre { justify-content: space-between; }
+.recit .mission-titre { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.recit .carte { display: flex; flex-direction: column; gap: 0.6rem; }
+.recit .surtitre { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin: 0; }
+.recit-tete { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 0.55rem; padding: 1.2rem 0.5rem 0; }
+.recit-tete h1 { margin: 0.2rem 0 0; font-size: 1.35rem; font-weight: 800; text-wrap: balance; }
+.recit-tete p { margin: 0; max-width: 30rem; line-height: 1.55; }
+.recit-kanji {
+  margin: 0; font-family: var(--serif); font-weight: 900; line-height: 1; letter-spacing: 0.04em; display: flex; align-items: baseline; gap: 0.05em;
+  font-size: 3.6rem; color: var(--sceau);
+}
+/* Les trois chiffres rapetissent : la même histoire, de plus en plus court. */
+.recit-kanji span:nth-child(1) { font-size: 1em; }
+.recit-kanji span:nth-child(2) { font-size: 0.76em; opacity: 0.85; }
+.recit-kanji span:nth-child(3) { font-size: 0.56em; opacity: 0.7; }
+
+.recit .recit-sujet { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.4rem 0.9rem; }
+.recit-sujet-ja { font-family: var(--serif); font-weight: 800; font-size: 1.5rem; color: var(--sceau); min-width: 2.6rem; text-align: center; }
+.recit-sujet-texte { display: flex; flex-direction: column; gap: 0.15rem; }
+.recit-sujet-texte strong { font-size: 1.08rem; }
+.recit-pistes { grid-column: 1 / -1; margin: 0.2rem 0 0; padding: 0 0 0 1.1rem; color: var(--encre-douce); line-height: 1.6; font-size: 0.92rem; }
+
+.recit-tours { list-style: none; margin: 0; padding: 0; display: flex; align-items: flex-end; justify-content: center; gap: 0.7rem; }
+.recit-tours li {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.1rem; border-radius: var(--r-m);
+  background: var(--papier); box-shadow: var(--elev-1); color: var(--encre-douce); transition: transform 0.3s, background 0.3s;
+}
+.recit-tours li:nth-child(1) { width: 92px; height: 92px; }
+.recit-tours li:nth-child(2) { width: 76px; height: 76px; }
+.recit-tours li:nth-child(3) { width: 62px; height: 62px; }
+.recit-tours li [lang='ja'] { font-family: var(--serif); font-size: 1.3rem; color: var(--encre); }
+.recit-tours li strong { font-size: 0.82rem; }
+.recit-tours.petit li:nth-child(1) { width: 64px; height: 64px; }
+.recit-tours.petit li:nth-child(2) { width: 54px; height: 54px; }
+.recit-tours.petit li:nth-child(3) { width: 46px; height: 46px; }
+.recit-tours.petit li [lang='ja'] { font-size: 1.05rem; }
+.recit-tours.petit li strong { font-size: 0.7rem; }
+.recit-tours li.fait { opacity: 0.55; }
+.recit-tours li.ici { background: var(--sceau); color: #fff; transform: translateY(-3px); box-shadow: 0 10px 22px -10px var(--sceau); }
+.recit-tours li.ici [lang='ja'] { color: #fff; }
+
+.recit-scene { display: flex; flex-direction: column; align-items: center; gap: 1rem; margin-top: 0.4rem; flex: 1; }
+.recit-horloge { position: relative; width: min(58vw, 220px); aspect-ratio: 1; }
+.recit-horloge svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.recit-horloge circle { fill: none; stroke-width: 6; }
+.recit-horloge .fond { stroke: var(--trait); }
+.recit-horloge .reste { stroke: var(--encre-pale); stroke-linecap: round; transition: stroke-dashoffset 0.12s linear, stroke 0.3s; }
+.recit-horloge.actif .reste { stroke: var(--sceau); }
+.recit-horloge.fin .reste { stroke: var(--sceau-fonce); }
+.recit-horloge.fin { animation: recit-pouls 1s ease-in-out infinite; }
+@keyframes recit-pouls { 50% { transform: scale(1.03); } }
+.recit-secondes { position: absolute; inset: 0; display: grid; place-items: center; font: 800 3.4rem var(--sans); font-variant-numeric: tabular-nums; }
+.recit-entendu {
+  margin: 0; width: 100%; min-height: 5.5rem; max-height: 30vh; overflow: auto; padding: 0.8rem 1rem; border-radius: var(--r-m);
+  background: var(--papier); box-shadow: var(--elev-0); font-size: 1.08rem; line-height: 1.6; display: flex; align-items: flex-end;
+  mask-image: linear-gradient(transparent, #000 1.6rem);
+}
+.recit-entendu.vide { color: var(--encre-pale); justify-content: center; align-items: center; font-size: 0.95rem; font-weight: 500; mask-image: none; }
+.recit-scene .principal, .recit-entre .principal { width: 100%; display: inline-flex; justify-content: center; align-items: center; gap: 0.5rem; }
+
+.recit-entre { display: flex; flex-direction: column; gap: 1rem; text-align: center; animation: rafale-entre 0.3s ease-out; }
+.recit-entre .surtitre { justify-content: center; }
+.recit-consigne { margin: 0; font-size: 1.05rem; line-height: 1.5; }
+.recit-chiffres { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; margin: 0; }
+.recit-chiffres div { background: var(--papier); border-radius: var(--r-m); box-shadow: var(--elev-1); padding: 0.7rem 0.4rem; position: relative; }
+.recit-chiffres dt { font: 600 0.7rem var(--sans); text-transform: uppercase; letter-spacing: 0.08em; color: var(--encre-pale); }
+.recit-chiffres dd { margin: 0.2rem 0 0; font: 800 1.35rem var(--sans); font-variant-numeric: tabular-nums; }
+.recit-chiffres dd small { font-size: 0.68rem; font-weight: 600; color: var(--encre-douce); }
+.recit-chiffres .mieux::after { content: '▲'; position: absolute; top: 0.45rem; right: 0.55rem; font-size: 0.6rem; color: var(--matcha, #6f9a4a); }
+.recit-chiffres .moins::after { content: '▼'; position: absolute; top: 0.45rem; right: 0.55rem; font-size: 0.6rem; color: var(--encre-pale); }
+
+.recit-barres { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.75rem; }
+.recit-barres li { display: grid; grid-template-columns: 4.2rem 1fr auto; align-items: center; gap: 0.2rem 0.6rem; }
+.recit-barre-nom { font-size: 0.8rem; color: var(--encre-douce); }
+.recit-barre-nom [lang='ja'] { font-family: var(--serif); color: var(--encre); }
+.recit-barre { height: 10px; border-radius: 6px; background: var(--papier-2); overflow: hidden; }
+.recit-barre i { display: block; height: 100%; width: calc(var(--part, 0) * 100%); border-radius: inherit; background: var(--sceau); transition: width 0.9s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@starting-style { .recit-barre i { width: 0; } }
+.recit-barres li:nth-child(1) .recit-barre i { opacity: 0.5; }
+.recit-barres li:nth-child(2) .recit-barre i { opacity: 0.75; }
+.recit-barre-val { font: 750 0.95rem var(--sans); font-variant-numeric: tabular-nums; }
+.recit-barre-val small { font-size: 0.68rem; color: var(--encre-douce); font-weight: 600; }
+.recit-barre-meta { grid-column: 2 / -1; font-size: 0.78rem; }
+
+.recit-progres { margin: 0; font-size: 1.02rem; line-height: 1.55; padding: 0 0.2rem; }
+.recit-naturel-ja { margin: 0; font-size: 1.12rem; line-height: 1.85; }
+.recit-phrases ul, .recit-mots ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.75rem; }
+.recit-phrases li { display: flex; flex-direction: column; gap: 0.2rem; }
+.recit-phrases p { margin: 0; line-height: 1.5; }
+.recit-phrases .dit { color: var(--encre-douce); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--sceau) 50%, transparent); font-size: 0.95rem; }
+.recit-phrases .naturel { font-size: 1.05rem; }
+.recit-mots li { display: grid; grid-template-columns: auto auto 1fr; gap: 0.6rem; align-items: baseline; }
+.recit-mots li > [lang='ja']:first-child { font-size: 1.1rem; }
+.recit-mots small { color: var(--encre-douce); }
+.recit-mots .doux { text-align: right; }
+.recit-conseil { margin: 0; padding: 0.9rem 1rem; border-radius: var(--r-m); background: color-mix(in srgb, var(--sceau) 10%, var(--papier)); line-height: 1.5; }
+.recit-conseil [lang='ja'] { font-family: var(--serif); color: var(--sceau); font-size: 1.1rem; margin-right: 0.3rem; }
+.recit-pied { margin-top: auto; display: flex; flex-direction: column; gap: 0.5rem; padding: 0.6rem 0 max(0.6rem, env(safe-area-inset-bottom)); }
+.recit-accueil .recit-pied { position: sticky; bottom: 0; background: linear-gradient(transparent, var(--fond) 35%); padding-top: 1rem; z-index: 2; }
+.recit-pied .lancer { width: 100%; }
+@media (min-width: 900px) { .recit-pied .lancer, .recit-pied .principal { max-width: 360px; align-self: center; } }
+
+.recit-historique ol { list-style: none; margin: 0; padding: 0; display: flex; align-items: flex-end; gap: 0.4rem; height: 78px; }
+.recit-historique li { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 0.25rem; }
+.recit-historique li i { display: block; width: 100%; max-width: 26px; height: calc(var(--part, 0) * 56px + 4px); border-radius: 6px 6px 3px 3px; background: var(--sceau); opacity: 0.85; }
+.recit-historique li:last-child i { opacity: 1; box-shadow: 0 6px 14px -6px var(--sceau); }
+.recit-historique small { font-size: 0.66rem; color: var(--encre-pale); }
+
+@media (prefers-reduced-motion: reduce) {
+  .rafale-kanji, .recit-horloge.fin, .rafale-tir, .recit-entre { animation: none; }
+}
+
+/* Liens discrets (♪, Autre, Je passe) et boutons qui ne s'étirent pas. */
+.oral-lien {
+  background: none; border: none; box-shadow: none; padding: 0.25rem 0.4rem; min-height: 0; width: auto; flex: none;
+  color: var(--encre-douce); font: 500 0.9rem var(--sans); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--trait); cursor: pointer;
+}
+.oral-lien:hover { color: var(--encre); }
+.rafale-modele .oral-lien, .recit-phrases .oral-lien { text-decoration: none; color: var(--sceau); padding: 0 0.2rem; font-size: 1rem; }
+.recit-scene .principal, .recit-entre .principal, .rafale .principal { flex: 0 0 auto !important; height: auto; min-height: 3.2rem; }
