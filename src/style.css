@@ -81,7 +81,6 @@ button:disabled { opacity: 0.4; cursor: default; }
   display: flex; justify-content: space-around; align-items: stretch;
   background: color-mix(in srgb, var(--fond) 88%, transparent);
   backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
   border-top: 1px solid var(--trait);
 }
 .marque { display: none; }

@@ -14,6 +14,8 @@ import { EcouteVideo } from './ecrans/video';
 import { SagaEcran } from './ecrans/saga';
 import { Outils } from './ecrans/outils';
 import { RangEcran } from './ecrans/rang';
+import { VoieEcran } from './ecrans/voie';
+import { CapsuleEcran } from './ecrans/capsule';
 import { SemaineEcran } from './ecrans/semaine';
 import { FamilierEcran } from './ecrans/familier';
 import { Familier } from './familier/familier';
@@ -212,6 +214,8 @@ export function App() {
 
     if (route.nom === 'rang') return <RangEcran donnees={donnees} />;
     if (route.nom === 'semaine') return <SemaineEcran donnees={donnees} />;
+    if (route.nom === 'voie') return <VoieEcran donnees={donnees} maintenant={maintenant} />;
+    if (route.nom === 'capsule') return <CapsuleEcran />;
     if (route.nom === 'familier') return <FamilierEcran donnees={donnees} />;
 
     if (route.nom === 'saga')

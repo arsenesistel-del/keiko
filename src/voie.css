@@ -1,0 +1,769 @@
+/* ═════════════════ La voie (21/12) : le paysage vivant, l'accueil allégé, les étapes ═════════════════ */
+
+.paysage {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* ——— L'accueil : le paysage derrière le titre, la leçon posée dessus ——— */
+.contenu {
+  position: relative;
+}
+.aujourdhui > .vue {
+  --vue-h: clamp(290px, 43svh, 380px);
+  position: absolute;
+  z-index: 0;
+  inset: 0 0 auto 0;
+  height: var(--vue-h);
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  animation: none;
+  -webkit-mask-image: linear-gradient(#000 68%, transparent);
+  mask-image: linear-gradient(#000 68%, transparent);
+}
+.vue-cartouche,
+.lieu-cartouche {
+  writing-mode: vertical-rl;
+  font: 700 0.95rem/1 var(--serif);
+  letter-spacing: 0.12em;
+  padding: 0.55rem 0.32rem 0.45rem;
+  color: #fff8ec;
+  background: var(--sceau);
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1.5px var(--sceau), inset 0 0 0 2.5px rgba(255, 248, 236, 0.55);
+}
+.vue-cartouche {
+  position: absolute;
+  top: 6.4rem;
+  left: 1.35rem;
+}
+.aujourdhui > :not(.vue, .passage-voie) {
+  position: relative;
+  z-index: 1;
+}
+.aujourdhui:not(.hoy) .entete-app {
+  pointer-events: none;
+}
+.aujourdhui:not(.hoy) .entete-app button {
+  pointer-events: auto;
+}
+.aujourdhui:not(.hoy) .entete-sur,
+.aujourdhui:not(.hoy) .entete-sur [lang='ja'] {
+  color: color-mix(in srgb, var(--encre) 78%, transparent);
+}
+.aujourdhui:not(.hoy) .pastille-rang {
+  background: color-mix(in srgb, var(--papier) 72%, transparent);
+  backdrop-filter: blur(14px) saturate(1.4);
+}
+@media (max-width: 899px) {
+  .aujourdhui:not(.hoy) .heros {
+    margin-top: calc(clamp(290px, 43svh, 380px) - 9.6rem);
+  }
+}
+.aujourdhui:not(.hoy) .heros::after {
+  display: none;
+}
+
+/* Le menu de la leçon : des mots, pas une liste. */
+.menu-lecon {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.95rem 0 1.15rem;
+  padding: 0;
+}
+.menu-lecon li {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  padding: 0.34rem 0.7rem 0.38rem;
+  border-radius: 10px;
+  background: var(--fam-c, var(--papier-2));
+  color: var(--fam, var(--encre-douce));
+  font: 600 0.98rem var(--serif);
+}
+.menu-lecon li small {
+  font: 600 0.7rem var(--sans);
+  opacity: 0.85;
+}
+.menu-lecon li.reste,
+.menu-lecon li:not([data-famille]) {
+  font: 600 0.85rem var(--sans);
+  align-items: center;
+}
+.menu-lecon li.neuf {
+  background: var(--fam, var(--sceau));
+  color: var(--papier);
+}
+.heros-demain {
+  margin: 0.2rem 0 1rem;
+  font-size: 0.9rem;
+  color: var(--encre-douce);
+}
+.heros-demain b {
+  color: var(--encre);
+}
+
+/* ——— Où il en est ——— */
+.carte-voie {
+  display: grid;
+  gap: 1rem;
+  padding: 1.05rem 1.15rem 1.15rem;
+}
+.carte-voie-tete {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+.carte-voie-tete > span:nth-child(2) {
+  flex: 1;
+  display: grid;
+}
+.carte-voie-tete small {
+  color: var(--encre-douce);
+  font-size: 0.8rem;
+}
+.carte-voie-tete b {
+  font-size: 1.12rem;
+  letter-spacing: -0.015em;
+}
+.carte-voie-tete i,
+.carte-voie-capsule i {
+  font-style: normal;
+  font-size: 1.35rem;
+  color: var(--encre-pale);
+}
+.carte-voie-age {
+  font: 800 2.5rem/1 var(--serif);
+  color: var(--sceau);
+}
+.criteres {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.8rem;
+}
+.critere p {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  margin: 0 0 0.35rem;
+  font-size: 0.88rem;
+  line-height: 1.35;
+}
+.critere p span {
+  color: var(--encre-douce);
+}
+.critere p b {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.critere .jauge,
+.capsule-corps .jauge {
+  display: block;
+  height: 6px;
+  border-radius: 99px;
+  overflow: hidden;
+}
+.critere .jauge-plein,
+.capsule-corps .jauge-plein {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--sceau);
+}
+.critere.ok .jauge-plein {
+  background: var(--matcha);
+}
+.critere.ok b {
+  color: var(--matcha);
+}
+.carte-voie-preuve {
+  padding-top: 0.95rem;
+  border-top: 1px solid var(--filet);
+}
+.etiquette-voie {
+  margin: 0 0 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--encre-douce);
+}
+.carte-voie-capsule {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.7rem 0.85rem;
+  border: none;
+  border-radius: var(--r-m);
+  background: var(--papier-2);
+  color: inherit;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+.carte-voie-capsule > span:first-child {
+  font-size: 1.5rem;
+  color: var(--sceau);
+}
+.carte-voie-capsule > span:nth-child(2) {
+  flex: 1;
+  display: grid;
+}
+.carte-voie-capsule small {
+  font-size: 0.8rem;
+  color: var(--encre-douce);
+}
+
+/* Une preuve : l'ancienne phrase s'efface, la nouvelle est à l'encre. */
+.preuve-fr {
+  margin: 0 0 0.45rem;
+  font-size: 0.92rem;
+}
+.preuve-avant,
+.preuve-apres {
+  display: grid;
+  grid-template-columns: 6.4rem 1fr;
+  align-items: baseline;
+  gap: 0.6rem;
+  line-height: 1.55;
+}
+.preuve small {
+  font-size: 0.76rem;
+  color: var(--encre-douce);
+}
+.preuve-avant s,
+.preuve-avant span {
+  color: var(--encre-douce);
+  text-decoration-color: color-mix(in srgb, var(--encre-douce) 60%, transparent);
+}
+.preuve-apres b {
+  word-break: auto-phrase;
+  font-size: 1.08rem;
+}
+.preuves .preuve + .preuve {
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--filet);
+}
+
+/* ——— La page de la voie ——— */
+.voie-page {
+  gap: 1.1rem;
+}
+.voie-page .carte {
+  display: grid;
+  gap: 0.9rem;
+  padding: 1.2rem;
+}
+.voie-page .carte > * {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+.voie-page .barre-rang .surtitre,
+.capsule-page .barre-rang .surtitre {
+  color: var(--encre-douce);
+  font: 600 0.95rem var(--sans);
+  letter-spacing: 0;
+}
+/* « plein » est aussi le nom des pages sans barre : ici, c'est un trait de palier acquis. */
+.traits .trait.plein {
+  max-width: none;
+  padding: 0;
+}
+.voie-titre {
+  margin: 0;
+  font: 700 1.1rem var(--sans);
+  letter-spacing: -0.015em;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.voie-titre em {
+  font-style: normal;
+  color: var(--sceau);
+  font-size: 1.35rem;
+}
+.rouleau {
+  position: relative;
+  display: flex;
+  gap: 0.7rem;
+  margin: 0 -1.25rem;
+  padding: 0.2rem 9%;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.rouleau::-webkit-scrollbar {
+  display: none;
+}
+.lieu {
+  position: relative;
+  flex: 0 0 100%;
+  height: clamp(250px, 38svh, 340px);
+  padding: 0;
+  border: none;
+  border-radius: var(--r-l);
+  overflow: hidden;
+  background: var(--papier-2);
+  box-shadow: var(--elev-1);
+  scroll-snap-align: center;
+  cursor: pointer;
+  transition: transform 0.35s var(--doux), opacity 0.35s ease;
+}
+.lieu:not(.vu) {
+  transform: scale(0.95);
+  opacity: 0.8;
+}
+.lieu.a-venir .paysage {
+  filter: grayscale(0.75) opacity(0.6);
+}
+.lieu-cartouche {
+  position: absolute;
+  top: 1rem;
+  left: 1rem;
+  font-size: 1.1rem;
+}
+.lieu.a-venir .lieu-cartouche {
+  background: color-mix(in srgb, var(--encre-douce) 85%, #000);
+  box-shadow: none;
+  color: var(--fond);
+}
+.lieu-ici {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: 99px;
+  font: 650 0.8rem var(--sans);
+  color: var(--encre);
+  background: color-mix(in srgb, var(--papier) 75%, transparent);
+  backdrop-filter: blur(12px);
+}
+.rouleau-points {
+  display: flex;
+  justify-content: center;
+  gap: 0.4rem;
+}
+.rouleau-points i {
+  width: 7px;
+  height: 7px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--encre-pale) 45%, transparent);
+  transition: width 0.3s var(--doux);
+}
+.rouleau-points i.fait {
+  background: var(--sceau);
+}
+.rouleau-points i.vu {
+  width: 22px;
+}
+.etape-voie {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+  padding: 0 0.2rem;
+}
+.etape-age {
+  font: 800 4.6rem/1 var(--serif);
+  color: var(--sceau);
+}
+.etape-voie h1 {
+  margin: 0.1rem 0 0.25rem;
+  font: 750 1.6rem/1.15 var(--sans);
+  letter-spacing: -0.025em;
+}
+.etape-voie p {
+  margin: 0;
+  line-height: 1.45;
+}
+.etape-lecon {
+  display: flex;
+  gap: 0.8rem;
+  align-items: flex-start;
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+.etape-lecon > [lang='ja'] {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.3rem;
+  height: 2.3rem;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--sceau) 12%, var(--papier));
+  color: var(--sceau);
+}
+.etape-lecon b {
+  display: block;
+}
+.etape-projection {
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--filet);
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+.etape-passee {
+  color: var(--matcha);
+  font-weight: 600;
+}
+.preuve-vitesse {
+  line-height: 1.5;
+}
+.lien-voie {
+  justify-self: center;
+  align-self: center;
+  padding: 0.5rem 0.9rem;
+  border: none;
+  background: none;
+  color: var(--sceau);
+  font: 600 0.92rem var(--sans);
+  cursor: pointer;
+}
+.montee svg {
+  width: 100%;
+  overflow: visible;
+}
+.montee-trait {
+  fill: none;
+  stroke: var(--sceau);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  animation: tracer 1.3s ease-out both;
+}
+@keyframes tracer {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.montee-point {
+  fill: var(--sceau);
+  stroke: var(--papier);
+  stroke-width: 2.5;
+}
+.montee-valeur {
+  font: 750 15px var(--sans);
+  fill: var(--encre);
+}
+.montee-date {
+  font: 500 10.5px var(--sans);
+  fill: var(--encre-douce);
+}
+.voie-note {
+  margin: 0.4rem 0.4rem 1rem;
+  font-size: 0.88rem;
+  line-height: 1.6;
+  color: var(--encre-douce);
+}
+.voie-note [lang='ja'] {
+  color: var(--sceau);
+  font-size: 1.05rem;
+  margin-right: 0.3rem;
+}
+
+/* ——— Les capsules de voix ——— */
+.capsule-ligne {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+.capsule-jouer {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border: none;
+  border-radius: 50%;
+  background: var(--sceau);
+  color: #fff;
+  cursor: pointer;
+}
+.capsule-corps {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 0.3rem;
+}
+.capsule-corps p {
+  margin: 0;
+}
+.capsule-corps em {
+  margin-left: 0.5rem;
+  font-style: normal;
+  font-size: 0.8rem;
+  color: var(--sceau);
+}
+.capsule-corps small {
+  color: var(--encre-douce);
+  font-size: 0.8rem;
+}
+.capsule-jeter {
+  min-width: 2.6rem;
+  min-height: 2.6rem;
+  border: none;
+  background: none;
+  color: var(--encre-pale);
+  font: 600 0.82rem var(--sans);
+  cursor: pointer;
+}
+.capsule-jeter.sur {
+  color: var(--sceau);
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.capsule-question {
+  text-align: center;
+  padding: 1rem 0 0;
+}
+.capsule-question h1 {
+  margin: 0 0 0.6rem;
+  font: 700 1.55rem/1.6 var(--serif);
+  text-wrap: balance;
+  word-break: auto-phrase;
+}
+.capsule-question p {
+  margin: 0;
+  color: var(--encre-douce);
+}
+.capsule-prise {
+  display: grid;
+  justify-items: center;
+  gap: 1.4rem;
+  text-align: center;
+}
+.capsule-prise .doux {
+  margin: 0;
+  max-width: 22rem;
+  line-height: 1.55;
+}
+.capsule-rond {
+  position: relative;
+  width: 13.5rem;
+  aspect-ratio: 1;
+  border: none;
+  border-radius: 50%;
+  background: var(--papier);
+  box-shadow: var(--elev-2);
+  color: var(--encre);
+  cursor: pointer;
+}
+.capsule-rond svg {
+  position: absolute;
+  inset: 0;
+}
+.capsule-halo {
+  --volume: 0;
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--sceau);
+  opacity: 0;
+  transform: scale(calc(1 + var(--volume) * 0.35));
+  transition: transform 0.12s linear;
+  z-index: -1;
+}
+.capsule-rond.prend .capsule-halo {
+  opacity: 0.18;
+}
+.capsule-piste,
+.capsule-trait {
+  fill: none;
+  stroke-width: 7;
+  stroke: var(--papier-2);
+}
+.capsule-trait {
+  stroke: var(--sceau);
+  stroke-linecap: round;
+}
+.capsule-rond:not(.prend) .capsule-trait {
+  opacity: 0;
+}
+.capsule-centre {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 0.2rem;
+}
+.capsule-centre [lang='ja'] {
+  font: 700 3.6rem/1 var(--serif);
+  color: var(--sceau);
+}
+.capsule-centre b {
+  font: 750 3.6rem/1 var(--sans);
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.capsule-centre small {
+  font: 600 0.88rem var(--sans);
+  color: var(--encre-douce);
+}
+.capsule-essai,
+.capsule-page .capsules {
+  display: grid;
+  gap: 1rem;
+  padding: 1.2rem;
+}
+.capsule-erreur {
+  margin: 0;
+  text-align: center;
+  color: var(--sceau);
+  font-weight: 550;
+}
+
+/* ——— Une nouvelle étape ——— */
+.passage-voie {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  background: var(--fond);
+  animation: voile 0.5s ease both;
+}
+@keyframes voile {
+  from {
+    opacity: 0;
+  }
+}
+.passage-voie > * {
+  grid-area: 1 / 1;
+}
+.passage-voie > .paysage {
+  width: 100%;
+  height: 68dvh;
+  -webkit-mask-image: linear-gradient(#000 60%, transparent);
+  mask-image: linear-gradient(#000 60%, transparent);
+  animation: approcher 2.4s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes approcher {
+  from {
+    transform: scale(1.18);
+  }
+}
+.passage-texte {
+  position: relative;
+  z-index: 1;
+  align-self: end;
+  justify-self: center;
+  width: min(100%, 27rem);
+  padding: 0 1.6rem max(1.6rem, env(safe-area-inset-bottom));
+  text-align: center;
+}
+.passage-texte > * {
+  animation: monter 0.6s var(--doux) both;
+  animation-delay: calc(0.5s + sibling-index() * 0.12s);
+}
+.passage-age {
+  display: block;
+  font: 800 5.4rem/1 var(--serif);
+  color: var(--sceau);
+}
+.passage-sur {
+  margin: 0.5rem 0 0;
+  font-weight: 600;
+  color: var(--encre-douce);
+}
+.passage-texte h1 {
+  margin: 0.15rem 0 0.5rem;
+  font: 750 2.1rem/1.1 var(--sans);
+  letter-spacing: -0.03em;
+}
+.passage-texte p {
+  line-height: 1.5;
+}
+.passage-lecon {
+  color: var(--encre-douce);
+}
+.passage-texte .lancer {
+  width: 100%;
+  margin-top: 0.6rem;
+}
+
+/* ——— La barre du bas : du vrai verre dépoli ——— */
+@media (max-width: 899px) {
+  .navigation {
+    background: color-mix(in srgb, var(--papier) 84%, transparent);
+  }
+}
+
+/* ——— PC ——— */
+@media (min-width: 900px) {
+  .aujourdhui > .vue {
+    --vue-h: 330px;
+  }
+  .aujourdhui:not(.hoy) .entete-app {
+    margin-bottom: 7.4rem;
+  }
+  .aujourdhui:not(.hoy) .titre-section:not(.titre-chemin) {
+    display: none;
+  }
+  .aujourdhui:not(.hoy) .journee {
+    grid-row: 2;
+    margin-top: 0;
+  }
+  .aujourdhui:not(.hoy) .semaine-carte {
+    grid-row: 3;
+  }
+  .aujourdhui:not(.hoy) .suggestion {
+    grid-row: 4;
+  }
+  .aujourdhui:not(.hoy) .colonne-gauche .heros {
+    margin-top: 0;
+  }
+  .vue-cartouche {
+    top: 1.6rem;
+    left: auto;
+    right: 1.8rem;
+  }
+  .voie-page {
+    max-width: 760px;
+  }
+  .rouleau {
+    margin: 0;
+    padding: 0.2rem 0;
+  }
+  .lieu {
+    flex-basis: 88%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .montee-trait,
+  .passage-voie,
+  .passage-voie *,
+  .etape-voie {
+    animation: none !important;
+  }
+  .lieu,
+  .rouleau-points i,
+  .capsule-halo {
+    transition: none;
+  }
+}
+
+/* Le paysage de l'accueil devient celui du rouleau. */
+html[data-morph='paysage'] .aujourdhui > .vue,
+html[data-morph='paysage'] .lieu.ici {
+  view-transition-name: paysage;
+}

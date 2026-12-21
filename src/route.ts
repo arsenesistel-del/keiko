@@ -21,6 +21,8 @@ export type Route =
   | { nom: 'import' }
   | { nom: 'rang' }
   | { nom: 'semaine' }
+  | { nom: 'voie' }
+  | { nom: 'capsule' }
   | { nom: 'familier' }
   | { nom: 'kumite'; riho?: boolean }
   | { nom: 'cours' }
@@ -45,6 +47,8 @@ export function lire(hash: string): Route {
     case 'saga':
     case 'rang':
     case 'semaine':
+    case 'voie':
+    case 'capsule':
     case 'familier':
     case 'cours':
       return { nom: a };
@@ -116,6 +120,7 @@ function morphe(avant: Route, apres: Route): string {
   if (paire('kata', 'kata-detail')) return 'kata';
   if (paire('aujourdhui', 'rang') || paire('carnet', 'rang')) return 'sceau';
   if (paire('rang', 'familier')) return 'renard';
+  if (paire('aujourdhui', 'voie')) return 'paysage';
   return '';
 }
 
@@ -183,6 +188,8 @@ export const espaceDe = (r: Route): Espace | null =>
           r.nom === 'saga' ||
           r.nom === 'rang' ||
           r.nom === 'semaine' ||
+          r.nom === 'voie' ||
+          r.nom === 'capsule' ||
           r.nom === 'familier' ||
           r.nom === 'kumite' ||
           r.nom === 'cours'

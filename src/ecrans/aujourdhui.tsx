@@ -2,7 +2,7 @@
 
 import { anneau, OBJECTIF_SEMAINE, semaine, type Journee } from '../journal';
 import { signaler } from '../familier/familier';
-import { useEffect, useMemo } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import { videosSuivies } from '../video';
 import { defiDeLaSemaine, defiReleve, lundiDe } from '../bilan';
 import { composerSeance, suggestionDuJour } from '../seance';
@@ -18,79 +18,56 @@ import { PastilleRang } from '../ui/rang';
 import { articleCourant } from '../riho';
 import { preparations } from '../kumite';
 import { leconFaite, leconJa, leconsFaites, numeroLecon } from '../lecon';
-import { CATALOGUE, type Kata } from '../kata/catalogue';
-import { estCommence, etatKata, NETS_POUR_ACQUERIR, PALIERS } from '../kata/moteur';
-import { Traits } from '../ui/ornements';
 import { BasculeLangue } from '../ui/langue';
-import type { EtatCarte } from '../srs';
+import { hache } from '../srs';
+import { capsuleDue } from '../capsule';
+import { Paysage } from '../ui/paysage';
+import { etapeAAnnoncer, PassageVoie } from '../ui/passage-voie';
+import { etapeVoie, ETAPES_VOIE, mesurer, preuves } from '../voie';
+import { CartePreuve, LigneCritere } from './voie';
 
-/** Les kata en chantier : commencés, pas encore au bout, les plus avancés d'abord. */
-function enChantier(cartes: Record<string, EtatCarte>, n = 3) {
-  return CATALOGUE.map((k) => ({ k, e: etatKata(k, cartes) }))
-    .filter(({ e }) => estCommence(e) && e.acquis < 5)
-    .sort((a, b) => b.e.acquis - a.e.acquis || b.e.vus - a.e.vus)
-    .slice(0, n);
-}
-
-/** Ton chemin : le rang, les kata en chantier palier par palier, les leçons faites, demain. */
-function Chemin({ donnees, maintenant, demain }: { donnees: Donnees; maintenant: Date; demain: { revoir: number; nouveau: Kata | null } | null }) {
-  const chantier = useMemo(() => enChantier(donnees.cartes), [donnees.cartes]);
-  const acquis = useMemo(() => CATALOGUE.filter((k) => etatKata(k, donnees.cartes).acquis >= 4).length, [donnees.cartes]);
-  const lecons = leconsFaites(donnees.journal);
-  const faite = leconFaite(donnees.journal[cleJour(maintenant)], cleJour(maintenant));
+/** Où il en est sur la voie : ce qui reste avant la prochaine étape, et une preuve par jour. */
+function CarteVoie({ donnees, maintenant }: { donnees: Donnees; maintenant: Date }) {
+  const n = etapeVoie(donnees);
+  const e = ETAPES_VOIE[n - 1];
+  const m = useMemo(() => mesurer(donnees), [donnees.cartes, donnees.journal, donnees.kumite]);
+  const pr = useMemo(() => preuves(donnees).slice(0, 14), [donnees.cartes, donnees.fautes]);
+  const preuve = pr[hache(cleJour(maintenant)) % (pr.length || 1)];
+  const [due] = useState(() => capsuleDue(maintenant));
   return (
-    <section class="chemin">
-      <div class="chemin-chiffres">
-        <div>
-          <b>{lecons}</b>
-          <small>
-            leçon{lecons > 1 ? 's' : ''} faite{lecons > 1 ? 's' : ''}
-          </small>
-        </div>
-        <div>
-          <b>{acquis}</b>
-          <small>kata maîtrisé{acquis > 1 ? 's' : ''}</small>
-        </div>
-        <div>
-          <b>{CATALOGUE.length - acquis}</b>
-          <small>encore à conquérir</small>
-        </div>
-      </div>
-      {chantier.length > 0 && (
-        <ul class="chantier">
-          {chantier.map(({ k, e }) => {
-            const suivant = PALIERS[Math.min(4, e.acquis)];
-            const part = e.acquis < 4 ? Math.min(1, (e.nets[(e.acquis + 1) as 1 | 2 | 3 | 4] ?? 0) / NETS_POUR_ACQUERIR) : e.placer.jours / 2;
-            return (
-              <li key={k.id} data-famille={k.famille}>
-                <button class="chantier-ligne" onClick={() => aller({ nom: 'kata-detail', id: k.id })}>
-                  <span class="chantier-ja" lang="ja">
-                    {k.ja}
-                  </span>
-                  <span class="chantier-corps">
-                    <Traits acquis={e.acquis} enCours={Math.max(0.08, part)} />
-                    <small>
-                      palier {suivant.n} · {suivant.nom.toLowerCase()} {Math.round(part * 100)} %
-                    </small>
-                  </span>
-                  <i aria-hidden="true">›</i>
-                </button>
-              </li>
-            );
-          })}
+    <section class="carte carte-voie">
+      <button class="carte-voie-tete" onClick={() => aller({ nom: 'voie' })}>
+        <span class="carte-voie-age" lang="ja" aria-hidden="true">
+          {e.age}
+        </span>
+        <span>
+          <small>Étape {n} sur 5</small>
+          <b>{e.nom}</b>
+        </span>
+        <i aria-hidden="true">›</i>
+      </button>
+      {e.criteres.length > 0 && (
+        <ul class="criteres">
+          {e.criteres.map((c) => (
+            <LigneCritere key={c.mesure} c={c} m={m} />
+          ))}
         </ul>
       )}
-      {faite && demain && (
-        <p class="chemin-demain">
-          <span lang="ja">明日</span> Leçon {numeroLecon(donnees.journal, maintenant) + 1}
-          {demain.revoir > 0 ? ` · ${demain.revoir} à revoir` : ''}
-          {demain.nouveau ? (
-            <>
-              {' '}
-              · nouveau : <b lang="ja">{demain.nouveau.ja}</b>
-            </>
-          ) : null}
-        </p>
+      {preuve && (
+        <div class="carte-voie-preuve">
+          <p class="etiquette-voie">Tu l’avais ratée, tu l’as réussie</p>
+          <CartePreuve p={preuve} />
+        </div>
+      )}
+      {due && leconsFaites(donnees.journal) >= 3 && (
+        <button class="carte-voie-capsule" onClick={() => aller({ nom: 'capsule' })}>
+          <span lang="ja">声</span>
+          <span>
+            <b>Ta voix de {maintenant.toLocaleDateString('fr-FR', { month: 'long' })}</b>
+            <small>Une minute à garder, pour t’entendre progresser</small>
+          </span>
+          <i aria-hidden="true">›</i>
+        </button>
       )}
     </section>
   );
@@ -179,13 +156,11 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
   );
   const etapes = items.filter(compte).length;
   const dejaFaites = enCours ? avancee(enCours.file, enCours.i).faites : 0;
-  const aLoreille = items.filter((i) => i.type === 'ecoute').length;
   const defi = useMemo(() => defiDeLaSemaine(donnees.journal, maintenant), [donnees.journal, maintenant]);
   const passageVideo = items.some((i) => i.type === 'video');
   const suggestion = suggestionDuJour(maintenant, donnees, j, iaActive());
   const exercices = items.filter((i) => i.type === 'ex');
   const presentes = items.flatMap((i) => (i.type === 'intro' ? [i.kata] : []));
-  const dues = exercices.filter((i) => i.type === 'ex' && donnees.cartes[`kata:${i.ex.id}:${canal}`]).length;
   const force = useMemo(() => calculerForce(donnees.cartes), [donnees.cartes]);
   // L'anneau bouclé : le familier fête ça, une fois par jour.
   useEffect(() => {
@@ -211,6 +186,8 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
     return () => clearTimeout(id);
   }, [releve]);
 
+  const etape = etapeVoie(donnees);
+  const [passage, setPassage] = useState(() => etapeAAnnoncer(etape));
   const faite = leconFaite(j, jour);
   const numero = numeroLecon(donnees.journal, maintenant);
   const bonusEnPause = faite && !!enCours?.bonus;
@@ -231,6 +208,13 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
 
   return (
     <main class="page aujourdhui">
+      <button class="vue" onClick={() => aller({ nom: 'voie' })} aria-label={`Ta voie : ${ETAPES_VOIE[etape - 1].nom}`}>
+        <Paysage etape={etape} maintenant={maintenant} />
+        <span class="vue-cartouche" lang="ja" aria-hidden="true">
+          {ETAPES_VOIE[etape - 1].ja}
+        </span>
+      </button>
+      {passage && <PassageVoie etape={passage} maintenant={maintenant} onFin={() => setPassage(null)} />}
       <header class="entete-app">
         <div>
           <p class="entete-sur">
@@ -267,6 +251,19 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
                   <span lang="ja">ボーナス</span> +{bonusFait} exercice{bonusFait > 1 ? 's' : ''} en plus aujourd’hui
                 </p>
               )}
+              {demain && (
+                <p class="heros-demain">
+                  <b>Demain</b>
+                  {demain.revoir > 0 ? ` ${demain.revoir} à revoir` : ''}
+                  {demain.revoir > 0 && demain.nouveau ? ' et' : ''}
+                  {demain.nouveau ? (
+                    <>
+                      {' '}
+                      une nouvelle structure, <span lang="ja">{demain.nouveau.ja}</span>
+                    </>
+                  ) : null}
+                </p>
+              )}
               <button class="lancer secondaire-lancer" onClick={() => aller({ nom: 'keiko', encore: true })}>
                 <span lang="ja">ボーナス</span>
                 <small>{bonusEnPause ? 'Reprendre le bonus' : 'Bonus, sans limite'}</small>
@@ -286,56 +283,20 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
                   </>
                 )}
               </p>
-              <ul class="programme">
-                {katas.slice(0, 4).map((k) => {
-                  const neuf = presentes.some((p) => p.ja === k.ja);
-                  return (
-                    <li key={k.id + (k.etiquette ?? '')} data-famille={k.famille}>
-                      <span class={`puce-programme${neuf ? ' neuf' : ''}`} lang="ja" aria-hidden="true">
-                        {neuf ? '新' : '型'}
-                      </span>
-                      <span class="programme-texte">
-                        <b lang="ja">{k.etiquette ?? k.ja}</b>
-                        <small>
-                          {neuf ? 'nouveau · ' : ''}
-                          {k.sens}
-                        </small>
-                      </span>
+              <ul class="menu-lecon">
+                {[...katas]
+                  .sort((x, y) => Number(presentes.some((p) => p.id === y.id)) - Number(presentes.some((p) => p.id === x.id)))
+                  .slice(0, 5)
+                  .map((k) => (
+                    <li key={k.id + (k.etiquette ?? '')} data-famille={k.famille} class={presentes.some((p) => p.id === k.id) ? 'neuf' : ''}>
+                      <span lang="ja">{k.etiquette ?? k.ja}</span>
+                      {presentes.some((p) => p.id === k.id) && <small>nouveau</small>}
                     </li>
-                  );
-                })}
-                {katas.length > 4 && <li class="programme-plus">et {katas.length - 4} autres kata</li>}
-                {dues > 0 && (
-                  <li>
-                    <span class="puce-programme revoir" lang="ja" aria-hidden="true">
-                      復
-                    </span>
-                    <span class="programme-texte">
-                      <b>{dues} à revoir</b>
-                      <small>ce qui revient aujourd'hui</small>
-                    </span>
-                  </li>
-                )}
-                {aLoreille > 0 && (
-                  <li>
-                    <span class="puce-programme oreille" lang="ja" aria-hidden="true">
-                      聞
-                    </span>
-                    <span class="programme-texte">
-                      <b>{aLoreille > 1 ? `${aLoreille} phrases à répéter` : 'Une phrase à répéter'}</b>
-                      <small>écoute</small>
-                    </span>
-                  </li>
-                )}
+                  ))}
+                {katas.length > 5 && <li class="reste">+{katas.length - 5}</li>}
                 {passageVideo && (
                   <li>
-                    <span class="puce-programme oreille" lang="ja" aria-hidden="true">
-                      観
-                    </span>
-                    <span class="programme-texte">
-                      <b>Un passage de ta vidéo</b>
-                      <small>écoute</small>
-                    </span>
+                    <span>Ta vidéo</span>
                   </li>
                 )}
               </ul>
@@ -360,8 +321,8 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
 
         <CoursRiho donnees={donnees} maintenant={maintenant} />
 
-        <h2 class="titre-section titre-chemin">Ton chemin</h2>
-        <Chemin donnees={donnees} maintenant={maintenant} demain={demain} />
+        <h2 class="titre-section titre-chemin">Ta voie</h2>
+        <CarteVoie donnees={donnees} maintenant={maintenant} />
       </div>
 
       <h2 class="titre-section">Ta journée</h2>

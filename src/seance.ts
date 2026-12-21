@@ -16,9 +16,11 @@ import { passageDuJour, type VideoSuivie } from './video';
 import type { Donnees } from './stockage';
 import { EXERCICES_AISANCE, exercicesAisance, AISANCE_PAR_SEANCE } from './aisance';
 import { DUREES, dureeChoisie, type Duree } from './lecon';
+import { EXERCICES_RANDORI, exercicesRandori } from './randori';
+import { etapeVoie, ETAPES_VOIE } from './voie';
 
 // Les exercices pour rester en japonais : connus du moteur dès le départ, pour que leurs révisions reviennent.
-enregistrer(EXERCICES_AISANCE);
+enregistrer([...EXERCICES_AISANCE, ...EXERCICES_RANDORI]);
 
 /** Phrases de l'article par séance, et phrases à répéter. */
 export const RIHO_PAR_SEANCE = 2;
@@ -168,15 +170,19 @@ export function composerSeance(
   const saga = exercicesRecents(d.saga);
   const riho = exercicesRiho(d.riho, maintenant);
   enregistrer([...saga, ...riho]);
+  // 乱取り : plus il avance sur la voie, plus la leçon lui laisse trouver la structure tout seul.
+  const randori = o.focus ? [] : exercicesRandori(d.cartes, ETAPES_VOIE[etapeVoie(d) - 1].randori, o.canal, maintenant);
   const items = composer(d.cartes, {
     maintenant,
     focus: o.focus,
     canal: o.canal,
     // La Saga n'entre plus d'elle-même dans le 稽古 : seulement depuis son écran (#/keiko/saga).
     // La leçon : les phrases de Riho la semaine du cours, puis de quoi rester en japonais (逃げ道, 言い換え).
-    extra: o.focus === 'saga' ? saga : o.focus ? [] : [...riho.slice(0, RIHO_PAR_SEANCE), ...exercicesAisance()],
-    extraMax: o.focus ? SAGA_PAR_SEANCE : Math.min(RIHO_PAR_SEANCE, riho.length) + AISANCE_PAR_SEANCE,
+    extra: o.focus === 'saga' ? saga : o.focus ? [] : [...riho.slice(0, RIHO_PAR_SEANCE), ...randori, ...exercicesAisance()],
+    extraMax: o.focus ? SAGA_PAR_SEANCE : Math.min(RIHO_PAR_SEANCE, riho.length) + randori.length + AISANCE_PAR_SEANCE,
+    // Le 乱取り prend la place d'exercices guidés : la leçon ne s'allonge pas.
     taille: o.focus ? undefined : cal.taille,
+    extraDedans: randori.length,
     remplir: !o.focus,
     nouveaux: o.encore || o.focus ? Infinity : cal.nouveaux - (j?.nouvelles ?? 0),
   });

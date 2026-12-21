@@ -90,7 +90,10 @@ export const EXERCICES = new Map([...CATALOGUE, ...KATA_KIT].flatMap(exercicesDe
 export function enregistrer(exs: Exercice[]) {
   for (const e of exs) EXERCICES.set(e.id, e);
 }
-export const exercicesDuKata = (k: Kata) => [...EXERCICES.values()].filter((e) => e.kata === k);
+/** Les exercices du catalogue, rangés une fois pour toutes : l'état des kata les relit sans cesse. */
+const PAR_KATA = new Map<Kata, Exercice[]>();
+for (const e of EXERCICES.values()) PAR_KATA.set(e.kata, [...(PAR_KATA.get(e.kata) ?? []), e]);
+export const exercicesDuKata = (k: Kata) => PAR_KATA.get(k) ?? [...EXERCICES.values()].filter((e) => e.kata === k);
 
 /** Clé de la carte FSRS d'un exercice. */
 export const cleExercice = (id: string, canal: Canal = 'ecrit') => cle(`kata:${id}`, canal);
@@ -219,6 +222,8 @@ export interface Options {
   /** Exercices neufs venus de la Saga : proposés d'abord, en plus des kata (au plus `extraMax`). */
   extra?: Exercice[];
   extraMax?: number;
+  /** Combien de ces extras prennent la place d'exercices de la leçon, au lieu de s'y ajouter. */
+  extraDedans?: number;
   /**
    * La leçon du jour a une taille : s'il n'y a pas assez de dû ni de neuf, on la complète avec
    * des exercices déjà vus des kata commencés, ceux qui reviendraient le plus tôt.
@@ -247,9 +252,9 @@ export function composer(cartes: Record<string, EtatCarte>, o: Options): Item[] 
   const dues = [...EXERCICES.values()]
     .filter((e) => dans(e) && c(e) && estDue(c(e), o.maintenant))
     .sort((a, b) => c(a).fsrs.due.localeCompare(c(b).fsrs.due))
-    .slice(0, taille);
+    .slice(0, taille - (o.extraDedans ?? 0));
 
-  const place = Math.min(taille - dues.length, Math.max(0, o.nouveaux));
+  const place = Math.min(taille - (o.extraDedans ?? 0) - dues.length, Math.max(0, o.nouveaux));
   // Deux kata reçoivent du neuf ; si la leçon est plus longue que ce qu'ils offrent, un troisième s'y ajoute.
   const filesDe = (n: number) =>
     katasActifs(cartes, o.focus, canal, n).map((k) => {
