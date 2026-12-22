@@ -238,7 +238,7 @@ function EcranReglages({ donnees, preference, setPreference, importer, synchroni
               }}
             >
               {DUREES[v].nom}
-              <small> · {DUREES[v].taille} exercices</small>
+              <small> · {DUREES[v].taille} exercices ou un peu plus</small>
             </button>
           ))}
         </div>

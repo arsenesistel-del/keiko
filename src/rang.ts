@@ -85,13 +85,19 @@ export function forceKata(k: Kata, cartes: Record<string, EtatCarte>, etat = eta
   const exs = exercicesDuKata(k);
   let force = 0;
   let oraux = 0;
+  // Le palier le plus haut acquis à l'oral entraîne ceux d'en dessous : dire toute la phrase, c'est aussi savoir remettre le mot.
+  const plafondOral = ([4, 3, 2, 1] as PalierEx[]).find(
+    (p) =>
+      p <= etat.acquis &&
+      acquisSur(
+        exs.filter((e) => e.palier === p),
+        cartes,
+        'oral',
+      ),
+  );
   for (let p = 1; p <= etat.acquis; p++) {
     // Le palier 5 se gagne en conversation, à voix haute ou non : il compte double d'office.
-    const oral = p === 5 || acquisSur(
-      exs.filter((e) => e.palier === (p as PalierEx)),
-      cartes,
-      'oral',
-    );
+    const oral = p === 5 || p <= (plafondOral ?? 0);
     force += p * (oral ? 2 : 1);
     if (oral) oraux++;
   }

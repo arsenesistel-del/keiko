@@ -25,6 +25,8 @@ export interface Journee {
   kumite?: number;
   /** La leçon du jour est faite (完) : ce qui suit est du bonus. */
   lecon?: boolean;
+  /** Étapes de la leçon du jour, comptées comme pendant la leçon (une rafale vaut une étape). */
+  leconEtapes?: number;
   /** Exercices faits en bonus, après la leçon. */
   bonus?: number;
   /** L'espagnol, à part : sa leçon, ses exercices. */

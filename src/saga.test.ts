@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { composer } from './kata/moteur';
-import { exercicesEpisode, exercicesRecents, fusionnerSaga, kataDeForme, kataDuTexte, lignesAnki, lireEpisode, nomEpisode, type EpisodeSaga } from './saga';
+import { exercicesEpisode, exercicesRecents, fusionnerSaga, kataDeForme, kataDuTexte, lignesAnki, lireEpisode, nomEpisode, titreEpisode, type EpisodeSaga } from './saga';
 
 const BRUT = `Saga 2 · Épisode 4 · 雪の夜 · 3 décembre 2026
 
@@ -79,5 +79,12 @@ describe('la Saga', () => {
   it('prépare les lignes pour Anki', () => {
     const e = episode();
     expect(lignesAnki(e.analyse!, e)).toBe('除雪車\tじょせつしゃ\tchasse-neige\t除雪車が来た。\tSaga 2 · Épisode 4 · 雪の夜');
+  });
+
+  it('sans en-tête, le titre saute la date', () => {
+    const texte = '十二月二十一日、月曜日。\n朝から雪が降っていた。カイトは窓の外を見た。';
+    expect(lireEpisode(texte)?.titre).toBe('朝から雪が降っていた');
+    expect(titreEpisode({ titre: '十二月二十一日、月曜日。', texte })).toBe('朝から雪が降っていた');
+    expect(titreEpisode({ titre: '冬至', texte })).toBe('冬至');
   });
 });

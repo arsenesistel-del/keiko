@@ -176,6 +176,11 @@
   background: color-mix(in srgb, var(--encre) 6%, var(--papier));
   box-shadow: none;
 }
+/* Leçon faite : le bonus invite à continuer, il doit se voir (il était papier sur papier). */
+.heros .secondaire-lancer {
+  background: color-mix(in srgb, #e2b04a 24%, var(--papier));
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, #c8901a 65%, transparent);
+}
 
 /* ——— L'accueil ——— */
 .heros {

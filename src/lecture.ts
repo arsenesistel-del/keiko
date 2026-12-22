@@ -4,6 +4,7 @@
 
 import type { IpadicFeatures, Tokenizer } from 'kuromoji';
 import { versHiragana } from './kana';
+import { corrigerLectures } from './lectures-courantes';
 
 export type Lecteur = (texte: string) => string;
 
@@ -26,13 +27,22 @@ export function nombreEnKanji(n: number): string {
 }
 const sansChiffres = (s: string) => s.replace(/\d{1,8}/g, (d) => nombreEnKanji(Number(d)));
 
+/** Les mots d'un texte et leur lecture, corrigée pour les mots courants que le dictionnaire lit mal. */
+const lire = (t: Tokenizer<IpadicFeatures>, texte: string) =>
+  corrigerLectures(
+    t.tokenize(texte).map((m) => ({
+      surface: m.surface_form,
+      lecture: m.reading && m.reading !== '*' ? versHiragana(m.reading) : '',
+      base: m.basic_form,
+    })),
+  );
+
 /** Lecture en hiragana : chaque mot par sa lecture, sinon tel qu'écrit. */
 export function lecteurDe(t: Tokenizer<IpadicFeatures>): Lecteur {
   return (texte) =>
     versHiragana(
-      t
-        .tokenize(sansChiffres(texte.normalize('NFKC')))
-        .map((m) => (m.reading && m.reading !== '*' ? m.reading : m.surface_form))
+      lire(t, sansChiffres(texte.normalize('NFKC')))
+        .map((m) => m.lecture || m.surface)
         .join(''),
     );
 }
@@ -49,7 +59,7 @@ export interface Mot {
 /** Découpe un texte en mots avec leur lecture (dictionnaire chargé), pour les furigana. */
 export function mots(texte: string): Mot[] | null {
   if (!tk) return null;
-  return tk.tokenize(texte).map((m) => ({ surface: m.surface_form, lecture: m.reading && m.reading !== '*' ? versHiragana(m.reading) : '' }));
+  return lire(tk, texte).map(({ surface, lecture }) => ({ surface, lecture }));
 }
 
 /** Charge le dictionnaire (une seule fois). */

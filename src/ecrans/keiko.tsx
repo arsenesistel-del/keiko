@@ -121,10 +121,10 @@ export function Keiko({ donnees, focus, encore, setDonnees, changerJournee, onFi
   // La leçon est finie : on la marque une fois pour toutes (完), le reste de la journée sera du bonus.
   useEffect(() => {
     if (item || !estLecon || !file.length) return;
-    changerJournee((j) => (j.lecon ? j : { ...j, lecon: true }));
+    changerJournee((j) => (j.lecon ? j : { ...j, lecon: true, leconEtapes: total }));
   }, [!item]);
 
-  if (!item && estLecon && file.length && !ceremonieVue) return <LeconFinie n={numero} bilan={bilan} onSuite={() => setCeremonieVue(true)} />;
+  if (!item && estLecon && file.length && !ceremonieVue) return <LeconFinie n={numero} bilan={{ ...bilan, exercices: total }} onSuite={() => setCeremonieVue(true)} />;
 
   if (!item)
     return (
@@ -135,6 +135,7 @@ export function Keiko({ donnees, focus, encore, setDonnees, changerJournee, onFi
         bonus={!focus}
         donnees={donnees}
         bilan={bilan}
+        etapes={total}
         gagnes={gagnes}
         meilleure={meilleure}
         forceAvant={forceAvant}
@@ -194,6 +195,7 @@ export function Keiko({ donnees, focus, encore, setDonnees, changerJournee, onFi
       {item.type === 'intro' ? (
         <Presentation
           kata={item.kata}
+          raison={item.raison}
           onSuite={() => setI(i + 1)}
           onConnu={() => {
             // Placement : les paliers 1 et 2 sont sus ; ses exercices de la séance s'en vont.
@@ -340,7 +342,7 @@ export function Keiko({ donnees, focus, encore, setDonnees, changerJournee, onFi
   );
 }
 
-function Presentation({ kata, onSuite, onConnu }: { kata: Kata; onSuite: () => void; onConnu: () => void }) {
+function Presentation({ kata, raison, onSuite, onConnu }: { kata: Kata; raison?: string; onSuite: () => void; onConnu: () => void }) {
   const bouton = useRef<HTMLButtonElement>(null);
   useEffect(() => bouton.current?.focus(), []);
   return (
@@ -361,6 +363,7 @@ function Presentation({ kata, onSuite, onConnu }: { kata: Kata; onSuite: () => v
           {kata.ja}
         </h2>
         <p class="presentation-sens">{kata.sens}</p>
+        {raison && <p class="presentation-raison">{raison}</p>}
         <ul class="jointures" lang="ja">
           {kata.jointures.map((j) => (
             <li key={j}>{j}</li>
@@ -457,6 +460,8 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
   const [ia, setIa] = useState<Jugement | null>(null);
   const [echec, setEchec] = useState<Echec | null>(null);
   const [attente, setAttente] = useState(false);
+  /** L'IA n'a pas pu juger : la phrase dite, à comparer soi-même avant de conclure. */
+  const [aVoir, setAVoir] = useState<string | null>(null);
   const champ = useRef<HTMLTextAreaElement>(null);
   // Les indices ne répètent pas ce que les béquilles montrent déjà.
   const lesIndices = useMemo(() => indices(ex, nbBequilles), [ex, nbBequilles]);
@@ -490,7 +495,7 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
   // Sur PC, des raccourcis avec Alt (la saisie japonaise garde toutes les autres touches).
   useEffect(() => {
     const touche = (e: KeyboardEvent) => {
-      if (!e.altKey || e.ctrlKey || e.metaKey || resultat) return;
+      if (!e.altKey || e.ctrlKey || e.metaKey || resultat || aVoir !== null) return;
       if (e.code === 'KeyH') {
         e.preventDefault();
         setNbIndices((n) => Math.min(lesIndices.length, n + 1));
@@ -524,6 +529,7 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
   useEffect(() => micro.ecouter(() => (setRefuse(micro.refuse), setOuvert(micro.actif))), []);
 
   function conclure(r: Resultat, donne: string, t: number | null = null) {
+    setAVoir(null);
     setResultat(r);
     resultatRef.current = r;
     setTemps(t);
@@ -546,8 +552,10 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
     const j = await juger(ex, donne, oral ? { lecture: lu ?? donne } : undefined);
     setAttente(false);
     if (typeof j === 'string') {
+      // Ni juste ni faux tant qu'il n'a pas comparé : une panne ne doit pas devenir une faute.
       setEchec(j);
-      return conclure('faux', donne, t);
+      setTemps(t);
+      return setAVoir(donne);
     }
     setIa(j);
     conclure(j.verdict === 'juste' ? (indicesRef.current ? 'aide' : 'juste') : 'faux', donne, t);
@@ -636,6 +644,7 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
 
   function envoyer(e: Event) {
     e.preventDefault();
+    if (aVoir !== null) return;
     if (oral && !resultat) {
       if (attente) return;
       return parle ? void envoyerOral() : ecouterMaintenant();
@@ -791,7 +800,7 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
           </>
         )}
 
-        {!resultat && nbBequilles > 0 && (
+        {!resultat && aVoir === null && nbBequilles > 0 && (
           <div class="bequilles-aide">
             <p class="bequilles-jauge">
               Béquilles
@@ -853,7 +862,7 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
             </ul>
           </div>
         )}
-        {!resultat && nbIndices > 0 && (
+        {!resultat && aVoir === null && nbIndices > 0 && (
           <ol class="indices" lang="ja">
             {lesIndices.slice(0, nbIndices).map((t, k) => (
               <li key={k}>
@@ -970,7 +979,34 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
           </p>
         )}
 
-        {oral ? (
+        {aVoir !== null && (
+          <div class="a-voir">
+            <p class="a-voir-titre">À toi de voir</p>
+            {echec && <p class="note">{MESSAGE_ECHEC[echec]}</p>}
+            <p lang="ja">
+              <span class="etiquette" lang="fr">
+                Ta phrase
+              </span>
+              {aVoir}
+            </p>
+            <p lang="ja">
+              <span class="etiquette" lang="fr">
+                Attendu
+              </span>
+              <TexteJa texte={rep.ja} mode="oui" />
+              <BoutonVoix texte={rep.ja} />
+            </p>
+            <div class="a-voir-choix">
+              <button type="button" onClick={() => conclure('faux', aVoir, temps)}>
+                Pas encore
+              </button>
+              <button type="button" onClick={() => conclure(nbIndices ? 'aide' : 'juste', aVoir, temps)}>
+                C'était juste
+              </button>
+            </div>
+          </div>
+        )}
+        {aVoir !== null ? null : oral ? (
           !resultat || resultat === 'faux' ? (
             <div class={`ecoute${parle ? ' parle' : ''}`} aria-live="polite">
               <Onde parle={parle} />
@@ -1022,7 +1058,7 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
         {oral && resultat === 'faux' && (
           <BoutonsMicro parle={parle} entendu={entendu} onParler={ecouterMaintenant} onAnnuler={annuler} onEnvoyer={envoyerOral} secondaire />
         )}
-        {!resultat ? (
+        {aVoir !== null ? null : !resultat ? (
           <>
             {oral ? (
               <BoutonsMicro
@@ -1363,6 +1399,7 @@ function Fin({
   bonus,
   donnees,
   bilan,
+  etapes,
   gagnes,
   meilleure,
   forceAvant,
@@ -1376,6 +1413,8 @@ function Fin({
   bonus: boolean;
   donnees: Donnees;
   bilan: { exercices: number; justes: number; reflexes: number };
+  /** Étapes de la séance : le même compte que pendant la leçon. */
+  etapes: number;
   gagnes: Gagne[];
   meilleure: number;
   forceAvant: number;
@@ -1429,8 +1468,8 @@ function Fin({
       <div class="compagnon-fin" data-sol="bas" />
       <ul class="fin-chiffres">
         <li>
-          <b>{bilan.exercices}</b>
-          <small>exercice{bilan.exercices > 1 ? 's' : ''}</small>
+          <b>{etapes}</b>
+          <small>exercice{etapes > 1 ? 's' : ''}</small>
         </li>
         <li class={taux >= 70 ? 'fort' : undefined}>
           <b>{taux}%</b>

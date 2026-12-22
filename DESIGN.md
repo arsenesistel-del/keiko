@@ -289,7 +289,25 @@ Retour d'Arsène : le fond est là, la forme reste brute ; le renard a « un mus
 - **La leçon.** Micro rond sous le pouce, indice à gauche, « Je sèche » à droite ; le clavier est sur la bascule en haut. Tout tient sans défiler sur un petit téléphone.
 - **Le Carnet.** Un seul panneau de chiffres, et cinq semaines de pratique en ronds d'encre (plus la journée a compté, plus le rond est grand).
 
-## 21. Le renard, vraiment (22/12)
+## 21. Le rythme (22/12)
+
+Audit du 22/12. Une simulation de six mois avec le vrai moteur (une leçon normale par jour, à l'oral, 80 % de réussite) montrait que les
+révisions prenaient toute la leçon au bout de quelques semaines : 20 structures commencées sur 180 en six mois, 9 à 65 % de réussite.
+Après correction : 46 et 40. C'est un modèle (réussite constante, un jour sans exception), pas ses données : l'ordre de grandeur compte, pas le chiffre.
+
+- **引き継ぎ La relève** (`releve`) : un palier acquis fait taire les révisions des paliers d'en dessous. Répondre (palier 4) continue de se réviser.
+- **Étalement** (`RYTHME`) : trois révisions par structure et par leçon, une seule si elle est acquise jusqu'à Répondre ; les phrases à côté des
+  kata (Riho, secours, 乱取り) prennent au plus un quart de la leçon et sortent après deux jours réussis.
+- **Places gardées au neuf** (`neufsMin` dans `lecon.ts`) : 3, 4 ou 6 selon la durée, moitié moins si le retard dépasse trois leçons.
+- Les restes d'un palier déjà acquis n'entrent plus dans la leçon ; ils restent sur la page du kata.
+- **Besoins** (`besoins` dans `seance.ts`) : les occasions manquées des 組手 des dix derniers jours, puis les structures de l'article de Riho,
+  passent devant l'ordre du catalogue. La présentation dit pourquoi.
+- Le 力 ne redescend pas : un palier acquis à l'oral entraîne le doublement de ceux d'en dessous.
+
+Cohérence, le même jour : lectures courantes corrigées (`lectures-courantes.ts`, écarts avec le catalogue : 342 → une soixantaine) ; IA injoignable =
+« À toi de voir », jamais une faute d'office ; un seul compte d'exercices partout (`leconEtapes`, une rafale vaut une étape) ; défi « Parler librement ».
+
+## 22. Le renard, vraiment (22/12)
 
 Arsène voyait encore « une gueule allongée », absente de l'aperçu. La vraie cause : le **rouleau** à livrer au 型 (après un palier) était tenu dans la gueule. Crème, au ras du museau, il se lisait comme un long bec, et la garde-robe ne le montrait pas.
 

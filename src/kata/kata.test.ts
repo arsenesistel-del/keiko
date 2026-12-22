@@ -17,6 +17,8 @@ import {
   indices,
   bequillesMax,
   katasActifs,
+  releve,
+  RYTHME,
 } from './moteur';
 
 const le = (j: number, h = 20) => new Date(2026, 11, j, h);
@@ -224,5 +226,51 @@ describe('composition', () => {
   it('le vrac ne garde jamais l’ordre de la réponse', () => {
     expect(enVrac(['a', 'b'], 'x')).toEqual(['b', 'a']);
     expect(enVrac(['a', 'b', 'c'], 'y').sort()).toEqual(['a', 'b', 'c']);
+  });
+});
+
+describe('rythme : on avance même quand les révisions s’accumulent', () => {
+  const exs = (items: ReturnType<typeof composer>) => items.flatMap((i) => (i.type === 'ex' ? [i.ex] : []));
+  /** Toutes les phrases des paliers 1 à p, réussies deux jours de suite. */
+  const sus = (n: number, p: number) => {
+    const cartes: Record<string, EtatCarte> = {};
+    for (const k of CATALOGUE.slice(0, n))
+      for (const e of exercicesDuKata(k).filter((x) => x.palier <= p)) cartes[cleExercice(e.id)] = noter(noter(undefined, 'juste', le(1)), 'juste', le(2));
+    return cartes;
+  };
+
+  it('la relève : un palier acquis fait taire ceux d’en dessous, Répondre continue de se réviser', () => {
+    const cartes = sus(1, 4);
+    const e = etatKata(CATALOGUE[0], cartes);
+    expect(e.acquis).toBe(4);
+    const paliers = exercicesDuKata(CATALOGUE[0]).filter((x) => !releve(x, e)).map((x) => x.palier);
+    expect(new Set(paliers)).toEqual(new Set([4]));
+  });
+
+  it('garde des places au neuf quand tout est à revoir', () => {
+    const cartes = sus(20, 1);
+    const maintenant = new Date(2027, 5, 1, 20);
+    const sans = exs(composer(cartes, { maintenant, nouveaux: 12, taille: 16 })).filter((e) => !cartes[cleExercice(e.id)]);
+    const avec = exs(composer(cartes, { maintenant, nouveaux: 12, taille: 16, neufsMin: 4 }));
+    expect(sans).toHaveLength(0);
+    expect(avec).toHaveLength(16);
+    // Vingt structures à trois phrases : plus de trois leçons de retard, on ralentit le neuf de moitié.
+    expect(avec.filter((e) => !cartes[cleExercice(e.id)])).toHaveLength(2);
+    const peu = sus(10, 1);
+    expect(exs(composer(peu, { maintenant, nouveaux: 12, taille: 16, neufsMin: 4 })).filter((e) => !peu[cleExercice(e.id)])).toHaveLength(4);
+  });
+
+  it('étale les révisions : trois phrases par structure, une seule si elle est mûre', () => {
+    const cartes = { ...sus(3, 4) };
+    const maintenant = new Date(2027, 11, 1, 20);
+    const parKata = new Map<string, number>();
+    for (const e of exs(composer(cartes, { maintenant, nouveaux: 0, taille: 16 }))) parKata.set(e.kata.id, (parKata.get(e.kata.id) ?? 0) + 1);
+    expect([...parKata.values()].every((n) => n <= RYTHME.duesParKataMur)).toBe(true);
+  });
+
+  it('une structure dont il a besoin passe devant le catalogue, et dit pourquoi', () => {
+    const k = CATALOGUE[30];
+    const items = composer({}, { maintenant: le(6), nouveaux: 12, taille: 16, besoins: [{ kata: k.id, raison: 'test' }] });
+    expect(items[0]).toMatchObject({ type: 'intro', kata: { id: k.id }, raison: 'test' });
   });
 });
