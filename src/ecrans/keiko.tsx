@@ -128,7 +128,8 @@ export function Keiko({ donnees, focus, encore, setDonnees, changerJournee, onFi
     changerJournee((j) => (j.lecon ? j : { ...j, lecon: true, leconEtapes: total }));
   }, [!item]);
 
-  if (!item && estLecon && file.length && !ceremonieVue) return <LeconFinie n={numero} bilan={{ ...bilan, exercices: total }} onSuite={() => setCeremonieVue(true)} />;
+  if (!item && estLecon && file.length && !ceremonieVue)
+    return <LeconFinie n={numero} bilan={{ ...bilan, exercices: total }} onSuite={() => setCeremonieVue(true)} />;
 
   if (!item)
     return (
@@ -467,6 +468,15 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
   /** L'IA n'a pas pu juger : la phrase dite, à comparer soi-même avant de conclure. */
   const [aVoir, setAVoir] = useState<string | null>(null);
   const champ = useRef<HTMLTextAreaElement>(null);
+  // Au verdict, la bonne réponse se lit en entier au-dessus de la feuille, même sur un petit écran.
+  useEffect(() => {
+    if (!resultat) return;
+    const reponse = document.querySelector('.carte.exercice .cible')?.getBoundingClientRect();
+    const feuille = document.querySelector<HTMLElement>('.saisie.tranche')?.offsetHeight ?? 0;
+    const cache = reponse ? reponse.bottom - (innerHeight - feuille - 14) : 0;
+    if (cache > 0 && innerWidth < 900)
+      window.scrollBy({ top: cache, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }, [resultat]);
   // Les indices ne répètent pas ce que les béquilles montrent déjà.
   const lesIndices = useMemo(() => indices(ex, nbBequilles), [ex, nbBequilles]);
   const rep = reponsePrincipale(ex);
@@ -919,7 +929,11 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
         )}
       </section>
 
-      <form data-sol class={`saisie${resultat ? ` tranche ${resultat === 'faux' ? 'faux' : 'juste'}` : ''}`} onSubmit={envoyer}>
+      <form
+        data-sol={resultat ? 'verdict' : ''}
+        class={`saisie${resultat ? ` tranche ${resultat === 'faux' ? 'faux' : 'juste'}` : ''}`}
+        onSubmit={envoyer}
+      >
         {resultat && (
           <div class={`verdict ${resultat}`}>
             <Pastille juste={resultat !== 'faux'} />
@@ -1678,7 +1692,7 @@ function EcouteItem({
           <p class="consigne">{oral ? 'Écoute, puis redis la phrase.' : 'Écoute, puis tape la phrase comme tu l’entends.'}</p>
         )}
       </section>
-      <form data-sol class={`saisie${note ? ` tranche ${note === 'faux' ? 'faux' : 'juste'}` : ''}`} onSubmit={envoyer}>
+      <form data-sol={note ? 'verdict' : ''} class={`saisie${note ? ` tranche ${note === 'faux' ? 'faux' : 'juste'}` : ''}`} onSubmit={envoyer}>
         {note && (
           <div class={`verdict ${note === 'faux' ? 'faux' : 'juste'}`}>
             <Pastille juste={note !== 'faux'} />

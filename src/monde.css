@@ -622,14 +622,47 @@
     padding: max(0.6rem, env(safe-area-inset-top)) 1.25rem 0.4rem;
     background: linear-gradient(var(--fond) 72%, transparent);
   }
-  .page.keiko > .saisie.tranche {
+  .page.keiko > .saisie.tranche,
+  .page.keiko > .saisie:has(> .parler.principal) {
     position: sticky;
     bottom: 0;
     z-index: 4;
+  }
+  /* Le micro reste sous le pouce ; ce qui passe dessous s'efface dans le fond. */
+  .page.keiko > .saisie:not(.tranche):has(> .parler.principal) {
+    margin-inline: -1.25rem;
+    padding: 0.9rem 1.25rem 0.6rem;
+    margin-bottom: -0.6rem;
+  }
+  .page.keiko > .saisie:not(.tranche):has(> .parler.principal)::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: color-mix(in srgb, var(--fond) 78%, transparent);
+    backdrop-filter: blur(14px);
+    mask-image: linear-gradient(transparent, #000 1.4rem);
+  }
+  /* La place du renard, à droite du verdict. */
+  .tranche .verdict > p:first-of-type {
+    padding-right: 3.6rem;
+  }
+  .tranche .verdict .reaction {
+    margin-left: 0;
   }
 }
 /* Une phrase d'explication se lit d'un trait, même avec du japonais au milieu. */
 .verdict p.meme-son,
 .verdict p.diagnostic {
   display: block;
+}
+/* Le japonais va à la ligne entre deux groupes de mots, pas au milieu d'un mot. */
+.keiko .phrase,
+.keiko .bequilles-aide li {
+  word-break: auto-phrase;
+}
+@media (max-width: 899px) {
+  .keiko .question .phrase {
+    font-size: clamp(1.45rem, 6.2vw, 1.7rem);
+  }
 }

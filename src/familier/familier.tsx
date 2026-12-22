@@ -223,6 +223,12 @@ export function saisonDe(d: Date): 'neige' | 'petales' | 'feuilles' | null {
   return null;
 }
 
+/** À quelle hauteur ses pattes se posent : le bord de la carte, son bas (`bas`), ou dans la feuille du verdict. */
+function solDe(el: Element, r: DOMRect): number {
+  const genre = (el as HTMLElement).dataset.sol;
+  return genre === 'bas' ? r.bottom - 2 : genre === 'verdict' ? r.top + 62 : r.top + 1;
+}
+
 export function Familier({ force, dort, ecran, nouveau = false, souffle = [], annonce = null }: Props) {
   const toile = useRef<HTMLCanvasElement>(null);
   const touche = useRef<HTMLDivElement>(null);
@@ -800,7 +806,6 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
       if (Math.abs(v.vx) > 0.05) s.dir = v.vx > 0 ? 1 : -1;
       s.x = v.x;
       if (v.vy <= 0) return;
-      const solDe = (e: Element, r: DOMRect) => ((e as HTMLElement).dataset.sol === 'bas' ? r.bottom - 2 : r.top + 1);
       const tous = perchoirs();
       let el: Element | undefined = tous.find((e) => {
         const r = e.getBoundingClientRect();
@@ -1109,9 +1114,10 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
         id = requestAnimationFrame(pas);
         return;
       }
-      const xmin = rect.left + 24;
+      // Au verdict, il attend dans la feuille, à droite : la réponse au-dessus reste lisible.
+      const xmin = (sol as HTMLElement).dataset.sol === 'verdict' ? rect.right - 62 : rect.left + 24;
       const xmax = Math.max(xmin + 1, rect.right - 24);
-      const solY = (sol as HTMLElement).dataset.sol === 'bas' ? rect.bottom - 2 : rect.top + 1;
+      const solY = solDe(sol!, rect);
       if (s.y < 0) {
         s.y = solY;
         s.x = Math.min(xmax, Math.max(xmin, s.x));
@@ -1545,7 +1551,10 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
             return !!el && !el.closest('.familier, [data-sol-nav], [data-sol-pc]') && !!el.closest(sel);
           });
         const masque = devant('button:not(.vue), a, input, textarea, select, label');
-        s.gene = !s.porte && !s.vol && (s.enSeance ? masque : devant('.lancer, .principal, input, textarea, select'));
+        s.gene =
+          !s.porte &&
+          !s.vol &&
+          (s.enSeance ? masque || devant('.phrase, .bequilles-aide, .solution, .idee') : devant('.lancer, .principal, input, textarea, select'));
         hit.style.pointerEvents = '';
         // Et il va voir plus loin s'il trouve une place libre.
         if (masque && !s.action && s.pause > 0 && rect) {

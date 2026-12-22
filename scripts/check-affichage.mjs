@@ -12,11 +12,12 @@ await mkdir(dossier, { recursive: true });
 const vite = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' });
 const { EXERCICES } = await vite.ssrLoadModule('/src/kata/moteur.ts');
 const long = (e) => (e.base ?? '').length * 2 + (e.avant ?? '').length + (e.apres ?? '').length + e.fr.length + (e.consigne ?? '').length;
-const ids = [1, 2, 3, 4].flatMap((p) => {
+const ids = [4, 1, 2, 3].flatMap((p) => {
   const tous = [...EXERCICES.values()].filter((e) => e.palier === p).sort((a, b) => long(b) - long(a));
   return [tous[0], tous[1], tous[Math.floor(tous.length / 2)]].map((e) => e.id);
 });
-ids.push([...EXERCICES.values()].find((e) => e.base === '誕生日に何がほしい？').id);
+// La question de la capture d'Arsène (22/12), qui se mettait en colonne, en premier.
+ids.unshift([...EXERCICES.values()].find((e) => e.base === '誕生日に何がほしい？').id);
 await vite.close();
 
 const serveur = await preview({ preview: { port: 4184, strictPort: true } });
@@ -55,6 +56,9 @@ const examiner = () => {
   if (barre && barre.top < -12) soucis.push(`l'en-tête sort de l'écran (${Math.round(barre.top)})`);
   const suivant = document.querySelector('.saisie.tranche .principal')?.getBoundingClientRect();
   if (suivant && suivant.bottom > innerHeight + 1) soucis.push(`« Suivant » sous l'écran (${Math.round(suivant.bottom)} pour ${innerHeight})`);
+  const cible = document.querySelector('.carte.exercice .cible')?.getBoundingClientRect();
+  const feuille = document.querySelector('.saisie.tranche')?.getBoundingClientRect();
+  if (cible && feuille && cible.bottom > feuille.top + 2) soucis.push(`la réponse passe sous la feuille du verdict`);
   return soucis;
 };
 
