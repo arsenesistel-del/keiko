@@ -210,8 +210,16 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
     <main class="page aujourdhui">
       <button class="vue" onClick={() => aller({ nom: 'voie' })} aria-label={`Ta voie : ${ETAPES_VOIE[etape - 1].nom}`}>
         <Paysage etape={etape} maintenant={maintenant} />
-        <span class="vue-cartouche" lang="ja" aria-hidden="true">
-          {ETAPES_VOIE[etape - 1].ja}
+        <span class="vue-lieu" aria-hidden="true">
+          <span class="vue-cartouche" lang="ja">
+            {ETAPES_VOIE[etape - 1].ja}
+          </span>
+          <span class="vue-nom">
+            <b>{ETAPES_VOIE[etape - 1].nom}</b>
+            <small>
+              Ta voie, étape {etape} sur {ETAPES_VOIE.length}
+            </small>
+          </span>
         </span>
       </button>
       {passage && <PassageVoie etape={passage} maintenant={maintenant} onFin={() => setPassage(null)} />}
