@@ -16,6 +16,8 @@ const taille = { width: 390, height: 844 };
 {
   const ctx = await navigateur.newContext({ viewport: taille, deviceScaleFactor: 2, reducedMotion: 'reduce', serviceWorkers: 'block' });
   await ctx.addInitScript(() => {
+    // La faute revient 3 à 5 exercices plus loin, au hasard : fixé à 5, elle ne tombe pas dans les trois premiers.
+    Math.random = () => 0.9;
     localStorage.getItem('keiko.familier.etapeVue') ?? localStorage.setItem('keiko.familier.etapeVue', '9');
     localStorage.setItem('keiko.mode', 'ecrit');
   });

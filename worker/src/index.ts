@@ -2,6 +2,7 @@
 // plafond de dépense du mois et demande à Claude de juger les réponses libres.
 // DESIGN.md, section « IA ». Déployé par .github/workflows/serveur.yml.
 
+import { CLE_KV, cleRecue, empreinteValide, RESULTATS_KV, VU_KV } from './lecture';
 import Anthropic from '@anthropic-ai/sdk';
 import { estIdVideo, sousTitres } from './video';
 import { abonner, clesVapid, desabonner, envoyer, estAbonnement, rappelDuSoir } from './push';
@@ -744,6 +745,43 @@ export async function traiter(
       }
       await env.KEIKO.put('sauvegarde', corps);
       return enJson({ ok: true }, 200, cors);
+    }
+
+    // L'accès de Claude aux résultats : l'élève l'ouvre et le ferme avec sa phrase secrète.
+    if (chemin === '/lecture' && (req.method === 'GET' || req.method === 'PUT')) {
+      if (!(await autorise(req, env))) throw new Erreur(401, 'phrase-secrete');
+      if (req.method === 'PUT') {
+        const { empreinte: e } = (await req.json().catch(() => ({}))) as { empreinte?: unknown };
+        if (e === null) {
+          // Fermer efface aussi la copie : il ne reste rien à lire.
+          await Promise.all([CLE_KV, RESULTATS_KV, VU_KV].map((k) => env.KEIKO.delete(k)));
+        } else if (empreinteValide(e)) await env.KEIKO.put(CLE_KV, e);
+        else throw new Erreur(400, 'demande-invalide');
+      }
+      return enJson({ ouvert: !!(await env.KEIKO.get(CLE_KV)), vu: await env.KEIKO.get(VU_KV) }, 200, cors);
+    }
+
+    if (chemin === '/resultats' && req.method === 'PUT') {
+      if (!(await autorise(req, env))) throw new Erreur(401, 'phrase-secrete');
+      if (!(await env.KEIKO.get(CLE_KV))) throw new Erreur(409, 'ferme');
+      const corps = await req.text();
+      if (corps.length > SAUVEGARDE_MAX) throw new Erreur(413, 'trop-gros');
+      try {
+        JSON.parse(corps);
+      } catch {
+        throw new Erreur(400, 'json');
+      }
+      await env.KEIKO.put(RESULTATS_KV, corps);
+      return enJson({ ok: true }, 200, cors);
+    }
+
+    if (chemin === '/resultats' && req.method === 'GET') {
+      const attendue = await env.KEIKO.get(CLE_KV);
+      const cle = cleRecue(req);
+      if (!attendue || !cle || (await empreinte(cle)) !== attendue) throw new Erreur(401, 'cle-de-lecture');
+      await env.KEIKO.put(VU_KV, new Date().toISOString());
+      const r = await env.KEIKO.get(RESULTATS_KV);
+      return new Response(r ?? 'null', { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
     }
 
     return enJson({ erreur: 'introuvable' }, 404, cors);

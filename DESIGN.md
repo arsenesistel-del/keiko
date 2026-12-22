@@ -326,3 +326,17 @@ Capture d'Arsène : 誕生日に何がほしい？ en colonne, un morceau par li
 - **Sur téléphone** : l'en-tête, le micro et la feuille du verdict restent à l'écran, chaque exercice commence en haut, la bonne réponse défile au-dessus de la feuille si elle est cachée. Le japonais va à la ligne entre les groupes de mots (`word-break: auto-phrase`).
 - **Le renard** attend dans la feuille du verdict (`data-sol="verdict"`), et s'efface devant le texte de l'exercice.
 - Vérif : `npm run check:affichage` (13 exercices, trois formats, micro et clavier).
+
+## 24. 基本 Les règles de base, et le retour (22/12)
+
+Demande d'Arsène : il ne voit pas s'il progresse, et des règles simples, connues en lisant, ne sortent pas à l'oral.
+
+- **基本 (`src/kihon.ts`)** : 18 règles, 8 phrases courtes chacune. `regleDeLaFaute` retrouve la règle derrière une faute du carnet, d'où qu'elle vienne (kata, journal, 組手), par l'écart entre ce qu'il a dit et la correction, puis par l'explication de l'IA. Sans certitude, elle se tait.
+- Une règle est **en travail** à partir de deux fautes en 30 jours (une seule peut venir du micro). Elle **tient** après 3 jours où la série passe : au plus une faute, la moitié lancée en moins de 3 s. Deux fautes ensuite, et elle revient.
+- **Dans la leçon**, la série prend la place de la rafale, sans l'allonger : 4 phrases sur la règle, 2 sur d'autres. Sans règle repérée, elle fait le tour de celles jamais vues. Un jour sur trois, la rafale ordinaire garde sa place ; en bonus aussi.
+- État : clé `kihon:<règle>` dans les cartes (`nets` = jours réussis), donc synchronisé et daté.
+- **振り返り Le retour (`src/retour.ts`, `ecrans/retour.tsx`)** : sur l'accueil, une phrase d'évolution, ce qui tient, ce qui revient, ce que Keiko fait. La phrase dit aussi quand rien ne bouge. Page `#/retour`.
+- **Points à 2, 4 et 6 semaines** du premier jour travaillé : annoncés sur l'accueil une semaine ou jusqu'à la lecture, recalculés aux dates passées (`cartesAu`), chacun face au précédent.
+- **Accès de Claude** (`src/acces.ts`, `worker/src/lecture.ts`) : Keiko crée une clé de lecture, le serveur n'en garde que l'empreinte, et elle n'ouvre que `GET /resultats`. À chaque synchro, l'appli y dépose l'export filtré. Fermer l'accès efface clé et copie. La clé va dans les secrets réseau de l'environnement, jamais dans le chat ni le dépôt.
+- **Export** : le même contenu en fichier .txt (le partage Android refuse le .json) de chiffres et de fautes d'exercice. Ce qu'il dit librement, ses cours, ses articles et son Anki n'y vont pas (test). Le fichier ne doit jamais entrer dans ce dépôt public.
+- Vérif : `npm run check:retour`.

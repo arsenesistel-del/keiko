@@ -18,6 +18,8 @@ export interface PhraseRafale {
   reponses: Reponse[];
   /** Le nom court de la structure, montré après. */
   kata: string;
+  /** 基本 La règle de base que la phrase demande (kihon.ts), montrée si elle a été ratée. */
+  regle?: string;
 }
 
 export const TAILLE_RAFALE = 6;

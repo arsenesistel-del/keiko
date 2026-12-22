@@ -12,14 +12,27 @@ import { sonFaux, sonJuste, vibrer } from '../sons';
 import { parler } from '../voix';
 import type { Canal } from '../srs';
 import { bilanRafale, DELAI_RAFALE, jugerRafale, type PhraseRafale, type ReponseRafale } from '../rafale';
+import { JOURS_POUR_TENIR, REGLE } from '../kihon';
 import { IconeMicro, Onde } from '../ecrans/keiko';
 import '../oral.css';
+import '../retour.css';
 
 type Phase = 'pret' | 'tir' | 'bilan';
 
 const secondes = (ms: number | null) => (ms == null ? '–' : `${(ms / 1000).toFixed(1).replace('.', ',')} s`);
 
-export function RafaleItem({ phrases, mode, onFait }: { phrases: PhraseRafale[]; mode: Canal; onFait: (rs: ReponseRafale[]) => void }) {
+interface Props {
+  phrases: PhraseRafale[];
+  mode: Canal;
+  /** 基本 La série travaille une règle de base (`cible`), ou fait le tour de celles que Keiko n'a pas encore vues. */
+  kihon?: { cible?: string };
+  /** Jours où la règle visée est déjà passée. */
+  jours?: number;
+  onFait: (rs: ReponseRafale[]) => void;
+}
+
+export function RafaleItem({ phrases, mode, kihon, jours = 0, onFait }: Props) {
+  const cible = kihon?.cible ? REGLE.get(kihon.cible) : undefined;
   const oral = mode === 'oral';
   const [phase, setPhase] = useState<Phase>('pret');
   const [k, setK] = useState(0);
@@ -124,6 +137,48 @@ export function RafaleItem({ phrases, mode, onFait }: { phrases: PhraseRafale[];
     addEventListener('keydown', f);
     return () => removeEventListener('keydown', f);
   });
+
+  if (phase === 'pret' && kihon)
+    return (
+      <section class="rafale rafale-pret kihon-pret" data-sol="bas">
+        <p class="surtitre">
+          <span lang="ja">基本</span> {cible ? 'La base du jour' : 'Le tour des bases'}
+        </p>
+        {cible ? (
+          <>
+            <p class="kihon-forme" lang="ja">
+              {cible.ja}
+            </p>
+            <h2>{cible.nom}</h2>
+            <p class="kihon-regle">{cible.dit}</p>
+            <p class="kihon-piege" lang="ja">
+              <s>{cible.piege[0]}</s> <b>{cible.piege[1]}</b>
+            </p>
+            <p class="doux">
+              {phrases.length} phrases courtes, à lancer en moins de 3 secondes. {phrases.filter((p) => p.regle === cible.id).length} demandent cette
+              règle, les autres non.
+            </p>
+            <p class="kihon-jours" aria-label={`${jours} jours réussis sur ${JOURS_POUR_TENIR}`}>
+              {Array.from({ length: JOURS_POUR_TENIR }, (_, n) => (
+                <i key={n} class={n < jours ? 'fait' : ''} />
+              ))}
+              <small>{jours ? `Réussie ${jours} jour${jours > 1 ? 's' : ''} sur ${JOURS_POUR_TENIR}` : `À réussir ${JOURS_POUR_TENIR} jours`}</small>
+            </p>
+          </>
+        ) : (
+          <>
+            <h2>Qu’est-ce qui sort tout seul ?</h2>
+            <p class="doux">
+              {phrases.length} phrases simples, une règle de base chacune. Lance-toi en moins de 3 secondes : Keiko repère celles qui t’échappent et
+              te les fera travailler.
+            </p>
+          </>
+        )}
+        <button class="principal plein-large" autoFocus onClick={() => setPhase('tir')}>
+          {oral && <IconeMicro />} C’est parti
+        </button>
+      </section>
+    );
 
   if (phase === 'pret')
     return (
@@ -250,6 +305,11 @@ export function RafaleItem({ phrases, mode, onFait }: { phrases: PhraseRafale[];
                 </p>
               )}
               {r.note && <p class="doux rafale-note">{r.note}</p>}
+              {r.verdict !== 'juste' && p.regle && REGLE.has(p.regle) && (
+                <p class="kihon-rappel">
+                  <b>{REGLE.get(p.regle)!.nom}.</b> {REGLE.get(p.regle)!.dit}
+                </p>
+              )}
               {r.verdict === 'a-voir' &&
                 (iaActive() ? (
                   <p class="doux">On vérifie…</p>

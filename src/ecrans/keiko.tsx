@@ -39,8 +39,9 @@ import { GainForce, Promotion } from '../ui/rang';
 import { ChampAuto } from '../ui/champ';
 import { signaler } from '../familier/familier';
 import { RafaleItem } from '../ui/rafale';
+import { bilanRafale, DELAI_RAFALE } from '../rafale';
+import { cleRegle, noterKihon } from '../kihon';
 import { parler, taire } from '../voix';
-import { bilanRafale } from '../rafale';
 import { noterSerie, nouveautes, stats } from '../familier/garde-robe';
 import { Deblocage } from '../familier/deblocage';
 import { etapeForcee } from '../familier/formes';
@@ -231,8 +232,33 @@ export function Keiko({ donnees, focus, encore, setDonnees, changerJournee, onFi
           key={`${i}-rafale-${mode}`}
           phrases={item.phrases}
           mode={mode}
+          kihon={item.kihon}
+          jours={item.kihon?.cible ? donnees.cartes[cleRegle(item.kihon.cible)]?.nets?.length : undefined}
           onFait={(rs) => {
             const b = bilanRafale(rs);
+            if (item.kihon) {
+              const k = noterKihon(
+                donnees.cartes,
+                rs.map((r) => ({
+                  ex: r.id,
+                  dit: r.dit,
+                  juste: r.verdict === 'juste',
+                  // Sans IA, une phrase jamais jugée ne compte ni pour ni contre lui.
+                  incertain: r.verdict === 'a-voir',
+                  vite: r.temps != null && r.temps < DELAI_RAFALE,
+                  correction: r.correction,
+                  note: r.note,
+                })),
+                new Date(),
+              );
+              for (const [cle, etat] of Object.entries(k.cartes)) sauverCarte(cle, etat);
+              setDonnees((d) => {
+                if (!d) return d;
+                const fautes = [...d.fautes, ...k.fautes];
+                if (k.fautes.length) sauverFautes(fautes);
+                return { ...d, fautes, cartes: { ...d.cartes, ...k.cartes } };
+              });
+            }
             const temps = rs.filter((r) => r.temps != null && r.verdict !== 'faux').map((r) => Math.round(r.temps!));
             changerJournee((j) => ({
               ...j,
@@ -589,6 +615,7 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
     });
     return () => {
       actif = false;
+      taire();
     };
   }, [ex]);
 

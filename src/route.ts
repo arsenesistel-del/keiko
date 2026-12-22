@@ -22,6 +22,8 @@ export type Route =
   | { nom: 'rang' }
   | { nom: 'semaine' }
   | { nom: 'voie' }
+  /** Le retour de Keiko : ce qui tient, ce qui revient, et les points à 2, 4 et 6 semaines. */
+  | { nom: 'retour' }
   | { nom: 'capsule' }
   | { nom: 'familier' }
   | { nom: 'kumite'; riho?: boolean }
@@ -50,6 +52,7 @@ export function lire(hash: string): Route {
     case 'rang':
     case 'semaine':
     case 'voie':
+    case 'retour':
     case 'capsule':
     case 'familier':
     case 'cours':
@@ -192,6 +195,7 @@ export const espaceDe = (r: Route): Espace | null =>
           r.nom === 'rang' ||
           r.nom === 'semaine' ||
           r.nom === 'voie' ||
+          r.nom === 'retour' ||
           r.nom === 'capsule' ||
           r.nom === 'familier' ||
           r.nom === 'kumite' ||
