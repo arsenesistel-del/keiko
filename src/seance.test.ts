@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Article } from './ia';
 import type { Item } from './kata/moteur';
 import { nouveauSuivi } from './riho';
-import { avecEcoute, avecVideo, exercicesRiho, suggestionDuJour } from './seance';
+import { avecEcoute, avecVideo, besoins, exercicesRiho, suggestionDuJour } from './seance';
 import { passageDuJour, type VideoSuivie } from './video';
 
 const article = (): Article =>
@@ -71,5 +71,12 @@ describe('séance composée', () => {
     expect(suggestionDuJour(new Date('2026-12-12T19:00:00'), { riho: [] }, undefined)?.route.nom).toBe('journal');
     expect(suggestionDuJour(new Date('2026-12-12T19:00:00'), { riho: [] }, undefined, true)?.route.nom).toBe('kumite');
     expect(suggestionDuJour(new Date('2026-12-12T19:00:00'), { riho: [] }, { kumite: 1 } as never, true)?.route.nom).toBe('journal');
+  });
+
+  it('les occasions manquées en 組手 passent devant les structures de l’article', () => {
+    const riho = [{ ...nouveauSuivi({ ...article(), structures: [{ forme: '～はずだ', sens: '', exemple: '' }] } as never), ajoute: '2026-12-21T09:00:00Z' }];
+    const round = (le: string, occasions: string[]) => ({ le, occasions }) as never;
+    const d = { cartes: {}, riho, kumite: [round('2026-12-01T09:00:00Z', ['rashii']), round('2026-12-20T09:00:00Z', ['tara', 'inconnu'])] };
+    expect(besoins(d, new Date('2026-12-22T09:00:00Z')).map((b) => b.kata)).toEqual(['tara', 'hazu']);
   });
 });

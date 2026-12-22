@@ -53,4 +53,15 @@ describe('bilan de la semaine', () => {
     expect(ecart(3, 3)).toBe('=');
     expect(ecart(1, 4)).toBe('−3');
   });
+
+  it('défi : l’oral libre plutôt que l’oreille quand la leçon n’a plus de phrases à répéter', () => {
+    const m = new Date(2026, 11, 9, 10);
+    const avec = (o: Partial<Journee>) => {
+      const s: Record<string, Journee> = { '2026-11-30': j({ dites: 10, ...o }) };
+      for (let d = 1; d <= 6; d++) s[`2026-12-0${d}`] = j({ dites: 10 });
+      return s;
+    };
+    expect(defiDeLaSemaine({ ...avec({}), '2026-12-08': j({ kumite: 1, recits: 1 }) }, m)).toMatchObject({ id: 'libre', but: 3, fait: 2 });
+    expect(defiDeLaSemaine(avec({ dictees: 4 }), m).id).toBe('oreille');
+  });
 });

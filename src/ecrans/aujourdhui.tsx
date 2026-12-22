@@ -200,7 +200,7 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
     };
   }, [faite, donnees, canal]);
   const bonusFait = j?.bonus ?? 0;
-  const leconExos = Math.max(0, (j?.cartes ?? 0) - bonusFait);
+  const leconExos = j?.leconEtapes ?? Math.max(0, (j?.cartes ?? 0) - bonusFait);
   const taux = j?.cartes ? Math.round((j.justes / j.cartes) * 100) : 0;
 
   const katas = [...new Map(exercices.flatMap((i) => (i.type === 'ex' ? [[i.ex.kata.etiquette ?? i.ex.kata.ja, i.ex.kata] as const] : []))).values()];

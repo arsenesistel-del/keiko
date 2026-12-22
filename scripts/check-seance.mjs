@@ -98,10 +98,61 @@ const taille = { width: 390, height: 844 };
   await ctx.close();
 }
 
+// 3. L'IA ne répond pas : ni juste ni faux tant qu'il n'a pas comparé. Et une occasion manquée en 組手 amène sa structure.
+for (const ambiance of ['jour', 'soir']) {
+  const ctx = await navigateur.newContext({ viewport: taille, deviceScaleFactor: 2, reducedMotion: 'reduce', serviceWorkers: 'block' });
+  await ctx.addInitScript(() => {
+    localStorage.setItem('keiko.familier.etapeVue', '9');
+    localStorage.setItem('keiko.mode', 'ecrit');
+    localStorage.setItem('keiko.phrase', 'phrase d’essai');
+  });
+  await ctx.route(
+    (u) => u.hostname.endsWith('.workers.dev'),
+    (route) => route.fulfill({ status: 500, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, body: '{}' }),
+  );
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => erreurs.push(`à voir : ${e.message}`));
+  await page.goto(`${base}?ambiance=${ambiance}`, { waitUntil: 'networkidle' });
+  await page.waitForSelector('.heros');
+  await page.evaluate(async () => {
+    const db = await new Promise((ok) => (indexedDB.open('keiko').onsuccess = (e) => ok(e.target.result)));
+    const tx = db.transaction(['cartes', 'reglages'], 'readwrite');
+    tx.objectStore('cartes').put({ saut: 2, fsrs: { due: '2027-01-01T00:00:00Z' } }, 'saut:hazu');
+    tx.objectStore('reglages').put([{ le: new Date().toISOString(), sujet: 'journee', cibles: [], tours: 6, caracteres: 60, latence: 2, plusLongue: 12, aides: 0, oraux: 0, occasions: ['tara'] }], 'kumite');
+    await new Promise((ok) => (tx.oncomplete = ok));
+  });
+  await page.goto(`${base}?ambiance=${ambiance}#/keiko/hazu`, { waitUntil: 'networkidle' });
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForSelector('.idee');
+  await page.fill('.champ', 'にもつはあしたくるはずだ');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('.a-voir');
+  verifier(!(await page.$('.verdict.faux')), 'à voir : compté faux sans réponse de l’IA');
+  await page.screenshot({ path: `captures/seance/5-a-toi-de-voir-${ambiance}.png` });
+  await page.click("text=C'était juste");
+  await page.waitForSelector('.verdict.juste');
+  await page.click('.fermer');
+  await page.goto(`${base}?ambiance=${ambiance}#/keiko`, { waitUntil: 'networkidle' });
+  await page.reload({ waitUntil: 'networkidle' });
+  let raison = null;
+  for (let k = 0; k < 8 && !raison; k++) {
+    await page.waitForSelector('.presentation, .champ');
+    raison = await page.$('.presentation-raison');
+    if (raison) await page.screenshot({ path: `captures/seance/6-raison-${ambiance}.png` });
+    else if (await page.$('.presentation')) await page.click("text=C'est parti");
+    else {
+      await page.click('text=Je sèche');
+      await page.click('text=Suivant');
+    }
+  }
+  verifier(raison, 'occasion manquée : la structure n’arrive pas avec sa raison');
+  await ctx.close();
+}
+
 await navigateur.close();
 await serveur.close();
 if (erreurs.length) {
   console.error(erreurs.join('\n'));
   process.exit(1);
 }
-console.log('séance : pause, reprise et micro vérifiés');
+console.log('séance : pause, reprise, micro, panne de l’IA et occasions vérifiés');

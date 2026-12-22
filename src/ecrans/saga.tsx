@@ -8,7 +8,7 @@ import type { Journee } from '../journal';
 import { cleExercice, enregistrer } from '../kata/moteur';
 import { modePrefere } from '../mode';
 import { aller } from '../route';
-import { episodeCourant, exercicesEpisode, fusionnerSaga, kataDuTexte, lignesAnki, lireEpisode, nomEpisode, type EpisodeSaga } from '../saga';
+import { episodeCourant, exercicesEpisode, fusionnerSaga, kataDuTexte, lignesAnki, lireEpisode, nomEpisode, titreEpisode, type EpisodeSaga } from '../saga';
 import { sauverSaga, type Donnees } from '../stockage';
 import { Sceau } from '../ui/ornements';
 import { ReglageIA } from './reglage-ia';
@@ -194,7 +194,7 @@ function Episode({ ep, donnees, active, echec, onActive, onPreparer, onAutre }: 
           {[ep.saga && `Saga ${ep.saga}`, ep.numero && `Épisode ${ep.numero}`, ep.date].filter(Boolean).join(' · ')}
         </p>
         <h2 class="saga-titre" lang="ja">
-          {ep.titre}
+          {titreEpisode(ep)}
         </h2>
         <p class="doux petit">Lu aujourd’hui : la Saga est cochée dans ton anneau.</p>
       </section>

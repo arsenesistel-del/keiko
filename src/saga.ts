@@ -36,6 +36,17 @@ export const EPISODES_MAX = 10;
 const NOMBRE = /(\d+)/;
 const FIN_DE_TEXTE = /^\s*[#*\-–—=]*\s*(mots?|vocabulaire|tournures?|structures?|grammaire|nouveaux|nouveautés|語彙|文法|単語)\b/i;
 
+const DATE_JA = /^[〇一二三四五六七八九十\d０-９年月日火水木金土曜、,（）()\s]+$/;
+/** Sans en-tête, le titre est le début du texte, passé la date (« 十二月二十一日、月曜日。 » ne dit rien). */
+export function titreDuTexte(corps: string): string {
+  const phrases = corps.split(/[。\n]/).map((s) => s.trim()).filter(Boolean);
+  const p = [...(phrases.find((s) => !DATE_JA.test(s)) ?? phrases[0] ?? '')];
+  return p.length > 12 ? `${p.slice(0, 11).join('')}…` : p.join('');
+}
+/** Le titre à montrer : les épisodes collés avant le 22/12 avaient parfois la date pour titre. */
+export const titreEpisode = (e: Pick<EpisodeSaga, 'titre' | 'texte'>) =>
+  e.titre && !DATE_JA.test(e.titre.replace(/。.*/, '')) ? e.titre : titreDuTexte(e.texte);
+
 /** Lit ce qu'il a collé : l'en-tête, le texte, et les listes de fin. */
 export function lireEpisode(brut: string): Omit<EpisodeSaga, 'ajoute' | 'analyse'> | null {
   const lignes = brut.replace(/\r/g, '').split('\n');
@@ -66,7 +77,7 @@ export function lireEpisode(brut: string): Omit<EpisodeSaga, 'ajoute' | 'analyse
     cle: saga && numero ? `s${saga}e${numero}` : `texte:${debut}`,
     saga,
     numero,
-    titre: titre || debut.slice(0, 12),
+    titre: titre || titreDuTexte(corps),
     date,
     texte: corps.slice(0, 20000),
     nouveautes: nouveautes.slice(0, 80),
@@ -74,8 +85,8 @@ export function lireEpisode(brut: string): Omit<EpisodeSaga, 'ajoute' | 'analyse
 }
 
 /** « Saga 5 · Épisode 9 · 冬至 » */
-export const nomEpisode = (e: Pick<EpisodeSaga, 'saga' | 'numero' | 'titre'>) =>
-  [e.saga && `Saga ${e.saga}`, e.numero && `Épisode ${e.numero}`, e.titre].filter(Boolean).join(' · ');
+export const nomEpisode = (e: Pick<EpisodeSaga, 'saga' | 'numero' | 'titre' | 'texte'>) =>
+  [e.saga && `Saga ${e.saga}`, e.numero && `Épisode ${e.numero}`, titreEpisode(e)].filter(Boolean).join(' · ');
 
 /** L'épisode en cours : le dernier ajouté. */
 export const episodeCourant = (s: EpisodeSaga[]) => [...s].sort((a, b) => b.ajoute.localeCompare(a.ajoute))[0];
@@ -122,8 +133,8 @@ function pseudoKata(ep: EpisodeSaga, forme: string, sens: string): Kata {
     cherche: [],
     p1: [],
     p2: [],
-    saga: ep.titre,
-    etiquette: `物 ${ep.titre}`,
+    saga: titreEpisode(ep),
+    etiquette: `物 ${titreEpisode(ep)}`,
   };
 }
 

@@ -4,9 +4,9 @@
 
 import { composerDictee, phrasesAnki, phrasesDesKata, phrasesRiho, type PhraseDictee } from './ecoute';
 import type { Journee } from './journal';
-import type { Kata } from './kata/catalogue';
-import { composer, enregistrer, type Exercice, type Item } from './kata/moteur';
-import { exercicesRecents, SAGA_PAR_SEANCE } from './saga';
+import { kataParId, type Kata } from './kata/catalogue';
+import { composer, enregistrer, etatKata, type Besoin, type Exercice, type Item } from './kata/moteur';
+import { exercicesRecents, kataDeForme, SAGA_PAR_SEANCE } from './saga';
 import type { Canal } from './srs';
 import { cleJour } from './temps';
 import { articleCourant, type SuiviArticle } from './riho';
@@ -60,6 +60,31 @@ export function exercicesRiho(riho: SuiviArticle[], maintenant: Date): Exercice[
 
 /** Tous les exercices des articles gardés : pour que les révisions et le carnet de fautes les retrouvent. */
 export const exercicesRihoTous = (riho: SuiviArticle[]) => riho.flatMap((s) => exercicesRiho([s], new Date(s.ajoute)));
+
+/** Un 組手 récent compte pour choisir les structures à travailler. */
+const JOURS_OCCASIONS = 10;
+
+/**
+ * Les structures dont il a besoin maintenant : celles qu'il aurait pu placer dans ses derniers
+ * 組手 (les plus récentes d'abord), puis celles de l'article de Riho la semaine du cours.
+ */
+export function besoins(d: Pick<Donnees, 'cartes' | 'kumite' | 'riho'>, maintenant: Date): Besoin[] {
+  const res = new Map<string, Besoin>();
+  const ajouter = (id: string, raison: string) => {
+    const k = kataParId.get(id);
+    if (k && !k.kit && !res.has(id) && etatKata(k, d.cartes).acquis < 4) res.set(id, { kata: id, raison });
+  };
+  const limite = maintenant.getTime() - JOURS_OCCASIONS * 86400_000;
+  for (const r of [...(d.kumite ?? [])].sort((a, b) => b.le.localeCompare(a.le)))
+    if (new Date(r.le).getTime() >= limite) for (const id of r.occasions ?? []) ajouter(id, 'Tu aurais pu la placer dans un 組手');
+  const a = articleCourant(d.riho);
+  if (a && maintenant.getTime() - new Date(a.ajoute).getTime() <= JOURS_ARTICLE * 86400_000)
+    for (const s of a.article.structures) {
+      const k = kataDeForme(s.forme);
+      if (k) ajouter(k.id, 'Elle est dans l’article de Riho');
+    }
+  return [...res.values()];
+}
 
 /** Deux phrases connues (kata, Anki, Riho), à répéter après les avoir entendues. */
 export const phrasesEcoute = (d: Pick<Donnees, 'cartes' | 'phrases' | 'riho'>, n = ECOUTE_PAR_SEANCE, hasard: () => number = Math.random) =>
@@ -202,6 +227,8 @@ export function composerSeance(
     taille: o.focus ? undefined : cal.taille,
     extraDedans: randori.length,
     remplir: !o.focus,
+    besoins: o.focus ? [] : besoins(d, maintenant),
+    neufsMin: o.focus ? 0 : cal.neufsMin,
     nouveaux: o.encore || o.focus ? Infinity : cal.nouveaux - (j?.nouvelles ?? 0),
   });
   // 聞 Répète retiré de la leçon le 16/12 (Arsène : phrases sans contexte, ça passe à l'oreille, peu utile).
