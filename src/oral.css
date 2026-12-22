@@ -182,3 +182,25 @@
 .oral-lien:hover { color: var(--encre); }
 .rafale-modele .oral-lien, .recit-phrases .oral-lien { text-decoration: none; color: var(--sceau); padding: 0 0.2rem; font-size: 1rem; }
 .recit-scene .principal, .recit-entre .principal, .rafale .principal { flex: 0 0 auto !important; height: auto; min-height: 3.2rem; }
+
+/* ——— La leçon : pourquoi cette structure arrive, et le jugement quand l'IA ne répond pas ——— */
+.presentation-raison {
+  align-self: flex-start; margin: 0.2rem 0 0.4rem; padding: 0.3rem 0.7rem; border-radius: 999px;
+  background: color-mix(in srgb, var(--sceau) 10%, transparent); color: var(--sceau-fonce); font-size: 0.86rem; font-weight: 650;
+}
+:root[data-ambiance='soir'] .presentation-raison { color: var(--sceau); }
+.a-voir {
+  display: flex; flex-direction: column; gap: 0.6rem; width: 100%; box-sizing: border-box; padding: 1rem 1.1rem 1.1rem;
+  border-radius: var(--r-l); background: var(--papier); box-shadow: var(--elev-1);
+}
+.a-voir p { margin: 0; line-height: 1.5; }
+.a-voir p[lang='ja'] { font-size: 1.15rem; }
+.a-voir .etiquette { display: block; }
+.a-voir-titre { font-weight: 750; font-size: 1.1rem; }
+.a-voir-choix { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; margin-top: 0.3rem; }
+.a-voir-choix button {
+  min-height: 52px; border-radius: var(--r-s); border: 1px solid var(--trait); background: var(--papier-2); color: var(--encre); font: 650 1rem var(--sans);
+}
+
+/* Les morceaux en vrac : la classe .tuile est aussi celle des chiffres du Carnet (en colonne), qui cassait 荷物 | は en deux lignes. */
+.vrac .tuile { display: inline-block; white-space: nowrap; padding: 0.5rem 0.8rem; border-radius: 12px; }

@@ -18,6 +18,8 @@ export interface Semaine {
   reaction: number | null;
   anki: number;
   ecoute: number;
+  /** Oral libre : rounds de 組手 et récits 四三二. */
+  libre: number;
 }
 
 const midi = (k: string) => {
@@ -60,6 +62,7 @@ export function semaineDu(journal: Record<string, Journee>, lundi: string, n = 7
     reaction: mediane(jours.flatMap((j) => j.reactions ?? [])),
     anki: jours.filter((j) => j.anki).length,
     ecoute: jours.filter((j) => j.video).length,
+    libre: somme((j) => (j.kumite ?? 0) + (j.recits ?? 0)),
   };
 }
 
@@ -83,7 +86,7 @@ export function semaines(journal: Record<string, Journee>, maintenant: Date, n =
   });
 }
 
-export type IdDefi = 'constance' | 'oral' | 'ecrit' | 'reflexe' | 'oreille' | 'anki';
+export type IdDefi = 'constance' | 'oral' | 'ecrit' | 'reflexe' | 'libre' | 'oreille' | 'anki';
 
 export interface Defi {
   id: IdDefi;
@@ -132,6 +135,14 @@ const DEFIS: Record<
     mesure: (s) => (s.reaction == null ? 0 : Math.round(s.reaction / 100) / 10),
     but: () => 3,
   },
+  libre: {
+    ja: '組手',
+    titre: 'Parler librement',
+    dit: 'Un 組手 ou un récit 四三二 : c’est là que les structures sortent toutes seules.',
+    unite: 'fois',
+    mesure: (s) => s.libre,
+    but: () => 3,
+  },
   oreille: {
     ja: '聞',
     titre: 'L’oreille',
@@ -156,8 +167,8 @@ function arrondir(n: number, pas = 5) {
 
 /**
  * Le défi de la semaine, choisi sur la semaine d'avant : la constance si elle manquait, sinon
- * l'oral s'il a peu parlé, sinon la vitesse de réaction, sinon l'oreille, et un tour d'écriture
- * de temps en temps. Toujours le même toute la semaine.
+ * l'oral s'il a peu parlé, sinon la vitesse de réaction, sinon l'oral libre (ou l'oreille, s'il
+ * répète des phrases), et un tour d'écriture de temps en temps. Toujours le même toute la semaine.
  */
 export function defiDeLaSemaine(journal: Record<string, Journee>, maintenant: Date): Defi {
   const [avant, cette] = semaines(journal, maintenant, 2);
@@ -166,7 +177,9 @@ export function defiDeLaSemaine(journal: Record<string, Journee>, maintenant: Da
   if (premiere || avant.jours < OBJECTIF_SEMAINE) id = 'constance';
   else if (avant.dites < Math.max(20, avant.exercices * 0.4)) id = 'oral';
   else if (avant.reaction != null && avant.reaction > 3500) id = 'reflexe';
-  else if (avant.dictees < 10) id = 'oreille';
+  // La leçon n'a plus de phrases à répéter : l'oreille ne se propose qu'à qui en fait déjà.
+  else if (avant.dictees > 0 && avant.dictees < 10) id = 'oreille';
+  else if (!avant.dictees && avant.libre < 3) id = 'libre';
   else if (avant.anki < 5) id = 'anki';
   else id = midi(cette.debut).getDate() % 2 ? 'ecrit' : 'oral';
   const d = DEFIS[id];
