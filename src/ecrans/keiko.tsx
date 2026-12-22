@@ -38,7 +38,9 @@ import { force as calculerForce, etapeDe, rangDe } from '../rang';
 import { GainForce, Promotion } from '../ui/rang';
 import { ChampAuto } from '../ui/champ';
 import { signaler } from '../familier/familier';
+import { FormesItem } from '../ui/formes';
 import { RafaleItem } from '../ui/rafale';
+import { bilanFormes, noterFormes } from '../katsuyo';
 import { bilanRafale, DELAI_RAFALE } from '../rafale';
 import { cleRegle, noterKihon } from '../kihon';
 import { parler, taire } from '../voix';
@@ -266,6 +268,28 @@ export function Keiko({ donnees, focus, encore, setDonnees, changerJournee, onFi
               rafalesJustes: (j.rafalesJustes ?? 0) + b.justes,
               rafalesReflexes: (j.rafalesReflexes ?? 0) + b.reflexes,
               rafaleTemps: [...(j.rafaleTemps ?? []), ...temps],
+              dites: (j.dites ?? 0) + (mode === 'oral' ? rs.filter((r) => r.dit).length : 0),
+              bonus: bonus ? (j.bonus ?? 0) + 1 : j.bonus,
+            }));
+            setBilan((x) => ({ exercices: x.exercices + rs.length, justes: x.justes + b.justes, reflexes: x.reflexes + b.reflexes }));
+            setI(i + 1);
+          }}
+        />
+      ) : item.type === 'formes' ? (
+        <FormesItem
+          key={`${i}-formes-${mode}`}
+          tirs={item.tirs}
+          mode={mode}
+          onFait={(rs) => {
+            const cartes = noterFormes(donnees.cartes, rs, new Date());
+            for (const [cle, etat] of Object.entries(cartes)) sauverCarte(cle, etat);
+            setDonnees((d) => d && { ...d, cartes: { ...d.cartes, ...cartes } });
+            const b = bilanFormes(rs);
+            changerJournee((j) => ({
+              ...j,
+              formes: (j.formes ?? 0) + rs.length,
+              formesJustes: (j.formesJustes ?? 0) + b.justes,
+              formesReflexes: (j.formesReflexes ?? 0) + b.reflexes,
               dites: (j.dites ?? 0) + (mode === 'oral' ? rs.filter((r) => r.dit).length : 0),
               bonus: bonus ? (j.bonus ?? 0) + 1 : j.bonus,
             }));

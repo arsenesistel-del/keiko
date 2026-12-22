@@ -5,6 +5,8 @@ import { Import } from './ecrans/import';
 import { CarteKata, DetailKata } from './ecrans/kata';
 import { Keiko } from './ecrans/keiko';
 import { ArticleRiho } from './ecrans/article';
+import { DossierEcran } from './ecrans/dossier';
+import { useDossier } from './ui/use-dossier';
 import { DicteeEcran } from './ecrans/dictee';
 import { Journal } from './ecrans/journal';
 import { Kumite } from './ecrans/kumite';
@@ -28,6 +30,9 @@ import { etapeAFeter, Evolution } from './familier/evolution';
 import { compagnonActif, etapeForcee } from './familier/formes';
 import { exercicesEpisode } from './saga';
 import { exercicesRihoTous } from './seance';
+import { exercicesDuCours } from './cours';
+import { bilanFormes, noterFormes } from './katsuyo';
+import { FormesEcran } from './ecrans/formes';
 import { Mission } from './ecrans/mission';
 import { Aujourdhui } from './ecrans/aujourdhui';
 import { estPratique, journeeVide, type Journee } from './journal';
@@ -106,6 +111,7 @@ export function App() {
     }
   }, []);
   const charge = !!donnees;
+  useDossier(donnees, setDonnees);
   useEffect(() => {
     if (!charge) return;
     lancerSynchro();
@@ -172,7 +178,7 @@ export function App() {
 
   function ecran(donnees: Donnees) {
     // Les phrases de la Saga : le carnet de fautes et les révisions doivent les retrouver.
-    enregistrer([...donnees.saga.flatMap(exercicesEpisode), ...exercicesRihoTous(donnees.riho)]);
+    enregistrer([...donnees.saga.flatMap(exercicesEpisode), ...exercicesRihoTous(donnees.riho), ...donnees.cours.flatMap(exercicesDuCours)]);
 
     if (route.nom === 'import')
       return (
@@ -214,11 +220,27 @@ export function App() {
     if (route.nom === 'article')
       return (
         <ArticleRiho
+          key={route.onglet ?? 'article'}
+          depart={route.onglet}
           donnees={donnees}
           setDonnees={setDonnees}
           onFin={() => {
             setTimeout(lancerSynchro, 0);
             retour();
+          }}
+        />
+      );
+
+    if (route.nom === 'dossier')
+      return (
+        <DossierEcran
+          key={route.etape ?? 'dossier'}
+          etape={route.etape}
+          donnees={donnees}
+          setDonnees={setDonnees}
+          onFin={() => {
+            setTimeout(lancerSynchro, 0);
+            retour(route.etape ? { nom: 'dossier' } : undefined);
           }}
         />
       );
@@ -229,6 +251,25 @@ export function App() {
     if (route.nom === 'semaine') return <SemaineEcran donnees={donnees} />;
     if (route.nom === 'voie') return <VoieEcran donnees={donnees} maintenant={maintenant} />;
     if (route.nom === 'retour') return <RetourEcran donnees={donnees} maintenant={maintenant} />;
+    if (route.nom === 'formes')
+      return (
+        <FormesEcran
+          donnees={donnees}
+          onFait={(rs) => {
+            const cartes = noterFormes(donnees.cartes, rs, new Date());
+            for (const [cle, etat] of Object.entries(cartes)) sauverCarte(cle, etat);
+            setDonnees((d) => d && { ...d, cartes: { ...d.cartes, ...cartes } });
+            const b = bilanFormes(rs);
+            changerJournee((j) => ({
+              ...j,
+              formes: (j.formes ?? 0) + rs.length,
+              formesJustes: (j.formesJustes ?? 0) + b.justes,
+              formesReflexes: (j.formesReflexes ?? 0) + b.reflexes,
+              dites: (j.dites ?? 0) + rs.filter((r) => r.dit).length,
+            }));
+          }}
+        />
+      );
     if (route.nom === 'capsule') return <CapsuleEcran />;
     if (route.nom === 'familier') return <FamilierEcran donnees={donnees} />;
 

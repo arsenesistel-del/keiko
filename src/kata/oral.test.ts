@@ -1,7 +1,7 @@
 import kuromoji from 'kuromoji';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { lecteurDe, type Lecteur } from '../lecture';
-import { diagnostic, ecartOral, jugerDit, lireReponses } from './juge';
+import { diagnostic, ecartOral, jugerDit, jugerDitSouple, lireReponses } from './juge';
 import { EXERCICES } from './moteur';
 
 let lire: Lecteur;
@@ -106,5 +106,14 @@ describe('voyelles parasites à l’oral', async () => {
     expect(jugerDitSouple(['いういういう'], [{ ja: 'いえ' }], 1, lire)).toBeNull();
     expect(jugerDitSouple(['はなしてほしかった'], [{ ja: 'はなしてほしい' }], 1, lire)).toBeNull();
     expect(jugerDitSouple(['たかい'], [{ ja: 'たか' }], 1, lire)).toBeNull();
+  });
+});
+
+describe('le h de ほしい avalé', () => {
+  it('compte juste, avec un mot sur la prononciation', () => {
+    const r = [{ ja: '友達に来てほしい' }];
+    expect(jugerDitSouple(['友達に来てよし'], r, 3, lire)).toContain('souffle');
+    expect(jugerDitSouple(['友達に来ておしい'], r, 3, lire)).toContain('souffle');
+    expect(jugerDitSouple(['友達は来てよし'], r, 3, lire)).toBeNull();
   });
 });

@@ -4,12 +4,14 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { etatAcces, fermerAcces, ouvrirAcces, type EtatAcces } from '../acces';
 import { iaActive } from '../ia';
+import { etatFormes, JOURS_FORME } from '../katsuyo';
 import { JOURS_POUR_TENIR, REGLES, type EtatRegle } from '../kihon';
 import { exporter, faireRetour, jalonAAnnoncer, jalons, joursEntre, lireJalon, photo, s, verdict, type Jalon, type Photo } from '../retour';
 import { aller, retour } from '../route';
 import type { Donnees } from '../stockage';
 import { cleJour } from '../temps';
 import '../retour.css';
+import '../katsuyo.css';
 
 const nb = (n: number) => n.toLocaleString('fr-FR');
 const jourCourt = (k: string) => new Date(`${k}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
@@ -390,6 +392,28 @@ export function RetourEcran({ donnees, maintenant }: { donnees: Donnees; mainten
           <Bases regles={r.regles} />
         </section>
       )}
+      <section class="carte">
+        <h2 class="voie-titre">Tes douze formes</h2>
+        <p class="doux">
+          Une minute au début de chaque leçon. Une forme tient quand elle sort juste et en moins de 3 secondes, {JOURS_FORME} jours différents.
+        </p>
+        <ul class="formes-grille">
+          {etatFormes(donnees.cartes, maintenant).map((e) => (
+            <li key={e.forme.id} class={e.etat}>
+              <b lang="ja">{e.forme.ja}</b>
+              <small>{e.forme.nom}</small>
+              <span class="retour-jours" aria-label={`${e.jours} jours réussis sur ${JOURS_FORME}`}>
+                {Array.from({ length: JOURS_FORME }, (_, n) => (
+                  <i key={n} class={n < e.jours ? 'fait' : ''} />
+                ))}
+              </span>
+            </li>
+          ))}
+        </ul>
+        <button class="secondaire plein-large" onClick={() => aller({ nom: 'formes' })}>
+          Faire une série
+        </button>
+      </section>
       <Acces donnees={donnees} />
     </main>
   );

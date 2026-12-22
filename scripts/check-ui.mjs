@@ -4,7 +4,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { preview } from 'vite';
 import { apkgEssai, PHRASES_ESSAI } from './apkg-essai.mjs';
-import { lancer, passerRafale } from './chrome.mjs';
+import { lancer, passerFormes, passerRafale } from './chrome.mjs';
 
 const serveur = await preview({ preview: { port: 4173, strictPort: true } });
 const base = 'http://localhost:4173/';
@@ -51,6 +51,8 @@ for (const [nom, taille] of Object.entries(formats)) {
 
     // Le 稽古 : présentation, une réponse fausse, puis on sèche jusqu'au bout.
     await page.click('.lancer');
+    await page.waitForSelector('.formes-pret');
+    await passerFormes(page);
     await page.waitForSelector('.presentation');
     await cap('2-presentation');
     await page.click("text=C'est parti");
@@ -135,12 +137,12 @@ for (const [nom, taille] of Object.entries(formats)) {
   page.on('pageerror', (e) => erreurs.push(`sceau : ${e.message}`));
   await page.goto(`${base}?ambiance=jour`, { waitUntil: 'networkidle' });
   await page.waitForSelector('.heros');
-  // Trois réussites nettes d'un autre jour sur ～ばよかった.
+  // Deux réussites nettes d’un autre jour sur ～ばよかった : la troisième acquiert le palier 1.
   await page.evaluate(async () => {
     const db = await new Promise((ok) => (indexedDB.open('keiko').onsuccess = (e) => ok(e.target.result)));
     const tx = db.transaction('cartes', 'readwrite');
     const due = new Date(Date.now() + 20 * 864e5).toISOString();
-    for (const n of [1, 2, 3])
+    for (const n of [1, 2])
       tx.objectStore('cartes').put(
         {
           fsrs: {
@@ -164,6 +166,8 @@ for (const [nom, taille] of Object.entries(formats)) {
   });
   await page.reload({ waitUntil: 'networkidle' });
   await page.click('.lancer');
+  await page.waitForSelector('.formes-pret');
+  await passerFormes(page);
   await page.waitForSelector('.champ');
   verifier((await page.textContent('.kata-nom')) === '～ばよかった', 'sceau : premier exercice inattendu');
   await page.fill('.champ', 'でればよかった');
@@ -194,6 +198,8 @@ for (const [nom, taille] of Object.entries(formats)) {
   await page.goto(`${base}?ambiance=soir`, { waitUntil: 'networkidle' });
   await page.waitForSelector('text=au micro');
   await page.click('.lancer');
+  await page.waitForSelector('.formes-pret');
+  await passerFormes(page);
   await page.click("text=C'est parti");
   await page.waitForSelector('.ecoute');
   // Rien ne part tout seul : on appuie sur Parler, on dit, on relit, puis on envoie.

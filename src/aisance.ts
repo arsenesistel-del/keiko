@@ -7,7 +7,8 @@
 
 import type { Kata } from './kata/catalogue';
 import type { Ex3 } from './kata/construire';
-import type { Exercice } from './kata/moteur';
+import { cleExercice, type Exercice } from './kata/moteur';
+import type { EtatCarte } from './srs';
 
 export const SECOURS: Ex3[] = [
   ['Attends, je réfléchis.', 'ちょっと待ってください|ちょっとまってください / ちょっと待って|ちょっとまって / ちょっと考えます|ちょっとかんがえます'],
@@ -17,7 +18,7 @@ export const SECOURS: Ex3[] = [
     'これは日本語で何て言いますか|これはにほんごでなんていいますか / 日本語で何て言いますか|にほんごでなんていいますか',
   ],
   ['Autrement dit, …', 'つまり / 言い換えると|いいかえると'],
-  ['Pour faire simple, …', '簡単に言うと|かんたんにいうと / 簡単に言えば|かんたんにいえば'],
+  ['Pour faire simple, …', '簡単に言うと|かんたんにいうと / 簡単に言えば|かんたんにいえば / つまり'],
   [
     'Vous pouvez répéter ?',
     'もう一度言ってもらえますか|もういちどいってもらえますか / もう一度お願いします|もういちどおねがいします / もう一回お願いします|もういっかいおねがいします',
@@ -131,14 +132,24 @@ export const EXERCICES_SECOURS = exercices(KATA_SECOURS, SECOURS);
 export const EXERCICES_IIKAE = exercices(KATA_IIKAE, IIKAE);
 export const EXERCICES_AISANCE = [...EXERCICES_SECOURS, ...EXERCICES_IIKAE];
 
+/** Tant que deux phrases d'une famille ne sont jamais sorties justes, on n'en ajoute pas une troisième. */
+const EN_ATTENTE_MAX = 2;
+/** 言い換え demande de construire une phrase longue : avant l'étape 2 de la voie, il n'a pas encore les formes. */
+export const ETAPE_IIKAE = 2;
+export const tropTot = (e: Exercice, etape: number) => e.kata.id === 'iikae' && etape < ETAPE_IIKAE;
+
 /** Dans une leçon : une phrase de secours et une idée à dire autrement, de neuves en alternance. */
 export const AISANCE_PAR_SEANCE = 2;
-export function exercicesAisance(): Exercice[] {
+export function exercicesAisance(cartes: Record<string, EtatCarte> = {}, etape = ETAPE_IIKAE): Exercice[] {
   const res: Exercice[] = [];
-  const n = Math.max(EXERCICES_SECOURS.length, EXERCICES_IIKAE.length);
+  const etat = (e: Exercice) => cartes[cleExercice(e.id, 'oral')] ?? cartes[cleExercice(e.id, 'ecrit')];
+  const pleine = (t: Exercice[]) => t.filter((e) => etat(e) && !etat(e).nets?.length).length >= EN_ATTENTE_MAX;
+  const secours = pleine(EXERCICES_SECOURS) ? [] : EXERCICES_SECOURS;
+  const iikae = etape < ETAPE_IIKAE || pleine(EXERCICES_IIKAE) ? [] : EXERCICES_IIKAE;
+  const n = Math.max(secours.length, iikae.length);
   for (let i = 0; i < n; i++) {
-    if (EXERCICES_SECOURS[i]) res.push(EXERCICES_SECOURS[i]);
-    if (EXERCICES_IIKAE[i]) res.push(EXERCICES_IIKAE[i]);
+    if (secours[i]) res.push(secours[i]);
+    if (iikae[i]) res.push(iikae[i]);
   }
   return res;
 }

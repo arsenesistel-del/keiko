@@ -3,6 +3,9 @@
 // parole) et le bilan de Claude. Gardés sur l'appareil et partagés par la synchro.
 
 import type { BilanCoursIA, TourCours } from './ia';
+import type { Kata } from './kata/catalogue';
+import type { Exercice } from './kata/moteur';
+import { hache } from './srs';
 
 export interface CoursEnregistre {
   /** Date du cours (ISO), sert aussi d'identifiant. */
@@ -79,5 +82,40 @@ export function fusionnerCours(a: CoursEnregistre[], b: CoursEnregistre[]): Cour
 }
 
 /** Le dernier cours qui a un bilan (pour la Riho virtuelle et le bilan suivant). */
-export const dernierBilan = (cs: CoursEnregistre[], avant?: string) =>
-  [...cs].reverse().find((c) => c.bilan && (!avant || c.le < avant));
+export const dernierBilan = (cs: CoursEnregistre[], avant?: string) => [...cs].reverse().find((c) => c.bilan && (!avant || c.le < avant));
+
+// ——— Ce qu'il a dit en français devient un exercice ———
+
+/** Les phrases d'un cours entrent dans les leçons pendant trois semaines, deux neuves à la fois. */
+const JOURS_COURS = 21;
+export const COURS_PAR_SEANCE = 2;
+
+const pseudoCours: Kata = {
+  id: 'cours',
+  ja: '録',
+  famille: 'nuancer',
+  sens: 'Dit en français pendant le cours de Riho',
+  jointures: [],
+  exemple: ['', ''],
+  cherche: [],
+  p1: [],
+  p2: [],
+  etiquette: '録 Dit en français au cours',
+};
+
+export const exercicesDuCours = (c: CoursEnregistre): Exercice[] =>
+  (c.bilan?.francais ?? [])
+    .map((f, i) => ({
+      id: `cours.${hache(c.le).toString(36)}.3.${i}`,
+      kata: pseudoCours,
+      palier: 3 as const,
+      fr: f.dit.trim(),
+      reponses: [f.kana.trim() ? { ja: f.ja.trim(), kana: f.kana.trim() } : { ja: f.ja.trim() }],
+    }))
+    .filter((e) => e.fr && e.reponses[0].ja);
+
+/** Les phrases du dernier cours qui a un bilan, tant qu'il est récent. */
+export function exercicesCours(cours: CoursEnregistre[], maintenant: Date): Exercice[] {
+  const c = dernierBilan(cours);
+  return c && maintenant.getTime() - new Date(c.le).getTime() <= JOURS_COURS * 86400_000 ? exercicesDuCours(c) : [];
+}

@@ -17,13 +17,17 @@ export type Route =
   | { nom: 'trajet' }
   | { nom: 'video' }
   | { nom: 'saga' }
-  | { nom: 'article' }
+  | { nom: 'article'; onglet?: string }
+  /** Le dossier de cours écrit à la main : ses étapes, une étape, ou la feuille de poche. */
+  | { nom: 'dossier'; etape?: string }
   | { nom: 'import' }
   | { nom: 'rang' }
   | { nom: 'semaine' }
   | { nom: 'voie' }
   /** Le retour de Keiko : ce qui tient, ce qui revient, et les points à 2, 4 et 6 semaines. */
   | { nom: 'retour' }
+  /** 活用 L'échauffement des formes, tout seul. */
+  | { nom: 'formes' }
   | { nom: 'capsule' }
   | { nom: 'familier' }
   | { nom: 'kumite'; riho?: boolean }
@@ -43,8 +47,10 @@ export function lire(hash: string): Route {
     case 'mission':
     case 'placer':
       return b ? { nom: a, id: b } : { nom: 'kata' };
-    case 'journal':
     case 'article':
+    case 'dossier':
+      return a === 'article' ? { nom: a, onglet: b || undefined } : { nom: a, etape: b || undefined };
+    case 'journal':
     case 'dictee':
     case 'trajet':
     case 'video':
@@ -53,6 +59,7 @@ export function lire(hash: string): Route {
     case 'semaine':
     case 'voie':
     case 'retour':
+    case 'formes':
     case 'capsule':
     case 'familier':
     case 'cours':
@@ -88,6 +95,10 @@ export function ecrire(r: Route): string {
       return r.encore ? '#/keiko/encore' : r.focus ? `#/keiko/${encodeURIComponent(r.focus)}` : '#/keiko';
     case 'kumite':
       return r.riho ? '#/kumite/riho' : '#/kumite';
+    case 'article':
+      return r.onglet ? `#/article/${encodeURIComponent(r.onglet)}` : '#/article';
+    case 'dossier':
+      return r.etape ? `#/dossier/${encodeURIComponent(r.etape)}` : '#/dossier';
     case 'es':
       return r.encore ? '#/es/encore' : r.focus ? `#/es/${encodeURIComponent(r.focus)}` : '#/es';
     default:
@@ -188,6 +199,7 @@ export const espaceDe = (r: Route): Espace | null =>
           r.nom === 'placer' ||
           r.nom === 'journal' ||
           r.nom === 'article' ||
+          r.nom === 'dossier' ||
           r.nom === 'dictee' ||
           r.nom === 'trajet' ||
           r.nom === 'video' ||
@@ -196,6 +208,7 @@ export const espaceDe = (r: Route): Espace | null =>
           r.nom === 'semaine' ||
           r.nom === 'voie' ||
           r.nom === 'retour' ||
+          r.nom === 'formes' ||
           r.nom === 'capsule' ||
           r.nom === 'familier' ||
           r.nom === 'kumite' ||

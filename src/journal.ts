@@ -36,6 +36,10 @@ export interface Journee {
   rafalesJustes?: number;
   rafalesReflexes?: number;
   rafaleTemps?: number[];
+  /** 活用 Formes dites à l'échauffement, justes, et justes commencées en moins de 3 s. */
+  formes?: number;
+  formesJustes?: number;
+  formesReflexes?: number;
   /** 4・3・2 faits ; vitesse du 3e tour (kana/min, le meilleur du jour) et sa part de français (0 à 1). */
   recits?: number;
   recitDebit?: number;

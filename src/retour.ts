@@ -188,6 +188,9 @@ const guidee = (ex: string) => {
   return !!e && e.palier !== 4 && (kataParId.has(e.kata.id) || !!e.kata.kit || ['kihon', 'secours', 'randori'].includes(e.kata.id));
 };
 
+/** D'où vient une phrase libre, sans son texte ni le titre de l'article : riho, journal, aisance.iikae.3.1… */
+const source = (ex: string) => (/^aisance\.[a-z]+\.3\.\d+$/.test(ex) ? ex : (/^[a-z-]+/.exec(ex)?.[0] ?? ''));
+
 /**
  * Ses résultats, à confier à Claude dans le projet : états des cartes, journal en chiffres, fautes.
  * Ce qu'il a dit librement (journal, 組手, récits, cours, réponses à une question), ses cartes
@@ -199,7 +202,7 @@ export function exporter(d: Pick<Donnees, 'cartes' | 'journal' | 'fautes' | 'kum
     le: maintenant.toISOString(),
     cartes: Object.fromEntries(
       Object.entries(d.cartes)
-        .filter(([k]) => /^(?:kata|kihon|spontane|placer|saut):/.test(k) && !/^kata:(?:riho|saga)/.test(k))
+        .filter(([k]) => /^(?:kata|kihon|forme|spontane|placer|saut):/.test(k) && !/^kata:(?:riho|saga|cours)/.test(k))
         .map(([k, c]) => [
           k,
           {
@@ -219,7 +222,7 @@ export function exporter(d: Pick<Donnees, 'cartes' | 'journal' | 'fautes' | 'kum
       le: f.le,
       categorie: f.categorie,
       regle: regleDeLaFaute(f) ?? undefined,
-      ...(guidee(f.ex) ? { ex: f.ex, donne: f.donne, correction: f.correction, explication: f.explication } : { ex: 'libre' }),
+      ...(guidee(f.ex) ? { ex: f.ex, donne: f.donne, correction: f.correction, explication: f.explication } : { ex: 'libre', source: source(f.ex) }),
     })),
     kumite: d.kumite.map((r) => ({ le: r.le, francais: r.francais, occasions: r.occasions })),
   };

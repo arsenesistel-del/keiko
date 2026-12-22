@@ -3,7 +3,7 @@
 // CHROME=/opt/pw-browsers/chromium node scripts/vue.mjs [telephone|pc] [jour|soir]
 import { mkdir } from 'node:fs/promises';
 import { preview } from 'vite';
-import { lancer, passerRafale } from './chrome.mjs';
+import { lancer, passerFormes, passerRafale } from './chrome.mjs';
 
 const serveur = await preview({ preview: { port: 4174, strictPort: true } });
 const base = 'http://localhost:4174/';
@@ -36,6 +36,8 @@ for (const [nom, taille] of Object.entries(formats)) {
     await cap('01-accueil');
     if (nom === 'telephone') await cap('01b-accueil-entier', true);
     await page.click('.lancer');
+    await page.waitForSelector('.formes-pret');
+    await passerFormes(page);
     await page.waitForSelector('.presentation');
     await cap('02-presentation');
     await page.click("text=C'est parti");

@@ -195,7 +195,13 @@ export const CATALOGUE: Kata[] = [
         "J'avais pourtant mis la clé dans le sac, je ne la trouve pas.",
         '入れたはずなのに|いれたはずなのに',
       ],
-      ['彼は真面目だから、そんなことをする', 'はず + négation', '。', 'Il est sérieux, il ne peut pas avoir fait ça.', 'はずがない / はずはない'],
+      [
+        '彼は真面目だから、そんなことをする',
+        'はず : impossible',
+        '。',
+        'Il est sérieux, il est impossible qu’il fasse une chose pareille.',
+        'はずがない / はずはない',
+      ],
       ['授業で習ったから、この問題は', '分かる', '。', "On l'a vu en cours, tu devrais comprendre ce problème.", '分かるはずだ|わかるはずだ'],
     ],
     p2: [
