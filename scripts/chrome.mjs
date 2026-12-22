@@ -12,8 +12,27 @@ export async function lancer({ dossier = false } = {}) {
   return navigateur;
 }
 
-/** Passe la rafale 瞬間作文 si la leçon y est : chaque idée est sautée, puis le bilan. */
+/** Passe l'échauffement 活用 : chaque forme est montrée, puis on enchaîne. */
+export async function passerFormes(page) {
+  if (!(await page.$('.formes-pret'))) return false;
+  await page.click('.formes-pret .principal');
+  for (;;) {
+    await page.waitForSelector('.formes-tir.est-tir, .formes-bilan');
+    if (await page.$('.formes-bilan')) break;
+    // Au micro « Voir la forme », au clavier « Vérifier » : les deux montrent la réponse.
+    await page.click('.formes-tir .plein-large');
+    await page.waitForSelector('.formes-tir.est-rate');
+    await page.click('.formes-tir .plein-large');
+    await page.waitForSelector('.formes-tir.est-rate', { state: 'detached' });
+  }
+  await page.click('.formes-bilan > .principal');
+  await page.waitForSelector('.formes-bilan', { state: 'detached' });
+  return true;
+}
+
+/** Passe la rafale 瞬間作文 (ou l'échauffement) si la leçon y est : chaque idée est sautée, puis le bilan. */
 export async function passerRafale(page) {
+  if (await passerFormes(page)) return true;
   if (!(await page.$('.rafale-pret'))) return false;
   await page.click('.rafale-pret .principal');
   while (!(await page.$('.rafale-bilan'))) {

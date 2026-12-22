@@ -238,6 +238,14 @@ function parasites(attendu: string, entendu: string): string | null {
  */
 export function jugerDitSouple(cands: string[], reponses: Reponse[], palier: 1 | 2 | 3 | 4, lire: (s: string) => string): string | null {
   const cibles = reponses.map((r) => normaliser(r.kana ?? lire(r.ja))).filter(Boolean);
+  // Le h de ほしい, muet en français : le micro entend « でよし » ou « でおしい ».
+  if (cibles.some((a) => a.includes('ほしい')))
+    for (const c of cands) {
+      const f = normaliser(lire(c));
+      const redit = f.replace(/([てで])(?:よし|おし)い?/, '$1ほしい');
+      if (redit !== f && jugerDit([redit], reponses, palier, lire))
+        return 'Entendu « yoshi » au lieu de « hoshii ». Compté juste, mais souffle bien le h de ほしい : sans lui, on ne reconnaît pas le mot.';
+    }
   for (const c of cands) {
     const f = normaliser(lire(c));
     if (!f) continue;

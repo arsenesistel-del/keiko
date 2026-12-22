@@ -79,7 +79,13 @@ function cache(): Record<string, Jugement> {
 
 /** Aucune structure annoncée (phrase de l'article, de la Saga sans tournure, kit Japon) : toute phrase juste compte. */
 export const estLibre = (ex: Exercice) =>
-  !!ex.kata.kit || ex.kata.ja === '読' || ex.kata.ja === 'サガ' || ex.kata.id === 'secours' || ex.kata.id === 'iikae' || ex.kata.id === 'randori';
+  !!ex.kata.kit ||
+  ex.kata.ja === '読' ||
+  ex.kata.ja === 'サガ' ||
+  ex.kata.id === 'secours' ||
+  ex.kata.id === 'iikae' ||
+  ex.kata.id === 'randori' ||
+  ex.kata.id === 'cours';
 
 /** Demande à l'IA de juger une réponse libre. Les jugements sont gardés sur l'appareil. */
 export async function juger(ex: Exercice, reponse: string, oral?: { lecture: string }): Promise<Jugement | Echec> {
@@ -96,7 +102,12 @@ export async function juger(ex: Exercice, reponse: string, oral?: { lecture: str
       body: JSON.stringify({
         id: ex.id,
         kata: { ja: ex.kata.ja, sens: ex.kata.sens, jointures: ex.kata.jointures },
-        idee: ex.palier === 4 ? `Répondre à la question « ${ex.base} » (${ex.fr}) en disant : ${ex.consigne}` : ex.fr,
+        idee:
+          ex.palier === 4
+            ? `Répondre à la question « ${ex.base} » (${ex.fr}) en disant : ${ex.consigne}`
+            : /…$/.test(ex.fr)
+              ? `${ex.fr} (seulement cette amorce : la suite n'est pas demandée, ne la réclame pas)`
+              : ex.fr,
         attendues: ex.reponses.slice(0, 8).map((x) => x.ja),
         reponse: reponse.slice(0, 300),
         ...(oral ? { oral } : {}),

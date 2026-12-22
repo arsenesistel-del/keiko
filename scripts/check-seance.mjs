@@ -2,7 +2,7 @@
 // CHROME=/opt/pw-browsers/chromium node scripts/check-seance.mjs  (après npm run build)
 import { mkdir } from 'node:fs/promises';
 import { preview } from 'vite';
-import { lancer } from './chrome.mjs';
+import { lancer, passerFormes } from './chrome.mjs';
 
 const serveur = await preview({ preview: { port: 4175, strictPort: true } });
 const base = 'http://localhost:4175/';
@@ -27,10 +27,13 @@ const taille = { width: 390, height: 844 };
   const annonce = await page.textContent('.heros-duree');
   const annonces = Number(annonce.match(/(\d+) exercices/)?.[1]);
   await page.click('.lancer');
+  await page.waitForSelector('.formes-pret');
+  // L'échauffement est la première étape de la leçon.
+  await passerFormes(page);
   await page.click("text=C'est parti");
   const compte = async () => (await page.textContent('.barre .compte'))?.trim();
   await page.waitForSelector('.champ');
-  verifier((await compte()) === `1 / ${annonces}`, `pause : compte de départ ${await compte()} pour ${annonces} annoncés`);
+  verifier((await compte()) === `2 / ${annonces}`, `pause : compte de départ ${await compte()} pour ${annonces} annoncés`);
   // Une faute (elle reviendra hors du compte), puis deux « Je sèche ».
   await page.fill('.champ', 'まちがい');
   await page.keyboard.press('Enter');
@@ -47,11 +50,11 @@ const taille = { width: 390, height: 844 };
   await page.waitForSelector('.champ');
   const avant = await compte();
   const consigneAvant = await page.textContent('.carte.exercice .fr, .carte.exercice .idee');
-  verifier(avant === `4 / ${annonces}`, `pause : après 3 exercices, compte ${avant}`);
+  verifier(avant === `5 / ${annonces}`, `pause : après 3 exercices, compte ${avant}`);
   await page.click('button.fermer');
   await page.waitForSelector('.heros');
   const pause = await page.textContent('.heros');
-  verifier(/en pause/.test(pause) && /3 faites sur/.test(pause) && /Reprendre/.test(pause), `pause : accueil sans reprise (${pause.slice(0, 120)})`);
+  verifier(/en pause/.test(pause) && /4 faites sur/.test(pause) && /Reprendre/.test(pause), `pause : accueil sans reprise (${pause.slice(0, 120)})`);
   await page.screenshot({ path: 'captures/seance/1-accueil-en-pause.png' });
   // On revient : même exercice, même compte.
   await page.reload({ waitUntil: 'networkidle' });
@@ -136,6 +139,8 @@ for (const ambiance of ['jour', 'soir']) {
   await page.click('.fermer');
   await page.goto(`${base}?ambiance=${ambiance}#/keiko`, { waitUntil: 'networkidle' });
   await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForSelector('.formes-pret');
+  await passerFormes(page);
   let raison = null;
   for (let k = 0; k < 8 && !raison; k++) {
     await page.waitForSelector('.presentation, .champ');

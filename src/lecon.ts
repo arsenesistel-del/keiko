@@ -10,9 +10,9 @@ export type Duree = 'courte' | 'normale' | 'longue';
 
 /** neufsMin : les places gardées au neuf quand les révisions débordent, pour qu'on avance toujours. */
 export const DUREES: Record<Duree, { taille: number; nouveaux: number; neufsMin: number; nom: string; dit: string }> = {
-  courte: { taille: 10, nouveaux: 8, neufsMin: 3, nom: 'Courte', dit: 'environ 8 min' },
-  normale: { taille: 16, nouveaux: 12, neufsMin: 4, nom: 'Normale', dit: 'environ 13 min' },
-  longue: { taille: 24, nouveaux: 18, neufsMin: 6, nom: 'Longue', dit: 'environ 20 min' },
+  courte: { taille: 10, nouveaux: 8, neufsMin: 3, nom: 'Courte', dit: 'environ 9 min' },
+  normale: { taille: 16, nouveaux: 12, neufsMin: 4, nom: 'Normale', dit: 'environ 14 min' },
+  longue: { taille: 24, nouveaux: 18, neufsMin: 6, nom: 'Longue', dit: 'environ 21 min' },
 };
 
 const CLE = 'keiko.duree';

@@ -331,7 +331,7 @@ Capture d'Arsène : 誕生日に何がほしい？ en colonne, un morceau par li
 
 Demande d'Arsène : il ne voit pas s'il progresse, et des règles simples, connues en lisant, ne sortent pas à l'oral.
 
-- **基本 (`src/kihon.ts`)** : 18 règles, 8 phrases courtes chacune. `regleDeLaFaute` retrouve la règle derrière une faute du carnet, d'où qu'elle vienne (kata, journal, 組手), par l'écart entre ce qu'il a dit et la correction, puis par l'explication de l'IA. Sans certitude, elle se tait.
+- **基本 (`src/kihon.ts`)** : 19 règles, 8 phrases courtes chacune. `regleDeLaFaute` retrouve la règle derrière une faute du carnet, d'où qu'elle vienne (kata, journal, 組手), par l'écart entre ce qu'il a dit et la correction, puis par l'explication de l'IA. Sans certitude, elle se tait.
 - Une règle est **en travail** à partir de deux fautes en 30 jours (une seule peut venir du micro). Elle **tient** après 3 jours où la série passe : au plus une faute, la moitié lancée en moins de 3 s. Deux fautes ensuite, et elle revient.
 - **Dans la leçon**, la série prend la place de la rafale, sans l'allonger : 4 phrases sur la règle, 2 sur d'autres. Sans règle repérée, elle fait le tour de celles jamais vues. Un jour sur trois, la rafale ordinaire garde sa place ; en bonus aussi.
 - État : clé `kihon:<règle>` dans les cartes (`nets` = jours réussis), donc synchronisé et daté.
@@ -352,3 +352,20 @@ Demande d'Arsène : pour le prochain article de Riho, une préparation plus pous
 - **懐 La feuille de poche** (`#/dossier/feuille`), à garder ouverte pendant le cours : l'article en cinq phrases, ses avis, ses propres réponses corrigées, ses questions, de quoi rester en japonais.
 - **Pour un autre article** : écrire `src/dossiers/<id>.ts`, l'ajouter à `DOSSIERS`, donner `debut` et `cours`. Les tests vérifient les lectures, la longueur des morceaux et que chaque modèle est jugé juste.
 - Vérif : `npm run check:dossier`. Les autres vérifications s'en passent avec `keiko.dossier = 'non'`.
+
+## 26. Après la première lecture des résultats (22/12)
+
+Leçons tirées des vrais résultats (les chiffres n'ont pas leur place ici, le dépôt est public) :
+
+- **Peu de structures ouvertes.** Une structure presque sue barrait la route aux suivantes. À partir du palier 2 acquis (`RYTHME.presqueSue`), elle ne prend plus l'une des deux places actives : elle finit à raison d'une phrase neuve par leçon. Le palier 1 s'acquiert en trois réussites, sans attendre un deuxième jour. Simulation depuis l'état réel, sur six semaines : environ un quart à un tiers de structures ouvertes en plus, sans retard qui gonfle.
+- **Trop de fautes venaient des à-côtés.** Leur part passe d'un quart à un huitième des révisions, une troisième phrase d'une famille n'arrive pas tant que deux ne sont jamais sorties justes, et 言い換え attend l'étape 2 de la voie.
+- **Les règles de base** : `regleDeLaFaute` repère aussi les ば qui n'existent pas (出てば, 食べば), の / な devant はず, ください sans verbe en て, et une 19e règle, に pour celui qui agit (～てほしい, ～てもらう).
+- **Des verdicts injustes** : une amorce en « … » se juge seule, et le h de ほしい avalé compte juste avec un mot sur la prononciation.
+
+### 活用 L'échauffement (`src/katsuyo.ts`, `src/ui/formes.tsx`)
+
+Une minute au début de chaque leçon : dix verbes, une intention (« si je… », « je peux… »), et la forme à dire. Douze formes, trente-sept verbes avec leur complément. Tout se juge sur place, au son, pendant qu'il parle : dès que la forme est là, la suivante arrive, sans bouton. Ratée, elle montre la règle **sur ce verbe** (« 飲む : む devient め, puis ば »), puis revient une fois à la fin. Deux formes visées à la fois, trois autres pour ne pas répondre machinalement ; une forme tient après trois jours justes et en moins de 3 s (clés `forme:<id>`), puis se revérifie toutes les deux semaines. La particule fautive est signalée sans casser le verdict : ce n'est pas elle qu'on travaille ici. Aussi sur #/formes, depuis « Ton retour ». Vérif : `npm run check:formes`.
+
+### Le français du cours devient un exercice (`exercicesCours`, `src/cours.ts`)
+
+Ce qu'il a dit en français pendant le cours enregistré, que le bilan traduit déjà, entre dans les leçons : deux phrases neuves à la fois, pendant trois semaines, avec leur propre part de révisions. Elles ne figurent pas dans le fichier de résultats.

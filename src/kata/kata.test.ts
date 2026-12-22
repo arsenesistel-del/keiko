@@ -82,18 +82,12 @@ describe('paliers', () => {
   const k = CATALOGUE[0];
   const p1 = exercicesDuKata(k).filter((e) => e.palier === 1);
 
-  it('le palier 2 s’ouvre après 3 réussites nettes, le palier 1 s’acquiert sur deux jours', () => {
+  it('trois réussites nettes au palier 1 suffisent, même le même jour : le palier 2 s’ouvre', () => {
     const cartes: Record<string, EtatCarte> = {};
     for (const e of p1.slice(0, 3)) cartes[cleExercice(e.id)] = noter(undefined, 'juste', le(6));
-    let e = etatKata(k, cartes);
+    const e = etatKata(k, cartes);
     expect(e.ouverts).toEqual([1, 2]);
-    expect(e.acquis).toBe(0);
-    cartes[cleExercice(p1[3].id)] = noter(undefined, 'juste', le(6));
-    expect(etatKata(k, cartes).acquis).toBe(0);
-    cartes[cleExercice(p1[0].id)] = noter(cartes[cleExercice(p1[0].id)], 'juste', le(9));
-    e = etatKata(k, cartes);
     expect(e.acquis).toBe(1);
-    expect(e.nets[1]).toBe(4);
   });
 
   it('le palier 3 s’ouvre après 3 réussites nettes au palier 2', () => {

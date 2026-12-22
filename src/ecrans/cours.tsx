@@ -308,6 +308,7 @@ function BilanVue({ b }: { b: NonNullable<CoursEnregistre['bilan']> }) {
       {b.francais.length > 0 && (
         <section class="kumite-phrases">
           <p class="surtitre">Dit en français : comment le dire en japonais</p>
+          <p class="doux">Ces phrases entrent dans tes prochaines leçons, deux par jour, jusqu’à ce qu’elles sortent en japonais.</p>
           <ul class="fautes">
             {b.francais.map((f, i) => (
               <li key={i}>

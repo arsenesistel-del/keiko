@@ -102,7 +102,7 @@ for (const [nom, viewport, amb] of [
   attendu((await page.$$('.retour-point')).length === 3, 'trois points');
   await cap('2-page', true);
   await page.click('.retour-toutes');
-  attendu((await page.$$('.retour-bases > li')).length === 18, 'dix-huit règles');
+  attendu((await page.$$('.retour-bases > li')).length === 19, 'dix-neuf règles');
   attendu((await deborde()) <= 0, `${nom} : la page déborde`);
   const [fichier] = await Promise.all([page.waitForEvent('download'), page.click('.retour-fichier')]);
   const x = JSON.parse(await readFile(await fichier.path(), 'utf8'));

@@ -15,6 +15,7 @@
     "prebuild": "node scripts/dict.mjs",
     "check:kumite": "node scripts/check-kumite.mjs",
     "check:retour": "node scripts/check-retour.mjs",
+    "check:formes": "node scripts/check-formes.mjs",
     "check:voie": "node scripts/vue-voie.mjs",
     "check:affichage": "node scripts/check-affichage.mjs",
     "check:renard": "node scripts/check-renard.mjs",

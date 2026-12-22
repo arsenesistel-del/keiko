@@ -128,3 +128,21 @@ describe('基本', () => {
     expect(normaliser(rate.fautes[0].correction)).not.toBe('');
   });
 });
+
+describe('les fautes de base les plus courantes à l’oral', () => {
+  const regle = (donne: string, correction: string) => regleDeLaFaute({ ex: 'hazu.1.0', donne, correction });
+  it('les ば qui n’existent pas', () => {
+    expect(regle('窓を出てばよかった', '窓を出ればよかった')).toBe('ba');
+    expect(regle('ご飯を食べばよかった', 'ご飯を食べればよかった')).toBe('ba');
+    expect(regle('友達を呼ばよかった', '友達を呼べばよかった')).toBe('ba');
+    expect(regle('鍵屋を呼ばないで済んだ', '鍵屋を呼ばずに済んだ')).not.toBe('ba');
+  });
+  it('に pour celui qui le fera', () => {
+    expect(regle('先生が話してほしい', '先生に話してほしい')).toBe('niqui');
+    expect(regle('友達が傘を貸してくれた', '友達に傘を貸してもらった')).not.toBe('niqui');
+  });
+  it('の devant はず, ください sans て', () => {
+    expect(regle('今日は休みはずだ', '今日は休みのはずだ')).toBe('no');
+    expect(regle('もう一回ください', 'もう一回言ってください')).toBe('te');
+  });
+});

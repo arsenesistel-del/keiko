@@ -2,10 +2,11 @@
 // clés de l'article de Riho la semaine du cours, et pour finir une seule proposition selon la
 // semaine type (vidéo le lundi et le jeudi, l'article, sa journée). DESIGN.md, section 18 bis.
 
+import { dossierDuMoment } from './dossier';
 import { composerDictee, phrasesAnki, phrasesDesKata, phrasesRiho, type PhraseDictee } from './ecoute';
 import type { Journee } from './journal';
 import { kataParId, type Kata } from './kata/catalogue';
-import { composer, enregistrer, etatKata, type Besoin, type Exercice, type Item } from './kata/moteur';
+import { cleExercice, composer, enregistrer, etatKata, type Besoin, type Exercice, type Item } from './kata/moteur';
 import { exercicesRecents, kataDeForme, SAGA_PAR_SEANCE } from './saga';
 import type { Canal } from './srs';
 import { cleJour } from './temps';
@@ -14,10 +15,12 @@ import type { Route } from './route';
 import { hache } from './srs';
 import { passageDuJour, type VideoSuivie } from './video';
 import type { Donnees } from './stockage';
-import { EXERCICES_AISANCE, exercicesAisance, AISANCE_PAR_SEANCE } from './aisance';
+import { EXERCICES_AISANCE, exercicesAisance, AISANCE_PAR_SEANCE, tropTot } from './aisance';
 import { DUREES, dureeChoisie, type Duree } from './lecon';
 import { EXERCICES_RANDORI, exercicesRandori } from './randori';
 import { etapeVoie, ETAPES_VOIE } from './voie';
+import { COURS_PAR_SEANCE, exercicesCours } from './cours';
+import { serieFormes, type Tir } from './katsuyo';
 import { composerRafale, type PhraseRafale } from './rafale';
 import { regleDeLExercice, serieKihon, type SerieKihon } from './kihon';
 
@@ -118,6 +121,9 @@ export function avecRafale(items: Item[], phrases: PhraseRafale[], kihon?: { cib
   return res;
 }
 
+/** Ouvre la leçon sur l'échauffement. */
+export const avecFormes = (items: Item[], tirs: Tir[]): Item[] => (items.length < 6 || !tirs.length ? items : [{ type: 'formes', tirs }, ...items]);
+
 /** 基本 La série sur les bases, dite comme une rafale. */
 export const phrasesKihon = (s: SerieKihon): PhraseRafale[] =>
   s.exercices.map((e) => ({ id: e.id, fr: e.fr, reponses: e.reponses, kata: e.kata.etiquette!, regle: regleDeLExercice(e.id)! }));
@@ -142,6 +148,8 @@ export interface Suggestion {
 export function suggestionDuJour(m: Date, d: Pick<Donnees, 'riho'>, j: Journee | undefined, kumite = false): Suggestion | null {
   const jourSemaine = new Date(m.getTime() - 4 * 3600_000).getDay(); // la journée commence à 4 h
   const riho = articleCourant(d.riho);
+  // Quand un dossier est prêt pour le cours, sa carte est déjà sur l'accueil : ne pas la doubler.
+  const dossier = !!dossierDuMoment(m);
   const recent = !!riho && m.getTime() - new Date(riho.ajoute).getTime() < 6 * 86400_000;
   if ((jourSemaine === 1 || jourSemaine === 4) && !j?.video)
     return {
@@ -151,7 +159,7 @@ export function suggestionDuJour(m: Date, d: Pick<Donnees, 'riho'>, j: Journee |
       dit: 'Ta youtubeuse, passage par passage',
       couleur: 'fuji',
     };
-  if (jourSemaine === 1 && !recent)
+  if (jourSemaine === 1 && !recent && !dossier)
     return {
       route: { nom: 'article' },
       ja: '読',
@@ -168,7 +176,7 @@ export function suggestionDuJour(m: Date, d: Pick<Donnees, 'riho'>, j: Journee |
       dit: 'Une histoire en 90, 60 puis 45 secondes',
       couleur: 'sakura',
     };
-  if (recent && jourSemaine >= 2 && jourSemaine <= 5)
+  if (recent && !dossier && jourSemaine >= 2 && jourSemaine <= 5)
     return {
       route: { nom: 'article' },
       ja: '読',
@@ -217,21 +225,27 @@ export function composerSeance(
   const cal = DUREES[o.duree ?? dureeChoisie()];
   const saga = exercicesRecents(d.saga);
   const riho = exercicesRiho(d.riho, maintenant);
-  enregistrer([...saga, ...riho]);
+  const cours = exercicesCours(d.cours ?? [], maintenant);
+  enregistrer([...saga, ...riho, ...cours]);
+  // Deux phrases du cours pas encore vues à la fois : le reste attend les leçons suivantes.
+  const duCours = o.focus ? [] : cours.filter((e) => !d.cartes[cleExercice(e.id, o.canal)]).slice(0, COURS_PAR_SEANCE);
   // 乱取り : plus il avance sur la voie, plus la leçon lui laisse trouver la structure tout seul.
-  const randori = o.focus ? [] : exercicesRandori(d.cartes, ETAPES_VOIE[etapeVoie(d) - 1].randori, o.canal, maintenant);
+  const etape = etapeVoie(d);
+  const randori = o.focus ? [] : exercicesRandori(d.cartes, ETAPES_VOIE[etape - 1].randori, o.canal, maintenant);
   const items = composer(d.cartes, {
     maintenant,
     focus: o.focus,
     canal: o.canal,
     // La Saga n'entre plus d'elle-même dans le 稽古 : seulement depuis son écran (#/keiko/saga).
     // La leçon : les phrases de Riho la semaine du cours, puis de quoi rester en japonais (逃げ道, 言い換え).
-    extra: o.focus === 'saga' ? saga : o.focus ? [] : [...riho.slice(0, RIHO_PAR_SEANCE), ...randori, ...exercicesAisance()],
-    extraMax: o.focus ? SAGA_PAR_SEANCE : Math.min(RIHO_PAR_SEANCE, riho.length) + randori.length + AISANCE_PAR_SEANCE,
+    extra:
+      o.focus === 'saga' ? saga : o.focus ? [] : [...duCours, ...riho.slice(0, RIHO_PAR_SEANCE), ...randori, ...exercicesAisance(d.cartes, etape)],
+    extraMax: o.focus ? SAGA_PAR_SEANCE : duCours.length + Math.min(RIHO_PAR_SEANCE, riho.length) + randori.length + AISANCE_PAR_SEANCE,
     // Le 乱取り prend la place d'exercices guidés : la leçon ne s'allonge pas.
     taille: o.focus ? undefined : cal.taille,
     extraDedans: randori.length,
     remplir: !o.focus,
+    sans: (e) => tropTot(e, etape),
     besoins: o.focus ? [] : besoins(d, maintenant),
     neufsMin: o.focus ? 0 : cal.neufsMin,
     nouveaux: o.encore || o.focus ? Infinity : cal.nouveaux - (j?.nouvelles ?? 0),
@@ -239,10 +253,13 @@ export function composerSeance(
   // 聞 Répète retiré de la leçon le 16/12 (Arsène : phrases sans contexte, ça passe à l'oreille, peu utile).
   // avecEcoute reste pour un futur exercice d'écoute mieux pensé.
   if (o.focus || o.ecoute === false) return items;
+  // 活用 : la leçon s'ouvre sur une minute de formes, pour se délier la langue.
+  const tour = o.encore ? (j?.bonus ?? 0) + 1 : 0;
+  const complete = (t: Item[]) => avecFormes(avecVideo(t, passageDuJour(o.videos ?? [])), serieFormes(d, maintenant, tour));
   // 基本 : quand une règle de base lui échappe encore, la rafale du jour la travaille (même place, même durée).
   const kihon = o.encore ? null : serieKihon(d, maintenant);
-  if (kihon) return avecVideo(avecRafale(items, phrasesKihon(kihon), { cible: kihon.cible }), passageDuJour(o.videos ?? []));
+  if (kihon) return complete(avecRafale(items, phrasesKihon(kihon), { cible: kihon.cible }));
   // 瞬間作文 : une rafale par leçon (et par bonus), au micro comme au clavier.
   const rafale = composerRafale(d.cartes, `${cleJour(maintenant)}${o.encore ? '+' : ''}${j?.bonus ?? 0}`);
-  return avecVideo(avecRafale(items, rafale), passageDuJour(o.videos ?? []));
+  return complete(avecRafale(items, rafale));
 }

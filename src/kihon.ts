@@ -378,6 +378,32 @@ export const REGLES: Regle[] = [
       ['On se voit lundi.', '月曜日[げつようび]に会[あ]{おう|いましょう|う|います}'],
     ],
   },
+  {
+    id: 'niqui',
+    ja: '友達に～てほしい',
+    nom: 'に pour celui qui le fera',
+    dit: 'Avec ～てほしい, ～てもらう, 頼む, celui qui doit agir prend に, jamais は ni が : 友達に来てほしい (je voudrais que mon ami vienne).',
+    piege: ['友達は来てほしい', '友達に来てほしい'],
+    phrases: [
+      ['Je voudrais que mon ami vienne.', '友達[ともだち]に来[き]てほしい{|です} / 友達[ともだち]に来[き]て欲[ほ]しい{|です}'],
+      [
+        'Je voudrais que mon frère fasse le ménage.',
+        '{弟[おとうと]|兄[あに]}に掃除[そうじ]してほしい{|です} / {弟[おとうと]|兄[あに]}に掃除[そうじ]をしてほしい{|です}',
+      ],
+      ['Je me suis fait aider par un ami.', '友達[ともだち]に手伝[てつだ]ってもら{った|いました}'],
+      ['Je voudrais que le professeur parle lentement.', '先生[せんせい]にゆっくり話[はな]してほしい{|です}'],
+      ['J’ai demandé à un ami (un service).', '友達[ともだち]に頼[たの]{んだ|みました} / 友達[ともだち]にお願[ねが]い{した|しました}'],
+      [
+        'Je ne veux pas que ma mère s’inquiète.',
+        '{母[はは]|お母[かあ]さん}に心配[しんぱい]しないでほしい{|です} / {母[はは]|お母[かあ]さん}に心配[しんぱい]してほしくない{|です}',
+      ],
+      ['Je me suis fait enseigner le japonais par un ami.', '友達[ともだち]に日本語[にほんご]を教[おし]えてもら{った|いました}'],
+      [
+        'Je voudrais que tout le monde lise ce livre.',
+        'みんなにこの本[ほん]を読[よ]んでほしい{|です} / この本[ほん]をみんなに読[よ]んでほしい{|です}',
+      ],
+    ],
+  },
 ];
 
 export const REGLE = new Map(REGLES.map((r) => [r.id, r]));
@@ -432,6 +458,13 @@ const VERBES_NI = /^(?:会|あ[いうわえっ]|乗|の[らりるっ]|な[りる
 const VEULENT_GA =
   /^(?:大?好き|すき|大?嫌い|きらい|上手|じょうず|下手|へた|苦手|にがて|得意|とくい|わか|分か|欲し|ほし|でき|出来|必要|ひつよう|あ[るり]|な[いか])/;
 
+/** Un ば qui n'existe pas : 出てば, 呼ばよかった, 食べば pour 食べれば. */
+const mauvaisBa = (d: string, c: string) => {
+  if (/[てでうくすむぬぶぐるつ]ば(?!か|ん|ら)|[一-鿿]ば(?:よ|良|いい|$)/.test(d) || /ればなけれ/.test(d)) return true;
+  const m = /([一-鿿])([べめけえせげてね])ば/.exec(d);
+  return !!m && new RegExp(`${m[1]}${m[2]}(?:れば|なければ)`).test(c);
+};
+
 /** Ce que l'IA écrit en français quand elle nomme la règle elle-même. */
 const DITS: [RegExp, string][] = [
   [/relative/i, 'relative'],
@@ -462,6 +495,9 @@ export function regleDeLaFaute(f: Pick<Faute, 'ex' | 'donne' | 'correction' | 'e
       !new RegExp(`(?:ます|です|ました|でした|ません)${NEUTRE_AVANT}`).test(c)
     )
       return 'neutre';
+    if (/[てで]ください/.test(c) && /ください/.test(d) && !/[てで]ください/.test(d)) return 'te';
+    if (/ば/.test(c) && mauvaisBa(d, c)) return 'ba';
+    if (/はずなのに/.test(c) && /はず(?!な)/.test(d)) return 'na';
     if (/いでした|いだった/.test(d) && /かった/.test(c)) return 'iadj';
     if (/い(?:じゃ|では)な/.test(d) && /くな/.test(c)) return 'iadj';
     // 簡単くない, 静かかった : le même mot, conjugué comme un adjectif en い.
@@ -491,6 +527,8 @@ export function regleDeLaFaute(f: Pick<Faute, 'ex' | 'donne' | 'correction' | 'e
       if (manque === 'だ' && (!trop || trop === 'な') && /^(?:と|から|けど|って|し)/.test(apres)) return 'da';
       if (trop === 'だ' && !manque && /い$/.test(avant) && /^(?:と|から|けど|って|し)/.test(apres)) return 'da';
       if (manque === 'の' && !trop && /[一-鿿ァ-ヶー]$/.test(avant) && /^[一-鿿ァ-ヶ]/.test(apres)) return 'no';
+      if (manque === 'の' && !trop && /^(?:はず|ため|よう|まま)/.test(apres)) return 'no';
+      if (manque === 'に' && /^[がはを]?$/.test(trop) && !d.includes('くれ') && /[てで](?:ほし|欲し|もら|くれるよう)/.test(apres)) return 'niqui';
       if (manque === 'が' && (!trop || trop === 'を') && VEULENT_GA.test(apres)) return 'ga';
       if (((manque === 'に' && trop === 'で') || (manque === 'で' && trop === 'に')) && !avant.endsWith('きっかけ')) return 'nide';
       if (manque === 'に' && (!trop || trop === 'を') && VERBES_NI.test(apres)) return 'ni';
