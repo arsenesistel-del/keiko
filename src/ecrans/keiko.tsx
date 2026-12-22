@@ -39,6 +39,7 @@ import { GainForce, Promotion } from '../ui/rang';
 import { ChampAuto } from '../ui/champ';
 import { signaler } from '../familier/familier';
 import { RafaleItem } from '../ui/rafale';
+import { parler, taire } from '../voix';
 import { bilanRafale } from '../rafale';
 import { noterSerie, nouveautes, stats } from '../familier/garde-robe';
 import { Deblocage } from '../familier/deblocage';
@@ -504,7 +505,7 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
         conclure('faux', oral ? entendu : saisie);
       } else if (e.code === 'KeyL' && ex.palier === 4) {
         e.preventDefault();
-        dire(ex.base!);
+        parler(ex.base!, 'ami');
       } else if (/^Digit[1-9]$/.test(e.code)) {
         e.preventDefault();
         prendre(Number(e.code.slice(5)) - 1);
@@ -567,7 +568,8 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
   useEffect(() => {
     if (ex.palier !== 4) return;
     let actif = true;
-    dire(ex.base!).then(() => {
+    // La question est posée par Haruto, avec sa voix naturelle (ElevenLabs) quand elle est branchée.
+    parler(ex.base!, 'ami').then(() => {
       if (!actif) return;
       depart.current = performance.now();
       setEcoutee(true);
@@ -591,6 +593,7 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
   }, [ex, oral]);
 
   function ecouterMaintenant() {
+    taire();
     attendreMots(ex.reponses.map((r) => r.ja));
     micro.relancer();
     dernier.current = null;
@@ -667,7 +670,7 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
   // À l'oral, après une faute, on entend la bonne phrase : l'oreille retient le modèle avant de redire.
   useEffect(() => {
     if (!(oral && resultat === 'faux')) return;
-    const t = setTimeout(() => dire(ex.palier === 1 ? phraseComplete : montree), 400);
+    const t = setTimeout(() => parler(ex.palier === 1 ? phraseComplete : montree, 'ami'), 400);
     return () => clearTimeout(t);
   }, [resultat]);
 
@@ -695,7 +698,7 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
               )}
             </p>
             <div class="question">
-              <button type="button" class="voix grande" onClick={() => dire(ex.base!)} aria-label="Réécouter la question">
+              <button type="button" class="voix grande" onClick={() => parler(ex.base!, 'ami')} aria-label="Réécouter la question">
                 ♪
               </button>
               {questionVisible || resultat ? (
