@@ -61,13 +61,14 @@ function segmentsDe(texte: string, contexte?: string): Segment[] {
   return out;
 }
 
+// Toujours dans un seul <span> : posée dans une boîte flex, la phrase ne se casse pas en morceaux.
 export function TexteJa({ texte, mode, contexte }: { texte: string; mode: ModeFurigana; contexte?: string }) {
   const pret = useDico(mode !== 'non');
   const [vus, setVus] = useState<Set<number>>(new Set());
-  if (mode === 'non' || !pret) return <>{texte}</>;
+  if (mode === 'non' || !pret) return <span class="texte-ja">{texte}</span>;
   const segs = segmentsDe(texte, contexte);
   return (
-    <>
+    <span class="texte-ja">
       {segs.map((s, i) => {
         if (!s.ruby) return <span key={i}>{s.texte}</span>;
         const basculer = (e: MouseEvent) => {
@@ -93,7 +94,7 @@ export function TexteJa({ texte, mode, contexte }: { texte: string; mode: ModeFu
           </ruby>
         );
       })}
-    </>
+    </span>
   );
 }
 

@@ -284,6 +284,7 @@ for (const [nom, taille] of Object.entries(formats)) {
           categorie: 'vocabulaire',
         });
       if (chemin === '/voix/liste') return json([]);
+      if (chemin === '/lecture') return json({ ouvert: false, vu: null });
       return json({}, 404);
     },
   );

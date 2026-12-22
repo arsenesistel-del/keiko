@@ -65,7 +65,7 @@ const semer = (page) =>
   });
 
 for (const [nom, viewport, amb] of [
-  ['telephone-jour', { width: 390, height: 844 }, 'jour'],
+  ['telephone-jour', { width: 384, height: 832 }, 'jour'],
   ['telephone-soir', { width: 390, height: 844 }, 'soir'],
   ['pc-jour', { width: 1360, height: 860 }, 'jour'],
 ]) {
@@ -166,7 +166,7 @@ for (const [nom, viewport, amb] of [
 }
 // L'accès en lecture : créer la clé, déposer l'export filtré, fermer (serveur simulé).
 {
-  const ctx = await navigateur.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, serviceWorkers: 'block', reducedMotion: 'reduce' });
+  const ctx = await navigateur.newContext({ viewport: { width: 384, height: 832 }, deviceScaleFactor: 2, serviceWorkers: 'block', reducedMotion: 'reduce' });
   await ctx.addInitScript(() => localStorage.setItem('keiko.phrase', 'phrase d’essai'));
   let empreinte = null;
   let copie = null;
