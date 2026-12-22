@@ -536,7 +536,7 @@ ACCESSOIRES.push(
     id: 'fude',
     ja: '筆',
     nom: 'Pinceau',
-    dit: 'Un pinceau de calligraphe tenu dans la gueule.',
+    dit: 'Un pinceau de calligraphe glissé derrière l’oreille.',
     condition: '3 000 caractères japonais tapés',
     cle: 'caracteres',
     seuil: 3000,

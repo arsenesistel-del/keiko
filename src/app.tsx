@@ -75,7 +75,9 @@ export function App() {
   useEffect(() => {
     document.documentElement.dataset.ambiance = ambiance;
     const fond = getComputedStyle(document.documentElement).getPropertyValue('--fond').trim();
+    document.documentElement.style.backgroundColor = ''; // la feuille de style prend le relais de index.html
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', fond);
+    document.querySelector('meta[name="color-scheme"]')?.setAttribute('content', ambiance === 'soir' ? 'dark' : 'light');
   }, [ambiance]);
 
   // Synchro avec l'autre appareil : au démarrage, à la fin d'un 稽古 et quand l'appli passe en fond.

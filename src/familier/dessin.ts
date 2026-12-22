@@ -7,6 +7,9 @@ import type { Particule, Pelage } from './garde-robe';
 export type Pose =
   | 'debout'
   | 'marche'
+  | 'marche2'
+  | 'marche3'
+  | 'marche4'
   | 'saut'
   | 'couche'
   | 'assis'
@@ -41,18 +44,23 @@ const TETE = [
 ];
 const VIDE = '......................';
 const SPRITES: Record<Pose, string[]> = {
-  debout: [...TETE, '....BB.BB....BB.BB....', '....BB.BB....BB.BB....', '....DD.DD....DD.DD....', '....DD.DD....DD.DD....'],
-  marche: [...TETE, '....BB.BB....BB.BB....', '...BB...BB..BB...BB...', '..DD.....DDDD.....DD..', '..DD.....DDDD.....DD..'],
+  // Les pattes du côté opposé (b, d) sont dans l'ombre : on voit laquelle passe devant.
+  debout: [...TETE, '....BB.bb....bb.BB....', '....BB.bb....bb.BB....', '....DD.dd....dd.DD....', '....DD.dd....dd.DD....'],
+  // Le pas, en quatre temps : appui, passage, appui de l'autre côté, passage.
+  marche: [...TETE, '....BB.bb....bb.BB....', '...BB...bb..bb...BB...', '..DD.....dddd.....DD..', '..DD.....dddd.....DD..'],
+  marche2: [...TETE, '....BB.bb....bb.BB....', '....BB.bb....bb.BB....', '....DD.dd....dd.DD....', '....DD..........DD....'],
+  marche3: [...TETE, '....bb.BB....BB.bb....', '...bb...BB..BB...bb...', '..dd.....DDDD.....dd..', '..dd.....DDDD.....dd..'],
+  marche4: [...TETE, '....BB.bb....bb.BB....', '....BB.bb....bb.BB....', '....DD.dd....dd.DD....', '.......dd....dd.......'],
   saut: [...TETE, '...BBB.......BBBB.....', '..BB..........BB......', '.DD..........DD.......', VIDE],
   // Couché : le dos rond, la même tête que debout, posée sur les pattes de devant.
   couche: [
     ...Array.from({ length: 8 }, () => VIDE),
     '..............D....D..',
-    '..............BR..RB..',
-    '.....BBBBBB...BBBBBB..',
-    '...BBBBBBBBBBBBBBEBBB.',
+    '......BBBBB...BR..RB..',
+    '....BBBBBBBB..BBBBBB..',
+    '...BBBBBBBBBB.BBBEBBB.',
     '...BBBMMBBBBBBBBBEBBBN',
-    '...BBBBMMBBBBWBBBWWWW.',
+    '...BBBBMMBBBBBBBBWWWW.',
     '...BBBBBBBBBBBWWWWW...',
     '....DDDBBBBBBDDDDDD...',
   ],
@@ -109,12 +117,16 @@ SPRITES.porte = SPRITES.leve.map((ligne, y) => (y === 14 ? '..........BB....BB..
 // Renifler : la tête descend de deux lignes.
 SPRITES.renifle = SPRITES.debout.map((ligne, y) => ligne.slice(0, 13) + (y < 2 ? '.........' : y < 9 ? TETE[y - 2].slice(13) : ligne.slice(13)));
 
+export const POSES = Object.keys(SPRITES) as Pose[];
 export const LARGEUR = 22;
 export const HAUTEUR = 16;
 /** Où les queues s'attachent, selon la pose. */
 const ATTACHE: Record<Pose, { x: number; y: number; bas?: boolean }> = {
   debout: { x: 4, y: 8 },
   marche: { x: 4, y: 8 },
+  marche2: { x: 4, y: 8 },
+  marche3: { x: 4, y: 8 },
+  marche4: { x: 4, y: 8 },
   saut: { x: 4, y: 8 },
   renifle: { x: 4, y: 8 },
   couche: { x: 4, y: 12, bas: true },
@@ -128,9 +140,12 @@ const ATTACHE: Record<Pose, { x: number; y: number; bas?: boolean }> = {
   porte: { x: 10, y: 13, bas: true },
 };
 /** Décalage de la tête (pour les accessoires), selon la pose. */
-const TETE_DY: Record<Pose, number> = {
+export const TETE_DY: Record<Pose, number> = {
   debout: 0,
   marche: 0,
+  marche2: 0,
+  marche3: 0,
+  marche4: 0,
   saut: 0,
   assis: 0,
   renifle: 2,
@@ -143,6 +158,18 @@ const TETE_DY: Record<Pose, number> = {
   leve: 2,
   porte: 2,
 };
+
+/** Où se trouve le dos (pour ce qu'il y porte), par rapport à la pose debout. */
+const DOS: Partial<Record<Pose, { x: number; y: number }>> = {
+  couche: { x: 0, y: 2 },
+  accroupi: { x: 0, y: 1 },
+  assis: { x: 1, y: 3 },
+  patte: { x: 1, y: 3 },
+  leve: { x: 2, y: 3 },
+  porte: { x: 2, y: 3 },
+};
+/** En l'air, rien n'est posé par terre ; partout ailleurs, rien ne passe sous ses pattes. */
+const EN_LAIR: Pose[] = ['saut', 'porte'];
 
 export const QUEUES = [0, 1, 2, 3, 4, 5, 7, 9];
 
@@ -179,6 +206,8 @@ export interface Renard {
   oreilles?: Oreilles;
   /** Vitesse (pour les rubans et l'écharpe). */
   vitesse?: number;
+  /** La tête descend d'un pixel : il respire, ou elle suit le pas. */
+  tete?: boolean;
   /** Salto : quarts de tour (0 à 3), autour du centre du corps. */
   tourne?: number;
 }
@@ -218,6 +247,8 @@ export function couleurs(p: Pelage, soir: boolean, etape: number) {
 export function dessinerRenard(r: Renard): { x: number; y: number; w: number; h: number } {
   const { ctx, ox, oy, dir, t, pose, etape, pelage } = r;
   const pal = couleurs(pelage, r.soir, etape);
+  pal.b = melange(pal.B, pal.D, 0.5);
+  pal.d = melange(pal.D, '#000000', 0.3);
   const W = ctx.canvas.width;
   const HT = ctx.canvas.height;
   const px = new Map<number, string>();
@@ -254,7 +285,8 @@ export function dessinerRenard(r: Renard): { x: number; y: number; w: number; h:
   const ax = ox + vers(at.x);
   const ay = oy + at.y;
   for (let q = 0; q < n; q++) {
-    const base = at.bas ? 4 + q * 6 : n === 1 ? 45 : 12 + (q * 118) / (n - 1);
+    // L'éventail s'arrête avant la nuque : la tête se détache toujours.
+    const base = at.bas ? 4 + (n > 1 ? q * Math.min(16, 88 / (n - 1)) : 0) : n === 1 ? 45 : 8 + (q * Math.min(104, 44 * (n - 1))) / (n - 1);
     const ampleur = at.bas ? 2 : 6 + Math.min(6, (r.vitesse ?? 0) * 40);
     const theta = ((base + Math.sin(t / 520 + q * 0.9) * ampleur) * Math.PI) / 180;
     const ux = -dir * Math.cos(theta);
@@ -282,7 +314,16 @@ export function dessinerRenard(r: Renard): { x: number; y: number; w: number; h:
   }
 
   // Le corps.
-  const sprite = SPRITES[pose];
+  const tete = TETE_DY[pose];
+  const dy = tete + (r.tete ? 1 : 0);
+  // Il respire, ou il hoche la tête en marchant : la tête seule descend d'un pixel sur le cou.
+  const sprite = r.tete
+    ? SPRITES[pose].map((ligne, y) => {
+        if (y < tete || y > tete + 7) return ligne;
+        const haut = y === tete ? VIDE : SPRITES[pose][y - 1];
+        return ligne.slice(0, 13) + haut.slice(13);
+      })
+    : SPRITES[pose];
   const clin = Math.floor(t / 3000) % 7 === 6 && t % 3000 < 160;
   const clos = r.yeux === 'fermes' || r.yeux === 'heureux' || clin;
   // La lumière vient d'en haut : l'échine s'éclaire, le ventre s'assombrit.
@@ -307,7 +348,7 @@ export function dessinerRenard(r: Renard): { x: number; y: number; w: number; h:
   sprite.forEach((ligne, y) =>
     [...ligne].forEach((ch, x) => {
       if (ch === '.') return;
-      if (r.oreilles === 'basses' && y === TETE_DY[pose] && pose !== 'couche') return;
+      if (r.oreilles === 'basses' && y === dy && pose !== 'couche') return;
       let col = pal[ch] ?? pal.B;
       if (ch === 'E') {
         if (clos) col = pal.B;
@@ -322,6 +363,7 @@ export function dessinerRenard(r: Renard): { x: number; y: number; w: number; h:
       // Niji : des bandes de couleur qui défilent le long du corps.
       if ((ch === 'B' || ch === 'M') && pelage.id === 'niji')
         col = `hsl(${Math.round((t / 8 + x * 14 + y * 6) % 360)} ${ch === 'M' ? 95 : 80}% ${ch === 'M' ? 70 : 62}%)`;
+      if ((ch === 'b' || ch === 'd') && pelage.id === 'niji') col = `hsl(${Math.round((t / 8 + x * 14 + y * 6) % 360)} 65% ${ch === 'b' ? 46 : 26}%)`;
       if (ch === 'D' && pelage.id === 'niji') col = `hsl(${Math.round((t / 8 + x * 14) % 360)} 60% 35%)`;
       // Umi : l'écume court sur le dos.
       if (ch === 'B' && pelage.id === 'umi' && y <= 8 && Math.sin(t / 160 - x * 0.9) > 0.85) col = pal.W;
@@ -339,16 +381,17 @@ export function dessinerRenard(r: Renard): { x: number; y: number; w: number; h:
       s(x, y, col);
     }),
   );
+  // Endormi, le dos se soulève doucement.
+  if (pose === 'couche' && t > 0 && Math.sin(t / 620) > 0.2) for (let x = 7; x <= 9; x++) s(x, 8, clair);
   if (r.oreilles === 'dressees' && pose !== 'couche') {
-    s(14, -1 + TETE_DY[pose], pal.D);
-    s(14, TETE_DY[pose], pal.B);
-    s(19, TETE_DY[pose], pal.B);
-    s(19, -1 + TETE_DY[pose], pal.D);
+    s(14, -1 + dy, pal.D);
+    s(14, dy, pal.B);
+    s(19, dy, pal.B);
+    s(19, -1 + dy, pal.D);
   }
   if (clos) {
     // Fermés : un petit arc ; heureux : l'arc à l'envers, et du rose aux joues.
     const cil = clarte(pal.B) < 0.35 ? pal.E : melange(pal.D, '#1a120c', 0.45);
-    const dy = TETE_DY[pose];
     const joie = r.yeux === 'heureux';
     s(16, (joie ? 4 : 3) + dy, cil);
     s(17, (joie ? 3 : 4) + dy, cil);
@@ -356,7 +399,9 @@ export function dessinerRenard(r: Renard): { x: number; y: number; w: number; h:
     if (joie) s(16, 5 + dy, '#ff8fa8');
   }
 
-  accessoires(r, s, pal, TETE_DY[pose], r.tenue);
+  // Ce qu'il porte ne passe jamais sous ses pattes.
+  const pose2 = EN_LAIR.includes(pose) ? s : (x: number, y: number, col: string) => y < HAUTEUR && s(x, y, col);
+  accessoires(r, pose2, pal, dy, r.tenue);
   return finir(r, px, pal, { x: ox, y: oy - 4, w: LARGEUR, h: HAUTEUR + 4 });
 
   function finir(r: Renard, pxBrut: Map<number, string>, _pal: Record<string, string>, boite: { x: number; y: number; w: number; h: number }) {
@@ -442,7 +487,7 @@ export function dessinerRenard(r: Renard): { x: number; y: number; w: number; h:
     // La lueur de la lanterne.
     if (r.tenue.includes('chochin')) {
       const lx = r.ox + vers(24);
-      const ly = r.oy + 8 + Math.round(Math.sin(r.t / 400)) + TETE_DY[r.pose];
+      const ly = r.oy + 8 + (r.pose === 'couche' ? 5 : Math.round(Math.sin(r.t / 400)) + TETE_DY[r.pose]);
       const g = ctx.createRadialGradient(lx + 0.5, ly + 0.5, 0, lx + 0.5, ly + 0.5, 7);
       g.addColorStop(0, 'rgba(255,200,90,0.35)');
       g.addColorStop(1, 'rgba(255,200,90,0)');
@@ -464,6 +509,15 @@ function accessoire(r: Renard, s: (x: number, y: number, c: string) => void, pal
   const v = Math.min(1, (r.vitesse ?? 0) * 30);
   const rouge = '#c4391f';
   const or = '#e5b24a';
+  const couche = r.pose === 'couche';
+  const dos = DOS[r.pose] ?? { x: 0, y: 0 };
+  /** Sur le dos : suit l'échine, pas la tête. */
+  const surDos = (pts: [number, number][], c: string) => pts.forEach(([x, y]) => s(x + dos.x, y + dos.y, c));
+  // Couché, le menton touche les pattes : ce qui pend au cou repose devant l'épaule.
+  if (couche && (a === 'omamori' || a === 'furin' || a === 'suzu')) {
+    const s0 = s;
+    s = (x, y, c) => s0(x - 5, y - 3, c);
+  }
   if (a === 'hachimaki') {
     for (let x = 14; x <= 19; x++) s(x, 2 + dy, rouge);
     s(17, 2 + dy, '#fffaf0');
@@ -487,20 +541,17 @@ function accessoire(r: Renard, s: (x: number, y: number, c: string) => void, pal
     s(14, 2 + dy, rose);
     s(14, 1 + dy, '#ffd36a');
   } else if (a === 'megane') {
+    // Des lunettes rondes : la monture fait le tour de l'œil, on voit au travers.
     const m = r.pelage.id === 'kage' || (r.pelage.id === 'sumi' && !r.soir) ? or : '#2b2420';
-    for (const [x, y] of [
-      [16, 3],
-      [17, 3],
-      [18, 3],
-      [16, 5],
-      [17, 5],
-      [18, 5],
-      [16, 4],
-      [18, 4],
-      [19, 4],
-      [20, 4],
-    ])
-      s(x, y + dy, m);
+    for (let x = 16; x <= 18; x++) for (const y of [2, 5]) s(x, y + dy, m);
+    for (const y of [3, 4]) {
+      s(15, y + dy, m);
+      s(19, y + dy, m);
+      s(16, y + dy, '#e8f3f2');
+      s(18, y + dy, '#e8f3f2');
+    }
+    s(20, 3 + dy, m);
+    s(14, 3 + dy, m);
   } else if (a === 'kitsunemen') {
     const blanc = '#fffaf0';
     for (const [x, y] of [
@@ -526,23 +577,35 @@ function accessoire(r: Renard, s: (x: number, y: number, c: string) => void, pal
     const l = 3 + Math.round(v * 3);
     for (let k = 1; k <= l; k++) s(13 - k, 7 + dy - Math.round((k * v) / 2) + (k > 1 ? vent : 0), k % 3 === 0 ? '#fffaf0' : rouge);
   } else if (a === 'chochin') {
-    const b = Math.round(Math.sin(t / 400));
+    // Une lanterne qui flotte devant lui ; quand il se couche, il la pose.
+    const b = couche ? 5 - dy : Math.round(Math.sin(t / 400));
     const fonce = '#2b2420';
     s(24, 5 + dy + b, fonce);
-    s(23, 6 + dy + b, fonce);
-    s(24, 6 + dy + b, fonce);
-    s(25, 6 + dy + b, fonce);
+    for (let x = 23; x <= 25; x++) s(x, 6 + dy + b, fonce);
     for (let y = 7; y <= 9; y++) for (let x = 23; x <= 25; x++) s(x, y + dy + b, x === 24 && y === 8 ? '#ffe9a8' : rouge);
     s(24, 10 + dy + b, fonce);
   } else if (a === 'fude') {
-    // Le pinceau, en travers de la gueule : manche de bambou, pointe d'encre.
+    // Le pinceau glissé derrière l'oreille, comme un artisan : manche de bambou, pointe d'encre en l'air.
     const bambou = '#c9a25a';
-    for (let x = 17; x <= 23; x++) s(x, 6 + dy, bambou);
-    s(20, 6 + dy, '#8a6a2a');
-    s(24, 6 + dy, '#f3e6cf');
-    s(25, 6 + dy, '#2b2420');
-    s(25, 7 + dy, '#2b2420');
-    if (Math.sin(t / 700) > 0.92) s(25, 8 + dy, '#2b2420');
+    pix0(
+      [
+        [15, 3],
+        [14, 2],
+        [13, 1],
+        [12, 0],
+        [11, -1],
+      ],
+      bambou,
+    );
+    pix0([[13, 1]], '#8a6a2a');
+    pix0([[10, -2]], '#f3e6cf');
+    pix0(
+      [
+        [9, -3],
+        [9, -4],
+      ],
+      r.soir ? '#5a5266' : '#2b2420',
+    );
   } else if (a === 'kasa') {
     // L'ombrelle, tenue au-dessus de la tête ; elle tourne avec la vitesse.
     const tour = Math.floor(t / (v > 0.2 ? 90 : 600)) % 2;
@@ -558,14 +621,14 @@ function accessoire(r: Renard, s: (x: number, y: number, c: string) => void, pal
     for (let y = -3; y <= 1; y++) s(13, y + dy, '#8a6a2a');
   } else if (a === 'zukin') {
     // La capuche noire : couvre la tête, laisse une fente pour les yeux, deux pans qui flottent.
-    const tissu = '#1d1a22';
-    const pli = '#3a3340';
+    const tissu = r.soir ? '#2f2a3a' : '#1d1a22';
+    const pli = r.soir ? '#574f69' : '#3a3340';
     for (let y = 0; y <= 6; y++)
       for (let x = 13; x <= 21; x++) {
         if (y === 4 && x >= 16 && x <= 19) continue; // la fente
         if (y === 0 && (x < 15 || x > 19 || x === 17)) continue;
         if (y === 6 && x > 19) continue;
-        s(x, y + dy, (x + y) % 5 === 0 ? pli : tissu);
+        s(x, y + dy, y === 0 || (y === 1 && (x < 15 || x > 19 || x === 17)) || (y === 5 && x > 14) ? pli : tissu);
       }
     const l = 2 + Math.round(v * 3);
     for (let k = 1; k <= l; k++) {
@@ -589,47 +652,37 @@ function accessoire(r: Renard, s: (x: number, y: number, c: string) => void, pal
   }
   // ——— Les objets de la vie courante (pas des accessoires à gagner) ———
   if (a === 'makimono') {
-    // Le rouleau qu'il apporte au 型 : tenu dans la gueule, papier crème, bouts laqués.
-    for (let x = 17; x <= 24; x++) s(x, 6 + dy, x === 20 ? '#c4391f' : '#f3e6cf');
-    for (let x = 18; x <= 23; x++) s(x, 7 + dy, '#d9c9a8');
-    pix0(
-      [
-        [16, 6],
-        [16, 7],
-        [25, 6],
-        [25, 7],
-      ],
-      '#3a2414',
-    );
+    // Le rouleau qu'il apporte au 型, attaché sur le dos par un ruban rouge : papier crème, bouts laqués.
+    if (r.pose === 'leve' || r.pose === 'porte') {
+      for (let y = 7; y <= 12; y++) {
+        s(8, y, y === 9 ? rouge : '#f3e6cf');
+        s(9, y, y === 9 ? rouge : '#d9c9a8');
+      }
+      for (const x of [8, 9]) for (const y of [6, 13]) s(x, y, '#6b3a1c');
+      return;
+    }
+    const y0 = 5 + dos.y;
+    const x0 = 4 + dos.x * 3;
+    for (let x = x0 + 1; x <= x0 + 7; x++) {
+      s(x, y0, x === x0 + 4 ? rouge : '#fbf1dc');
+      s(x, y0 + 1, x === x0 + 4 ? rouge : '#d9c9a8');
+    }
+    for (const x of [x0, x0 + 8]) for (const y of [y0, y0 + 1]) s(x, y, '#6b3a1c');
+    // Le ruban passe sous le ventre.
+    for (let y = y0 + 2; y <= y0 + (couche ? 5 : 6); y++) s(x0 + 4, y, rouge);
   } else if (a === 'livre') {
-    // Un livre ouvert posé devant lui : il lit.
-    const page = '#fbf6ea';
-    for (let x = 18; x <= 24; x++) s(x, 11 + dy, x === 21 ? '#8a6a2a' : page);
-    for (let x = 18; x <= 24; x++) s(x, 12 + dy, x === 21 ? '#8a6a2a' : '#e9dcc0');
-    pix0(
-      [
-        [19, 11],
-        [23, 11],
-      ],
-      '#9a8a70',
-    );
-    pix0(
-      [
-        [18, 13],
-        [24, 13],
-        [19, 13],
-        [20, 13],
-        [22, 13],
-        [23, 13],
-        [21, 13],
-      ],
-      '#7a2a12',
-    );
+    // Un livre ouvert posé par terre, devant lui : il lit.
+    for (let x = 19; x <= 25; x++) {
+      s(x, 13, x === 22 ? '#8a6a2a' : x === 20 || x === 24 ? '#9a8a70' : '#fbf6ea');
+      s(x, 14, x === 22 ? '#8a6a2a' : '#e9dcc0');
+      s(x, 15, '#7a2a12');
+    }
   }
   // ——— Les nouveaux, et ceux de saison ———
   const blanc = '#fffaf0';
   const noir = '#2b2420';
   const pix = (pts: [number, number][], c: string) => pts.forEach(([x, y]) => s(x, y + dy, c));
+  const pixDos = (pts: [number, number][], c: string) => pts.forEach(([x, y]) => s(x, y + dos.y, c));
   if (a === 'omamori') {
     // Le cordon, puis la petite bourse brodée qui pend et se balance.
     for (let x = 15; x <= 18; x++) s(x, 6 + dy, '#8f2d1a');
@@ -688,17 +741,24 @@ function accessoire(r: Renard, s: (x: number, y: number, c: string) => void, pal
       '#8f1d0a',
     );
   } else if (a === 'katana') {
-    // Le fourreau laqué en travers du dos, la garde d'or, la poignée tressée.
-    for (let k = 0; k <= 10; k++) s(3 + k, 10 - Math.round(k * 0.55), k % 4 === 0 ? '#5a1a10' : '#1d1a22');
-    pix(
+    // Le fourreau laqué en travers du dos, la garde d'or, la poignée tressée derrière la nuque.
+    const laque = r.soir ? '#3d3848' : '#1d1a22';
+    for (let k = 0; k <= 8; k++) surDos([[3 + k, 11 - Math.round(k * 0.6)]], k % 4 === 0 ? '#8f2d1a' : laque);
+    surDos(
       [
-        [13, 4],
-        [14, 4],
-        [13, 5],
+        [11, 5],
+        [12, 6],
       ],
       or,
     );
-    for (let k = 1; k <= 4; k++) s(13 + k, 4 - Math.round(k * 0.5), k % 2 ? blanc : '#1d1a22');
+    surDos(
+      [
+        [12, 4],
+        [13, 2],
+      ],
+      blanc,
+    );
+    surDos([[12, 3]], laque);
   } else if (a === 'kanzashi') {
     pix(
       [
@@ -849,20 +909,21 @@ function accessoire(r: Renard, s: (x: number, y: number, c: string) => void, pal
     );
     for (let x = 14; x <= 21; x++) s(x, -0 + dy, x % 2 ? '#2b1a12' : '#3a2414');
   } else if (a === 'dango') {
-    for (let k = 0; k <= 7; k++) s(18 + k, 6 + dy - Math.round(k * 0.3), '#c9a25a');
-    const boule = (x: number, y: number, c: string) =>
-      pix(
+    // La brochette, plantée dans son dos comme une bannière : rien devant le museau.
+    for (let y = 3; y <= 8; y++) surDos([[9, y]], '#c9a25a');
+    const boule = (y: number, c: string) =>
+      surDos(
         [
-          [x, y],
-          [x + 1, y],
-          [x, y + 1],
-          [x + 1, y + 1],
+          [8, y],
+          [9, y],
+          [8, y + 1],
+          [9, y + 1],
         ],
         c,
       );
-    boule(20, 3, '#ff9fbf');
-    boule(22, 2, '#fffaf0');
-    boule(24, 1, '#8fcf6a');
+    boule(1, '#8fcf6a');
+    boule(-1, '#fffaf0');
+    boule(-3, '#ff9fbf');
   } else if (a === 'koinobori') {
     // La perche derrière lui, la carpe qui ondule au vent.
     for (let y = -12; y <= 8; y++) s(10, y + dy, '#8a6a2a');
@@ -876,8 +937,8 @@ function accessoire(r: Renard, s: (x: number, y: number, c: string) => void, pal
     }
   } else if (a === 'tanzaku') {
     // Une branche de bambou sur l'épaule, des vœux en papier qui flottent.
-    for (let k = 0; k <= 11; k++) s(2 + k, 3 + dy - Math.round(k * 0.4) + 3, '#4f9a3a');
-    pix(
+    for (let k = 0; k <= 11; k++) s(2 + k, 3 + dos.y - Math.round(k * 0.4) + 3, '#4f9a3a');
+    pixDos(
       [
         [5, 4],
         [6, 3],
@@ -890,7 +951,7 @@ function accessoire(r: Renard, s: (x: number, y: number, c: string) => void, pal
     [4, 7, 10].forEach((x, i) => {
       const b = Math.round(Math.sin(t / 250 + i));
       const y0 = 6 - Math.round((x - 2) * 0.4) + 3;
-      pix(
+      pixDos(
         [
           [x + b, y0],
           [x + b, y0 + 1],
@@ -984,6 +1045,7 @@ export function dessinerEmote(ctx: CanvasRenderingContext2D, x: number, y: numbe
       ['XXXXX', '...X.', '..X..', '.X...', 'XXXXX'],
     ];
     const petit = ['XXX', '..X', '.X.', 'XXX'];
+    // L'éventail s'arrête avant la nuque : la tête se détache toujours.
     const base = [x, y];
     for (let i = 0; i < 3; i++) {
       const k = (((t / 1800 + i / 3) % 1) + 1) % 1;

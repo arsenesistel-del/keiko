@@ -306,3 +306,14 @@ Après correction : 46 et 40. C'est un modèle (réussite constante, un jour san
 
 Cohérence, le même jour : lectures courantes corrigées (`lectures-courantes.ts`, écarts avec le catalogue : 342 → une soixantaine) ; IA injoignable =
 « À toi de voir », jamais une faute d'office ; un seul compte d'exercices partout (`leconEtapes`, une rafale vaut une étape) ; défi « Parler librement ».
+
+## 22. Le renard, vraiment (22/12)
+
+Arsène voyait encore « une gueule allongée », absente de l'aperçu. La vraie cause : le **rouleau** à livrer au 型 (après un palier) était tenu dans la gueule. Crème, au ras du museau, il se lisait comme un long bec, et la garde-robe ne le montrait pas.
+
+- **Règle** : rien de ce qu'il porte ne prolonge son museau, et rien ne passe sous ses pattes. `src/familier/familier.test.ts` le vérifie pour chaque accessoire dans chaque pose (exceptions voulues : masque de tengu, tête de lion, lanterne, livre).
+- **Ce qu'il porte** : rouleau attaché sur le dos (ruban rouge), pinceau derrière l'oreille, brochette plantée comme une bannière, sabre en travers du dos (il passait sur l'œil), lunettes rondes, capuche lisible le soir. `DOS` donne la place du dos selon la pose, `TETE_DY` celle de la tête.
+- **Formes** : assis ou couché, les queues s'ouvrent en éventail au lieu de se confondre en une seule ; debout, l'éventail s'arrête avant la nuque. Pas en quatre temps, pattes du fond dans l'ombre, tête qui suit le pas, respiration.
+- **Interactions** : on le lance (élan, gravité, rebonds, bords de l'écran), il se pose sur la carte où il tombe ; trop secoué, il a le tournis. Double toucher loin de lui : il vient. Longue caresse : il se couche en ronronnant. Avec un rouleau : il dit pourquoi, on le retouche, il file le livrer au 型. Il ne se pose plus derrière la barre flottante.
+- **Barres d'Android** : l'ambiance est posée dans `index.html` avant le premier affichage (plus d'éclair blanc le soir). La barre du bas d'une appli installée dépend peut-être de la couleur fixe du manifeste : à vérifier sur le téléphone.
+- **Le sceau du lieu** est suivi de son nom et de l'étape.
