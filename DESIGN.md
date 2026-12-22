@@ -317,3 +317,12 @@ Arsène voyait encore « une gueule allongée », absente de l'aperçu. La vraie
 - **Interactions** : on le lance (élan, gravité, rebonds, bords de l'écran), il se pose sur la carte où il tombe ; trop secoué, il a le tournis. Double toucher loin de lui : il vient. Longue caresse : il se couche en ronronnant. Avec un rouleau : il dit pourquoi, on le retouche, il file le livrer au 型. Il ne se pose plus derrière la barre flottante.
 - **Barres d'Android** : l'ambiance est posée dans `index.html` avant le premier affichage (plus d'éclair blanc le soir). La barre du bas d'une appli installée dépend peut-être de la couleur fixe du manifeste : à vérifier sur le téléphone.
 - **Le sceau du lieu** est suivi de son nom et de l'étape.
+
+## 23. La leçon tient à l'écran (22/12)
+
+Capture d'Arsène : 誕生日に何がほしい？ en colonne, un morceau par ligne, et l'en-tête coupé.
+
+- **Cause** : `TexteJa` rendait des `<ruby>` et des `<span>` sans enveloppe ; dans une boîte flex, chaque morceau devenait une ligne. Il rend maintenant un seul `<span class="texte-ja">`.
+- **Sur téléphone** : l'en-tête, le micro et la feuille du verdict restent à l'écran, chaque exercice commence en haut, la bonne réponse défile au-dessus de la feuille si elle est cachée. Le japonais va à la ligne entre les groupes de mots (`word-break: auto-phrase`).
+- **Le renard** attend dans la feuille du verdict (`data-sol="verdict"`), et s'efface devant le texte de l'exercice.
+- Vérif : `npm run check:affichage` (13 exercices, trois formats, micro et clavier).
