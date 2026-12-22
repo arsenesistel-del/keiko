@@ -594,7 +594,7 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
   useEffect(() => {
     if (ex.palier !== 4) return;
     let actif = true;
-    // La vraie voix (ElevenLabs) quand elle est là, sinon celle du téléphone.
+    // La question est posée par Haruto, avec sa voix naturelle (ElevenLabs) quand elle est branchée.
     parler(ex.base!, 'ami').then(() => {
       if (!actif) return;
       depart.current = performance.now();
@@ -620,8 +620,8 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
   }, [ex, oral]);
 
   function ecouterMaintenant() {
+    taire();
     attendreMots(ex.reponses.map((r) => r.ja));
-    if (ex.palier === 4) taire(); // la question ne doit pas se retrouver dans le micro
     micro.relancer();
     dernier.current = null;
     setEntendu('');
@@ -697,7 +697,7 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
   // À l'oral, après une faute, on entend la bonne phrase : l'oreille retient le modèle avant de redire.
   useEffect(() => {
     if (!(oral && resultat === 'faux')) return;
-    const t = setTimeout(() => dire(ex.palier === 1 ? phraseComplete : montree), 400);
+    const t = setTimeout(() => parler(ex.palier === 1 ? phraseComplete : montree, 'ami'), 400);
     return () => clearTimeout(t);
   }, [resultat]);
 

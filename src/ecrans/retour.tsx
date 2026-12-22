@@ -2,6 +2,8 @@
 // l'avant et l'après, les règles de base une par une, et les points à 2, 4 et 6 semaines.
 
 import { useEffect, useMemo, useState } from 'preact/hooks';
+import { etatAcces, fermerAcces, ouvrirAcces, type EtatAcces } from '../acces';
+import { iaActive } from '../ia';
 import { JOURS_POUR_TENIR, REGLES, type EtatRegle } from '../kihon';
 import { exporter, faireRetour, jalonAAnnoncer, jalons, joursEntre, lireJalon, photo, s, verdict, type Jalon, type Photo } from '../retour';
 import { aller, retour } from '../route';
@@ -260,11 +262,91 @@ async function envoyer(donnees: Donnees): Promise<string> {
   return `${f.name} est dans tes téléchargements : ajoute-le au chat du projet.`;
 }
 
+/** Claude lit les résultats directement (une clé en lecture seule, retirable), ou reçoit un fichier. */
+function Acces({ donnees }: { donnees: Donnees }) {
+  const [etat, setEtat] = useState<EtatAcces | null>(null);
+  const [cle, setCle] = useState('');
+  const [mot, setMot] = useState('');
+  const [occupe, setOccupe] = useState(false);
+  useEffect(() => {
+    if (iaActive()) etatAcces().then(setEtat);
+  }, []);
+  const faire = async (f: () => Promise<void>) => {
+    setOccupe(true);
+    setMot('');
+    try {
+      await f();
+    } catch {
+      setMot('Le serveur de Keiko ne répond pas. Réessaie dans un moment.');
+    }
+    setOccupe(false);
+  };
+  const copier = () =>
+    navigator.clipboard.writeText(cle).then(
+      () => setMot('Clé copiée.'),
+      () => setMot('Appuie longuement sur la clé pour la copier.'),
+    );
+  return (
+    <section class="carte retour-envoi">
+      <h2 class="voie-titre">Ouvrir tes résultats à Claude</h2>
+      <p class="doux">
+        Tes chiffres et tes fautes d’exercice, pour suivre ton évolution et adapter Keiko. Ton journal, tes conversations, tes cours et tes cartes
+        Anki n’y sont pas.
+      </p>
+      {cle ? (
+        <>
+          <code class="retour-cle">{cle}</code>
+          <button class="principal plein-large" onClick={copier}>
+            Copier la clé
+          </button>
+          <p class="doux">
+            Colle-la dans les réglages du projet Claude (environnement cloud, secrets réseau), jamais dans le chat. Elle ne sera plus affichée.
+          </p>
+        </>
+      ) : etat?.ouvert ? (
+        <>
+          <p class="retour-ouvert">
+            <b>Accès ouvert</b> {etat.vu ? `Lu pour la dernière fois le ${jourCourt(cleJour(new Date(etat.vu)))}.` : 'Pas encore lu.'}
+          </p>
+          <div class="retour-actions">
+            <button class="secondaire" disabled={occupe} onClick={() => faire(async () => setCle(await ouvrirAcces(donnees)))}>
+              Nouvelle clé
+            </button>
+            <button
+              class="secondaire"
+              disabled={occupe}
+              onClick={() =>
+                faire(async () => {
+                  setEtat(await fermerAcces());
+                  setMot('Accès fermé, la copie est effacée du serveur.');
+                })
+              }
+            >
+              Fermer l’accès
+            </button>
+          </div>
+        </>
+      ) : etat ? (
+        <button class="principal plein-large" disabled={occupe} onClick={() => faire(async () => setCle(await ouvrirAcces(donnees)))}>
+          Créer la clé de lecture
+        </button>
+      ) : null}
+      <button class="oral-lien retour-fichier" onClick={() => envoyer(donnees).then(setMot)}>
+        {etat ? 'Ou préparer un fichier' : 'Préparer un fichier'}
+      </button>
+      {mot && (
+        <p class="doux" role="status">
+          {mot}
+        </p>
+      )}
+    </section>
+  );
+}
+
 export function RetourEcran({ donnees, maintenant }: { donnees: Donnees; maintenant: Date }) {
   const r = useMemo(() => faireRetour(donnees, maintenant), [donnees.cartes, donnees.journal, donnees.fautes]);
   const points = jalons(donnees, maintenant);
   const dernier = points.filter((p) => p.passe).pop();
-  const [mot, setMot] = useState('');
   useEffect(() => {
     if (dernier) lireJalon(dernier.semaines);
   }, [dernier?.semaines]);
@@ -308,21 +390,7 @@ export function RetourEcran({ donnees, maintenant }: { donnees: Donnees; mainten
           <Bases regles={r.regles} />
         </section>
       )}
-      <section class="carte retour-envoi">
-        <h2 class="voie-titre">Me montrer tes résultats</h2>
-        <p class="doux">
-          Un fichier avec tes chiffres et tes fautes d’exercice, à déposer dans le chat du projet pour une analyse en profondeur. Ton journal, tes
-          conversations, tes cours et tes cartes Anki n’y sont pas.
-        </p>
-        <button class="principal plein-large" onClick={() => envoyer(donnees).then(setMot)}>
-          Préparer le fichier
-        </button>
-        {mot && (
-          <p class="doux" role="status">
-            {mot}
-          </p>
-        )}
-      </section>
+      <Acces donnees={donnees} />
     </main>
   );
 }

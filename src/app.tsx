@@ -16,6 +16,7 @@ import { SagaEcran } from './ecrans/saga';
 import { Outils } from './ecrans/outils';
 import { RangEcran } from './ecrans/rang';
 import { VoieEcran } from './ecrans/voie';
+import { deposerResultats } from './acces';
 import { RetourEcran } from './ecrans/retour';
 import { CapsuleEcran } from './ecrans/capsule';
 import { SemaineEcran } from './ecrans/semaine';
@@ -93,6 +94,8 @@ export function App() {
       const f = await synchroniser(d);
       if (!f) return false;
       await sauverTout(f);
+      // Si l'accès de Claude est ouvert, sa copie filtrée suit la synchro.
+      deposerResultats({ ...d, ...f, kumite: f.kumite ?? d.kumite });
       setDonnees((x) => x && { ...x, ...fusionner(x, f) });
       return true;
     } catch (e) {

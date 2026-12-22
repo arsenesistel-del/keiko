@@ -193,7 +193,7 @@ const guidee = (ex: string) => {
  * Ce qu'il a dit librement (journal, 組手, récits, cours, réponses à une question), ses cartes
  * Anki et les articles restent sur l'appareil : seules leur date et leur règle partent.
  */
-export function exporter(d: Donnees, maintenant: Date) {
+export function exporter(d: Pick<Donnees, 'cartes' | 'journal' | 'fautes' | 'kumite'>, maintenant: Date) {
   return {
     keiko: 1,
     le: maintenant.toISOString(),

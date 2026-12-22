@@ -104,7 +104,7 @@ for (const [nom, viewport, amb] of [
   await page.click('.retour-toutes');
   attendu((await page.$$('.retour-bases > li')).length === 18, 'dix-huit règles');
   attendu((await deborde()) <= 0, `${nom} : la page déborde`);
-  const [fichier] = await Promise.all([page.waitForEvent('download'), page.click('.retour-envoi .principal')]);
+  const [fichier] = await Promise.all([page.waitForEvent('download'), page.click('.retour-fichier')]);
   const x = JSON.parse(await readFile(await fichier.path(), 'utf8'));
   attendu(x.fautes.length === 4 && x.fautes[2].regle === 'na' && !x.fautes[2].donne, 'le fichier garde la règle, pas les phrases libres');
   await page.goto(url(''));
@@ -162,6 +162,50 @@ for (const [nom, viewport, amb] of [
   });
   attendu(garde.na.nets.length === 2, `une bonne journée de plus (${JSON.stringify(garde.na.nets)})`);
   attendu(garde.fautes.length === 5 && garde.fautes[4].ex === 'kihon.na.2', 'la faute va au carnet');
+  await ctx.close();
+}
+// L'accès en lecture : créer la clé, déposer l'export filtré, fermer (serveur simulé).
+{
+  const ctx = await navigateur.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, serviceWorkers: 'block', reducedMotion: 'reduce' });
+  await ctx.addInitScript(() => localStorage.setItem('keiko.phrase', 'phrase d’essai'));
+  let empreinte = null;
+  let copie = null;
+  await ctx.route(
+    (u) => u.hostname.endsWith('.workers.dev'),
+    (route) => {
+      const r = route.request();
+      const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+      const json = (x) => route.fulfill({ status: 200, headers, contentType: 'application/json', body: JSON.stringify(x) });
+      const chemin = new URL(r.url()).pathname;
+      if (r.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+      if (chemin === '/lecture') {
+        if (r.method() === 'PUT') empreinte = r.postDataJSON().empreinte;
+        return json({ ouvert: !!empreinte, vu: null });
+      }
+      if (chemin === '/resultats') copie = r.postDataJSON();
+      return json(chemin === '/sauvegarde' ? null : { ok: true });
+    },
+  );
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => erreurs.push(`accès : ${e.message}`));
+  await page.goto(base, { waitUntil: 'networkidle' });
+  await semer(page);
+  await page.goto(`${base}?ambiance=jour#/retour`);
+  await page.reload({ waitUntil: 'networkidle' });
+  attendu(copie === null, 'rien ne se dépose tant que l’accès est fermé');
+  await page.click('text=Créer la clé de lecture');
+  const cle = await page.textContent('.retour-cle');
+  attendu(/^keiko_[0-9a-f]{64}$/.test(cle), 'la clé s’affiche');
+  attendu(empreinte && !empreinte.includes(cle.slice(6, 20)), 'le serveur n’en reçoit que l’empreinte');
+  await page.waitForTimeout(200);
+  attendu(copie?.fautes?.length === 4 && !JSON.stringify(copie).includes('大切人'), 'l’export filtré est déposé');
+  await page.locator('.retour-envoi').screenshot({ path: 'captures/retour/5-cle.png' });
+  await page.reload({ waitUntil: 'networkidle' });
+  attendu(!(await page.$('.retour-cle')), 'la clé ne se réaffiche pas');
+  await page.locator('.retour-envoi').screenshot({ path: 'captures/retour/6-ouvert.png' });
+  await page.click('text=Fermer l’accès');
+  await page.waitForSelector('text=Créer la clé de lecture');
+  attendu(empreinte === null, 'fermer retire la clé');
   await ctx.close();
 }
 await navigateur.close();
