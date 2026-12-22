@@ -16,6 +16,7 @@ import { SagaEcran } from './ecrans/saga';
 import { Outils } from './ecrans/outils';
 import { RangEcran } from './ecrans/rang';
 import { VoieEcran } from './ecrans/voie';
+import { RetourEcran } from './ecrans/retour';
 import { CapsuleEcran } from './ecrans/capsule';
 import { SemaineEcran } from './ecrans/semaine';
 import { FamilierEcran } from './ecrans/familier';
@@ -154,7 +155,7 @@ export function App() {
   // Le familier vit au-dessus de tous les écrans ; il n'a pas de sol sur sa garde-robe et le 段位.
   const dort = route.nom === 'aujourdhui' && !estPratique(donnees.journal[cleJour(maintenant)]);
   // Pendant une leçon ou un outil, le lieu de la voie reste au loin, au bas de l'écran.
-  const horizon = !espaceDe(route) && !['familier', 'rang', 'voie', 'capsule', 'kumite'].includes(route.nom);
+  const horizon = !espaceDe(route) && !['familier', 'rang', 'voie', 'retour', 'capsule', 'kumite'].includes(route.nom);
   return (
     <>
       {horizon && <Horizon etape={etape} />}
@@ -224,6 +225,7 @@ export function App() {
     if (route.nom === 'rang') return <RangEcran donnees={donnees} />;
     if (route.nom === 'semaine') return <SemaineEcran donnees={donnees} />;
     if (route.nom === 'voie') return <VoieEcran donnees={donnees} maintenant={maintenant} />;
+    if (route.nom === 'retour') return <RetourEcran donnees={donnees} maintenant={maintenant} />;
     if (route.nom === 'capsule') return <CapsuleEcran />;
     if (route.nom === 'familier') return <FamilierEcran donnees={donnees} />;
 

@@ -39,7 +39,9 @@ import { GainForce, Promotion } from '../ui/rang';
 import { ChampAuto } from '../ui/champ';
 import { signaler } from '../familier/familier';
 import { RafaleItem } from '../ui/rafale';
-import { bilanRafale } from '../rafale';
+import { bilanRafale, DELAI_RAFALE } from '../rafale';
+import { cleRegle, noterKihon } from '../kihon';
+import { parler, taire } from '../voix';
 import { noterSerie, nouveautes, stats } from '../familier/garde-robe';
 import { Deblocage } from '../familier/deblocage';
 import { etapeForcee } from '../familier/formes';
@@ -226,8 +228,33 @@ export function Keiko({ donnees, focus, encore, setDonnees, changerJournee, onFi
           key={`${i}-rafale-${mode}`}
           phrases={item.phrases}
           mode={mode}
+          kihon={item.kihon}
+          jours={item.kihon?.cible ? donnees.cartes[cleRegle(item.kihon.cible)]?.nets?.length : undefined}
           onFait={(rs) => {
             const b = bilanRafale(rs);
+            if (item.kihon) {
+              const k = noterKihon(
+                donnees.cartes,
+                rs.map((r) => ({
+                  ex: r.id,
+                  dit: r.dit,
+                  juste: r.verdict === 'juste',
+                  // Sans IA, une phrase jamais jugée ne compte ni pour ni contre lui.
+                  incertain: r.verdict === 'a-voir',
+                  vite: r.temps != null && r.temps < DELAI_RAFALE,
+                  correction: r.correction,
+                  note: r.note,
+                })),
+                new Date(),
+              );
+              for (const [cle, etat] of Object.entries(k.cartes)) sauverCarte(cle, etat);
+              setDonnees((d) => {
+                if (!d) return d;
+                const fautes = [...d.fautes, ...k.fautes];
+                if (k.fautes.length) sauverFautes(fautes);
+                return { ...d, fautes, cartes: { ...d.cartes, ...k.cartes } };
+              });
+            }
             const temps = rs.filter((r) => r.temps != null && r.verdict !== 'faux').map((r) => Math.round(r.temps!));
             changerJournee((j) => ({
               ...j,
@@ -504,7 +531,7 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
         conclure('faux', oral ? entendu : saisie);
       } else if (e.code === 'KeyL' && ex.palier === 4) {
         e.preventDefault();
-        dire(ex.base!);
+        parler(ex.base!, 'ami');
       } else if (/^Digit[1-9]$/.test(e.code)) {
         e.preventDefault();
         prendre(Number(e.code.slice(5)) - 1);
@@ -567,13 +594,15 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
   useEffect(() => {
     if (ex.palier !== 4) return;
     let actif = true;
-    dire(ex.base!).then(() => {
+    // La vraie voix (ElevenLabs) quand elle est là, sinon celle du téléphone.
+    parler(ex.base!, 'ami').then(() => {
       if (!actif) return;
       depart.current = performance.now();
       setEcoutee(true);
     });
     return () => {
       actif = false;
+      taire();
     };
   }, [ex]);
 
@@ -592,6 +621,7 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
 
   function ecouterMaintenant() {
     attendreMots(ex.reponses.map((r) => r.ja));
+    if (ex.palier === 4) taire(); // la question ne doit pas se retrouver dans le micro
     micro.relancer();
     dernier.current = null;
     setEntendu('');
@@ -695,7 +725,7 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
               )}
             </p>
             <div class="question">
-              <button type="button" class="voix grande" onClick={() => dire(ex.base!)} aria-label="Réécouter la question">
+              <button type="button" class="voix grande" onClick={() => parler(ex.base!, 'ami')} aria-label="Réécouter la question">
                 ♪
               </button>
               {questionVisible || resultat ? (

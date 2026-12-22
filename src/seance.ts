@@ -19,6 +19,7 @@ import { DUREES, dureeChoisie, type Duree } from './lecon';
 import { EXERCICES_RANDORI, exercicesRandori } from './randori';
 import { etapeVoie, ETAPES_VOIE } from './voie';
 import { composerRafale, type PhraseRafale } from './rafale';
+import { regleDeLExercice, serieKihon, type SerieKihon } from './kihon';
 
 // Les exercices pour rester en japonais : connus du moteur dès le départ, pour que leurs révisions reviennent.
 enregistrer([...EXERCICES_AISANCE, ...EXERCICES_RANDORI]);
@@ -110,12 +111,16 @@ export function avecEcoute(items: Item[], phrases: PhraseDictee[]): Item[] {
 }
 
 /** Glisse la rafale aux deux tiers de la leçon, quand il y a de quoi la remplir. */
-export function avecRafale(items: Item[], phrases: PhraseRafale[]): Item[] {
+export function avecRafale(items: Item[], phrases: PhraseRafale[], kihon?: { cible?: string }): Item[] {
   if (items.length < 6 || phrases.length < 4) return items;
   const res = [...items];
-  res.splice(Math.round((items.length * 2) / 3), 0, { type: 'rafale', phrases });
+  res.splice(Math.round((items.length * 2) / 3), 0, { type: 'rafale', phrases, ...(kihon ? { kihon } : {}) });
   return res;
 }
+
+/** 基本 La série sur les bases, dite comme une rafale. */
+export const phrasesKihon = (s: SerieKihon): PhraseRafale[] =>
+  s.exercices.map((e) => ({ id: e.id, fr: e.fr, reponses: e.reponses, kata: e.kata.etiquette!, regle: regleDeLExercice(e.id)! }));
 
 /** Glisse le passage vidéo du jour vers la fin, avant les deux derniers exercices. */
 export function avecVideo(items: Item[], choix: { video: VideoSuivie; n: number } | null): Item[] {
@@ -234,6 +239,9 @@ export function composerSeance(
   // 聞 Répète retiré de la leçon le 16/12 (Arsène : phrases sans contexte, ça passe à l'oreille, peu utile).
   // avecEcoute reste pour un futur exercice d'écoute mieux pensé.
   if (o.focus || o.ecoute === false) return items;
+  // 基本 : quand une règle de base lui échappe encore, la rafale du jour la travaille (même place, même durée).
+  const kihon = o.encore ? null : serieKihon(d, maintenant);
+  if (kihon) return avecVideo(avecRafale(items, phrasesKihon(kihon), { cible: kihon.cible }), passageDuJour(o.videos ?? []));
   // 瞬間作文 : une rafale par leçon (et par bonus), au micro comme au clavier.
   const rafale = composerRafale(d.cartes, `${cleJour(maintenant)}${o.encore ? '+' : ''}${j?.bonus ?? 0}`);
   return avecVideo(avecRafale(items, rafale), passageDuJour(o.videos ?? []));

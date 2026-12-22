@@ -25,6 +25,7 @@ import { Paysage } from '../ui/paysage';
 import { etapeAAnnoncer, PassageVoie } from '../ui/passage-voie';
 import { etapeVoie, ETAPES_VOIE, mesurer, preuves } from '../voie';
 import { CartePreuve, LigneCritere } from './voie';
+import { CarteRetour } from './retour';
 
 /** Où il en est sur la voie : ce qui reste avant la prochaine étape, et une preuve par jour. */
 function CarteVoie({ donnees, maintenant }: { donnees: Donnees; maintenant: Date }) {
@@ -328,6 +329,8 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
         </section>
 
         <CoursRiho donnees={donnees} maintenant={maintenant} />
+
+        <CarteRetour donnees={donnees} maintenant={maintenant} />
 
         <h2 class="titre-section titre-chemin">Ta voie</h2>
         <CarteVoie donnees={donnees} maintenant={maintenant} />

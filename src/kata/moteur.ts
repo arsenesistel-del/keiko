@@ -233,7 +233,7 @@ export type Item =
   /** 観 Un passage de sa dernière vidéo YouTube, à répéter ou à écrire (séance du jour). */
   | { type: 'video'; id: string; n: number }
   /** 瞬間作文 Une rafale : des idées déjà sues, à dire en japonais en moins de 3 s chacune (séance du jour). */
-  | { type: 'rafale'; phrases: PhraseRafale[] };
+  | { type: 'rafale'; phrases: PhraseRafale[]; kihon?: { cible?: string } };
 
 /** Une structure dont il a besoin maintenant : elle passe devant l'ordre du catalogue. */
 export interface Besoin {

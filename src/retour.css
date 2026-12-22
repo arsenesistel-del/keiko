@@ -1,0 +1,91 @@
+/* 振り返り Le retour de Keiko : la carte de l'accueil et sa page. */
+
+.carte-retour {
+  display: grid;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 1.05rem 1.15rem 1.15rem;
+  border: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.retour-tete { display: flex; align-items: center; gap: 0.85rem; }
+.retour-tete > span:not(.retour-sceau) { flex: 1; display: grid; }
+.retour-tete small { font-size: 0.8rem; color: var(--encre-douce); }
+.retour-tete b { font-size: 1.12rem; letter-spacing: -0.015em; }
+.retour-tete i { font-style: normal; font-size: 1.35rem; color: var(--encre-pale); }
+.retour-dit { font-size: 0.92rem; line-height: 1.5; color: var(--encre-douce); }
+.retour-sceau {
+  flex: none; display: grid; place-items: center; width: 2.7rem; height: 2.7rem; border-radius: 11px;
+  background: var(--sceau); color: #fffdf8; font: 800 1.02rem/1 var(--serif);
+}
+.carte-retour.point { box-shadow: var(--elev-1), inset 0 0 0 1.5px color-mix(in srgb, var(--sceau) 55%, transparent); }
+
+.retour-ligne {
+  display: grid; grid-template-columns: 5.2rem 1fr; gap: 0.7rem; align-items: baseline;
+  padding-top: 0.7rem; border-top: 1px solid var(--filet); font-size: 0.92rem; line-height: 1.45;
+}
+.retour-ligne > em { font-style: normal; font-size: 0.8rem; font-weight: 650; color: var(--encre-douce); }
+.retour-ligne.revient > em { color: var(--sceau); }
+.retour-ligne.tient > em { color: var(--matcha); }
+.retour-ligne > span { min-width: 0; overflow-wrap: anywhere; }
+
+.retour-faux { display: grid; gap: 0.1rem; margin-top: 0.3rem; font-size: 1rem; }
+.retour-faux s { color: var(--encre-pale); text-decoration-color: var(--sceau); }
+.retour-faux b { font-weight: 650; }
+
+.retour-jours { display: inline-flex; gap: 0.28rem; vertical-align: middle; }
+.retour-jours i, .kihon-jours i { width: 0.6rem; height: 0.6rem; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--encre-pale); }
+.retour-jours i.fait, .kihon-jours i.fait { background: var(--matcha); box-shadow: none; }
+
+/* ——— La page ——— */
+.retour-page .carte { align-content: start; }
+.retour-verdict { padding: 0.4rem 0.2rem 0.2rem; }
+.retour-verdict h1 { margin: 0 0 0.4rem; font-size: 1.65rem; letter-spacing: -0.02em; text-wrap: balance; }
+.retour-verdict p { margin: 0; line-height: 1.55; color: var(--encre-douce); max-width: 36rem; }
+
+.retour-points, .retour-bases { list-style: none; margin: 0; padding: 0; }
+.retour-points > li, .retour-bases > li { border-top: 1px solid var(--filet); }
+.retour-points > li:first-child, .retour-bases > li:first-child { border-top: none; }
+.retour-point > button, .retour-point.futur-point, .retour-bases button {
+  display: flex; align-items: center; gap: 0.85rem; width: 100%; padding: 0.75rem 0; border: none; background: none;
+  box-shadow: none; color: inherit; font: inherit; text-align: left;
+}
+.retour-point > button, .retour-bases button { cursor: pointer; }
+.retour-point span:not(.retour-sceau) { flex: 1; display: grid; }
+.retour-point small, .retour-bases small { font-size: 0.8rem; color: var(--encre-douce); }
+.retour-point i { font-style: normal; font-size: 1.2rem; color: var(--encre-pale); }
+.retour-point.futur-point .retour-sceau { background: none; color: var(--encre-pale); box-shadow: inset 0 0 0 1.5px var(--trait); }
+.retour-point-corps, .retour-base-corps { padding: 0 0 1rem; }
+.retour-point-corps p, .retour-base-corps p { margin: 0 0 0.7rem; line-height: 1.5; font-size: 0.92rem; color: var(--encre-douce); }
+
+.retour-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; font-variant-numeric: tabular-nums; }
+.retour-table th { font-weight: 500; text-align: left; color: var(--encre-douce); padding: 0.4rem 0.4rem 0.4rem 0; }
+.retour-table thead th { font-size: 0.75rem; text-align: right; vertical-align: bottom; }
+.retour-table td { text-align: right; padding: 0.4rem 0 0.4rem 0.6rem; white-space: nowrap; color: var(--encre-douce); }
+.retour-table td:last-child { font-weight: 700; color: var(--encre); }
+.retour-table tbody tr { border-top: 1px solid var(--filet); }
+.retour-table tr.mieux td:last-child { color: var(--matcha); }
+
+.retour-bases button > span:first-child { flex: 1; display: grid; min-width: 0; }
+.retour-bases b { font-size: 0.95rem; font-weight: 650; }
+.retour-toutes i { font-style: normal; font-size: 1.2rem; color: var(--encre-pale); }
+.retour-etat { flex: none; font-size: 0.78rem; font-weight: 600; color: var(--encre-pale); }
+.etat-travail .retour-toutes i { font-style: normal; font-size: 1.2rem; color: var(--encre-pale); }
+.retour-etat { color: var(--sceau); }
+.etat-tenue .retour-toutes i { font-style: normal; font-size: 1.2rem; color: var(--encre-pale); }
+.retour-etat { color: var(--matcha); }
+.retour-base-corps { display: grid; gap: 0.35rem; }
+.retour-envoi .principal { margin-top: 0.3rem; }
+
+/* ——— 基本 dans la leçon ——— */
+.kihon-forme { margin: 0.2rem 0 0; font: 800 2rem/1.2 var(--serif); color: var(--sceau); }
+.rafale-pret .kihon-regle { margin: 0; max-width: 27rem; font-size: 1.02rem; line-height: 1.6; text-wrap: pretty; }
+.kihon-piege { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0.3rem 1rem; margin: 0; font-size: 1.2rem; }
+.kihon-piege s { color: var(--encre-pale); text-decoration-color: var(--sceau); }
+.kihon-jours { display: flex; align-items: center; justify-content: center; gap: 0.35rem; margin: 0; }
+.kihon-jours small { margin-left: 0.3rem; font-size: 0.82rem; color: var(--encre-douce); }
+.kihon-rappel { font-size: 0.86rem; color: var(--encre-douce); }
+.kihon-rappel b { color: var(--encre); }
