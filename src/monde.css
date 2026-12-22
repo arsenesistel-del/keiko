@@ -611,3 +611,25 @@
 .recit-accueil .recit-pied {
   background: none;
 }
+
+/* ——— La leçon plus haute que l'écran : l'en-tête et le verdict restent sous la main ——— */
+@media (max-width: 899px) {
+  .page.keiko > .barre {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    margin: calc(-1 * max(0.6rem, env(safe-area-inset-top))) -1.25rem 0;
+    padding: max(0.6rem, env(safe-area-inset-top)) 1.25rem 0.4rem;
+    background: linear-gradient(var(--fond) 72%, transparent);
+  }
+  .page.keiko > .saisie.tranche {
+    position: sticky;
+    bottom: 0;
+    z-index: 4;
+  }
+}
+/* Une phrase d'explication se lit d'un trait, même avec du japonais au milieu. */
+.verdict p.meme-son,
+.verdict p.diagnostic {
+  display: block;
+}

@@ -2,7 +2,7 @@
 // nouveau, puis palier 1 (remettre la structure dans la phrase) ou 2 (transformer la phrase).
 
 import type { ComponentChildren } from 'preact';
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { estLibre, iaActive, juger, MESSAGE_ECHEC, type Echec, type Jugement } from '../ia';
 import type { Journee } from '../journal';
 import { caracteresJaponais, difference, estKana, normaliser, toutKana } from '../kana';
@@ -112,6 +112,9 @@ export function Keiko({ donnees, focus, encore, setDonnees, changerJournee, onFi
     chargerLecteur().catch((e) => console.warn('lecteur', e));
   }, [mode]);
   useEffect(() => () => micro.arreter(), []);
+
+  // Chaque exercice commence en haut, même si le précédent dépassait de l'écran.
+  useLayoutEffect(() => window.scrollTo(0, 0), [i]);
 
   const item = file[i] as Item | undefined;
   // Le total ne compte ni les présentations ni les retours d'une faute : il ne grossit pas en route.
