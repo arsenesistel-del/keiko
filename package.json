@@ -20,6 +20,7 @@
     "check:renard": "node scripts/check-renard.mjs",
     "check:es": "node scripts/check-es.mjs",
     "check:voix": "node scripts/check-voix.mjs",
+    "check:dossier": "node scripts/check-dossier.mjs",
     "check:oral": "node scripts/check-oral.mjs"
   },
   "dependencies": {

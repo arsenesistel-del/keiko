@@ -1,6 +1,7 @@
 // Le cycle Riho : l'article de la semaine, et ce qu'on en a fait (lectures à voix haute,
 // phrases clés dites, récits 4/3/2). Gardé sur l'appareil et partagé par la synchro.
 
+import { fusionnerAvancee, type AvanceeDossier } from './dossier';
 import type { Article } from './ia';
 import { difference, normaliser } from './kana';
 
@@ -28,6 +29,8 @@ export interface SuiviArticle {
   recits: Recit[];
   /** Phrases clés dites juste : « indice|jour ». */
   phrases: string[];
+  /** Le dossier écrit à la main (dossier.ts) : ce qui en est fait. */
+  dossier?: AvanceeDossier;
 }
 
 export const ARTICLES_MAX = 8;
@@ -49,11 +52,16 @@ export function fusionnerRiho(a: SuiviArticle[], b: SuiviArticle[]): SuiviArticl
   const m = new Map(a.map((s) => [s.cle, s]));
   for (const s of b) {
     const x = m.get(s.cle);
+    const recent = x && x.ajoute >= s.ajoute ? x : s;
+    const dossier = fusionnerAvancee(x?.dossier, s.dossier);
     m.set(
       s.cle,
       x
         ? {
-            ...(x.ajoute >= s.ajoute ? x : s),
+            ...recent,
+            // Le texte peut n'être arrivé que sur un des deux appareils.
+            article: recent.article.paragraphes.length ? recent.article : { ...recent.article, paragraphes: (recent === x ? s : x).article.paragraphes },
+            ...(dossier ? { dossier } : {}),
             lectures: unir(x.lectures, s.lectures, (l) => `${l.le}|${l.paragraphe}`).sort((p, q) => p.le.localeCompare(q.le)),
             recits: unir(x.recits, s.recits, (r) => r.le).sort((p, q) => p.le.localeCompare(q.le)),
             phrases: [...new Set([...x.phrases, ...s.phrases])],

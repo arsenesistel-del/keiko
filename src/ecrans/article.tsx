@@ -39,12 +39,15 @@ import { Dictee } from '../ui/dictee';
 import { ChampAuto } from '../ui/champ';
 import { ChoixFurigana, TexteJa, useFurigana } from '../ui/furigana';
 import { Sceau } from '../ui/ornements';
+import { enrichir } from '../dossier';
 import { ReglageIA } from './reglage-ia';
 
 interface Props {
   donnees: Donnees;
   setDonnees: (f: (d: Donnees | null) => Donnees | null) => void;
   onFin: () => void;
+  /** L'onglet à ouvrir d'abord. */
+  depart?: string;
 }
 
 type Onglet = 'lire' | 'phrases' | 'questions' | 'raconter';
@@ -57,10 +60,10 @@ const ONGLETS: { id: Onglet; ja: string; fr: string }[] = [
 
 const message = (e: Echec) => MESSAGE_ECHEC[e].replace(' Compare toi-même.', '').replace(' : compare toi-même.', '.');
 
-export function ArticleRiho({ donnees, setDonnees, onFin }: Props) {
+export function ArticleRiho({ donnees, setDonnees, onFin, depart }: Props) {
   const courant = articleCourant(donnees.riho);
   const [choisir, setChoisir] = useState(!courant);
-  const [onglet, setOnglet] = useState<Onglet>('lire');
+  const [onglet, setOnglet] = useState<Onglet>(ONGLETS.find((o) => o.id === depart)?.id ?? 'lire');
 
   /** Modifie le suivi de l'article en cours (et l'enregistre). */
   const changer = (f: (s: SuiviArticle) => SuiviArticle) =>
@@ -90,7 +93,9 @@ export function ArticleRiho({ donnees, setDonnees, onFin }: Props) {
     return (
       <Choix
         onFin={courant ? () => setChoisir(false) : onFin}
-        onChoisi={(a) => {
+        onChoisi={(brut) => {
+          // Un article qui a son dossier écrit à la main le garde.
+          const a = enrichir(brut);
           setDonnees((d) => {
             if (!d) return d;
             const deja = d.riho.find((s) => s.cle === cleArticle(a));
@@ -365,7 +370,7 @@ function Lire({ suivi, changer }: { suivi: SuiviArticle; changer: Changer }) {
       <section class="bloc">
         <ChoixFurigana />
         <div class="petites-actions">
-          {!voix && (
+          {!voix && a.paragraphes.length > 0 && (
             <button class="secondaire" onClick={() => jouer(0)}>
               ♪ Écouter tout l’article
             </button>
@@ -390,6 +395,18 @@ function Lire({ suivi, changer }: { suivi: SuiviArticle; changer: Changer }) {
         </details>
       </section>
 
+      {!a.paragraphes.length && (
+        <section class="carte texte-attendu">
+          <p>
+            <b>Le texte de l’article n’est pas encore là.</b> Keiko va le chercher sur le site de Riho dès que l’IA est branchée et que tu as du réseau.
+          </p>
+          {a.url && (
+            <a class="secondaire lien-article" href={a.url} target="_blank" rel="noreferrer">
+              Le lire sur meikasensei.com
+            </a>
+          )}
+        </section>
+      )}
       {a.paragraphes.map((p, n) => {
         const l = derniere(n);
         const phrases = phrasesDe(p);

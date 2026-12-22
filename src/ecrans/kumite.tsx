@@ -45,6 +45,7 @@ import { attendreMots, micro, microDisponible } from '../micro';
 import { aller } from '../route';
 import { dire, sonCap, sonJuste, sonSceau } from '../sons';
 import { parler, taire } from '../voix';
+import { dossierDe } from '../dossier';
 import { articleCourant } from '../riho';
 import { chiffres, dernierBilan } from '../cours';
 import { sauverCarte, sauverFautes, sauverKumite, type Donnees, type Faute } from '../stockage';
@@ -97,7 +98,7 @@ export function Kumite({ donnees, setDonnees, changerJournee, onFin, riho = fals
     const a = articleCourant(donnees.riho);
     return a && Date.now() - new Date(a.ajoute).getTime() < JOURS_PREPA * 86400_000 ? a : undefined;
   }, []);
-  const etapes = useMemo(() => etapesRiho(!!suivi), [suivi]);
+  const etapes = useMemo(() => etapesRiho(!!suivi, dossierDe(suivi?.article)?.fin), [suivi]);
   const [speech, setSpeech] = useState<Speech | null>(() => (riho ? lireSpeech() : null));
   const changerSpeech = (s: Speech | null) => {
     setSpeech(s);

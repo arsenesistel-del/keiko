@@ -5,6 +5,8 @@ import { Import } from './ecrans/import';
 import { CarteKata, DetailKata } from './ecrans/kata';
 import { Keiko } from './ecrans/keiko';
 import { ArticleRiho } from './ecrans/article';
+import { DossierEcran } from './ecrans/dossier';
+import { useDossier } from './ui/use-dossier';
 import { DicteeEcran } from './ecrans/dictee';
 import { Journal } from './ecrans/journal';
 import { Kumite } from './ecrans/kumite';
@@ -106,6 +108,7 @@ export function App() {
     }
   }, []);
   const charge = !!donnees;
+  useDossier(donnees, setDonnees);
   useEffect(() => {
     if (!charge) return;
     lancerSynchro();
@@ -214,11 +217,27 @@ export function App() {
     if (route.nom === 'article')
       return (
         <ArticleRiho
+          key={route.onglet ?? 'article'}
+          depart={route.onglet}
           donnees={donnees}
           setDonnees={setDonnees}
           onFin={() => {
             setTimeout(lancerSynchro, 0);
             retour();
+          }}
+        />
+      );
+
+    if (route.nom === 'dossier')
+      return (
+        <DossierEcran
+          key={route.etape ?? 'dossier'}
+          etape={route.etape}
+          donnees={donnees}
+          setDonnees={setDonnees}
+          onFin={() => {
+            setTimeout(lancerSynchro, 0);
+            retour(route.etape ? { nom: 'dossier' } : undefined);
           }}
         />
       );

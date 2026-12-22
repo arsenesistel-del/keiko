@@ -16,7 +16,9 @@ import { Sceau } from '../ui/ornements';
 import { force as calculerForce } from '../rang';
 import { PastilleRang } from '../ui/rang';
 import { articleCourant } from '../riho';
+import { dossierDuMoment, joursAvant, prochaineEtape, suiviDuDossier } from '../dossier';
 import { preparations } from '../kumite';
+import { quand } from './dossier';
 import { leconFaite, leconJa, leconsFaites, numeroLecon } from '../lecon';
 import { BasculeLangue } from '../ui/langue';
 import { hache } from '../srs';
@@ -79,6 +81,8 @@ const JOURS_COURS = 7;
 
 /** Le cours de Riho : l'article de la semaine et la répétition, sur l'accueil toute la semaine du cours. */
 function CoursRiho({ donnees, maintenant }: { donnees: Donnees; maintenant: Date }) {
+  const dossier = dossierDuMoment(maintenant);
+  if (dossier && suiviDuDossier(donnees.riho, dossier)) return <CarteDossier donnees={donnees} maintenant={maintenant} />;
   const a = articleCourant(donnees.riho);
   if (!a || maintenant.getTime() - new Date(a.ajoute).getTime() > JOURS_COURS * 86400_000) return null;
   const prepa = preparations(donnees.kumite).find((r) => cleJour(new Date(r.le)) === cleJour(maintenant));
@@ -103,6 +107,51 @@ function CoursRiho({ donnees, maintenant }: { donnees: Donnees; maintenant: Date
           <span lang="ja">録</span> Après le cours : importer l’enregistrement
         </button>
       ) : null}
+    </section>
+  );
+}
+
+/** La semaine d'un article qui a son dossier : une étape à faire, et le jour venu, la feuille de poche. */
+function CarteDossier({ donnees, maintenant }: { donnees: Donnees; maintenant: Date }) {
+  const d = dossierDuMoment(maintenant)!;
+  const avancee = suiviDuDossier(donnees.riho, d)?.dossier;
+  const suivante = prochaineEtape(d, avancee);
+  const jours = joursAvant(d, maintenant);
+  const faites = d.etapes.filter((e) => avancee?.faites[e.id]).length;
+  return (
+    <section class="carte cours-riho carte-dossier">
+      <p class="surtitre">{quand(jours)}</p>
+      <button class="carte-dossier-tete" onClick={() => aller({ nom: 'dossier' })}>
+        <span class="cours-riho-titre" lang="ja">
+          {d.titre}
+        </span>
+        <i aria-hidden="true">›</i>
+      </button>
+      <p class="dossier-points" aria-label={`${faites} étapes faites sur ${d.etapes.length}`}>
+        {d.etapes.map((e) => (
+          <i key={e.id} class={avancee?.faites[e.id] ? 'fait' : e === suivante ? 'ici' : ''} />
+        ))}
+      </p>
+      <div class="cours-riho-boutons">
+        {jours >= 0 && (
+          <button
+            class="principal"
+            onClick={() => aller(suivante ? { nom: 'dossier', etape: suivante.id } : { nom: 'kumite', riho: true })}
+          >
+            {suivante ? `${suivante.nom} · ${suivante.minutes} min` : 'Répéter avec Riho'}
+          </button>
+        )}
+        {(jours === 0 || !suivante) && (
+          <button class="secondaire" onClick={() => aller({ nom: 'dossier', etape: 'feuille' })}>
+            Feuille de poche
+          </button>
+        )}
+        {jours <= 0 && (
+          <button class="secondaire" onClick={() => aller({ nom: 'cours' })}>
+            Importer l’enregistrement
+          </button>
+        )}
+      </div>
     </section>
   );
 }

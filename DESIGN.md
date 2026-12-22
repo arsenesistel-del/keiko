@@ -340,3 +340,15 @@ Demande d'Arsène : il ne voit pas s'il progresse, et des règles simples, connu
 - **Accès de Claude** (`src/acces.ts`, `worker/src/lecture.ts`) : Keiko crée une clé de lecture, le serveur n'en garde que l'empreinte, et elle n'ouvre que `GET /resultats`. À chaque synchro, l'appli y dépose l'export filtré. Fermer l'accès efface clé et copie. La clé va dans les secrets réseau de l'environnement, jamais dans le chat ni le dépôt.
 - **Export** : le même contenu en fichier .txt (le partage Android refuse le .json) de chiffres et de fautes d'exercice. Ce qu'il dit librement, ses cours, ses articles et son Anki n'y vont pas (test). Le fichier ne doit jamais entrer dans ce dépôt public.
 - Vérif : `npm run check:retour`.
+
+## 25. 準備 Le dossier du cours (22/12)
+
+Demande d'Arsène : pour le prochain article de Riho, une préparation plus poussée que celle que l'appli génère seule. Le cours est à l'oral et il repasse au français dès que l'idée se complique : tout le dossier se dit, rien ne se lit seulement.
+
+- **Un dossier** (`src/dossiers/<id>.ts`, type dans `src/dossier.ts`) est écrit à la main pour un article. Il se reconnaît par le lien, ou par le texte collé. Il remplace mots, phrases, tournures, questions et trame de la préparation automatique (`enrichir`), donc la leçon, l'écran de l'article et la Riho virtuelle en profitent.
+- **Le texte de l'article n'est jamais dans ce dépôt public.** Le serveur va le chercher sur le site de Riho. `useDossier` pose le dossier dès l'ouverture de Keiko et demande le texte ; sans IA, le reste se travaille quand même.
+- **Cinq étapes** : le texte ; ses tournures (la règle, le piège, des phrases) ; les idées compliquées, 噛み砕く (une idée trop longue, trois petites phrases avec appui, puis d'une traite) ; la conversation (la question s'entend avant de se lire, Riho rebondit, le français est arrêté sans être corrigé) ; la répétition (ses questions pour elle, les vœux, puis la Riho virtuelle).
+- **Reprises** : une phrase ratée revient à la fin de l'étape, puis au début de la suivante. L'avancée (`SuiviArticle.dossier`) se synchronise ; la position dans une étape reste sur l'appareil.
+- **懐 La feuille de poche** (`#/dossier/feuille`), à garder ouverte pendant le cours : l'article en cinq phrases, ses avis, ses propres réponses corrigées, ses questions, de quoi rester en japonais.
+- **Pour un autre article** : écrire `src/dossiers/<id>.ts`, l'ajouter à `DOSSIERS`, donner `debut` et `cours`. Les tests vérifient les lectures, la longueur des morceaux et que chaque modèle est jugé juste.
+- Vérif : `npm run check:dossier`. Les autres vérifications s'en passent avec `keiko.dossier = 'non'`.
