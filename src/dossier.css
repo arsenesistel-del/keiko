@@ -1,0 +1,612 @@
+/* ═════════════════ 準備 Le dossier du cours ═════════════════
+   Mêmes jetons que le reste. Une seule chose à l'écran ; le vermillon pour ce qui est à dire. */
+
+.dossier {
+  gap: 1rem;
+}
+.dossier .barre {
+  justify-content: space-between;
+}
+.dossier .mission-titre {
+  flex: 1;
+  text-align: center;
+}
+.dossier .barre > span:last-child:empty {
+  width: 2.4rem;
+}
+.dossier p {
+  margin: 0;
+}
+.dossier .surtitre {
+  margin: 0;
+}
+
+/* ——— Le sommaire ——— */
+.dossier-titre {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.6rem 0.2rem 0.2rem;
+}
+.dossier-titre h1 {
+  margin: 0;
+  font: 800 2rem/1.25 var(--serif);
+}
+.dossier-titre .doux {
+  line-height: 1.55;
+  max-width: 34rem;
+}
+.dossier-etapes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-radius: var(--r-l);
+  background: var(--papier);
+  box-shadow: var(--elev-1);
+  overflow: hidden;
+}
+.dossier-etapes li + li {
+  border-top: 1px solid var(--trait);
+}
+.dossier-etapes button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.95rem 1.05rem;
+  background: none;
+  border: none;
+  text-align: left;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.dossier-num {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--papier-2);
+  color: var(--encre-douce);
+  font: 700 0.9rem var(--sans);
+}
+.dossier-etapes .ici .dossier-num {
+  background: var(--sceau);
+  color: #fff;
+}
+.dossier-etapes .faite .dossier-num {
+  background: color-mix(in srgb, var(--sceau) 14%, var(--papier));
+  color: var(--sceau);
+}
+.dossier-etape-texte {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+.dossier-etape-texte [lang='ja'] {
+  display: inline-block;
+  white-space: nowrap;
+  margin-left: 0.35rem;
+  font: 600 0.85rem var(--serif);
+  color: var(--encre-pale);
+}
+.dossier-etape-texte small {
+  color: var(--encre-douce);
+  line-height: 1.4;
+}
+.dossier-minutes {
+  color: var(--encre-douce);
+  white-space: nowrap;
+}
+.dossier-annexes,
+.dossier-deux {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+}
+.dossier-annexes button,
+.dossier-deux button {
+  min-height: 3rem;
+  padding: 0.6rem;
+}
+.dossier-annexes [lang='ja'] {
+  color: var(--sceau);
+  margin-right: 0.25rem;
+}
+.dossier-pied {
+  margin-top: auto;
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1rem 0 max(0.6rem, env(safe-area-inset-bottom));
+}
+.dossier-pied > button {
+  width: 100%;
+  min-height: 3.2rem;
+}
+
+/* ——— Une étape ——— */
+.dossier-joueur > .barre {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  padding: 0.4rem 0;
+  background: linear-gradient(var(--fond) 75%, transparent);
+}
+.dossier-avance {
+  flex: 1;
+  height: 7px;
+  border-radius: 6px;
+  background: var(--trait);
+  overflow: hidden;
+}
+.dossier-avance i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--sceau);
+  transition: width 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.dossier-carte {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  flex: 1;
+  width: 100%;
+  max-width: 40rem;
+  margin-inline: auto;
+  padding: 0.6rem 0.2rem max(1rem, env(safe-area-inset-bottom));
+  animation: dossier-entre 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes dossier-entre {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+.dossier-fr {
+  font-size: 1.55rem;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.dossier-carte .saisie,
+.dossier-suite {
+  margin-top: auto;
+}
+.dossier-carte .saisie {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+.dossier-carte .principal:not(.parler),
+.dossier-carte .secondaire,
+.dossier-pied > button {
+  min-height: 3.3rem;
+  flex: 0 0 auto !important;
+}
+.dossier > * {
+  flex-shrink: 0;
+}
+.dossier-carte .petites-actions button:disabled {
+  opacity: 0.45;
+}
+.dossier-entendu {
+  min-height: 3.4rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: 1.25rem;
+  line-height: 1.5;
+}
+.dossier-appuis {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.dossier-appuis li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0.5rem 0.8rem;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--sceau) 8%, var(--papier));
+}
+.dossier-appuis [lang='ja'] {
+  font-size: 1.08rem;
+}
+.dossier-appuis [lang='ja'] small {
+  margin-left: 0.4rem;
+  font-weight: 500;
+  color: var(--encre-douce);
+}
+.dossier-appuis li > small {
+  color: var(--encre-douce);
+}
+
+/* Le verdict */
+.dossier-verdict {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  flex: 1;
+}
+.dossier-verdict-titre {
+  font: 700 1.05rem var(--sans);
+}
+.v-juste .dossier-verdict-titre {
+  color: var(--sceau);
+}
+.dossier-dit {
+  color: var(--encre-douce);
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, var(--sceau) 55%, transparent);
+}
+.dossier-modele {
+  font-size: 1.45rem;
+  line-height: 1.75;
+}
+.dossier-note {
+  padding: 0.75rem 0.95rem;
+  border-radius: 14px;
+  background: var(--papier-2);
+  line-height: 1.5;
+}
+.dossier-redire {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.dossier-redire + .dossier-suite {
+  margin-top: 0;
+}
+.dossier-deux {
+  margin-top: auto;
+}
+
+/* Une tournure */
+.dossier-forme {
+  font: 800 clamp(1.7rem, 8.5vw, 2.5rem) / 1.3 var(--serif);
+}
+.dossier-regle h2 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+.dossier-regle > p:not(.surtitre):not(.dossier-forme) {
+  line-height: 1.65;
+  max-width: 36rem;
+}
+.dossier-piege {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.95rem 1.05rem;
+  border-radius: var(--r-m);
+  background: var(--papier);
+  box-shadow: var(--elev-1);
+  font-size: 1.12rem;
+  line-height: 1.5;
+}
+.dossier-piege:not(.deux) p:first-child {
+  color: var(--encre-douce);
+  text-decoration: line-through;
+  text-decoration-color: var(--sceau);
+}
+
+/* Une idée trop longue */
+.dossier-longue {
+  font-size: 1.2rem;
+  line-height: 1.55;
+  color: var(--encre-douce);
+}
+.dossier-morceaux {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+.dossier-morceaux li {
+  padding: 0.85rem 1.05rem;
+  border-radius: var(--r-m);
+  background: var(--papier);
+  box-shadow: var(--elev-1);
+  font-size: 1.12rem;
+  font-weight: 650;
+  animation: dossier-entre 0.4s calc(0.25s + var(--k) * 0.14s) backwards cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.dossier-pile {
+  list-style: none;
+  width: 100%;
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  color: var(--encre-pale);
+}
+.dossier-pile li {
+  padding: 0.35rem 0.8rem;
+  border-radius: 10px;
+}
+.dossier-pile .fait {
+  color: var(--encre);
+  background: var(--papier-2);
+}
+.dossier-pile .ici {
+  color: var(--sceau);
+  font-weight: 650;
+}
+
+/* Une question de Riho */
+.dossier-riho {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.85rem;
+  align-items: start;
+}
+.dossier-avatar {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--sceau) 14%, var(--papier));
+  color: var(--sceau);
+  font: 700 1.25rem var(--serif);
+}
+.dossier-riho > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.9rem 1.05rem;
+  border-radius: 6px var(--r-m) var(--r-m) var(--r-m);
+  background: var(--papier);
+  box-shadow: var(--elev-1);
+}
+.dossier-demande {
+  font-size: 1.22rem;
+  line-height: 1.7;
+}
+.dossier-reecoute {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 1rem;
+}
+.dossier-reecoute button {
+  padding: 0.4rem 0;
+  min-height: 2.4rem;
+  background: none;
+  border: none;
+  font: 600 0.9rem var(--sans);
+  color: var(--sceau);
+  cursor: pointer;
+}
+.dossier-aides {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.7rem;
+}
+.dossier-aide {
+  min-height: 2.6rem;
+  padding: 0.5rem 1rem;
+  border: none;
+  border-radius: 999px;
+  background: var(--papier-2);
+  color: var(--encre);
+  font: 600 0.92rem var(--sans);
+  cursor: pointer;
+}
+.dossier-amorce {
+  font-size: 1.15rem;
+}
+.dossier-exemple {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  line-height: 1.6;
+}
+.dossier-ja {
+  padding: 0.8rem 1rem;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--sceau) 12%, var(--papier));
+  line-height: 1.5;
+}
+.dossier-ja b {
+  margin-right: 0.35rem;
+  color: var(--sceau);
+}
+.dossier-passer {
+  align-self: center;
+  min-height: 2.6rem;
+}
+.dossier-fil {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+.dossier-fil li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.dossier-fil .elle,
+.dossier-fil .toi {
+  max-width: 88%;
+  padding: 0.65rem 0.95rem;
+  line-height: 1.55;
+}
+.dossier-fil .elle {
+  align-self: flex-start;
+  border-radius: 6px var(--r-m) var(--r-m) var(--r-m);
+  background: var(--papier);
+  box-shadow: var(--elev-1);
+}
+.dossier-fil .toi {
+  align-self: flex-end;
+  border-radius: var(--r-m) 6px var(--r-m) var(--r-m);
+  background: color-mix(in srgb, var(--sceau) 12%, var(--papier));
+}
+.dossier-fil .passee {
+  color: var(--encre-douce);
+}
+.dossier-fil .exemple {
+  line-height: 1.6;
+}
+.dossier-fil .exemple small {
+  color: var(--encre-douce);
+  margin-right: 0.3rem;
+}
+
+/* La fin d'une étape */
+.dossier-fin-tete {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 2.4rem 0.5rem 1rem;
+  text-align: center;
+}
+.dossier-fin-tete h1 {
+  margin: 0;
+  font-size: 1.6rem;
+}
+.dossier-fin-tete .doux {
+  max-width: 26rem;
+  line-height: 1.55;
+}
+.dossier-prolonge {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+/* La feuille de poche */
+.dossier-feuille .carte {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+.dossier-feuille h2 {
+  margin: 0;
+  font-size: 1.02rem;
+  color: var(--sceau);
+}
+.dossier-feuille ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+.dossier-feuille li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.1rem 0.6rem;
+  align-items: start;
+}
+.dossier-feuille li > p {
+  font-size: 1.12rem;
+  line-height: 1.6;
+}
+.dossier-feuille li > small {
+  grid-column: 1;
+}
+
+/* Sur l'accueil */
+.carte-dossier-tete {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.carte-dossier-tete > i {
+  font-style: normal;
+  font-size: 1.4rem;
+  color: var(--encre-pale);
+}
+.dossier-points {
+  display: flex;
+  gap: 0.35rem;
+  margin: 0;
+}
+.dossier-points i {
+  flex: 1;
+  height: 5px;
+  border-radius: 4px;
+  background: var(--trait);
+}
+.dossier-points i.fait {
+  background: var(--sceau);
+}
+.dossier-points i.ici {
+  background: color-mix(in srgb, var(--sceau) 38%, var(--trait));
+}
+.carte-dossier .cours-riho-boutons button {
+  min-height: 3rem;
+  flex: 1 1 10rem !important;
+}
+.carte-dossier .cours-riho-boutons .principal {
+  flex-basis: 100% !important;
+}
+.texte-attendu {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  line-height: 1.55;
+}
+.texte-attendu p {
+  margin: 0;
+}
+.lien-article {
+  display: block;
+  padding: 0.85rem 1rem;
+  text-align: center;
+  text-decoration: none;
+}
+
+@media (min-width: 900px) {
+  .dossier-sommaire > *,
+  .dossier-fin > *,
+  .dossier-feuille > :not(.carte):not(.barre) {
+    width: 100%;
+    max-width: 44rem;
+    margin-inline: auto;
+  }
+  .dossier-feuille .carte {
+    width: 100%;
+    max-width: 44rem;
+    margin-inline: auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dossier-carte,
+  .dossier-morceaux li {
+    animation: none;
+  }
+}

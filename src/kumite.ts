@@ -9,6 +9,7 @@ import { CATALOGUE, type Kata } from './kata/catalogue';
 import { etatKata, estCommence } from './kata/moteur';
 import { normaliser } from './kana';
 import { lecteur } from './lecture';
+import { dossierDe, pistesRiho } from './dossier';
 import { articleCourant, type SuiviArticle } from './riho';
 import type { EtatCarte } from './srs';
 import { cleJour } from './temps';
@@ -251,7 +252,7 @@ export const SUJET_PREPA = 'prepa-riho';
  * rituelles, puis ses nouvelles (2 ou 3 anecdotes), puis l'article : compréhension, avis, une
  * tournure du texte, et pour finir c'est lui qui pose une question à Riho.
  */
-export function etapesRiho(avecArticle: boolean): { id: string; fr: string; consigne: string }[] {
+export function etapesRiho(avecArticle: boolean, motDeLaFin?: string): { id: string; fr: string; consigne: string }[] {
   const debut = [
     {
       id: 'semaine',
@@ -309,7 +310,7 @@ export function etapesRiho(avecArticle: boolean): { id: string; fr: string; cons
   const fin = {
     id: 'fin',
     fr: 'Fin',
-    consigne: 'Réponds à sa question simplement et gentiment, en deux phrases, puis conclus le cours chaleureusement (今日もお疲れさまでした).',
+    consigne: 'Réponds à sa question simplement et gentiment, en deux phrases, puis conclus le cours chaleureusement (今日もお疲れさまでした).' + (motDeLaFin ? ` ${motDeLaFin}` : ''),
   };
   return [...debut, ...(avecArticle ? article : []), fin];
 }
@@ -319,7 +320,8 @@ export function contexteArticle(s: SuiviArticle | undefined): string | undefined
   if (!s) return undefined;
   const a = s.article;
   const tournures = a.structures.map((x) => `${x.forme} (${x.sens})`).join(' ; ');
-  return `Titre : ${a.titre}\nRésumé : ${a.resume_fr}\nTournures : ${tournures}\nTexte : ${a.paragraphes.join('\n')}`.slice(0, 2800);
+  const d = dossierDe(a);
+  return `Titre : ${a.titre}\nRésumé : ${a.resume_fr}\nTournures : ${tournures}\n${d ? `${pistesRiho(d)}\n` : ''}Texte : ${a.paragraphes.join('\n')}`.slice(0, 2800);
 }
 
 /** Les préparations déjà faites (les plus récentes d'abord). */

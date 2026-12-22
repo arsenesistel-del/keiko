@@ -17,7 +17,9 @@ export type Route =
   | { nom: 'trajet' }
   | { nom: 'video' }
   | { nom: 'saga' }
-  | { nom: 'article' }
+  | { nom: 'article'; onglet?: string }
+  /** Le dossier de cours écrit à la main : ses étapes, une étape, ou la feuille de poche. */
+  | { nom: 'dossier'; etape?: string }
   | { nom: 'import' }
   | { nom: 'rang' }
   | { nom: 'semaine' }
@@ -43,8 +45,10 @@ export function lire(hash: string): Route {
     case 'mission':
     case 'placer':
       return b ? { nom: a, id: b } : { nom: 'kata' };
-    case 'journal':
     case 'article':
+    case 'dossier':
+      return a === 'article' ? { nom: a, onglet: b || undefined } : { nom: a, etape: b || undefined };
+    case 'journal':
     case 'dictee':
     case 'trajet':
     case 'video':
@@ -88,6 +92,10 @@ export function ecrire(r: Route): string {
       return r.encore ? '#/keiko/encore' : r.focus ? `#/keiko/${encodeURIComponent(r.focus)}` : '#/keiko';
     case 'kumite':
       return r.riho ? '#/kumite/riho' : '#/kumite';
+    case 'article':
+      return r.onglet ? `#/article/${encodeURIComponent(r.onglet)}` : '#/article';
+    case 'dossier':
+      return r.etape ? `#/dossier/${encodeURIComponent(r.etape)}` : '#/dossier';
     case 'es':
       return r.encore ? '#/es/encore' : r.focus ? `#/es/${encodeURIComponent(r.focus)}` : '#/es';
     default:
@@ -188,6 +196,7 @@ export const espaceDe = (r: Route): Espace | null =>
           r.nom === 'placer' ||
           r.nom === 'journal' ||
           r.nom === 'article' ||
+          r.nom === 'dossier' ||
           r.nom === 'dictee' ||
           r.nom === 'trajet' ||
           r.nom === 'video' ||
