@@ -110,6 +110,9 @@ async function contexte(cle) {
   await page.click("text=C'est parti");
   await page.click('button.parler');
   await page.waitForSelector('.micro-actions');
+  // Le bip du faux micro de Chrome : le début de la voix est repéré au son, avant tout texte.
+  const voix = await page.waitForFunction(() => window.keikoMicro.debutVoix, null, { timeout: 5000 }).catch(() => null);
+  verifier(!!voix, 'soniox : début de la voix non repéré au son');
   await page
     .waitForFunction(() => document.querySelector('.ecoute-texte')?.textContent?.includes('もっと'), null, { timeout: 15000 })
     .catch(() => {});
