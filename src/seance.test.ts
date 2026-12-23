@@ -3,7 +3,7 @@ import type { Article } from './ia';
 import type { Item } from './kata/moteur';
 import { nouveauSuivi } from './riho';
 import { CHAPITRES, serieJardin } from './hakoniwa/defis';
-import { avecEcoute, avecJardin, avecVideo, besoins, composerSeance, exercicesRiho, jourDeJardin, suggestionDuJour } from './seance';
+import { avecEcoute, avecJardin, avecVideo, besoins, composerSeance, exercicesRiho, jardinDu, rattraperJardin, suggestionDuJour } from './seance';
 import type { Donnees } from './stockage';
 import { passageDuJour, type VideoSuivie } from './video';
 
@@ -85,8 +85,6 @@ describe('séance composée', () => {
   });
 
   it('箱庭 : un jour sur deux, aux deux tiers, à la place de la rafale', () => {
-    expect(jourDeJardin('2026-12-23')).toBe(true);
-    expect(jourDeJardin('2026-12-24')).toBe(false);
     const d: Donnees = { phrases: [], cartes: {}, journal: {}, ecrites: [], fautes: [], riho: [], saga: [], kumite: [], cours: [] };
     const defis = serieJardin(d, new Date('2026-12-23T18:00:00'), 0);
     expect(defis.length).toBeGreaterThan(0);
@@ -99,7 +97,26 @@ describe('séance composée', () => {
     expect(types('2026-12-23T18:00:00', true)).not.toContain('rafale');
     // Sans 3D, ou l'autre jour, la leçon reste celle d'avant.
     expect(types('2026-12-23T18:00:00', false)).not.toContain('jardin');
-    expect(types('2026-12-24T18:00:00', true)).not.toContain('jardin');
+    // Fait hier : pas aujourd'hui. Manqué hier : il revient dès aujourd'hui.
+    const fait = { ...d, journal: { '2026-12-23': { scenes: 3 } } } as unknown as Donnees;
+    const du = (le: string) => jardinDu(fait.journal, new Date(le));
+    expect([du('2026-12-23T20:00:00'), du('2026-12-24T18:00:00'), du('2026-12-25T18:00:00')]).toEqual([false, false, true]);
+    expect(jardinDu({ '2026-12-23': { lecon: true } } as never, new Date('2026-12-24T18:00:00'))).toBe(true);
+    expect(composerSeance(fait, { maintenant: new Date('2026-12-24T18:00:00'), canal: 'oral', jardin: true }).map((i) => i.type)).not.toContain(
+      'jardin',
+    );
+  });
+
+  it('箱庭 : une leçon commencée avant la mise à jour le reçoit quand même', () => {
+    const d: Donnees = { phrases: [], cartes: {}, journal: {}, ecrites: [], fautes: [], riho: [], saga: [], kumite: [], cours: [] };
+    const le = new Date('2026-12-23T18:00:00');
+    const ancienne = ['formes', 'ex', 'ex', 'ex', 'rafale', 'ex', 'ex'].map((type) => ({ type }) as unknown as Item);
+    const types = (i: number, x = d) => rattraperJardin(ancienne, i, x, le).map((it) => it.type);
+    expect(types(1)).toEqual(['formes', 'ex', 'ex', 'ex', 'jardin', 'ex', 'ex']);
+    // La rafale est à l'écran ou derrière lui : le jardin vient après, rien ne bouge avant.
+    expect(types(4)).toEqual(['formes', 'ex', 'ex', 'ex', 'rafale', 'jardin', 'ex', 'ex']);
+    expect(types(6)).not.toContain('jardin');
+    expect(types(1, { ...d, journal: { '2026-12-22': { scenes: 3 } } } as unknown as Donnees)).not.toContain('jardin');
   });
 
   it('箱庭 : proposé d’abord jusqu’à la fin du premier chapitre, puis les jours sans jardin', () => {

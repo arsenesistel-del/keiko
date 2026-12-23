@@ -101,18 +101,16 @@
   color: var(--encre-douce);
   white-space: nowrap;
 }
-.dossier-annexes,
 .dossier-deux {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0.6rem;
 }
-.dossier-annexes button,
 .dossier-deux button {
   min-height: 3rem;
   padding: 0.6rem;
 }
-.dossier-annexes [lang='ja'] {
+.dossier-poche [lang='ja'] {
   color: var(--sceau);
   margin-right: 0.25rem;
 }
@@ -582,6 +580,17 @@
 }
 .texte-attendu p {
   margin: 0;
+}
+.texte-attendu > button {
+  flex: 0 0 auto !important;
+  min-height: 3rem;
+}
+.article-lu {
+  width: 100%;
+  min-height: 3.2rem;
+}
+.dossier-poche {
+  min-height: 3rem;
 }
 .lien-article {
   display: block;

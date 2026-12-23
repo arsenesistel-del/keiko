@@ -14,6 +14,25 @@ const erreurs = [];
 const verifier = (ok, m) => ok || erreurs.push(m);
 const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
 
+/** Un quart de seconde de silence : la voix naturelle simulée. */
+const SON = (() => {
+  const n = 2000;
+  const b = Buffer.alloc(44 + n * 2);
+  b.write('RIFF', 0);
+  b.writeUInt32LE(36 + n * 2, 4);
+  b.write('WAVEfmt ', 8);
+  b.writeUInt32LE(16, 16);
+  b.writeUInt16LE(1, 20);
+  b.writeUInt16LE(1, 22);
+  b.writeUInt32LE(8000, 24);
+  b.writeUInt32LE(16000, 28);
+  b.writeUInt16LE(2, 32);
+  b.writeUInt16LE(16, 34);
+  b.write('data', 36);
+  b.writeUInt32LE(n * 2, 40);
+  return b;
+})();
+
 const FORMATS = [
   ['telephone-jour', { width: 384, height: 832 }, 'jour', true],
   ['telephone-soir', { width: 384, height: 700 }, 'soir', true],
@@ -26,9 +45,11 @@ async function parcourir([nom, viewport, amb, ia]) {
   await ctx.addInitScript((ia) => {
     localStorage.setItem('keiko.familier.etapeVue', '9');
     localStorage.setItem('keiko.micro', 'chrome');
-    localStorage.setItem('keiko.voix.naturelle', 'non');
     if (ia) localStorage.setItem('keiko.phrase', 'une longue phrase');
     if (!localStorage.getItem('keiko.mode')) localStorage.setItem('keiko.mode', ia ? 'oral' : 'ecrit');
+    // La voix du téléphone : on note ce qu'elle dit, elle ne doit pas lire l'article.
+    window.robot = [];
+    if (window.speechSynthesis) window.speechSynthesis.speak = (u) => (window.robot.push(u.text), setTimeout(() => u.onend?.(), 5));
     window.SpeechRecognition = window.webkitSpeechRecognition = class {
       start() {
         setTimeout(() => this.onstart?.(), 10);
@@ -38,6 +59,8 @@ async function parcourir([nom, viewport, amb, ia]) {
     };
   }, ia);
   const demandes = [];
+  const voix = [];
+  let pannes = nom === 'telephone-soir' ? 2 : 0;
   await ctx.route(
     (u) => u.hostname.endsWith('workers.dev'),
     (route) => {
@@ -46,6 +69,20 @@ async function parcourir([nom, viewport, amb, ia]) {
       const json = (corps) => route.fulfill({ status: 200, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify(corps) });
       if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
       demandes.push(chemin);
+      if (chemin === '/voix/liste')
+        return json({
+          voix: [
+            { id: 'kenjikenjike', nom: 'Kenji', genre: 'male', langue: 'ja' },
+            { id: 'sarahsarahsa', nom: 'Sarah', genre: 'female', accent: 'american' },
+          ],
+          utilise: 0,
+          plafond: 100000,
+        });
+      if (chemin === '/voix') {
+        voix.push(req.postDataJSON());
+        return route.fulfill({ status: 200, headers: { ...cors, 'content-type': 'audio/wav' }, body: SON });
+      }
+      if (chemin === '/article' && pannes-- > 0) return route.fulfill({ status: 502, headers: cors, body: '{}' });
       if (chemin === '/article')
         return json({
           titre: 'x',
@@ -58,7 +95,13 @@ async function parcourir([nom, viewport, amb, ia]) {
           questions: [],
         });
       if (chemin === '/juger')
-        return json({ verdict: 'presque', correction: 'もっと早く予約すればよかったです', explication: 'する devient すれば.', structure: true, categorie: 'conjugaison' });
+        return json({
+          verdict: 'presque',
+          correction: 'もっと早く予約すればよかったです',
+          explication: 'する devient すれば.',
+          structure: true,
+          categorie: 'conjugaison',
+        });
       if (chemin === '/journal')
         return json({
           version_naturelle: 'たいてい友達の家に集まります。チーズをよく食べます。今年はまだ決めていません。',
@@ -98,13 +141,43 @@ async function parcourir([nom, viewport, amb, ia]) {
   verifier((await page.textContent('.carte-dossier')).includes('Cours dans 3 jours'), `${nom} : jours avant le cours`);
   await page.locator('.carte-dossier').scrollIntoViewIfNeeded();
   await cap('0-accueil');
-  if (ia) verifier(demandes.filter((x) => x === '/article').length === 1, `${nom} : le texte demandé une fois (${demandes.filter((x) => x === '/article').length})`);
+  if (ia)
+    verifier(
+      demandes.filter((x) => x === '/article').length === 1,
+      `${nom} : le texte demandé une fois (${demandes.filter((x) => x === '/article').length})`,
+    );
+  // L'article d'abord : un geste depuis l'accueil, la voix de femme, puis « J'ai lu ».
+  await page.click('.carte-dossier .principal');
+  if (nom === 'telephone-soir') {
+    await page.click('.texte-attendu .principal');
+    pannes = 0;
+  }
+  await page.waitForSelector(ia ? '.texte-article' : '.texte-attendu');
+  await cap('0b-lire', true);
+  if (ia) {
+    await page.click('text=Écouter tout l’article');
+    await page.waitForSelector('.lecteur-voix');
+    await page.click('[aria-label="Pause"]');
+    await page.click('[aria-label="Reprendre"]');
+    await page.waitForSelector('.lecteur-voix', { state: 'detached' });
+    verifier(new Set(voix.map((v) => v.texte)).size === 3 && voix.length === 3, `${nom} : trois phrases demandées une fois (${voix.length})`);
+    verifier(
+      voix.every((v) => v.voix === 'sarahsarahsa'),
+      `${nom} : une voix de femme`,
+    );
+    verifier(!(await page.evaluate(() => window.robot.length)), `${nom} : la voix du téléphone a lu l’article`);
+    await page.click('.article-lu');
+    await page.waitForSelector('.dossier-dire');
+    await page.goto(url(''), { waitUntil: 'networkidle' });
+    verifier((await page.textContent('.carte-dossier .principal')).includes('min'), `${nom} : l’étape devient le bouton principal`);
+  }
+  await page.goto(url(''), { waitUntil: 'networkidle' });
   await page.click('.carte-dossier-tete');
   await page.waitForSelector('.dossier-etapes');
   await cap('1-sommaire');
 
   // Étape 1 : une phrase juste, une passée, puis on quitte et on reprend.
-  await page.click('.dossier-pied .lancer');
+  await page.click('.dossier-etapes li:nth-child(2) button');
   await page.waitForSelector('.dossier-dire');
   await cap('2-dire');
   await repondre('大掃除をします');
@@ -119,7 +192,7 @@ async function parcourir([nom, viewport, amb, ia]) {
   const avant = await page.textContent('.dossier-fr');
   await page.click('.barre .fermer');
   await page.waitForSelector('.dossier-etapes');
-  await page.click('.dossier-pied .lancer');
+  await page.click('.dossier-etapes li:nth-child(2) button');
   await page.waitForSelector('.dossier-fr');
   verifier((await page.textContent('.dossier-fr')) === avant, `${nom} : l’étape ne reprend pas où on l’a laissée`);
 
@@ -178,7 +251,7 @@ async function parcourir([nom, viewport, amb, ia]) {
   }
   await page.goto(url('dossier'), { waitUntil: 'networkidle' });
   await page.waitForSelector('.dossier-etapes');
-  verifier((await page.$$('.dossier-etapes .faite')).length === 5, `${nom} : cinq étapes faites`);
+  verifier((await page.$$('.dossier-etapes .faite')).length === (ia ? 6 : 5), `${nom} : étapes faites`);
   await page.goto(url('dossier/feuille'), { waitUntil: 'networkidle' });
   await page.waitForSelector('.dossier-feuille .carte');
   if (ia) verifier((await page.textContent('.dossier-feuille')).includes('Mes réponses'), `${nom} : ses réponses sur la feuille`);

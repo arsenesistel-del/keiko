@@ -123,11 +123,32 @@ export function avecRafale(items: Item[], phrases: PhraseRafale[], kihon?: { cib
 }
 
 /** 箱庭 Un jour sur deux, le jardin prend la place de la rafale : même moment, même durée. */
-export const jourDeJardin = (jour: string) => Math.abs(Math.round(new Date(`${jour}T12:00:00Z`).getTime() / 86400_000)) % 2 === 1;
+export function jardinDu(journal: Donnees['journal'], maintenant: Date): boolean {
+  const veille = new Date(`${cleJour(maintenant)}T12:00:00`);
+  veille.setDate(veille.getDate() - 1);
+  return !journal[cleJour(maintenant)]?.scenes && !journal[cleJour(veille)]?.scenes;
+}
 export function avecJardin(items: Item[], defis: Defi[]): Item[] {
   if (items.length < 6 || !defis.length) return items;
   const res = [...items];
   res.splice(Math.round((items.length * 2) / 3), 0, { type: 'jardin', defis });
+  return res;
+}
+
+/**
+ * Une leçon gardée en route peut dater d'avant une mise à jour, ou d'avant la 3D : le jardin dû y entre
+ * quand même, à la place de la rafale si elle est encore à venir, sinon juste avant la fin.
+ */
+export function rattraperJardin(file: Item[], i: number, d: Donnees, maintenant: Date): Item[] {
+  if (file.length < 6 || file.some((x) => x.type === 'jardin') || !jardinDu(d.journal, maintenant)) return file;
+  const defis = serieJardin(d, maintenant, 0);
+  // Celui de l'écran en cours ne bouge pas.
+  const debut = i + 1;
+  if (!defis.length || debut >= file.length) return file;
+  const rafale = file.findIndex((x, n) => n >= debut && x.type === 'rafale');
+  const res = [...file];
+  if (rafale > 0) res.splice(rafale, 1, { type: 'jardin', defis });
+  else res.splice(Math.max(debut, file.length - 2), 0, { type: 'jardin', defis });
   return res;
 }
 
@@ -157,7 +178,7 @@ export interface Suggestion {
 /** Une seule proposition à côté du 稽古, selon la semaine type : jamais un mur de cases. */
 export function suggestionDuJour(
   m: Date,
-  d: Pick<Donnees, 'riho'> & { cartes?: Donnees['cartes'] },
+  d: Pick<Donnees, 'riho'> & { cartes?: Donnees['cartes']; journal?: Donnees['journal'] },
   j: Journee | undefined,
   kumite = false,
   /** Le jardin peut s'afficher ici (3D). */
@@ -207,7 +228,7 @@ export function suggestionDuJour(
       dit: `Lire et raconter ${riho!.article.titre}`,
       couleur: 'ai',
     };
-  if (scene && !jourDeJardin(cleJour(m))) return scene;
+  if (scene && (j?.lecon || !jardinDu(d.journal ?? {}, m))) return scene;
   // 組手 : l'oral libre, là où mènent les kata (il faut l'IA). Une fois par jour suffit.
   if (kumite && !j?.kumite)
     return {
@@ -283,8 +304,7 @@ export function composerSeance(
   const tour = o.encore ? (j?.bonus ?? 0) + 1 : 0;
   const complete = (t: Item[]) => avecFormes(avecVideo(t, passageDuJour(o.videos ?? [])), serieFormes(d, maintenant, tour));
   // 箱庭 : un jour sur deux (et un bonus sur deux), des scènes à faire arriver.
-  if (o.jardin && (o.encore ? tour % 2 === 1 : jourDeJardin(cleJour(maintenant))))
-    return complete(avecJardin(items, serieJardin(d, maintenant, tour)));
+  if (o.jardin && (o.encore ? tour % 2 === 1 : jardinDu(d.journal, maintenant))) return complete(avecJardin(items, serieJardin(d, maintenant, tour)));
   // 基本 : quand une règle de base lui échappe encore, la rafale du jour la travaille (même place, même durée).
   const kihon = o.encore ? null : serieKihon(d, maintenant);
   if (kihon) return complete(avecRafale(items, phrasesKihon(kihon), { cible: kihon.cible }));

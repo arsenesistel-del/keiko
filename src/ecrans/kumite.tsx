@@ -41,7 +41,7 @@ import {
   type Sujet,
 } from '../kumite';
 import { chargerLecteur } from '../lecture';
-import { attendreMots, micro, microDisponible } from '../micro';
+import { attendreMots, instantVoix, micro, microDisponible } from '../micro';
 import { aller } from '../route';
 import { dire, sonCap, sonJuste, sonSceau } from '../sons';
 import { parler, taire } from '../voix';
@@ -852,7 +852,7 @@ function Combat({
   }, [repliques.length, attente, aide]);
 
   const noterPremier = () => {
-    if (premier.current === null && pret.current !== null) premier.current = Date.now();
+    if (premier.current === null && pret.current !== null) premier.current = Date.now() - Math.round(performance.now() - instantVoix(performance.now() - (Date.now() - pret.current)));
   };
 
   // Le micro : on appuie, on parle, on appuie pour finir. Rien ne part tout seul.

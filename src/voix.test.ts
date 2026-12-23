@@ -17,6 +17,11 @@ describe('voix naturelles', () => {
     expect(voixParDefaut(voix, 'riho')?.id).toBe('c');
     expect(voixParDefaut(voix, 'ami')?.id).toBe('d');
   });
+  it('sans femme japonaise, Riho garde une voix de femme', () => {
+    const l = voix.filter((v) => v.id !== 'c');
+    expect(voixParDefaut(l, 'riho')?.id).toBe('b');
+    expect(voixParDefaut(l, 'ami')?.id).toBe('d');
+  });
   it('garde la voix choisie', () => {
     localStorage.setItem('keiko.voix.riho', 'b');
     expect(voixParDefaut(voix, 'riho')?.id).toBe('b');

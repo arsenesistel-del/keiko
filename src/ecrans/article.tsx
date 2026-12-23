@@ -31,7 +31,7 @@ import {
   TOURS,
   type SuiviArticle,
 } from '../riho';
-import { dire, sonJuste, sonSceau } from '../sons';
+import { sonJuste, sonSceau } from '../sons';
 import { sauverFautes, sauverRiho, type Donnees, type Faute } from '../stockage';
 import { cleJour } from '../temps';
 import { CorrectionVue, fautesDe } from '../ui/correction';
@@ -39,7 +39,10 @@ import { Dictee } from '../ui/dictee';
 import { ChampAuto } from '../ui/champ';
 import { ChoixFurigana, TexteJa, useFurigana } from '../ui/furigana';
 import { Sceau } from '../ui/ornements';
-import { enrichir } from '../dossier';
+import { articleLu, avanceeVide, dossierDe, enrichir, prochaineEtape } from '../dossier';
+import { aller } from '../route';
+import { chercherTexte } from '../ui/use-dossier';
+import { parler, preparerVoix, taire } from '../voix';
 import { ReglageIA } from './reglage-ia';
 
 interface Props {
@@ -137,7 +140,7 @@ export function ArticleRiho({ donnees, setDonnees, onFin, depart }: Props) {
         ))}
       </nav>
 
-      {onglet === 'lire' && <Lire suivi={courant} changer={changer} />}
+      {onglet === 'lire' && <Lire suivi={courant} changer={changer} coller={() => setChoisir(true)} />}
       {onglet === 'phrases' && <Phrases suivi={courant} changer={changer} />}
       {onglet === 'questions' && <Questions suivi={courant} changer={changer} ajouterFautes={ajouterFautes} />}
       {onglet === 'raconter' && <Raconter suivi={courant} changer={changer} ajouterFautes={ajouterFautes} />}
@@ -292,7 +295,74 @@ function useLarge() {
   return large;
 }
 
-function Lire({ suivi, changer }: { suivi: SuiviArticle; changer: Changer }) {
+/** Le texte n'est pas encore là : Keiko va le chercher tout de suite, et dit ce qui coince. */
+function TexteAttendu({ url, changer, coller }: { url?: string; changer: Changer; coller: () => void }) {
+  const [attente, setAttente] = useState(false);
+  const [echec, setEchec] = useState<string | null>(null);
+  const vivant = useRef(true);
+  const ia = iaActive();
+
+  async function chercher() {
+    if (!url) return;
+    setAttente(true);
+    setEchec(null);
+    const r = await chercherTexte(url);
+    if (typeof r !== 'string') changer((s) => (s.article.url === url ? { ...s, article: { ...s.article, paragraphes: r } } : s));
+    if (!vivant.current) return;
+    setAttente(false);
+    if (typeof r === 'string') setEchec(r === 'reseau' ? 'Keiko n’a pas réussi à lire la page. Réessaie, ou colle le texte toi-même.' : message(r));
+  }
+  useEffect(() => {
+    if (ia) chercher();
+    return () => {
+      vivant.current = false;
+    };
+  }, []);
+
+  return (
+    <section class="carte texte-attendu" aria-live="polite">
+      <p>
+        {attente ? (
+          <>
+            <b>Keiko va chercher le texte chez Riho.</b> Une minute environ, une seule fois : ensuite il s’ouvre tout de suite.
+          </>
+        ) : echec ? (
+          <>
+            <b>Le texte n’est pas arrivé.</b> {echec}
+          </>
+        ) : (
+          <>
+            <b>Le texte de l’article n’est pas encore là.</b> Il faut l’IA sur cet appareil (la phrase secrète, dans les réglages).
+          </>
+        )}
+      </p>
+      {attente && (
+        <span class="points">
+          <i />
+          <i />
+          <i />
+        </span>
+      )}
+      {echec && (
+        <button class="principal" onClick={chercher}>
+          Réessayer
+        </button>
+      )}
+      {!attente && (
+        <button class="secondaire" onClick={coller}>
+          {ia ? 'Coller le texte' : 'Brancher l’IA'}
+        </button>
+      )}
+      {url && (
+        <a class="secondaire lien-article" href={url} target="_blank" rel="noreferrer">
+          Le lire sur meikasensei.com
+        </a>
+      )}
+    </section>
+  );
+}
+
+function Lire({ suivi, changer, coller }: { suivi: SuiviArticle; changer: Changer; coller: () => void }) {
   const a = suivi.article;
   const [lecture, setLecture] = useState<number | null>(null);
   const [entendu, setEntendu] = useState('');
@@ -312,15 +382,17 @@ function Lire({ suivi, changer }: { suivi: SuiviArticle; changer: Changer }) {
     for (let k = Math.max(0, depuis); k < phrasesTout.length; k++) {
       if (j !== jeton.current) return;
       setVoix({ k, pause: false });
-      await dire(phrasesTout[k].texte, vitesseRef.current);
+      const suite = parler(phrasesTout[k].texte, 'riho', vitesseRef.current);
+      if (phrasesTout[k + 1]) preparerVoix(phrasesTout[k + 1].texte, 'riho', vitesseRef.current);
+      await suite;
       if (j !== jeton.current) return;
-      await new Promise((ok) => setTimeout(ok, 180));
+      await new Promise((ok) => setTimeout(ok, phrasesTout[k + 1]?.n === phrasesTout[k].n ? 180 : 600));
     }
     if (j === jeton.current) setVoix(null);
   }
   function couper() {
     jeton.current++;
-    if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
+    taire();
   }
   const pause = () => {
     couper();
@@ -363,6 +435,19 @@ function Lire({ suivi, changer }: { suivi: SuiviArticle; changer: Changer }) {
     changer((s) => ({ ...s, lectures: [...s.lectures, { le: new Date().toISOString(), paragraphe: n, cpm, ratees }] }));
   }
 
+  // L'article d'un dossier : une fois lu, la suite est l'étape du jour.
+  const dossier = dossierDe(a);
+  const lu = articleLu(suivi.dossier);
+  const etape = dossier && prochaineEtape(dossier, suivi.dossier);
+  function jaiLu() {
+    if (!lu)
+      changer((s) => {
+        const v = s.dossier ?? avanceeVide();
+        return { ...s, dossier: { ...v, faites: { ...v.faites, lecture: new Date().toISOString() } } };
+      });
+    aller({ nom: 'dossier', etape: etape?.id }, true);
+  }
+
   // Sur grand écran, le résumé et les mots restent ouverts à côté du texte.
   const large = useLarge();
   return (
@@ -395,18 +480,7 @@ function Lire({ suivi, changer }: { suivi: SuiviArticle; changer: Changer }) {
         </details>
       </section>
 
-      {!a.paragraphes.length && (
-        <section class="carte texte-attendu">
-          <p>
-            <b>Le texte de l’article n’est pas encore là.</b> Keiko va le chercher sur le site de Riho dès que l’IA est branchée et que tu as du réseau.
-          </p>
-          {a.url && (
-            <a class="secondaire lien-article" href={a.url} target="_blank" rel="noreferrer">
-              Le lire sur meikasensei.com
-            </a>
-          )}
-        </section>
-      )}
+      {!a.paragraphes.length && <TexteAttendu url={a.url} changer={changer} coller={coller} />}
       {a.paragraphes.map((p, n) => {
         const l = derniere(n);
         const phrases = phrasesDe(p);
@@ -464,6 +538,15 @@ function Lire({ suivi, changer }: { suivi: SuiviArticle; changer: Changer }) {
           </section>
         );
       })}
+      {dossier && a.paragraphes.length > 0 && (
+        <button class="lancer article-lu" onClick={jaiLu}>
+          <span lang="ja">{lu ? '準備' : '読んだ'}</span>
+          <small>
+            {lu ? '' : 'J’ai lu. '}
+            {etape ? `Étape ${dossier.etapes.indexOf(etape) + 1} : ${etape.nom}` : 'Retour au dossier'}
+          </small>
+        </button>
+      )}
       {voix && (
         <div class="lecteur-voix" role="region" aria-label="Lecture de l’article">
           <span class="lecteur-voix-pos">
@@ -548,7 +631,7 @@ function PhraseCle({ p, faite, reussie }: { p: { ja: string; fr: string; note: s
       sonJuste();
       reussie();
     }
-    dire(p.ja);
+    parler(p.ja, 'riho');
   }
 
   return (
@@ -563,7 +646,7 @@ function PhraseCle({ p, faite, reussie }: { p: { ja: string; fr: string; note: s
           )}
           <p lang="ja" class="phrase-ja">
             {p.ja}
-            <button type="button" class="voix" onClick={() => dire(p.ja)} aria-label="Écouter">
+            <button type="button" class="voix" onClick={() => parler(p.ja, 'riho')} aria-label="Écouter">
               ♪
             </button>
           </p>
@@ -738,7 +821,7 @@ function Bequilles({ q, article, inserer }: { q: Question; article: Article; ins
         <div class="bequille exemple-riho">
           <p lang="ja">
             {q.exemple}
-            <button type="button" class="voix" onClick={() => dire(q.exemple!)} aria-label="Écouter l’exemple">
+            <button type="button" class="voix" onClick={() => parler(q.exemple!, 'riho')} aria-label="Écouter l’exemple">
               ♪
             </button>
           </p>
@@ -757,7 +840,7 @@ function Reponse({ q, article, ajouterFautes }: { q: Question; article: Article;
   const [r, setR] = useState<CorrectionJournal | null>(null);
 
   useEffect(() => {
-    dire(q.ja);
+    parler(q.ja, 'riho');
   }, []);
 
   async function envoyer() {
@@ -783,7 +866,7 @@ function Reponse({ q, article, ajouterFautes }: { q: Question; article: Article;
       }}
     >
       <p class="petites-actions reecouter">
-        <button type="button" class="voix" onClick={() => dire(q.ja)} aria-label="Réécouter la question">
+        <button type="button" class="voix" onClick={() => parler(q.ja, 'riho')} aria-label="Réécouter la question">
           ♪
         </button>
         <small class="doux">Réécouter</small>
@@ -882,7 +965,12 @@ function Gabarits({ tour, inserer }: { tour: number; inserer: ((t: string) => vo
       </p>
       <p class="gabarits-liste">
         {GABARITS.map(([ja, fr]) => (
-          <button type="button" key={ja} class="gabarit" onClick={() => (inserer ? inserer(ja.split('〜')[0]) : dire(ja.replace('〜', '')))}>
+          <button
+            type="button"
+            key={ja}
+            class="gabarit"
+            onClick={() => (inserer ? inserer(ja.split('〜')[0]) : parler(ja.replace('〜', ''), 'riho'))}
+          >
             <span lang="ja">{ja}</span>
             {tour === 0 && <small>{fr}</small>}
           </button>
@@ -903,7 +991,7 @@ function PhrasesAReutiliser({ article }: { article: Article }) {
       <ul>
         {article.phrases_cles.slice(0, 6).map((p) => (
           <li key={p.ja}>
-            <button type="button" class="voix" onClick={() => dire(p.ja)} aria-label="Écouter">
+            <button type="button" class="voix" onClick={() => parler(p.ja, 'riho')} aria-label="Écouter">
               ♪
             </button>
             <span lang="ja">{p.ja}</span>

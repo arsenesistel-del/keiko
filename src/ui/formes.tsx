@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { signaler } from '../familier/familier';
 import { bilanFormes, DELAI_FORME, expliquer, FORME, jugerForme, question, type Question, type ResultatForme, type Tir } from '../katsuyo';
 import { chargerLecteur, lecteur } from '../lecture';
-import { attendreMots, micro } from '../micro';
+import { attendreMots, instantVoix, micro } from '../micro';
 import { sonFaux, sonJuste, vibrer } from '../sons';
 import type { Canal } from '../srs';
 import { parler } from '../voix';
@@ -45,6 +45,8 @@ export function FormesItem({ tirs, mode, onFait, suite = 'Continuer' }: Props) {
   const [resultats, setResultats] = useState<ResultatForme[]>([]);
   const [texte, setTexte] = useState('');
   const [parle, setParle] = useState(false);
+  /** La voix est partie (repérée au son) : la barre du temps s'arrête là. */
+  const [parti, setParti] = useState(false);
   const [note, setNote] = useState('');
   const debut = useRef(0);
   const premier = useRef<number | null>(null);
@@ -63,6 +65,7 @@ export function FormesItem({ tirs, mode, onFait, suite = 'Continuer' }: Props) {
     if (phase !== 'tir') return;
     debut.current = performance.now();
     premier.current = null;
+    setParti(false);
     base.current = '';
     fini.current = false;
     setTexte('');
@@ -75,7 +78,10 @@ export function FormesItem({ tirs, mode, onFait, suite = 'Continuer' }: Props) {
     micro.relancer();
     setParle(true);
     micro.armer(function ecoute(e) {
-      if ((e.fin || e.inter) && premier.current === null) premier.current = performance.now() - debut.current;
+      if ((e.fin || e.inter) && premier.current === null) {
+        premier.current = Math.max(0, instantVoix(debut.current) - debut.current);
+        setParti(true);
+      }
       const dit = base.current + e.fin + e.inter;
       setTexte(dit);
       verifier([dit, ...e.cands]);
@@ -84,7 +90,18 @@ export function FormesItem({ tirs, mode, onFait, suite = 'Continuer' }: Props) {
         micro.armer(ecoute);
       }
     });
-    return () => micro.desarmer();
+    // Le début de la voix, au son : bien avant le texte reconnu.
+    const guet = setInterval(() => {
+      const v = micro.debutVoix;
+      if (v === null || v < debut.current) return;
+      premier.current ??= Math.max(0, v - debut.current);
+      setParti(true);
+      clearInterval(guet);
+    }, 80);
+    return () => {
+      clearInterval(guet);
+      micro.desarmer();
+    };
   }, [phase, k]);
 
   function noter(juste: boolean, dit: string) {
@@ -243,7 +260,7 @@ export function FormesItem({ tirs, mode, onFait, suite = 'Continuer' }: Props) {
           <li key={n} class={reprise || n < k ? `fait${resultats[n]?.juste === false ? ' rate' : ''}` : n === k ? 'ici' : ''} />
         ))}
       </ol>
-      <div class="formes-carte" style={{ '--delai': `${DELAI_FORME}ms` }}>
+      <div class={`formes-carte${parti ? ' parti' : ''}`} style={{ '--delai': `${DELAI_FORME}ms` }}>
         <p class="formes-dis">{q.forme.dis}</p>
         <p class="formes-fr">{q.verbe.fr}</p>
         <i class="formes-temps" aria-hidden="true" />
@@ -277,7 +294,10 @@ export function FormesItem({ tirs, mode, onFait, suite = 'Continuer' }: Props) {
               placeholder="En japonais"
               autocomplete="off"
               onInput={(e) => {
-                if (premier.current === null) premier.current = performance.now() - debut.current;
+                if (premier.current === null) {
+                  premier.current = performance.now() - debut.current;
+                  setParti(true);
+                }
                 setTexte((e.target as HTMLInputElement).value);
               }}
             />
