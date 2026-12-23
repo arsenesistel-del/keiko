@@ -23,7 +23,7 @@ import {
   type Item,
 } from '../kata/moteur';
 import { chargerLecteur, lecteur, morceaux } from '../lecture';
-import { composerSeance, suggestionDuJour, type Suggestion } from '../seance';
+import { composerSeance, rattraperJardin, suggestionDuJour, type Suggestion } from '../seance';
 import { attendreMots, micro, microDisponible, type Entendu } from '../micro';
 import { modePrefere, retenirMode } from '../mode';
 import { comboActuel, dire, noterCombo, sonCap, sonFaux, sonJuste, sonSceau } from '../sons';
@@ -82,7 +82,10 @@ const construire = (d: Donnees, focus: string | undefined, encore: boolean, cana
 export function Keiko({ donnees, focus, encore, setDonnees, changerJournee, onFin, sauter }: Props) {
   const [mode, setModeBrut] = useState<Canal>(modePrefere);
   // Une séance laissée en route aujourd'hui reprend où elle en était, avec le même contenu.
-  const [reprise] = useState(() => lireSeance(focus ?? ''));
+  const [reprise] = useState(() => {
+    const s = lireSeance(focus ?? '');
+    return s && !focus && !s.bonus && webgl() ? { ...s, file: rattraperJardin(s.file, s.i, donnees, new Date()) } : s;
+  });
   const [file, setFile] = useState<Item[]>(() => reprise?.file ?? construire(donnees, focus, encore, mode));
   const [i, setI] = useState(reprise?.i ?? 0);
   const [bilan, setBilan] = useState(reprise?.bilan ?? { exercices: 0, justes: 0, reflexes: 0 });
