@@ -99,7 +99,11 @@ export interface AvanceeDossier {
 
 export const DOSSIERS: Dossier[] = [OMISOKA];
 
-const chemin = (u: string) => u.replace(/^https?:\/\/(www\.)?/, '').replace(/[?#].*$/, '').replace(/\/+$/, '');
+const chemin = (u: string) =>
+  u
+    .replace(/^https?:\/\/(www\.)?/, '')
+    .replace(/[?#].*$/, '')
+    .replace(/\/+$/, '');
 
 /** Le dossier écrit pour cet article, s'il y en a un (par son lien, ou par son texte s'il a été collé). */
 export function dossierDe(a: Pick<Article, 'url' | 'titre' | 'paragraphes'> | undefined): Dossier | undefined {
@@ -174,6 +178,9 @@ export function fusionnerAvancee(a: AvanceeDossier | undefined, b: AvanceeDossie
 
 /** L'étape à faire maintenant ; rien quand tout est fait. */
 export const prochaineEtape = (d: Dossier, a: AvanceeDossier | undefined) => d.etapes.find((e) => !a?.faites[e.id]);
+
+/** L'article a été lu en entier : la première chose à faire, avant les étapes (et sans compter comme l'une d'elles). */
+export const articleLu = (a: AvanceeDossier | undefined) => !!a?.faites.lecture;
 
 export const REPRISES_MAX = 4;
 

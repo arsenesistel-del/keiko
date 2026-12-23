@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { EXERCICES_SECOURS, passeAuFrancais } from '../aisance';
 import {
+  articleLu,
   avanceeVide,
   carteDe,
   composerEtape,
@@ -111,25 +112,42 @@ function Ecouter({ texte, role = 'riho' }: { texte: string; role?: 'riho' | 'ami
   );
 }
 
-export const quand = (j: number) => (j < 0 ? 'Cours passé' : j === 0 ? 'Le cours est aujourd’hui' : j === 1 ? 'Le cours est demain' : `Cours dans ${j} jours`);
+export const quand = (j: number) =>
+  j < 0 ? 'Cours passé' : j === 0 ? 'Le cours est aujourd’hui' : j === 1 ? 'Le cours est demain' : `Cours dans ${j} jours`;
 
 /* ——— Les cinq étapes ——— */
 
 function Sommaire({ d, avancee, onFin }: { d: Dossier; avancee: AvanceeDossier; onFin: () => void }) {
   const suivante = prochaineEtape(d, avancee);
+  const lu = articleLu(avancee);
+  const lire = () => aller({ nom: 'article', onglet: 'lire' });
   return (
     <main class="page plein dossier dossier-sommaire">
       <Tete onFin={onFin} titre="Le dossier du cours" />
       <header class="dossier-titre" data-sol>
         <p class="surtitre">{quand(joursAvant(d, new Date()))}</p>
         <h1 lang="ja">{d.titre}</h1>
-        <p class="doux">{d.titre_fr}. Cinq étapes, une ou deux par jour. Tout se dit à voix haute.</p>
+        <p class="doux">{d.titre_fr}. L’article d’abord, puis cinq étapes, une ou deux par jour. Tout se dit à voix haute.</p>
       </header>
       <ol class="dossier-etapes">
+        <li class={lu ? 'faite' : 'ici'}>
+          <button onClick={lire}>
+            <span class="dossier-num" lang="ja" aria-hidden="true">
+              {lu ? '✓' : '読'}
+            </span>
+            <span class="dossier-etape-texte">
+              <b>
+                Lire l’article <span lang="ja">読む</span>
+              </b>
+              <small>Le texte de Riho, lu aussi par une voix de femme.</small>
+            </span>
+            <small class="dossier-minutes">{lu ? 'lu' : ''}</small>
+          </button>
+        </li>
         {d.etapes.map((e, i) => {
           const faite = !!avancee.faites[e.id];
           return (
-            <li key={e.id} class={faite ? 'faite' : e === suivante ? 'ici' : ''}>
+            <li key={e.id} class={faite ? 'faite' : lu && e === suivante ? 'ici' : ''}>
               <button onClick={() => aller({ nom: 'dossier', etape: e.id })}>
                 <span class="dossier-num" aria-hidden="true">
                   {faite ? '✓' : i + 1}
@@ -146,18 +164,18 @@ function Sommaire({ d, avancee, onFin }: { d: Dossier; avancee: AvanceeDossier; 
           );
         })}
       </ol>
-      <div class="dossier-annexes">
-        <button class="secondaire" onClick={() => aller({ nom: 'dossier', etape: 'feuille' })}>
-          <span lang="ja">懐</span> Feuille de poche
-        </button>
-        <button class="secondaire" onClick={() => aller({ nom: 'article' })}>
-          <span lang="ja">読</span> L’article
-        </button>
-      </div>
+      <button class="secondaire dossier-poche" onClick={() => aller({ nom: 'dossier', etape: 'feuille' })}>
+        <span lang="ja">懐</span> Feuille de poche
+      </button>
       <div class="dossier-pied">
-        <button class="lancer" onClick={() => aller(suivante ? { nom: 'dossier', etape: suivante.id } : { nom: 'kumite', riho: true })}>
-          <span lang="ja">{suivante ? suivante.ja : '稽古前'}</span>
-          <small>{suivante ? `Étape ${d.etapes.indexOf(suivante) + 1} : ${suivante.nom}` : 'Répéter avec Riho'}</small>
+        <button
+          class="lancer"
+          onClick={() => (!lu ? lire() : aller(suivante ? { nom: 'dossier', etape: suivante.id } : { nom: 'kumite', riho: true }))}
+        >
+          <span lang="ja">{!lu ? '読む' : suivante ? suivante.ja : '稽古前'}</span>
+          <small>
+            {!lu ? 'Lire l’article d’abord' : suivante ? `Étape ${d.etapes.indexOf(suivante) + 1} : ${suivante.nom}` : 'Répéter avec Riho'}
+          </small>
         </button>
       </div>
     </main>
@@ -460,7 +478,11 @@ function Dire({
             <TexteJa texte={r.correction ?? ja} mode={furi} /> <Ecouter texte={r.correction ?? ja} />
           </p>
           {r.note && <p class="doux">{r.note}</p>}
-          {r.echec && <p class="doux">{r.echec === 'sans-ia' ? 'Ta phrase n’est pas dans celles que je connais.' : MESSAGE_ECHEC[r.echec].split(/[:.]/)[0] + '.'}</p>}
+          {r.echec && (
+            <p class="doux">
+              {r.echec === 'sans-ia' ? 'Ta phrase n’est pas dans celles que je connais.' : MESSAGE_ECHEC[r.echec].split(/[:.]/)[0] + '.'}
+            </p>
+          )}
           {note && <p class="dossier-note">{note}</p>}
           {r.v === 'a-voir' ? (
             <div class="dossier-deux">
@@ -480,7 +502,9 @@ function Dire({
                       {redite.entendu || <Onde parle />}
                     </p>
                   )}
-                  {redit !== null && !redite.parle && <p class="doux">{redit ? 'Voilà, c’est dit.' : `Entendu : ${redite.entendu}. Écoute, puis redis.`}</p>}
+                  {redit !== null && !redite.parle && (
+                    <p class="doux">{redit ? 'Voilà, c’est dit.' : `Entendu : ${redite.entendu}. Écoute, puis redis.`}</p>
+                  )}
                   <BoutonsMicro
                     parle={redite.parle}
                     entendu={redite.entendu}
@@ -906,7 +930,11 @@ function Question({
 function FinEtape({ d, e, avancee, ratees, onFin }: { d: Dossier; e: Etape; avancee: AvanceeDossier; ratees: number; onFin: () => void }) {
   const autre = prochaineEtape(d, avancee);
   const suites = {
-    lire: { titre: 'Lire l’article à voix haute', dit: 'Le texte est à toi : lis-le comme tu le liras avec Riho.', aller: () => aller({ nom: 'article', onglet: 'lire' }, true) },
+    lire: {
+      titre: 'Lire l’article à voix haute',
+      dit: 'Le texte est à toi : lis-le comme tu le liras avec Riho.',
+      aller: () => aller({ nom: 'article', onglet: 'lire' }, true),
+    },
     raconter: {
       titre: 'Raconter l’article',
       dit: 'De mémoire, trois fois, de plus en plus vite. C’est souvent ce que Riho demande en premier.',
@@ -940,7 +968,7 @@ function FinEtape({ d, e, avancee, ratees, onFin }: { d: Dossier; e: Etape; avan
           </button>
         )}
         <button class={s ? 'secondaire plein-large' : 'lancer'} onClick={onFin}>
-          {s ? (autre ? 'Plus tard' : 'Terminer') : <small>{autre ? 'Revenir au dossier' : 'Terminer'}</small>}
+          {s ? autre ? 'Plus tard' : 'Terminer' : <small>{autre ? 'Revenir au dossier' : 'Terminer'}</small>}
         </button>
       </div>
     </main>
@@ -965,7 +993,10 @@ function Feuille({ d, avancee, donnees, onFin }: { d: Dossier; avancee: AvanceeD
   const blocs: { titre: string; phrases: { ja: string; fr: string }[] }[] = [
     ...(speech ? [{ titre: 'Pour ouvrir', phrases: speech.phrases.map((p) => ({ ja: p.ja, fr: p.fr })) }] : []),
     { titre: 'L’article en cinq phrases', phrases: d.trame },
-    { titre: 'Ce que j’en pense', phrases: cartes.flatMap((c) => (c.t === 'idee' ? [{ ja: c.tout, fr: c.morceaux.map((m) => m.fr).join(' ') }] : [])) },
+    {
+      titre: 'Ce que j’en pense',
+      phrases: cartes.flatMap((c) => (c.t === 'idee' ? [{ ja: c.tout, fr: c.morceaux.map((m) => m.fr).join(' ') }] : [])),
+    },
     ...(siennes.length ? [{ titre: 'Mes réponses', phrases: siennes }] : []),
     { titre: 'Mes questions pour elle', phrases: questions },
     { titre: 'Quand ça coince', phrases: SECOURS_FEUILLE.map((n) => EXERCICES_SECOURS[n]).map((e) => ({ ja: e.reponses[0].ja, fr: e.fr })) },
