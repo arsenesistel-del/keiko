@@ -3,13 +3,22 @@
 
 import { useEffect, useRef } from 'preact/hooks';
 import { dossierDuMoment, poserDossier, suiviDuDossier } from '../dossier';
-import { iaActive, preparerArticle } from '../ia';
+import { iaActive, preparerArticle, type Echec } from '../ia';
 import { sauverRiho, type Donnees } from '../stockage';
 
 type Poser = (f: (d: Donnees | null) => Donnees | null) => void;
 
 /** Les vérifications automatiques des autres écrans s'en passent. */
 const coupe = () => localStorage.getItem('keiko.dossier') === 'non';
+
+/** Une seule demande à la fois, que ce soit l'ouverture de Keiko ou l'écran de l'article qui la fasse. */
+let demandeEnCours: Promise<string[] | Echec> | null = null;
+export function chercherTexte(url: string): Promise<string[] | Echec> {
+  demandeEnCours ??= preparerArticle({ url })
+    .then((a) => (typeof a === 'string' ? a : a.paragraphes?.length ? a.paragraphes : ('reseau' as const)))
+    .finally(() => (demandeEnCours = null));
+  return demandeEnCours;
+}
 
 export function useDossier(donnees: Donnees | null, setDonnees: Poser) {
   const demande = useRef(false);
@@ -31,8 +40,8 @@ export function useDossier(donnees: Donnees | null, setDonnees: Poser) {
   useEffect(() => {
     if (!dossier || !sansTexte || demande.current || !iaActive()) return;
     demande.current = true;
-    preparerArticle({ url: dossier.url }).then((a) => {
-      if (typeof a === 'string' || !a.paragraphes?.length) {
+    chercherTexte(dossier.url).then((paragraphes) => {
+      if (typeof paragraphes === 'string') {
         // Un nouvel essai dans cinq minutes, pas avant : la préparation coûte un appel à l'IA.
         setTimeout(() => (demande.current = false), 5 * 60_000);
         return;
@@ -40,7 +49,7 @@ export function useDossier(donnees: Donnees | null, setDonnees: Poser) {
       setDonnees((d) => {
         if (!d) return d;
         const vise = suiviDuDossier(d.riho, dossier);
-        const riho = d.riho.map((s) => (s === vise ? { ...s, article: { ...s.article, paragraphes: a.paragraphes } } : s));
+        const riho = d.riho.map((s) => (s === vise ? { ...s, article: { ...s.article, paragraphes } } : s));
         sauverRiho(riho);
         return { ...d, riho };
       });

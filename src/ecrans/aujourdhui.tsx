@@ -17,7 +17,7 @@ import { Sceau } from '../ui/ornements';
 import { force as calculerForce } from '../rang';
 import { PastilleRang } from '../ui/rang';
 import { articleCourant } from '../riho';
-import { dossierDuMoment, joursAvant, prochaineEtape, suiviDuDossier } from '../dossier';
+import { articleLu, dossierDuMoment, joursAvant, prochaineEtape, suiviDuDossier } from '../dossier';
 import { preparations } from '../kumite';
 import { quand } from './dossier';
 import { leconFaite, leconJa, leconsFaites, numeroLecon } from '../lecon';
@@ -118,6 +118,7 @@ function CarteDossier({ donnees, maintenant }: { donnees: Donnees; maintenant: D
   const avancee = suiviDuDossier(donnees.riho, d)?.dossier;
   const suivante = prochaineEtape(d, avancee);
   const jours = joursAvant(d, maintenant);
+  const lu = articleLu(avancee);
   const faites = d.etapes.filter((e) => avancee?.faites[e.id]).length;
   return (
     <section class="carte cours-riho carte-dossier">
@@ -134,8 +135,14 @@ function CarteDossier({ donnees, maintenant }: { donnees: Donnees; maintenant: D
         ))}
       </p>
       <div class="cours-riho-boutons">
+        <button class={lu || jours < 0 ? 'secondaire' : 'principal'} onClick={() => aller({ nom: 'article', onglet: 'lire' })}>
+          <span lang="ja">読</span> {lu ? 'L’article' : 'Lire l’article'}
+        </button>
         {jours >= 0 && (
-          <button class="principal" onClick={() => aller(suivante ? { nom: 'dossier', etape: suivante.id } : { nom: 'kumite', riho: true })}>
+          <button
+            class={lu ? 'principal' : 'secondaire'}
+            onClick={() => aller(suivante ? { nom: 'dossier', etape: suivante.id } : { nom: 'kumite', riho: true })}
+          >
             {suivante ? `${suivante.nom} · ${suivante.minutes} min` : 'Répéter avec Riho'}
           </button>
         )}
