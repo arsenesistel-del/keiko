@@ -390,6 +390,9 @@ export function RetourEcran({ donnees, maintenant }: { donnees: Donnees; mainten
             Repérées dans tes fautes, quelle que soit la structure du jour. Une règle tient quand elle sort juste et vite {JOURS_POUR_TENIR} jours.
           </p>
           <Bases regles={r.regles} />
+          <button class="secondaire plein-large" onClick={() => aller({ nom: 'fiches', toutes: true })}>
+            Toutes les fiches mémo
+          </button>
         </section>
       )}
       <section class="carte">

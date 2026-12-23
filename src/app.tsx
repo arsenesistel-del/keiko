@@ -33,6 +33,8 @@ import { exercicesRihoTous } from './seance';
 import { exercicesDuCours } from './cours';
 import { bilanFormes, noterFormes } from './katsuyo';
 import { FormesEcran } from './ecrans/formes';
+import { FichesEcran } from './ecrans/fiches';
+import { cleFiche, noterFiche } from './fiches';
 import { JardinEcran } from './ecrans/jardin';
 import { fautesJardin, noterJardin } from './hakoniwa/defis';
 import { Mission } from './ecrans/mission';
@@ -271,6 +273,24 @@ export function App() {
               dites: (j.dites ?? 0) + rs.filter((r) => r.dit).length,
             }));
           }}
+        />
+      );
+    if (route.nom === 'fiches')
+      return (
+        <FichesEcran
+          key={route.toutes ? 'toutes' : 'pile'}
+          toutes={!!route.toutes}
+          donnees={donnees}
+          onNote={(id, sue) =>
+            setDonnees((d) => {
+              if (!d) return d;
+              const k = cleFiche(id);
+              const etat = noterFiche(d.cartes[k], sue, new Date());
+              sauverCarte(k, etat);
+              return { ...d, cartes: { ...d.cartes, [k]: etat } };
+            })
+          }
+          onFin={() => setTimeout(lancerSynchro, 0)}
         />
       );
     if (route.nom === 'jardin')
