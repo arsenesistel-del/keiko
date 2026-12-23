@@ -5,7 +5,7 @@ import { signaler } from '../familier/familier';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { videosSuivies } from '../video';
 import { defiDeLaSemaine, defiReleve, lundiDe } from '../bilan';
-import { composerSeance, suggestionDuJour } from '../seance';
+import { composerSeance, rattraperJardin, suggestionDuJour } from '../seance';
 import { avancee, compte, lireSeance } from '../seance-sauvee';
 import { modePrefere } from '../mode';
 import { iaActive } from '../ia';
@@ -206,7 +206,10 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
   // Une séance commencée aujourd'hui : on montre ce qui reste, pas une nouvelle composition.
   const enCours = useMemo(() => lireSeance('', maintenant), [donnees, maintenant]);
   const items = useMemo(
-    () => (enCours ? enCours.file.slice(enCours.i) : composerSeance(donnees, { maintenant, canal, videos: videosSuivies(), jardin: webgl() })),
+    () =>
+      enCours
+        ? (webgl() && !enCours.bonus ? rattraperJardin(enCours.file, enCours.i, donnees, maintenant) : enCours.file).slice(enCours.i)
+        : composerSeance(donnees, { maintenant, canal, videos: videosSuivies(), jardin: webgl() }),
     [donnees, maintenant, canal, enCours],
   );
   const etapes = items.filter(compte).length;

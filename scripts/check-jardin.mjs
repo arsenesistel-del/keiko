@@ -85,6 +85,29 @@ for (const [nom, viewport, amb] of vues) {
       sel,
     );
 
+  // La leçon du jour l'annonce, et une leçon ouverte par une version d'avant le jardin le reçoit en la reprenant.
+  const annonce = () => page.waitForSelector('.menu-lecon >> text=Le jardin', { timeout: 8000 }).catch(() => null);
+  await page.goto(`${base}?ambiance=${amb}`, { waitUntil: 'networkidle' });
+  attendu(await annonce(), `${nom} : la leçon du jour n’annonce pas le jardin`);
+  await page.goto(`${base}?ambiance=${amb}#/keiko`);
+  await page.waitForFunction(() => localStorage.getItem('keiko.seance'));
+  const types = () => page.evaluate(() => JSON.parse(localStorage.getItem('keiko.seance')).file.map((i) => i.type));
+  attendu((await types()).includes('jardin'), `${nom} : pas de jardin dans la leçon neuve`);
+  await page.evaluate(() => {
+    const s = JSON.parse(localStorage.getItem('keiko.seance'));
+    localStorage.setItem('keiko.seance', JSON.stringify({ ...s, i: 1, file: s.file.filter((i) => i.type !== 'jardin') }));
+  });
+  await page.goto(`${base}?ambiance=${amb}#/`);
+  await page.reload({ waitUntil: 'networkidle' });
+  attendu(await annonce(), `${nom} : une leçon d’avant la mise à jour n’annonce pas le jardin`);
+  await page.goto(`${base}?ambiance=${amb}#/keiko`);
+  await page.waitForSelector('.keiko');
+  await page.waitForTimeout(600);
+  attendu((await types()).includes('jardin'), `${nom} : une leçon d’avant la mise à jour reste sans jardin`);
+  await page.goto(`${base}?ambiance=${amb}#/`);
+  await page.waitForSelector('.menu-lecon');
+  await page.evaluate(() => localStorage.removeItem('keiko.seance'));
+
   await page.goto(`${base}?ambiance=${amb}#/jardin`, { waitUntil: 'networkidle' });
   await page.waitForFunction(() => window.keikoJardin);
   await page.waitForTimeout(500);

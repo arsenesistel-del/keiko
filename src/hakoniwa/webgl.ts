@@ -1,7 +1,7 @@
-/** La 3D est-elle possible ici ? Sinon la leçon garde sa rafale. Vérifié une seule fois. */
-let possible: boolean | undefined;
+/** La 3D est-elle possible ici ? Sinon la leçon garde sa rafale. Un oui est retenu ; un non se revérifie (contexte refusé un instant). */
+let possible = false;
 export function webgl(): boolean {
-  if (possible !== undefined) return possible;
+  if (possible) return true;
   try {
     const c = document.createElement('canvas');
     const g = c.getContext('webgl2');
