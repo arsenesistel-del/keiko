@@ -24,7 +24,7 @@ import {
 } from '../kata/moteur';
 import { chargerLecteur, lecteur, morceaux } from '../lecture';
 import { composerSeance, suggestionDuJour, type Suggestion } from '../seance';
-import { attendreMots, micro, microDisponible, type Entendu } from '../micro';
+import { attendreMots, instantVoix, micro, microDisponible, type Entendu } from '../micro';
 import { modePrefere, retenirMode } from '../mode';
 import { comboActuel, dire, noterCombo, sonCap, sonFaux, sonJuste, sonSceau } from '../sons';
 import { noter, placeDuRate, type Canal, type Resultat } from '../srs';
@@ -697,7 +697,7 @@ function ExerciceKata({ ex, mode, retourDuRate, apercu, bequilles: nbBequilles, 
     signaler('ecoute');
     micro.armer((e) => {
       const texte = e.fin + e.inter;
-      if (texte.trim() && premier.current == null) premier.current = performance.now() - depart.current;
+      if (texte.trim() && premier.current == null) premier.current = Math.max(0, instantVoix(depart.current) - depart.current);
       dernier.current = e;
       setEntendu(texte);
     });
