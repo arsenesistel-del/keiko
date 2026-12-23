@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { EXERCICES } from '../kata/moteur';
 import { iaActive, juger } from '../ia';
 import { chargerLecteur, lecteur } from '../lecture';
-import { attendreMots, micro } from '../micro';
+import { attendreMots, instantVoix, micro } from '../micro';
 import { signaler } from '../familier/familier';
 import { sonFaux, sonJuste, vibrer } from '../sons';
 import { parler } from '../voix';
@@ -39,6 +39,8 @@ export function RafaleItem({ phrases, mode, kihon, jours = 0, onFait }: Props) {
   const [reponses, setReponses] = useState<ReponseRafale[]>([]);
   const [texte, setTexte] = useState('');
   const [parle, setParle] = useState(false);
+  /** La voix est partie : le chrono s'arrête là, quoi que fasse la reconnaissance ensuite. */
+  const [parti, setParti] = useState(false);
   const debut = useRef(0);
   const premier = useRef<number | null>(null);
   const cands = useRef<string[]>([]);
@@ -55,6 +57,7 @@ export function RafaleItem({ phrases, mode, kihon, jours = 0, onFait }: Props) {
     if (phase !== 'tir') return;
     debut.current = performance.now();
     premier.current = null;
+    setParti(false);
     cands.current = [];
     base.current = '';
     setTexte('');
@@ -66,7 +69,10 @@ export function RafaleItem({ phrases, mode, kihon, jours = 0, onFait }: Props) {
     micro.relancer();
     setParle(true);
     micro.armer(function suite(e) {
-      if ((e.fin || e.inter) && premier.current === null) premier.current = performance.now() - debut.current;
+      if ((e.fin || e.inter) && premier.current === null) {
+        premier.current = Math.max(0, instantVoix(debut.current) - debut.current);
+        setParti(true);
+      }
       cands.current = e.cands;
       setTexte(base.current + e.fin + e.inter);
       if (e.pose) {
@@ -74,7 +80,18 @@ export function RafaleItem({ phrases, mode, kihon, jours = 0, onFait }: Props) {
         micro.armer(suite);
       }
     });
-    return () => micro.desarmer();
+    // Le micro repère le début de la voix au son, bien avant que le texte arrive.
+    const guet = setInterval(() => {
+      const v = micro.debutVoix;
+      if (v === null || v < debut.current) return;
+      premier.current ??= Math.max(0, v - debut.current);
+      setParti(true);
+      clearInterval(guet);
+    }, 80);
+    return () => {
+      clearInterval(guet);
+      micro.desarmer();
+    };
   }, [phase, k]);
 
   function suivante(passer = false) {
@@ -155,8 +172,8 @@ export function RafaleItem({ phrases, mode, kihon, jours = 0, onFait }: Props) {
               <s>{cible.piege[0]}</s> <b>{cible.piege[1]}</b>
             </p>
             <p class="doux">
-              {phrases.length} phrases courtes, à lancer en moins de 3 secondes. {phrases.filter((p) => p.regle === cible.id).length} demandent cette
-              règle, les autres non.
+              {phrases.length} phrases courtes, à lancer en moins de {DELAI_RAFALE / 1000} secondes.{' '}
+              {phrases.filter((p) => p.regle === cible.id).length} demandent cette règle, les autres non.
             </p>
             <p class="kihon-jours" aria-label={`${jours} jours réussis sur ${JOURS_POUR_TENIR}`}>
               {Array.from({ length: JOURS_POUR_TENIR }, (_, n) => (
@@ -169,8 +186,8 @@ export function RafaleItem({ phrases, mode, kihon, jours = 0, onFait }: Props) {
           <>
             <h2>Qu’est-ce qui sort tout seul ?</h2>
             <p class="doux">
-              {phrases.length} phrases simples, une règle de base chacune. Lance-toi en moins de 3 secondes : Keiko repère celles qui t’échappent et
-              te les fera travailler.
+              {phrases.length} phrases simples, une règle de base chacune. Lance-toi en moins de {DELAI_RAFALE / 1000} secondes : Keiko repère celles
+              qui t’échappent et te les fera travailler.
             </p>
           </>
         )}
@@ -188,8 +205,8 @@ export function RafaleItem({ phrases, mode, kihon, jours = 0, onFait }: Props) {
         </p>
         <h2>La rafale</h2>
         <p class="doux">
-          {phrases.length} idées que tu sais déjà dire. Commence chacune en moins de 3 secondes, sans chercher la phrase parfaite. Rien n’est corrigé
-          avant la fin.
+          {phrases.length} idées que tu sais déjà dire. Commence chacune en moins de {DELAI_RAFALE / 1000} secondes, sans chercher la phrase parfaite.
+          Rien n’est corrigé avant la fin.
         </p>
         <ol class="rafale-points" aria-hidden="true">
           {phrases.map((p) => (
@@ -211,12 +228,16 @@ export function RafaleItem({ phrases, mode, kihon, jours = 0, onFait }: Props) {
             <li key={x.id} class={n < k ? 'fait' : n === k ? 'ici' : ''} />
           ))}
         </ol>
-        <div class="rafale-chrono" style={{ '--delai': `${DELAI_RAFALE}ms` }} aria-hidden="true">
+        <div
+          class={`rafale-chrono${parti ? ` parti${(premier.current ?? Infinity) < DELAI_RAFALE ? ' a-temps' : ''}` : ''}`}
+          style={{ '--delai': `${DELAI_RAFALE}ms` }}
+          aria-hidden="true"
+        >
           <svg viewBox="0 0 120 120">
             <circle class="fond" cx="60" cy="60" r="54" />
             <circle class="reste" cx="60" cy="60" r="54" />
           </svg>
-          <span class="rafale-num">{k + 1}</span>
+          <span class="rafale-num">{parti && premier.current != null ? secondes(premier.current) : k + 1}</span>
         </div>
         <p class="rafale-idee">{p.fr}</p>
         {oral ? (
@@ -249,7 +270,10 @@ export function RafaleItem({ phrases, mode, kihon, jours = 0, onFait }: Props) {
               value={texte}
               placeholder="En japonais, vite"
               onInput={(e) => {
-                if (premier.current === null) premier.current = performance.now() - debut.current;
+                if (premier.current === null) {
+                  premier.current = performance.now() - debut.current;
+                  setParti(true);
+                }
                 setTexte((e.target as HTMLInputElement).value);
               }}
             />
@@ -276,7 +300,7 @@ export function RafaleItem({ phrases, mode, kihon, jours = 0, onFait }: Props) {
           <strong>
             {b.reflexes} réflexe{b.reflexes > 1 ? 's' : ''}
           </strong>{' '}
-          sous 3 s
+          sous {DELAI_RAFALE / 1000} s
           <br />
           <small class="doux">{b.moyenne != null ? `${secondes(b.moyenne)} en moyenne avant de parler` : ''}</small>
         </span>

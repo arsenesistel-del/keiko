@@ -28,6 +28,7 @@ interface Reconnaissance {
   interimResults: boolean;
   maxAlternatives: number;
   onstart: (() => void) | null;
+  onspeechstart?: (() => void) | null;
   onend: (() => void) | null;
   onerror: ((e: { error: string }) => void) | null;
   onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null;
@@ -86,6 +87,8 @@ class MicroChrome {
   private lReport = 0;
   private gestion: Gestion | null = null;
   private debut = 0;
+  /** Chrome signale le début de la parole (onspeechstart) : performance.now à ce moment. */
+  debutVoix: number | null = null;
 
   demarrer(): boolean {
     if (!SR) return false;
@@ -103,6 +106,9 @@ class MicroChrome {
       this.enCours = false;
       this.iEnCours = this.iReport = -1;
       this.emettre();
+    };
+    r.onspeechstart = () => {
+      if (r === this.rec && this.gestion && this.debutVoix === null) this.debutVoix = performance.now();
     };
     r.onend = () => {
       if (r !== this.rec) return;
@@ -177,6 +183,7 @@ class MicroChrome {
    */
   relancer(): boolean {
     if (!SR) return false;
+    this.debutVoix = null;
     const ancien = this.rec;
     this.rec = null;
     this.longueur = 0;
@@ -329,6 +336,11 @@ class Micro {
     return this.prendre()?.relancer() ?? false;
   }
 
+  /** Le début de la voix dans l'écoute en cours (performance.now), s'il a été repéré. */
+  get debutVoix(): number | null {
+    return this.courant?.debutVoix ?? null;
+  }
+
   armer(g: Gestion) {
     (this.courant ?? this.prendre())?.armer(g);
   }
@@ -363,4 +375,13 @@ class Micro {
 }
 
 export const micro = new Micro();
+
+/**
+ * Quand la voix a commencé : au son si le micro l'a repéré, sinon maintenant. Le texte arrive
+ * une à deux secondes après la voix (réseau, reconnaissance) : on ne compte pas ce retard.
+ */
+export const instantVoix = (depuis = 0) => {
+  const v = micro.debutVoix;
+  return v !== null && v >= depuis ? Math.min(performance.now(), v) : performance.now();
+};
 (globalThis as unknown as { keikoMicro: Micro }).keikoMicro = micro;

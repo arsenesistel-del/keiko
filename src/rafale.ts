@@ -1,4 +1,4 @@
-// 瞬間作文 La rafale : une idée en français, trois secondes pour commencer à la dire en japonais,
+// 瞬間作文 La rafale : une idée en français, quatre secondes pour commencer à la dire en japonais,
 // et la suivante tout de suite. Des phrases déjà réussies : le but n'est pas d'apprendre mais de
 // rendre automatique ce qu'on sait déjà faire en réfléchissant (méthode japonaise du « 瞬間英作文 »).
 // Rien n'est corrigé pendant la rafale ; ce que le jugement local ne reconnaît pas part à l'IA à la fin.
@@ -23,8 +23,12 @@ export interface PhraseRafale {
 }
 
 export const TAILLE_RAFALE = 6;
-/** Commencer à parler en moins de 3 secondes : c'est ce qu'on entraîne. */
-export const DELAI_RAFALE = 3000;
+/**
+ * Commencer à parler en moins de 4 secondes : c'est ce qu'on entraîne. Le temps va de l'idée
+ * affichée au début de la voix (repéré au son), pas à l'arrivée du texte reconnu. Une phrase
+ * entière à partir du français : une seconde de plus que pour une forme seule.
+ */
+export const DELAI_RAFALE = 4000;
 
 /** Réussie au moins une fois (au clavier ou au micro) : la phrase est sue, reste à la rendre automatique. */
 const reussie = (e: Exercice, cartes: Record<string, EtatCarte>) =>
@@ -118,7 +122,7 @@ export function jugerRafale(p: PhraseRafale, dit: string[], lire?: (s: string) =
   return { verdict: 'a-voir' };
 }
 
-/** Le bilan d'une rafale : justes, réflexes (sous 3 s), temps moyen avant de parler. */
+/** Le bilan d'une rafale : justes, réflexes (sous DELAI_RAFALE), temps moyen avant de parler. */
 export function bilanRafale(rs: ReponseRafale[]) {
   const justes = rs.filter((r) => r.verdict === 'juste').length;
   const temps = rs.filter((r) => r.temps != null && r.verdict !== 'faux').map((r) => r.temps!);

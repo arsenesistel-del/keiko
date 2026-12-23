@@ -179,6 +179,10 @@ export class MicroSoniox {
   private trace: Trace | null = null;
   private t0 = 0;
   private gestion: Gestion | null = null;
+  /** Le moment où la voix a commencé dans l'écoute en cours (performance.now), mesuré au son. */
+  debutVoix: number | null = null;
+  /** Le bruit de fond (moyenne quadratique, échantillons 16 bits), appris entre deux mots. */
+  private fond = 300;
 
   /** Prépare une clé d'avance : le premier « Parler » part plus vite. */
   demarrer(): boolean {
@@ -259,6 +263,7 @@ export class MicroSoniox {
     this.fin = this.inter = '';
     this.base = 0;
     this.t0 = performance.now();
+    this.debutVoix = null;
     this.trace = { quand: Date.now(), micro: this.flux ? 0 : null, connexion: null, premier: null, duree: 0 };
     if (this.veille) clearTimeout(this.veille);
     this.veille = null;
@@ -296,6 +301,7 @@ export class MicroSoniox {
 
   /** Un lot de 100 ms est prêt : à Soniox pendant une écoute, sinon gardé un court instant. */
   private envoyerLot(pcm: Int16Array<ArrayBuffer>) {
+    this.ecouterVoix(pcm);
     if (!this.ecouteOuverte) {
       this.avant.push(pcm);
       if (this.avant.length > AVANT) this.avant.shift();
@@ -303,6 +309,22 @@ export class MicroSoniox {
     }
     if (this.ws?.readyState === WebSocket.OPEN && this.attente.length === 0) this.ws.send(pcm);
     else if (this.attente.length < 3000) this.attente.push(pcm);
+  }
+
+  /**
+   * Le début de la voix, au son : le premier lot nettement plus fort que le bruit de fond. Le
+   * texte, lui, arrive bien après (réseau, reconnaissance) : c'est ce moment-ci qui compte pour
+   * « commencer à parler en moins de 3 secondes ».
+   */
+  private ecouterVoix(pcm: Int16Array) {
+    let somme = 0;
+    for (let k = 0; k < pcm.length; k += 4) somme += pcm[k] * pcm[k];
+    const rms = Math.sqrt(somme / Math.ceil(pcm.length / 4));
+    const seuil = Math.max(900, this.fond * 3.5);
+    if (this.ecouteOuverte && this.debutVoix === null && rms > seuil && performance.now() - this.t0 > 150)
+      // Le lot couvre les 100 ms écoulées : la voix a commencé à peu près en son milieu.
+      this.debutVoix = performance.now() - 50;
+    else if (rms < seuil) this.fond = this.fond * 0.9 + Math.min(rms, 4000) * 0.1;
   }
 
   private ouvrirMicro(): Promise<void> {

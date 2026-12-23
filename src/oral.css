@@ -204,3 +204,9 @@
 
 /* Les morceaux en vrac : la classe .tuile est aussi celle des chiffres du Carnet (en colonne), qui cassait 荷物 | は en deux lignes. */
 .vrac .tuile { display: inline-block; white-space: nowrap; padding: 0.5rem 0.8rem; border-radius: 12px; }
+
+/* La voix est partie : le chrono s'arrête net (vert si à temps), le temps s'affiche au centre. */
+.rafale-chrono.parti .reste { animation-play-state: paused; }
+.rafale-chrono.parti.a-temps .reste { stroke: var(--matcha, #6f9a4a); }
+.rafale-chrono.parti .rafale-num { font-size: 1.05rem; }
+.formes-carte.parti .formes-temps { animation-play-state: paused; background: var(--matcha, #6f9a4a); }
