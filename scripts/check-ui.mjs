@@ -680,7 +680,7 @@ for (const [nom, taille] of Object.entries(formats)) {
   await page.screenshot({ path: 'captures/telephone-jour-38-outils.png', fullPage: true });
 
   // 行 Mains libres, en mode discret : la voix demande, attend, donne la réponse, enchaîne.
-  await page.click('.entree.matcha');
+  await page.click('.entree >> text=Mains libres');
   await page.waitForSelector('.trajet-mode');
   await page.screenshot({ path: 'captures/telephone-jour-39-trajet-choix.png' });
   await page.click('text=Discret');

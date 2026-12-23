@@ -33,6 +33,8 @@ import { exercicesRihoTous } from './seance';
 import { exercicesDuCours } from './cours';
 import { bilanFormes, noterFormes } from './katsuyo';
 import { FormesEcran } from './ecrans/formes';
+import { JardinEcran } from './ecrans/jardin';
+import { fautesJardin, noterJardin } from './hakoniwa/defis';
 import { Mission } from './ecrans/mission';
 import { Aujourdhui } from './ecrans/aujourdhui';
 import { estPratique, journeeVide, type Journee } from './journal';
@@ -40,7 +42,8 @@ import { aller, espaceDe, retour, useRoute } from './route';
 import { iaActive } from './ia';
 import { cleSaut, enregistrer, estCommence, etatKata } from './kata/moteur';
 import { CATALOGUE } from './kata/catalogue';
-import { charger, sauverCarte, sauverJournee, sauverTout, type Donnees } from './stockage';
+import { modePrefere } from './mode';
+import { charger, sauverCarte, sauverFautes, sauverJournee, sauverTout, type Donnees } from './stockage';
 import { fusionner, synchroniser } from './synchro';
 import { ambianceA, cleJour, type Ambiance } from './temps';
 import { Coquille } from './ui/navigation';
@@ -164,7 +167,7 @@ export function App() {
   // Le familier vit au-dessus de tous les écrans ; il n'a pas de sol sur sa garde-robe et le 段位.
   const dort = route.nom === 'aujourdhui' && !estPratique(donnees.journal[cleJour(maintenant)]);
   // Pendant une leçon ou un outil, le lieu de la voie reste au loin, au bas de l'écran.
-  const horizon = !espaceDe(route) && !['familier', 'rang', 'voie', 'retour', 'capsule', 'kumite'].includes(route.nom);
+  const horizon = !espaceDe(route) && !['familier', 'rang', 'voie', 'retour', 'capsule', 'kumite', 'jardin'].includes(route.nom);
   return (
     <>
       {horizon && <Horizon etape={etape} />}
@@ -267,6 +270,31 @@ export function App() {
               formesReflexes: (j.formesReflexes ?? 0) + b.reflexes,
               dites: (j.dites ?? 0) + rs.filter((r) => r.dit).length,
             }));
+          }}
+        />
+      );
+    if (route.nom === 'jardin')
+      return (
+        <JardinEcran
+          donnees={donnees}
+          onFait={(rs) => {
+            const cartes = noterJardin(donnees.cartes, rs, new Date());
+            for (const [cle, etat] of Object.entries(cartes)) sauverCarte(cle, etat);
+            const ratees = fautesJardin(rs, new Date());
+            setDonnees((d) => {
+              if (!d) return d;
+              const fautes = [...d.fautes, ...ratees];
+              if (ratees.length) sauverFautes(fautes);
+              return { ...d, fautes, cartes: { ...d.cartes, ...cartes } };
+            });
+            const justes = rs.filter((r) => r.juste).length;
+            changerJournee((j) => ({
+              ...j,
+              scenes: (j.scenes ?? 0) + rs.length,
+              scenesJustes: (j.scenesJustes ?? 0) + justes,
+              dites: (j.dites ?? 0) + (modePrefere() === 'oral' ? justes : 0),
+            }));
+            setTimeout(lancerSynchro, 0);
           }}
         />
       );

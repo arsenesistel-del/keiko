@@ -28,8 +28,20 @@ export function Outils({ donnees }: { donnees: Donnees }) {
           dit: riho ? riho.article.titre : 'Le lire, dire ses phrases, le raconter',
           couleur: 'ai',
         },
-        { route: { nom: 'kumite', riho: true }, ja: '稽古前', nom: 'Riho virtuelle', dit: 'Répéter le cours, au micro, avant le vrai', couleur: 'sakura' },
-        { route: { nom: 'cours' }, ja: '録', nom: 'Ton cours, audité', dit: 'L’enregistrement transcrit, ta part de français, le bilan', couleur: 'fuji' },
+        {
+          route: { nom: 'kumite', riho: true },
+          ja: '稽古前',
+          nom: 'Riho virtuelle',
+          dit: 'Répéter le cours, au micro, avant le vrai',
+          couleur: 'sakura',
+        },
+        {
+          route: { nom: 'cours' },
+          ja: '録',
+          nom: 'Ton cours, audité',
+          dit: 'L’enregistrement transcrit, ta part de français, le bilan',
+          couleur: 'fuji',
+        },
       ],
     },
     {
@@ -42,6 +54,7 @@ export function Outils({ donnees }: { donnees: Donnees }) {
     {
       titre: 'Parler',
       outils: [
+        { route: { nom: 'jardin' }, ja: '箱庭', nom: 'Le jardin', dit: 'Un petit monde qui fait ce que tu dis', couleur: 'matcha' },
         { route: { nom: 'kumite' }, ja: '組手', nom: 'Oral libre', dit: 'Six phrases avec Haruto, bilan à la fin', couleur: 'ai' },
         { route: { nom: 'trajet' }, ja: '行', nom: 'Mains libres', dit: 'La voix demande, tu réponds', couleur: 'matcha' },
         { route: { nom: 'journal' }, ja: '日記', nom: 'Ta journée', dit: 'Quelques lignes dites, corrigées', couleur: 'yamabuki' },

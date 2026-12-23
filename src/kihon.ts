@@ -483,6 +483,8 @@ const DITS: [RegExp, string][] = [
 export function regleDeLaFaute(f: Pick<Faute, 'ex' | 'donne' | 'correction' | 'explication' | 'categorie'>): string | null {
   const directe = regleDeLExercice(f.ex);
   if (directe) return directe;
+  // Au jardin, le monde a déjà nommé la règle.
+  if (f.ex.startsWith('jardin:') && REGLES.some((r) => r.id === f.categorie)) return f.categorie!;
   const c = propre(f.correction);
   const d = propre(f.donne);
   if (!c || !d || c === d) return null;

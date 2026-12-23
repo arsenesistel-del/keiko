@@ -9,6 +9,7 @@ import { composerSeance, suggestionDuJour } from '../seance';
 import { avancee, compte, lireSeance } from '../seance-sauvee';
 import { modePrefere } from '../mode';
 import { iaActive } from '../ia';
+import { webgl } from '../hakoniwa/webgl';
 import { aller } from '../route';
 import type { Donnees } from '../stockage';
 import { cleJour, dateAffichee } from '../temps';
@@ -134,10 +135,7 @@ function CarteDossier({ donnees, maintenant }: { donnees: Donnees; maintenant: D
       </p>
       <div class="cours-riho-boutons">
         {jours >= 0 && (
-          <button
-            class="principal"
-            onClick={() => aller(suivante ? { nom: 'dossier', etape: suivante.id } : { nom: 'kumite', riho: true })}
-          >
+          <button class="principal" onClick={() => aller(suivante ? { nom: 'dossier', etape: suivante.id } : { nom: 'kumite', riho: true })}>
             {suivante ? `${suivante.nom} · ${suivante.minutes} min` : 'Répéter avec Riho'}
           </button>
         )}
@@ -201,14 +199,15 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
   // Une séance commencée aujourd'hui : on montre ce qui reste, pas une nouvelle composition.
   const enCours = useMemo(() => lireSeance('', maintenant), [donnees, maintenant]);
   const items = useMemo(
-    () => (enCours ? enCours.file.slice(enCours.i) : composerSeance(donnees, { maintenant, canal, videos: videosSuivies() })),
+    () => (enCours ? enCours.file.slice(enCours.i) : composerSeance(donnees, { maintenant, canal, videos: videosSuivies(), jardin: webgl() })),
     [donnees, maintenant, canal, enCours],
   );
   const etapes = items.filter(compte).length;
   const dejaFaites = enCours ? avancee(enCours.file, enCours.i).faites : 0;
   const defi = useMemo(() => defiDeLaSemaine(donnees.journal, maintenant), [donnees.journal, maintenant]);
   const passageVideo = items.some((i) => i.type === 'video');
-  const suggestion = suggestionDuJour(maintenant, donnees, j, iaActive());
+  const jardin = items.some((i) => i.type === 'jardin');
+  const suggestion = suggestionDuJour(maintenant, donnees, j, iaActive(), webgl());
   const exercices = items.filter((i) => i.type === 'ex');
   const presentes = items.flatMap((i) => (i.type === 'intro' ? [i.kata] : []));
   const force = useMemo(() => calculerForce(donnees.cartes), [donnees.cartes]);
@@ -352,6 +351,11 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
                     </li>
                   ))}
                 {katas.length > 5 && <li class="reste">+{katas.length - 5}</li>}
+                {jardin && (
+                  <li>
+                    <span>Le jardin</span>
+                  </li>
+                )}
                 {passageVideo && (
                   <li>
                     <span>Ta vidéo</span>

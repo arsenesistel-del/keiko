@@ -1,0 +1,267 @@
+// 箱庭 Le jardin : la leçon au micro simulé (une phrase juste arrive toute seule, une particule de
+// travers joue une autre scène, une forme ratée montre sa règle), puis la page seule et la parole libre.
+// CHROME=/opt/pw-browsers/chromium node scripts/check-jardin.mjs [telephone-jour|telephone-soir|pc-jour]   (après npm run build)
+import { mkdir } from 'node:fs/promises';
+import { preview } from 'vite';
+import { lancer } from './chrome.mjs';
+
+const seul = process.argv[2];
+const vues = [
+  ['telephone-jour', { width: 384, height: 700 }, 'jour'],
+  ['telephone-soir', { width: 390, height: 844 }, 'soir'],
+  ['pc-jour', { width: 1360, height: 860 }, 'jour'],
+].filter(([n]) => !seul || n === seul);
+const port = 4190 + ['telephone-jour', 'telephone-soir', 'pc-jour'].indexOf(seul ?? 'telephone-jour');
+const serveur = await preview({ preview: { port, strictPort: true } });
+const base = `http://localhost:${port}/`;
+await mkdir('captures/jardin', { recursive: true });
+const navigateur = await lancer({ webgl: true });
+const erreurs = [];
+const attendu = (v, quoi) => v || erreurs.push(`échec : ${quoi}`);
+
+for (const [nom, viewport, amb] of vues) {
+  const ctx = await navigateur.newContext({ viewport, deviceScaleFactor: 2, serviceWorkers: 'block', reducedMotion: 'reduce' });
+  await ctx.addInitScript(() => {
+    window.keikoFige = true;
+    window.sansRendu = (j, f) => {
+      const { render } = j.rendu;
+      j.rendu.render = () => {};
+      f();
+      j.rendu.render = render;
+    };
+    localStorage.setItem('keiko.familier.etapeVue', '9');
+    localStorage.setItem('keiko.micro', 'chrome');
+    localStorage.setItem('keiko.voix.naturelle', 'non');
+    window.speechSynthesis.speak = (u) => setTimeout(() => u.onend?.(), 10);
+    window.SpeechRecognition = window.webkitSpeechRecognition = class {
+      start() {
+        setTimeout(() => this.onstart?.(), 10);
+      }
+      abort() {}
+      stop() {}
+    };
+    if (sessionStorage.getItem('seme')) return;
+    sessionStorage.setItem('seme', '1');
+    localStorage.setItem('keiko.mode', 'oral');
+  });
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => erreurs.push(`${nom} : ${e.message}`));
+  const cap = async (n, fullPage) => {
+    await page.evaluate(() => {
+      const j = window.keikoJardin;
+      if (document.querySelector('.jardin-cadre')) for (let i = 0; i < 3; i++) j.dessiner(16);
+    });
+    await page.screenshot({ path: `captures/jardin/${nom}-${n}.png`, fullPage: !!fullPage });
+  };
+  const deborde = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  const dire = async (t) => {
+    // L'écoute se réarme juste après l'affichage.
+    await page.waitForTimeout(120);
+    await page.evaluate((x) => window.keikoMicro.injecter(x), t);
+  };
+  /** Joue un bout de scène, sans dessiner. */
+  const faire = (ms) =>
+    page.evaluate(async (n) => {
+      for (let t = 0; t < n; t += 40) {
+        sansRendu(window.keikoJardin, () => window.keikoJardin.dessiner(40));
+        await new Promise((ok) => setTimeout(ok));
+      }
+    }, ms);
+  /** L'horloge de la scène avance à la main : le rendu logiciel est trop lent pour la suivre. */
+  const avancer = (sel) =>
+    page.evaluate(
+      (s) =>
+        new Promise((ok, ko) => {
+          const fin = performance.now() + 25000;
+          const pas = () => {
+            if (document.querySelector(s)) return ok();
+            if (performance.now() > fin) return ko(new Error(`attente de ${s}`));
+            const j = window.keikoJardin;
+            sansRendu(j, () => j.dessiner(40));
+            setTimeout(pas);
+          };
+          pas();
+        }),
+      sel,
+    );
+
+  await page.goto(`${base}?ambiance=${amb}#/jardin`, { waitUntil: 'networkidle' });
+  await page.waitForFunction(() => window.keikoJardin);
+  await page.waitForTimeout(500);
+  attendu((await deborde()) <= 0, `${nom} : la page du jardin déborde`);
+  await cap('1-jardin', true);
+
+  // La parole libre : une règle posée, puis déclenchée.
+  await page.click('.jardin-libre .plein-large');
+  await dire('雨が降れば、猫が家に入る');
+  await page.waitForSelector('.jardin-regles li');
+  await faire(1500);
+  await cap('2-libre');
+  await avancer('.jardin-libre .plein-large:not([disabled])');
+  await page.waitForTimeout(300);
+
+  // Le premier chapitre.
+  await page.click('.jardin-suite');
+  await page.waitForSelector('.jardin-pret .principal:not([disabled])');
+  await page.waitForTimeout(300);
+  await cap('3-pret');
+  await page.click('.jardin-pret .principal');
+  await faire(700);
+  await page.waitForTimeout(500);
+  await cap('4-reve');
+  await avancer('.est-dis');
+  await page.waitForTimeout(200);
+  await cap('5-dis');
+  attendu((await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)) <= 1, `${nom} : la scène tient à l’écran`);
+  await dire('来て');
+  await page.waitForSelector('.est-gagne');
+  await page.waitForTimeout(500);
+  await cap('6-gagne');
+  await page.click('.jardin-gagne .principal');
+  await avancer('.est-dis');
+  // Une forme qui n'existe pas : la règle, puis la forme juste au deuxième essai.
+  await dire('家に入て');
+  await page.click('.jardin-boutons .principal');
+  await page.waitForSelector('.ton-souci');
+  attendu((await page.textContent('.ton-souci')).includes('入る'), `${nom} : la règle sur ce verbe`);
+  attendu(!(await page.$('.jardin-juste')), `${nom} : pas de réponse au premier essai`);
+  await dire('家に入て');
+  await page.click('.jardin-boutons .principal');
+  await page.waitForSelector('.jardin-juste');
+  // Les aides, une à une.
+  for (let i = 0; i < 3; i++) await page.click('.jardin-bas .petites-actions button:nth-child(2)');
+  await page.waitForSelector('.jardin-modele');
+  await page.waitForTimeout(200);
+  await cap('7-aides', true);
+  await dire('家に入ってください');
+  await page.waitForSelector('.est-gagne');
+  await page.click('.jardin-gagne .principal');
+  while (!(await page.$('.jardin-bilan'))) {
+    await avancer('.est-dis');
+    await page.click('text=Passer');
+    await page.waitForTimeout(50);
+  }
+  await page.waitForTimeout(200);
+  await cap('8-bilan', true);
+  await page.click('.jardin-bilan > .principal');
+  await page.waitForSelector('.jardin-chapitres');
+  const garde = await page.evaluate(async () => {
+    const db = await new Promise((ok) => (indexedDB.open('keiko', 1).onsuccess = (e) => ok(e.target.result)));
+    const demander = (r) => new Promise((ok) => (r.onsuccess = () => ok(r.result)));
+    const lire = (t) => demander(db.transaction(t).objectStore(t).getAll());
+    return { journal: await lire('journal'), te1: await demander(db.transaction('cartes').objectStore('cartes').get('jardin:te.1')) };
+  });
+  attendu(garde.te1?.nets?.length === 1, `${nom} : 来て est gardé (${JSON.stringify(garde.te1)})`);
+  attendu(
+    garde.journal.some((j) => j.scenes === 5 && j.scenesJustes === 1),
+    `${nom} : le journal ${JSON.stringify(garde.journal)}`,
+  );
+
+  // Dans la leçon : 魚が猫を食べる joue la scène à l'envers ; ～ば, はず et ～てほしい.
+  await page.evaluate(async () => {
+    const d = new Date(Date.now() - 4 * 3600e3);
+    const jour = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const vide = {
+      porte: true,
+      boite: true,
+      lampe: false,
+      pluie: false,
+      neige: false,
+      vent: false,
+      nuit: false,
+      fleurs: false,
+      dort: [],
+      cache: [],
+      abri: null,
+      regles: [],
+    };
+    const defis = [
+      {
+        id: 'particules.1',
+        modele: '猫が魚を食べる',
+        particules: true,
+        regle: 'ga',
+        monde: { ...vide, la: { kitsune: 'ki', neko: 'iwa', sakana: 'ike-bord' } },
+      },
+      {
+        id: 'hoshii.1',
+        modele: '猫に来てほしい',
+        exige: 'souhait',
+        particules: true,
+        regle: 'ni',
+        monde: { ...vide, la: { kitsune: 'ki', neko: 'iwa', inu: 'ike-bord' } },
+      },
+      {
+        id: 'hazu.1',
+        modele: '犬のはず',
+        aussi: ['犬がいるはず'],
+        exige: 'hazu',
+        question: '家の中に誰がいる？',
+        indice: 'Le chat, le tanuki et le renard sont dehors. Et cette balle, à qui est-elle ?',
+        revele: '犬、家を出て',
+        monde: { ...vide, lampe: true, la: { kitsune: 'niwa', neko: 'iwa', tanuki: 'ki', inu: 'ie', boru: 'ie-devant' } },
+      },
+    ];
+    localStorage.setItem(
+      'keiko.seance',
+      JSON.stringify({
+        jour,
+        file: [{ type: 'jardin', defis }],
+        focus: '',
+        i: 0,
+        bilan: { exercices: 0, justes: 0, reflexes: 0 },
+        gagnes: [],
+        serie: 0,
+        meilleure: 0,
+        forceAvant: 0,
+      }),
+    );
+  });
+  await page.goto(`${base}?ambiance=${amb}#/keiko`);
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForSelector('.jardin-pret .principal:not([disabled])');
+  await page.click('.jardin-pret .principal');
+  await avancer('.est-dis');
+  await dire('魚が猫を食べる');
+  await page.waitForTimeout(700);
+  attendu(await page.$('.est-dis'), `${nom} : une phrase à côté attend « C’est dit »`);
+  await page.click('.jardin-boutons .principal');
+  await page.waitForSelector('.ton-autre');
+  attendu((await page.textContent('.ton-autre')).includes('Le poisson mange le chat'), `${nom} : ce qu’il a dit`);
+  await faire(1500);
+  await cap('9-envers');
+  await avancer('.est-dis');
+  await dire('猫が魚を食べる');
+  await page.waitForSelector('.est-gagne');
+  await page.click('.jardin-gagne .principal');
+  await avancer('.est-dis');
+  await dire('猫が来てほしい');
+  await page.click('.jardin-boutons .principal');
+  await page.waitForSelector('.jardin-bulle');
+  attendu((await page.textContent('.jardin-bulle')) === '誰に？', `${nom} : le monde demande 誰に？`);
+  await page.waitForTimeout(400);
+  await cap('10-dareni');
+  await dire('猫に来てほしい');
+  await page.waitForSelector('.est-gagne');
+  await page.click('.jardin-gagne .principal');
+  await avancer('.est-dis');
+  await page.waitForTimeout(400);
+  await cap('11-hazu');
+  await dire('犬がいるはず');
+  await page.waitForSelector('.est-gagne');
+  await faire(1800);
+  await cap('12-revele');
+  attendu((await deborde()) <= 0, `${nom} : la leçon déborde`);
+  await page.click('.jardin-gagne .principal');
+  await page.click('.jardin-bilan > .principal');
+  await page.waitForSelector('.jardin', { state: 'detached' });
+  await ctx.close();
+}
+await navigateur.close();
+serveur.httpServer.close();
+if (erreurs.length) {
+  console.error(erreurs.join('\n'));
+  process.exit(1);
+}
+console.log('jardin : tout va bien (captures/jardin)');
+process.exit(0);

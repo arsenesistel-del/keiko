@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import type { Article } from './ia';
 import type { Item } from './kata/moteur';
 import { nouveauSuivi } from './riho';
-import { avecEcoute, avecVideo, besoins, exercicesRiho, suggestionDuJour } from './seance';
+import { CHAPITRES, serieJardin } from './hakoniwa/defis';
+import { avecEcoute, avecJardin, avecVideo, besoins, composerSeance, exercicesRiho, jourDeJardin, suggestionDuJour } from './seance';
+import type { Donnees } from './stockage';
 import { passageDuJour, type VideoSuivie } from './video';
 
 const article = (): Article =>
@@ -74,9 +76,37 @@ describe('séance composée', () => {
   });
 
   it('les occasions manquées en 組手 passent devant les structures de l’article', () => {
-    const riho = [{ ...nouveauSuivi({ ...article(), structures: [{ forme: '～はずだ', sens: '', exemple: '' }] } as never), ajoute: '2026-12-21T09:00:00Z' }];
+    const riho = [
+      { ...nouveauSuivi({ ...article(), structures: [{ forme: '～はずだ', sens: '', exemple: '' }] } as never), ajoute: '2026-12-21T09:00:00Z' },
+    ];
     const round = (le: string, occasions: string[]) => ({ le, occasions }) as never;
     const d = { cartes: {}, riho, kumite: [round('2026-12-01T09:00:00Z', ['rashii']), round('2026-12-20T09:00:00Z', ['tara', 'inconnu'])] };
     expect(besoins(d, new Date('2026-12-22T09:00:00Z')).map((b) => b.kata)).toEqual(['tara', 'hazu']);
+  });
+
+  it('箱庭 : un jour sur deux, aux deux tiers, à la place de la rafale', () => {
+    expect(jourDeJardin('2026-12-23')).toBe(true);
+    expect(jourDeJardin('2026-12-24')).toBe(false);
+    const d: Donnees = { phrases: [], cartes: {}, journal: {}, ecrites: [], fautes: [], riho: [], saga: [], kumite: [], cours: [] };
+    const defis = serieJardin(d, new Date('2026-12-23T18:00:00'), 0);
+    expect(defis.length).toBeGreaterThan(0);
+    const file = Array.from({ length: 9 }, () => ({ type: 'retour' }) as unknown as Item);
+    expect(avecJardin(file, defis).findIndex((i) => i.type === 'jardin')).toBe(6);
+    expect(avecJardin(file.slice(0, 5), defis)).toHaveLength(5);
+
+    const types = (le: string, jardin: boolean) => composerSeance(d, { maintenant: new Date(le), canal: 'oral', jardin }).map((i) => i.type);
+    expect(types('2026-12-23T18:00:00', true)).toContain('jardin');
+    expect(types('2026-12-23T18:00:00', true)).not.toContain('rafale');
+    // Sans 3D, ou l'autre jour, la leçon reste celle d'avant.
+    expect(types('2026-12-23T18:00:00', false)).not.toContain('jardin');
+    expect(types('2026-12-24T18:00:00', true)).not.toContain('jardin');
+  });
+
+  it('箱庭 : proposé d’abord jusqu’à la fin du premier chapitre, puis les jours sans jardin', () => {
+    const lundi = new Date('2026-12-21T19:00:00');
+    expect(suggestionDuJour(lundi, { riho: [], cartes: {} }, undefined, true, true)?.route.nom).toBe('jardin');
+    expect(suggestionDuJour(lundi, { riho: [], cartes: {} }, { scenes: 3 } as never, true, true)?.route.nom).toBe('video');
+    const cartes = Object.fromEntries(CHAPITRES[0].defis.map((x) => [`jardin:${x.id}`, { nets: ['2026-12-20'], fsrs: { reps: 1 } }])) as never;
+    expect(suggestionDuJour(lundi, { riho: [], cartes }, undefined, true, true)?.route.nom).toBe('video');
   });
 });
