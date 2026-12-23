@@ -28,6 +28,8 @@ export type Route =
   | { nom: 'retour' }
   /** 活用 L'échauffement des formes, tout seul. */
   | { nom: 'formes' }
+  /** 覚え書き Les fiches mémo : la pile du jour, ou toutes. */
+  | { nom: 'fiches'; toutes?: boolean }
   /** 箱庭 Le jardin : l'histoire, et la parole libre. */
   | { nom: 'jardin' }
   | { nom: 'capsule' }
@@ -68,6 +70,8 @@ export function lire(hash: string): Route {
     case 'cours':
     case 'recit':
       return { nom: a };
+    case 'fiches':
+      return b === 'toutes' ? { nom: 'fiches', toutes: true } : { nom: 'fiches' };
     case 'es':
       if (!ESPAGNOL_ACTIF) return { nom: 'aujourdhui' };
       return b === 'encore' ? { nom: 'es', encore: true } : { nom: 'es', focus: b || undefined };
@@ -102,6 +106,8 @@ export function ecrire(r: Route): string {
       return r.onglet ? `#/article/${encodeURIComponent(r.onglet)}` : '#/article';
     case 'dossier':
       return r.etape ? `#/dossier/${encodeURIComponent(r.etape)}` : '#/dossier';
+    case 'fiches':
+      return r.toutes ? '#/fiches/toutes' : '#/fiches';
     case 'es':
       return r.encore ? '#/es/encore' : r.focus ? `#/es/${encodeURIComponent(r.focus)}` : '#/es';
     default:
@@ -212,6 +218,7 @@ export const espaceDe = (r: Route): Espace | null =>
           r.nom === 'voie' ||
           r.nom === 'retour' ||
           r.nom === 'formes' ||
+          r.nom === 'fiches' ||
           r.nom === 'jardin' ||
           r.nom === 'capsule' ||
           r.nom === 'familier' ||

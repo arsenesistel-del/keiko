@@ -385,3 +385,15 @@ Demande d'Arsène : un très gros travail, poussé plus loin que d'habitude. Le 
 - **Ajouter un mot ou un verbe** : `lexique.ts`, puis sa règle dans `monde.ts` et son geste dans `monde3d/scene.ts`. Les tests vérifient que chaque modèle est compris, faisable et jugé juste.
 - Sans WebGL, la leçon garde sa rafale (`webgl.ts`).
 - Vérif : `npm run check:jardin` (téléphone jour et soir, PC). `window.keikoFige` arrête l'horloge de la scène pour les captures.
+
+## 28. 覚え書き Les fiches mémo (23/12)
+
+Demande d'Arsène, après une leçon bien plus dure que les autres : « des petites fiches mémo, il faudrait que je révise ».
+
+- **Une fiche** (`src/fiches.ts`) : une idée en une phrase, un petit tableau, le piège. 19 règles de base écrites à la main (`TABLEAUX`), les formes de l'échauffement qui n'ont pas déjà leur règle (tirées de la même conjugaison), et une fiche par structure du catalogue (ses jointures).
+- **La pile du jour** vient seulement de ce qui a raté ces quatorze derniers jours : les fautes du carnet (la règle si elle est reconnue, sinon la structure), les « Je sèche », les formes ratées à l'échauffement. Cinq fiches au plus, ce qui revient le plus souvent d'abord.
+- **On cherche avant de lire** : la phrase ratée en français, puis on retourne la fiche. « À revoir » la remet à la fin, « Je l'ai » la range. Ni micro, ni chrono, ni note : c'est le moment calme.
+- **Elle disparaît** quand elle a été sue du premier coup deux jours différents depuis la dernière faute. Une nouvelle faute la ramène. Clé `fiche:<id>` dans les cartes, donc synchronisée ; elle ne compte ni dans le 力, ni dans les points d'étape.
+- **Pas un second Anki** : jamais de vocabulaire, seulement des règles.
+- **Une seule ligne sur l'accueil**, dans la carte de la leçon, et seulement s'il y a quelque chose à relire. Toutes les fiches, en aide-mémoire : Carnet, sous les fautes, et « Ton retour » (`#/fiches/toutes`).
+- Vérif : `npm run check:fiches`.

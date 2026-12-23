@@ -139,6 +139,10 @@ export function Carnet({ donnees, maintenant, preference, setPreference, importe
           <span lang="ja">誤</span> Carnet de fautes
         </h2>
         <Fautes fautes={donnees.fautes} />
+        <button class="defi-mini carnet-semaine" onClick={() => aller({ nom: 'fiches', toutes: true })}>
+          <span lang="ja">覚</span> Tes fiches mémo : les règles, les formes, tes structures
+          <i aria-hidden="true">›</i>
+        </button>
       </section>
 
       <section class="bloc">

@@ -1,0 +1,83 @@
+/* 覚え書き Les fiches mémo : la ligne de l'accueil, la pile, l'aide-mémoire. */
+
+/* ——— L'accueil ——— */
+.ligne-fiches {
+  display: flex; align-items: center; gap: 0.8rem; width: 100%; margin-top: 0.85rem; padding: 0.7rem 0.2rem 0; border: none; border-top: 1px solid var(--filet);
+  border-radius: 0; background: none; box-shadow: none; color: inherit; font: inherit; text-align: left; cursor: pointer; position: relative; z-index: 1;
+}
+.ligne-fiches > span:not(.ligne-fiches-pile) { flex: 1; display: grid; min-width: 0; }
+.ligne-fiches b { font-size: 0.98rem; font-weight: 650; }
+.ligne-fiches small { font-size: 0.82rem; color: var(--encre-douce); }
+.ligne-fiches > i { font-style: normal; font-size: 1.35rem; color: var(--encre-pale); }
+.ligne-fiches-pile {
+  flex: none; display: grid; place-items: center; width: 2.1rem; height: 2.6rem; border-radius: 7px; background: var(--papier-2); color: var(--sceau);
+  font: 800 1.05rem/1 var(--serif); box-shadow: 0 0 0 1px var(--trait), 3px 3px 0 -1px var(--papier-2), 3px 3px 0 0 var(--trait);
+}
+
+/* ——— La pile ——— */
+.fiches-page { display: flex; flex-direction: column; min-height: 100svh; }
+.fiche { display: grid; gap: 1.05rem; margin: 0.6rem 0 1.2rem; padding: 1.3rem 1.2rem 1.4rem; border-radius: var(--r-l); background: var(--papier); box-shadow: var(--elev-2); }
+.fiche:not(.ouverte) { min-height: 18rem; grid-template-rows: auto 1fr auto; animation: fiche-arrive 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.fiche.ouverte { animation: fiche-tourne 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes fiche-arrive { from { opacity: 0; transform: translateX(26px); } }
+@keyframes fiche-tourne { from { opacity: 0; transform: perspective(900px) rotateX(-14deg); } }
+.fiche p { margin: 0; }
+.fiche-tete { display: grid; gap: 0.15rem; }
+.fiche-tete b { font: 800 1.3rem/1.25 var(--serif); color: var(--sceau); }
+.fiche-tete small { font-size: 0.85rem; color: var(--encre-douce); }
+.fiche-demande { align-self: center; display: grid; gap: 0.35rem; }
+.fiche-contexte { font-size: 0.98rem; color: var(--encre-douce); }
+.fiche .fiche-fr { font-size: 1.4rem; font-weight: 700; line-height: 1.3; text-wrap: balance; }
+.fiche.ouverte .fiche-fr { font-size: 1.02rem; font-weight: 600; color: var(--encre-douce); }
+.fiche-consigne { font-size: 0.9rem; }
+.fiche .fiche-reponse { margin-top: -0.7rem; font: 700 1.5rem/1.5 var(--serif); overflow-wrap: anywhere; }
+.fiche .voix, .fiche-corps .voix { margin-left: 0.35rem; vertical-align: middle; }
+
+.fiche-cle { margin: 0; font-size: 1.02rem; font-weight: 650; line-height: 1.45; text-wrap: pretty; }
+.fiche-lignes { list-style: none; margin: 0; padding: 0; }
+.fiche-lignes li { display: grid; grid-template-columns: minmax(0, 8.2rem) minmax(0, 1fr); gap: 0.8rem; align-items: baseline; padding: 0.42rem 0; border-top: 1px solid var(--filet); }
+.fiche-lignes li:has(> small:empty) { border-top-color: transparent; }
+.fiche-lignes li > span:only-child { grid-column: 1 / -1; }
+.fiche-lignes small { font-size: 0.82rem; line-height: 1.35; color: var(--encre-douce); }
+.fiche-lignes.de-a li { grid-template-columns: minmax(0, 6.6rem) minmax(0, 1fr); }
+.fiche-lignes li > span { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.5rem; font-size: 1.12rem; line-height: 1.5; }
+.fiche-lignes i { font-style: normal; font-size: 0.85rem; color: var(--encre-pale); }
+.fiche-lignes b { font-weight: 700; }
+.fiche-de { color: var(--encre-douce); }
+.fiche-faux { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.1rem 0.9rem; font-size: 1.08rem; line-height: 1.5; }
+.fiche-faux small { flex-basis: 100%; font-size: 0.82rem; color: var(--encre-douce); }
+.fiche-faux s { color: var(--encre-pale); text-decoration-color: var(--sceau); }
+.fiche-faux b { font-weight: 650; }
+.fiche-exemple { display: grid; gap: 0.15rem; font-size: 1.1rem; line-height: 1.5; }
+.fiche-exemple small { font-size: 0.88rem; color: var(--encre-douce); }
+.fiche-note { font-size: 0.9rem; line-height: 1.5; color: var(--encre-douce); }
+.fiche .a-lire, .fiche-corps .a-lire { cursor: pointer; }
+
+.fiches-actions {
+  position: sticky; bottom: 0; z-index: 2; display: flex; gap: 0.7rem; margin-top: auto; padding: 0.8rem 0 calc(env(safe-area-inset-bottom) + 0.9rem);
+}
+.fiches-actions > button { flex: 1; margin: 0; min-height: 3.3rem; }
+.fiches-actions > .secondaire { background: var(--papier); box-shadow: var(--elev-1), inset 0 0 0 1px var(--trait); }
+.fiches-page .rafale-points { flex: 1; }
+.fiches-fin { display: grid; justify-items: center; gap: 0.9rem; padding-top: 3.5rem; text-align: center; }
+.fiches-fin h1 { margin: 0; font-size: 1.7rem; letter-spacing: -0.02em; }
+.fiches-fin .doux { margin: 0; max-width: 25rem; line-height: 1.55; text-wrap: pretty; }
+
+/* ——— Toutes les fiches ——— */
+.fiches-liste { list-style: none; margin: 0; padding: 0; }
+.fiches-liste > li { border-top: 1px solid var(--filet); }
+.fiches-liste > li:first-child { border-top: none; }
+.fiches-liste > li > button {
+  display: grid; grid-template-columns: 1fr auto; gap: 0.1rem 0.8rem; align-items: center; width: 100%; padding: 0.75rem 0; border: none; border-radius: 0;
+  background: none; box-shadow: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.fiches-liste > li > button b { font: 700 1.08rem/1.35 var(--serif); }
+.fiches-liste > li > button small { grid-column: 1; font-size: 0.85rem; line-height: 1.4; color: var(--encre-douce); }
+.fiches-liste > li > button i { grid-column: 2; grid-row: 1 / span 2; font-style: normal; font-size: 1.2rem; color: var(--encre-pale); }
+.fiche-corps { display: grid; gap: 0.9rem; padding: 0.2rem 0 1.2rem; }
+.fiche-corps p { margin: 0; }
+
+@media (min-width: 900px) {
+  .fiches-page > * { width: 100%; max-width: 560px; margin-inline: auto; }
+}
+@media (prefers-reduced-motion: reduce) { .fiche, .fiche:not(.ouverte) { animation: none; } }
