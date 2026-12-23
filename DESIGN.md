@@ -369,3 +369,17 @@ Une minute au début de chaque leçon : dix verbes, une intention (« si je… �
 ### Le français du cours devient un exercice (`exercicesCours`, `src/cours.ts`)
 
 Ce qu'il a dit en français pendant le cours enregistré, que le bilan traduit déjà, entre dans les leçons : deux phrases neuves à la fois, pendant trois semaines, avec leur propre part de révisions. Elles ne figurent pas dans le fichier de résultats.
+
+## 27. 箱庭 Le jardin (23/12)
+
+Demande d'Arsène : un très gros travail, poussé plus loin que d'habitude. Le constat : il connaît les règles en lisant, elles ne sortent pas en parlant, et les phrases sans contexte l'ennuient. Le jardin est un petit monde en 3D qui fait **exactement** ce qu'il dit en japonais. La particule fautive ne reçoit pas une croix : 魚が猫を食べる, et le poisson avale le chat.
+
+- **Une scène** : le jardin la rêve (couleurs passées, sans un mot), puis revient à la réalité. Il la dit, elle arrive. Si la phrase est juste mais dit autre chose, c'est cette autre chose qui arrive, avec « Tu as dit ». Si la phrase est fausse, le renard ne comprend pas et demande (誰に？, ん？) : on le pousse à se corriger, la forme juste n'arrive qu'au deuxième essai.
+- **Aides** : un indice, le sens, la phrase. Rien n'est minuté. « C'est dit » envoie, jamais tout seul.
+- **Huit chapitres de six scènes** : て, が・を・に・で, ～に～てほしい, ～ば (la règle posée reste vraie dans le monde), ～はず (deviner ce qui est caché), 開ける・開く, puis la nuit et le mélange. Ensuite, des scènes neuves sans fin, centrées sur ce qui a raté.
+- **Aucune IA, aucun coût, marche hors ligne.** `phrase.ts` découpe et comprend, `monde.ts` applique (déterministe, testé), `defis.ts` compose et juge, `monde3d/` dessine (three.js, chargé seulement à l'ouverture, 163 Ko compressés). Le jugement compare l'état du monde, pas la phrase : toutes les bonnes façons de le dire comptent.
+- **Dans la leçon** : un jour sur deux, à la place de la rafale et sans l'allonger. Sur l'accueil, aucune entrée de plus : il passe par « Pour finir » tant que le premier chapitre n'est pas fini, puis les jours sans jardin. Le jardin libre (`#/jardin`) est aussi dans les outils.
+- **Fautes** : au carnet sous `jardin:<scène>`, avec la règle déjà nommée ; elles nourrissent donc 基本 et le retour. Les temps de parole ne sont pas comptés dans la vitesse des points à 2, 4 et 6 semaines, pour rester comparables.
+- **Ajouter un mot ou un verbe** : `lexique.ts`, puis sa règle dans `monde.ts` et son geste dans `monde3d/scene.ts`. Les tests vérifient que chaque modèle est compris, faisable et jugé juste.
+- Sans WebGL, la leçon garde sa rafale (`webgl.ts`).
+- Vérif : `npm run check:jardin` (téléphone jour et soir, PC). `window.keikoFige` arrête l'horloge de la scène pour les captures.

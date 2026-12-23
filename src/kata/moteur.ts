@@ -1,6 +1,7 @@
 // Le moteur des kata : la liste des exercices, le palier de chaque structure et la
 // composition du 稽古 du jour. DESIGN.md, section 6.
 
+import type { Defi } from '../hakoniwa/defis';
 import type { Tir } from '../katsuyo';
 import type { PhraseRafale } from '../rafale';
 import type { PhraseDictee } from '../ecoute';
@@ -244,7 +245,9 @@ export type Item =
   /** 瞬間作文 Une rafale : des idées déjà sues, à dire en japonais en moins de 3 s chacune (séance du jour). */
   | { type: 'rafale'; phrases: PhraseRafale[]; kihon?: { cible?: string } }
   /** 活用 L'échauffement : des formes à dire sans réfléchir (début de la leçon). */
-  | { type: 'formes'; tirs: Tir[] };
+  | { type: 'formes'; tirs: Tir[] }
+  /** 箱庭 Des scènes à faire arriver en les disant (un jour sur deux, à la place de la rafale). */
+  | { type: 'jardin'; defis: Defi[] };
 
 /** Une structure dont il a besoin maintenant : elle passe devant l'ordre du catalogue. */
 export interface Besoin {

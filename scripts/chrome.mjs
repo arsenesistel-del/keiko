@@ -1,8 +1,10 @@
 // Lance Chromium : celui de Playwright s'il est installé, sinon le Chrome du système (CHROME=…).
 import { chromium } from 'playwright';
 /** Sauf demande, le dossier du cours de la semaine (dossier.ts) reste fermé : il dépend de la date et changerait l'accueil. */
-export async function lancer({ dossier = false } = {}) {
-  const navigateur = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
+export async function lancer({ dossier = false, webgl = false } = {}) {
+  // Sans carte graphique, la 3D du jardin se dessine en logiciel ; ailleurs on la coupe, la leçon garde sa rafale.
+  const args = webgl ? ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : ['--disable-3d-apis'];
+  const navigateur = await chromium.launch({ args, ...(process.env.CHROME ? { executablePath: process.env.CHROME } : {}) });
   const nouveau = navigateur.newContext.bind(navigateur);
   navigateur.newContext = async (options) => {
     const ctx = await nouveau(options);

@@ -1,0 +1,433 @@
+/* 箱庭 Le jardin. La scène prend la largeur, la parole tient en dessous sans défiler sur téléphone. */
+.jardin {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+.jardin .rafale-points li.fait {
+  background: var(--matcha);
+}
+.jardin .rafale-points li.fait.rate {
+  background: var(--sceau);
+  opacity: 0.55;
+}
+
+.jardin-cadre {
+  position: relative;
+  width: calc(100% + 1.6rem);
+  margin: 0 -0.8rem;
+  height: min(46svh, 80vw, 520px);
+}
+.jardin-cadre canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y;
+  cursor: grab;
+  transition: filter 0.5s;
+}
+.jardin-cadre canvas:active {
+  cursor: grabbing;
+}
+/* Le rêve : couleurs passées et bords qui se perdent. */
+.jardin-voile {
+  position: absolute;
+  inset: -2px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.5s;
+  background: radial-gradient(ellipse at 50% 52%, transparent 42%, var(--fond, var(--papier-2)) 74%);
+}
+.en-reve canvas {
+  filter: sepia(0.42) saturate(0.72) brightness(1.06);
+}
+.en-reve .jardin-voile {
+  opacity: 1;
+}
+.jardin-charge {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.3rem;
+  margin: 0;
+  color: var(--encre-pale);
+}
+.jardin-charge span {
+  font: 800 2rem var(--serif);
+  color: var(--sceau);
+}
+
+.jardin-bulles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.jardin-signe,
+.jardin-bulle {
+  position: absolute;
+  left: 0;
+  top: 0;
+  white-space: nowrap;
+}
+.jardin-signe i {
+  display: block;
+  font: 800 1.25rem/1.2 var(--serif);
+  color: var(--sceau);
+  animation: jardin-monte 1.5s ease-out forwards;
+  text-shadow:
+    0 0 4px var(--papier),
+    0 0 4px var(--papier),
+    0 0 2px var(--papier);
+}
+@keyframes jardin-monte {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.6);
+  }
+  18% {
+    opacity: 1;
+    transform: none;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-20px);
+  }
+}
+.jardin-bulle b {
+  position: relative;
+  display: block;
+  margin-bottom: 9px;
+  padding: 0.4rem 0.85rem;
+  border-radius: 1.1rem;
+  background: var(--papier);
+  color: var(--encre);
+  font: 700 1.15rem/1.35 var(--serif);
+  box-shadow:
+    0 0 0 1.5px var(--sceau),
+    0 8px 20px -8px rgba(0, 0, 0, 0.4);
+  animation: jardin-pop 0.32s cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+.jardin-bulle b::after {
+  content: '';
+  position: absolute;
+  left: calc(50% + clamp(-2.5rem, var(--pointe, 0px), 2.5rem) - 5px);
+  bottom: -6.5px;
+  width: 10px;
+  height: 10px;
+  background: var(--papier);
+  border: solid var(--sceau);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+@keyframes jardin-pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.8);
+  }
+}
+
+.jardin-bas {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+.jardin-pret {
+  text-align: center;
+  display: grid;
+  gap: 0.6rem;
+}
+.jardin-pret h2 {
+  margin: 0;
+  font-size: 1.4rem;
+  font-weight: 750;
+  text-wrap: balance;
+}
+.jardin-pret p {
+  margin: 0 auto 0.3rem;
+  max-width: 27rem;
+  line-height: 1.5;
+  color: var(--encre-douce);
+  text-wrap: pretty;
+}
+.jardin-pret .principal,
+.jardin-libre .secondaire.plein-large {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+}
+.jardin-forme {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.1rem 0.7rem;
+  margin: 0;
+}
+.jardin-forme b {
+  font: 800 1.1rem var(--serif);
+  color: var(--sceau);
+}
+.jardin-forme span {
+  color: var(--encre-douce);
+  font-size: 0.95rem;
+}
+
+.jardin-message {
+  padding: 0.65rem 0.9rem;
+  border-radius: var(--r-m);
+  background: var(--papier);
+  box-shadow: var(--elev-1);
+  animation: jardin-pop 0.3s;
+}
+.jardin-message p {
+  margin: 0;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.jardin-message small {
+  color: var(--encre-douce);
+}
+.jardin-message.ton-autre {
+  text-align: center;
+}
+.jardin-message.ton-autre p {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+.jardin-message .jardin-juste {
+  margin-top: 0.3rem;
+  font: 700 1.25rem var(--serif);
+  color: var(--matcha);
+}
+
+.jardin-entendu {
+  margin: 0;
+  min-height: 2.6rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  text-align: center;
+  font-size: 1.3rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.jardin-entendu.vide {
+  color: var(--encre-pale);
+  font-size: 1rem;
+}
+.jardin-boutons {
+  display: flex;
+  gap: 0.6rem;
+}
+.jardin-boutons > button {
+  flex: 1;
+}
+.jardin-clavier {
+  display: flex;
+  gap: 0.6rem;
+}
+.jardin-clavier .champ {
+  flex: 1;
+  min-width: 0;
+}
+.jardin-clavier button {
+  flex: none !important;
+}
+
+.jardin-aides {
+  display: grid;
+  gap: 0.45rem;
+}
+.jardin-aides p {
+  margin: 0;
+  text-align: center;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.jardin-aides ul {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+}
+.jardin-aides li {
+  display: grid;
+  justify-items: center;
+  padding: 0.3rem 0.7rem 0.4rem;
+  border-radius: var(--r-s);
+  background: var(--papier-2);
+}
+.jardin-aides b {
+  font: 700 1.1rem var(--serif);
+}
+.jardin-aides small {
+  font-size: 0.78rem;
+  color: var(--encre-douce);
+}
+.jardin-modele {
+  margin: 0;
+  text-align: center;
+  font: 700 1.3rem/1.6 var(--serif);
+}
+.jardin-modele small {
+  display: block;
+  font: 400 0.82rem/1.4 var(--sans);
+  color: var(--encre-douce);
+}
+
+.jardin-gagne {
+  display: grid;
+  gap: 0.6rem;
+  text-align: center;
+}
+.jardin-gagne p {
+  margin: 0;
+}
+.jardin-phrase {
+  font: 700 1.45rem/1.6 var(--serif);
+  color: var(--matcha);
+  animation: jardin-pop 0.35s cubic-bezier(0.2, 1.4, 0.4, 1);
+  text-wrap: balance;
+}
+.jardin-gagne .petites-actions,
+.jardin-bas .petites-actions {
+  margin: 0;
+  justify-content: center;
+}
+.jardin-bilan .jardin-ecouter {
+  flex: none;
+  width: 2.2rem;
+  height: 2.2rem;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--papier-2);
+  color: inherit;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.jardin-suite {
+  margin-top: 0.4rem;
+}
+.jardin-idees {
+  margin: 0;
+  text-align: center;
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+.jardin-idees b {
+  display: block;
+  font: 600 1rem/1.7 var(--serif);
+  color: var(--encre);
+}
+.jardin-regles {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+}
+.jardin-regles li {
+  padding: 0.45rem 0.8rem;
+  border-left: 3px solid var(--sceau);
+  background: var(--papier);
+  border-radius: 0 var(--r-s) var(--r-s) 0;
+  font-size: 0.92rem;
+}
+.jardin-chapitres {
+  list-style: none;
+  margin: 0.4rem 0 1.5rem;
+  padding: 0;
+}
+.jardin-chapitres button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 0.8rem;
+  align-items: center;
+  width: 100%;
+  padding: 0.8rem 0.2rem;
+  border: none;
+  border-top: 1px solid var(--filet);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.jardin-chapitres button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.jardin-chapitres b {
+  font: 700 1.08rem var(--serif);
+}
+.jardin-chapitres .ici b {
+  color: var(--sceau);
+}
+.jardin-chapitres span {
+  grid-row: 2;
+  font-size: 0.88rem;
+  color: var(--encre-douce);
+}
+.jardin-graines {
+  grid-row: 1 / 3;
+  grid-column: 2;
+  display: flex;
+  gap: 0.28rem;
+}
+.jardin-graines i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--trait);
+}
+.jardin-graines .fleurie {
+  background: var(--matcha);
+}
+
+/* Sur PC, la scène à gauche, la parole à droite. */
+@media (min-width: 960px) {
+  .jardin-page,
+  .keiko:has(> .jardin) {
+    max-width: 1100px;
+  }
+  .jardin {
+    display: grid;
+    grid-template-columns: minmax(0, 1.65fr) minmax(320px, 1fr);
+    gap: 0.6rem 2rem;
+    align-items: center;
+  }
+  .jardin > .rafale-points {
+    grid-column: 1 / -1;
+  }
+  .jardin-cadre {
+    width: 100%;
+    margin: 0;
+    height: min(64svh, 600px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .jardin-bulle b,
+  .jardin-message,
+  .jardin-phrase {
+    animation: none;
+  }
+  .jardin-signe i {
+    animation-duration: 1.5s;
+    animation-timing-function: steps(1);
+  }
+}

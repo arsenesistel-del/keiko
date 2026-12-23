@@ -15,6 +15,10 @@ const faute = (donne: string, correction: string, plus: Partial<Faute> = {}): Fa
 const jour = (j: string) => new Date(`${j}T18:00:00`);
 
 describe('基本', () => {
+  it('au jardin, la règle est déjà nommée par le monde', () => {
+    expect(regleDeLaFaute(faute('猫が来てほしい', '猫に来てほしい', { ex: 'jardin:hoshii.1', categorie: REGLES[2].id }))).toBe(REGLES[2].id);
+  });
+
   it('déplie les façons de le dire, écrites et lues', () => {
     expect(deplier('食[た]べ{た|ました}')).toEqual([
       { ja: '食べた', kana: 'たべた' },

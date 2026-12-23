@@ -248,8 +248,8 @@ export const FORMES: Forme[] = [
 export const FORME = new Map(FORMES.map((f) => [f.id, f]));
 const VERBE = new Map(VERBES.map((x) => [x.id, x]));
 
-const sansLecture = (s: string) => s.replace(/\[[^\]]*\]/g, '');
-const enKana = (s: string) => s.replace(/[一-鿿々]+\[([^\]]*)\]/g, '$1');
+export const sansLecture = (s: string) => s.replace(/\[[^\]]*\]/g, '');
+export const enKana = (s: string) => s.replace(/[一-鿿々]+\[([^\]]*)\]/g, '$1');
 
 /** Un tir de l'échauffement, tel qu'il est gardé avec la séance. */
 export interface Tir {

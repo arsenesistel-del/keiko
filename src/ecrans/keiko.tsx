@@ -40,6 +40,9 @@ import { ChampAuto } from '../ui/champ';
 import { signaler } from '../familier/familier';
 import { FormesItem } from '../ui/formes';
 import { RafaleItem } from '../ui/rafale';
+import { fautesJardin, noterJardin } from '../hakoniwa/defis';
+import { JardinItem } from '../hakoniwa/jardin';
+import { webgl } from '../hakoniwa/webgl';
 import { bilanFormes, noterFormes } from '../katsuyo';
 import { bilanRafale, DELAI_RAFALE } from '../rafale';
 import { cleRegle, noterKihon } from '../kihon';
@@ -74,7 +77,7 @@ const REFLEXE = 3000;
 const reflexe = (ex: Exercice) => (ex.kata.kit ? 2000 : REFLEXE);
 
 const construire = (d: Donnees, focus: string | undefined, encore: boolean, canal: Canal): Item[] =>
-  composerSeance(d, { focus, encore, canal, videos: videosSuivies() });
+  composerSeance(d, { focus, encore, canal, videos: videosSuivies(), jardin: webgl() });
 
 export function Keiko({ donnees, focus, encore, setDonnees, changerJournee, onFin, sauter }: Props) {
   const [mode, setModeBrut] = useState<Canal>(modePrefere);
@@ -163,7 +166,7 @@ export function Keiko({ donnees, focus, encore, setDonnees, changerJournee, onFi
           setMeilleure(0);
         }}
         onFin={onFin}
-        suggestion={focus ? null : suggestionDuJour(new Date(), donnees, donnees.journal[cleJour(new Date())], iaActive())}
+        suggestion={focus ? null : suggestionDuJour(new Date(), donnees, donnees.journal[cleJour(new Date())], iaActive(), webgl())}
       />
     );
 
@@ -294,6 +297,33 @@ export function Keiko({ donnees, focus, encore, setDonnees, changerJournee, onFi
               bonus: bonus ? (j.bonus ?? 0) + 1 : j.bonus,
             }));
             setBilan((x) => ({ exercices: x.exercices + rs.length, justes: x.justes + b.justes, reflexes: x.reflexes + b.reflexes }));
+            setI(i + 1);
+          }}
+        />
+      ) : item.type === 'jardin' ? (
+        <JardinItem
+          key={`${i}-jardin-${mode}`}
+          defis={item.defis}
+          mode={mode}
+          onFait={(rs) => {
+            const cartes = noterJardin(donnees.cartes, rs, new Date());
+            for (const [cle, etat] of Object.entries(cartes)) sauverCarte(cle, etat);
+            const ratees = fautesJardin(rs, new Date());
+            setDonnees((d) => {
+              if (!d) return d;
+              const fautes = [...d.fautes, ...ratees];
+              if (ratees.length) sauverFautes(fautes);
+              return { ...d, fautes, cartes: { ...d.cartes, ...cartes } };
+            });
+            const justes = rs.filter((r) => r.juste).length;
+            changerJournee((j) => ({
+              ...j,
+              scenes: (j.scenes ?? 0) + rs.length,
+              scenesJustes: (j.scenesJustes ?? 0) + justes,
+              dites: (j.dites ?? 0) + (mode === 'oral' ? justes : 0),
+              bonus: bonus ? (j.bonus ?? 0) + 1 : j.bonus,
+            }));
+            setBilan((x) => ({ ...x, exercices: x.exercices + rs.length, justes: x.justes + justes }));
             setI(i + 1);
           }}
         />

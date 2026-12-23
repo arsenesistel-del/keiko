@@ -16,6 +16,7 @@
     "check:kumite": "node scripts/check-kumite.mjs",
     "check:retour": "node scripts/check-retour.mjs",
     "check:formes": "node scripts/check-formes.mjs",
+    "check:jardin": "node scripts/check-jardin.mjs",
     "check:voie": "node scripts/vue-voie.mjs",
     "check:affichage": "node scripts/check-affichage.mjs",
     "check:renard": "node scripts/check-renard.mjs",
@@ -30,12 +31,14 @@
     "kuromoji": "^0.1.2",
     "preact": "^11.3.0",
     "sql.js": "^1.17.0",
+    "three": "^0.188.0",
     "ts-fsrs": "^5.4.2"
   },
   "devDependencies": {
     "@preact/preset-vite": "^2.10.6",
     "@types/kuromoji": "^0.1.3",
     "@types/sql.js": "^1.16.1",
+    "@types/three": "^0.188.0",
     "playwright": "^1.65.2",
     "typescript": "^7.0.2",
     "vite": "^8.4.1",

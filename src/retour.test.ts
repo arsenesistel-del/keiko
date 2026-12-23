@@ -51,6 +51,7 @@ describe('振り返り', () => {
       phrases: [{ id: 'SECRET' }],
       cartes: {
         'kata:hazu.1.0:oral': { fsrs: { reps: 1 }, nets: ['2026-12-20'] },
+        'jardin:ba.1': { fsrs: { reps: 1 }, nets: [] },
         'SECRET:ecrit': { fsrs: {} },
         'kata:riho.SECRET.3.0:oral': { fsrs: {} },
       },
@@ -68,5 +69,6 @@ describe('振り返り', () => {
     expect(t).not.toContain('SECRET');
     expect(t).toContain('exercice');
     expect(t).toContain('hazu.1.0');
+    expect(t).toContain('jardin:ba.1');
   });
 });

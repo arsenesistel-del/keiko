@@ -22,6 +22,7 @@ import { etapeVoie, ETAPES_VOIE } from './voie';
 import { COURS_PAR_SEANCE, exercicesCours } from './cours';
 import { serieFormes, type Tir } from './katsuyo';
 import { composerRafale, type PhraseRafale } from './rafale';
+import { chapitreEnCours, faitsDe, CHAPITRES, serieJardin, type Defi } from './hakoniwa/defis';
 import { regleDeLExercice, serieKihon, type SerieKihon } from './kihon';
 
 // Les exercices pour rester en japonais : connus du moteur dès le départ, pour que leurs révisions reviennent.
@@ -121,6 +122,15 @@ export function avecRafale(items: Item[], phrases: PhraseRafale[], kihon?: { cib
   return res;
 }
 
+/** 箱庭 Un jour sur deux, le jardin prend la place de la rafale : même moment, même durée. */
+export const jourDeJardin = (jour: string) => Math.abs(Math.round(new Date(`${jour}T12:00:00Z`).getTime() / 86400_000)) % 2 === 1;
+export function avecJardin(items: Item[], defis: Defi[]): Item[] {
+  if (items.length < 6 || !defis.length) return items;
+  const res = [...items];
+  res.splice(Math.round((items.length * 2) / 3), 0, { type: 'jardin', defis });
+  return res;
+}
+
 /** Ouvre la leçon sur l'échauffement. */
 export const avecFormes = (items: Item[], tirs: Tir[]): Item[] => (items.length < 6 || !tirs.length ? items : [{ type: 'formes', tirs }, ...items]);
 
@@ -145,7 +155,20 @@ export interface Suggestion {
 }
 
 /** Une seule proposition à côté du 稽古, selon la semaine type : jamais un mur de cases. */
-export function suggestionDuJour(m: Date, d: Pick<Donnees, 'riho'>, j: Journee | undefined, kumite = false): Suggestion | null {
+export function suggestionDuJour(
+  m: Date,
+  d: Pick<Donnees, 'riho'> & { cartes?: Donnees['cartes'] },
+  j: Journee | undefined,
+  kumite = false,
+  /** Le jardin peut s'afficher ici (3D). */
+  jardin = false,
+): Suggestion | null {
+  // 箱庭 : tant que le premier chapitre n'est pas fini, c'est lui qu'on propose ; ensuite, les jours où la leçon n'en a pas.
+  const scene: Suggestion | null =
+    jardin && !j?.scenes
+      ? { route: { nom: 'jardin' }, ja: '箱庭', nom: 'Le jardin', dit: CHAPITRES[chapitreEnCours(d.cartes ?? {})].nom, couleur: 'matcha' }
+      : null;
+  if (scene && faitsDe(d.cartes ?? {}, CHAPITRES[0]) < CHAPITRES[0].defis.length) return scene;
   const jourSemaine = new Date(m.getTime() - 4 * 3600_000).getDay(); // la journée commence à 4 h
   const riho = articleCourant(d.riho);
   // Quand un dossier est prêt pour le cours, sa carte est déjà sur l'accueil : ne pas la doubler.
@@ -184,6 +207,7 @@ export function suggestionDuJour(m: Date, d: Pick<Donnees, 'riho'>, j: Journee |
       dit: `Lire et raconter ${riho!.article.titre}`,
       couleur: 'ai',
     };
+  if (scene && !jourDeJardin(cleJour(m))) return scene;
   // 組手 : l'oral libre, là où mènent les kata (il faut l'IA). Une fois par jour suffit.
   if (kumite && !j?.kumite)
     return {
@@ -218,6 +242,8 @@ export function composerSeance(
     videos?: VideoSuivie[];
     /** Durée de la leçon (réglage) : sa taille et ses nouveaux du jour. */
     duree?: Duree;
+    /** L'appareil sait afficher le jardin en 3D. */
+    jardin?: boolean;
   },
 ): Item[] {
   const maintenant = o.maintenant ?? new Date();
@@ -256,6 +282,9 @@ export function composerSeance(
   // 活用 : la leçon s'ouvre sur une minute de formes, pour se délier la langue.
   const tour = o.encore ? (j?.bonus ?? 0) + 1 : 0;
   const complete = (t: Item[]) => avecFormes(avecVideo(t, passageDuJour(o.videos ?? [])), serieFormes(d, maintenant, tour));
+  // 箱庭 : un jour sur deux (et un bonus sur deux), des scènes à faire arriver.
+  if (o.jardin && (o.encore ? tour % 2 === 1 : jourDeJardin(cleJour(maintenant))))
+    return complete(avecJardin(items, serieJardin(d, maintenant, tour)));
   // 基本 : quand une règle de base lui échappe encore, la rafale du jour la travaille (même place, même durée).
   const kihon = o.encore ? null : serieKihon(d, maintenant);
   if (kihon) return complete(avecRafale(items, phrasesKihon(kihon), { cible: kihon.cible }));
