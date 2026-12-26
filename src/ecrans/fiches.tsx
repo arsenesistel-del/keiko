@@ -13,7 +13,7 @@ import {
 } from '../fiches';
 import { aller, retour } from '../route';
 import type { Donnees } from '../stockage';
-import { TexteJa } from '../ui/furigana';
+import { Ja } from '../ui/ja';
 import { parler, taire } from '../voix';
 import '../fiches.css';
 
@@ -34,26 +34,6 @@ export function LigneFiches({ donnees, maintenant, faite }: { donnees: Donnees; 
       </span>
       <i aria-hidden="true">›</i>
     </button>
-  );
-}
-
-/** Du japonais : la lecture écrite à la main (来[こ]ない) toujours visible, sinon au toucher. */
-function Ja({ children }: { children: string }) {
-  if (!children.includes('[')) return <TexteJa texte={children} mode="toucher" />;
-  return (
-    <span>
-      {children.split(/([一-鿿々]+\[[^\]]*\])/).map((s, i) => {
-        const m = /^(.+)\[(.*)\]$/.exec(s);
-        return m ? (
-          <ruby key={i}>
-            {m[1]}
-            <rt>{m[2]}</rt>
-          </ruby>
-        ) : (
-          s
-        );
-      })}
-    </span>
   );
 }
 

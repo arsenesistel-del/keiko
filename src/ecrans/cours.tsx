@@ -8,6 +8,7 @@ import { chiffres, COURS_MAX, dernierBilan, eleveProbable, voix, type CoursEnreg
 import { bilanDuCours, envoyerCours, iaActive, MESSAGE_COURS, suivreCours, type EchecCours } from '../ia';
 import { aller } from '../route';
 import { dire, sonSceau } from '../sons';
+import { parler } from '../voix';
 import { sauverCours, sauverFautes, type Donnees, type Faute } from '../stockage';
 import { CATEGORIES } from './fautes';
 
@@ -304,6 +305,29 @@ function BilanVue({ b }: { b: NonNullable<CoursEnregistre['bilan']> }) {
           </p>
         )}
       </section>
+
+      {!!b.riho?.length && (
+        <section class="kumite-phrases">
+          <p class="surtitre">Les phrases que Riho t’a données</p>
+          <p class="doux">Elles entrent dans tes leçons, trois neuves par jour, jusqu’à ce qu’elles viennent seules.</p>
+          <ul class="fautes">
+            {b.riho.map((f, i) => (
+              <li key={i}>
+                <p lang="ja" class="faute-correction">
+                  {f.ja}
+                  <button class="lien" onClick={() => parler(f.ja, 'riho')} aria-label="Écouter">
+                    ♪
+                  </button>
+                </p>
+                <p class="faute-explication">{f.fr}</p>
+              </li>
+            ))}
+          </ul>
+          <button class="secondaire" onClick={() => aller({ nom: 'redites' })}>
+            Où j’en suis
+          </button>
+        </section>
+      )}
 
       {b.francais.length > 0 && (
         <section class="kumite-phrases">

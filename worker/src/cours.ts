@@ -114,9 +114,19 @@ export interface BilanCours {
   a_travailler: string;
   vocabulaire: { mot: string; lecture: string; sens: string }[];
   a_preparer: string[];
+  riho: {
+    question: { ja: string; fr: string };
+    ja: string;
+    kana: string;
+    fr: string;
+    aussi: string[];
+    variantes: { ja: string; kana: string; fr: string }[];
+  }[];
 }
 
 const CATEGORIES = ['jointure', 'particule', 'conjugaison', 'registre', 'vocabulaire', 'ordre', 'sens', 'structure', 'prononciation', 'aucune'] as const;
+
+const SCHEMA_PHRASE = { ja: { type: 'string' }, kana: { type: 'string' }, fr: { type: 'string' } } as const;
 
 const SCHEMA_BILAN = {
   type: 'object',
@@ -157,8 +167,25 @@ const SCHEMA_BILAN = {
       },
     },
     a_preparer: { type: 'array', items: { type: 'string' } },
+    riho: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          question: { type: 'object', properties: { ja: { type: 'string' }, fr: { type: 'string' } }, required: ['ja', 'fr'], additionalProperties: false },
+          ...SCHEMA_PHRASE,
+          aussi: { type: 'array', items: { type: 'string' } },
+          variantes: {
+            type: 'array',
+            items: { type: 'object', properties: SCHEMA_PHRASE, required: ['ja', 'kana', 'fr'], additionalProperties: false },
+          },
+        },
+        required: ['question', 'ja', 'kana', 'fr', 'aussi', 'variantes'],
+        additionalProperties: false,
+      },
+    },
   },
-  required: ['resume', 'francais', 'fautes', 'reussites', 'a_travailler', 'vocabulaire', 'a_preparer'],
+  required: ['resume', 'francais', 'fautes', 'reussites', 'a_travailler', 'vocabulaire', 'a_preparer', 'riho'],
   additionalProperties: false,
 } as const;
 
@@ -170,7 +197,8 @@ const consigneBilan = (precedent?: string) => `Tu es professeur de japonais. Voi
 - "reussites" : au plus 3 choses précises qu'il a bien faites (une tournure, une réaction, une phrase longue).
 - "a_travailler" : la seule chose à travailler en priorité, avec un exemple tiré du cours.
 - "vocabulaire" : au plus 10 mots que Riho a employés ou expliqués et qu'il ne semblait pas connaître.
-- "a_preparer" : au plus 3 choses concrètes à préparer pour le prochain cours (une tournure à savoir dire, une réponse à avoir prête).${precedent ? `\n\nAu cours précédent, le point à travailler était : ${precedent}. Dis dans "a_travailler" s'il a progressé là-dessus.` : ''}`;
+- "a_preparer" : au plus 3 choses concrètes à préparer pour le prochain cours (une tournure à savoir dire, une réponse à avoir prête).
+- "riho" : au plus 12 phrases que Riho lui a données pendant le cours : une phrase qu'elle lui a soufflée, reformulée ou fait répéter, et qui resservira à chaque conversation (santé, week-end, projets, goûts). Il les redira de mémoire les jours suivants. "ja" : la phrase, courte (une seule idée), en japonais poli oral ; "kana" : la même en hiragana, nombres compris ; "fr" : ce qu'elle veut dire, en français naturel, à la première personne si c'est lui qui parle ; "question" : la question de Riho à laquelle elle répond ("ja" et "fr"), ou deux textes vides s'il n'y en a pas ; "aussi" : au plus 4 autres façons justes et très proches de la dire (autre particule, autre fin) ; "variantes" : deux phrases avec exactement la même tournure mais une autre idée simple et courante. Ne garde rien de médical, d'intime ou sur une autre personne nommée.${precedent ? `\n\nAu cours précédent, le point à travailler était : ${precedent}. Dis dans "a_travailler" s'il a progressé là-dessus.` : ''}`;
 
 const mmss = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor((ms % 60000) / 1000)).padStart(2, '0')}`;
 
@@ -194,7 +222,7 @@ export async function bilanCours(
 ): Promise<{ bilan: BilanCours; entree: number; sortie: number }> {
   const r = await client.messages.create({
     model: modele,
-    max_tokens: 8000,
+    max_tokens: 14000,
     system: consigneBilan(precedent),
     messages: [{ role: 'user', content: enTexte(tours, eleve) }],
     output_config: { effort: 'low', format: { type: 'json_schema', schema: SCHEMA_BILAN } },
@@ -211,6 +239,7 @@ export async function bilanCours(
       reussites: b.reussites.slice(0, 3),
       vocabulaire: b.vocabulaire.slice(0, 10),
       a_preparer: b.a_preparer.slice(0, 3),
+      riho: (b.riho ?? []).slice(0, 12),
     },
     entree: r.usage.input_tokens,
     sortie: r.usage.output_tokens,

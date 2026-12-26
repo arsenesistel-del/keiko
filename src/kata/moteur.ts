@@ -2,6 +2,7 @@
 // composition du 稽古 du jour. DESIGN.md, section 6.
 
 import type { Defi } from '../hakoniwa/defis';
+import type { ItemRegle } from '../regles';
 import type { Tir } from '../katsuyo';
 import type { PhraseRafale } from '../rafale';
 import type { PhraseDictee } from '../ecoute';
@@ -247,7 +248,11 @@ export type Item =
   /** 活用 L'échauffement : des formes à dire sans réfléchir (début de la leçon). */
   | { type: 'formes'; tirs: Tir[] }
   /** 箱庭 Des scènes à faire arriver en les disant (un jour sur deux, à la place de la rafale). */
-  | { type: 'jardin'; defis: Defi[] };
+  | { type: 'jardin'; defis: Defi[] }
+  /** 決まり La règle de base du jour, et le rappel de celles d'avant (début de la leçon). */
+  | { type: 'regle'; regle: ItemRegle }
+  /** 先生の言葉 Les phrases données par Riho, à redire jusqu'à ce qu'elles viennent seules. */
+  | { type: 'redites'; ids: string[] };
 
 /** Une structure dont il a besoin maintenant : elle passe devant l'ordre du catalogue. */
 export interface Besoin {

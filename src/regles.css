@@ -1,0 +1,100 @@
+/* 決まり La règle du jour et 先生の言葉 les phrases de Riho. S'appuie sur la rafale et l'échauffement. */
+.regle-jour { display: flex; flex-direction: column; gap: 1.1rem; }
+.regle-tete { display: grid; gap: 0.6rem; }
+.regle-tete .surtitre, .regle-etapes { margin: 0; }
+.regle-etapes { list-style: none; display: flex; gap: 0.4rem; padding: 0; }
+.regle-etapes li { flex: 1; padding-top: 0.4rem; border-top: 3px solid var(--trait); font-size: 0.8rem; font-weight: 600; color: var(--encre-douce); }
+.regle-etapes li.fait { border-top-color: var(--matcha); }
+.regle-etapes li.ici { border-top-color: var(--sceau); color: var(--encre); }
+
+.regle-pages, .regle-tri, .regle-toi { display: flex; flex-direction: column; gap: 1rem; }
+.regle-titre h1 { margin: 0 0 0.35rem; font-size: 1.6rem; letter-spacing: -0.02em; line-height: 1.2; text-wrap: balance; }
+.regle-titre p { margin: 0; line-height: 1.55; }
+.regle-page { display: grid; gap: 0.8rem; padding: 1.2rem 1.1rem; border-radius: var(--r-m); background: var(--papier); box-shadow: var(--elev-1); }
+.regle-page h2 { margin: 0; font-size: 1.2rem; line-height: 1.3; text-wrap: balance; }
+.regle-dit { margin: 0; line-height: 1.6; text-wrap: pretty; }
+.regle-lignes { list-style: none; margin: 0; padding: 0; }
+.regle-lignes li { border-top: 1px solid var(--filet); }
+.regle-lignes li:has(small:empty) { border-top-color: transparent; }
+.regle-lignes button {
+  display: grid; grid-template-columns: minmax(0, 8rem) minmax(0, 1fr); gap: 0.8rem; align-items: baseline; width: 100%; min-height: 2.75rem; padding: 0.45rem 0;
+  border: none; border-radius: 0; background: none; box-shadow: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.regle-lignes button:active { opacity: 0.6; }
+.regle-lignes small { font-size: 0.84rem; line-height: 1.35; color: var(--encre-douce); }
+.regle-lignes button > span { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.55rem; font-size: 1.2rem; line-height: 1.7; }
+.regle-lignes i { font-style: normal; font-size: 0.85rem; color: var(--encre-pale); }
+.regle-lignes b { font-weight: 700; }
+.regle-de { color: var(--encre-douce); }
+.regle-lignes.grille { display: grid; grid-template-columns: 1fr 1fr; column-gap: 1.2rem; }
+.regle-lignes.grille li:nth-child(-n + 2) { border-top-color: transparent; }
+.regle-lignes.grille button { grid-template-columns: 1.6rem minmax(0, 1fr); gap: 0.5rem; }
+.regle-lignes.grille small { font-size: 1rem; font-weight: 700; color: var(--sceau); }
+.regle-exemple { margin: 0; display: grid; gap: 0.15rem; font-size: 1.15rem; line-height: 1.6; }
+.regle-exemple small { font-size: 0.9rem; color: var(--encre-douce); }
+.regle-aide { margin: 0; font-size: 0.88rem; color: var(--encre-douce); }
+.regle-note { margin: 0; max-width: 26rem; font-size: 0.92rem; line-height: 1.5; color: var(--encre-douce); }
+.regle-nav { display: flex; gap: 0.6rem; }
+.regle-nav > * { flex: 1; min-height: 3.1rem; }
+.regle-pret .formes-cibles li { max-width: 100%; }
+.regle-pret .formes-cibles b { font-size: 1.2rem; }
+
+.regle-tri { text-align: center; animation: rafale-entre 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.regle-tri .formes-dis { margin: 0; }
+.regle-vu { margin: 0.4rem 0 0.6rem; font-size: 1.6rem; font-weight: 700; line-height: 1.4; text-wrap: balance; }
+.regle-choix { display: grid; gap: 0.6rem; }
+.regle-choix button {
+  min-height: 3.4rem; padding: 0.7rem 1rem; border: none; border-radius: var(--r-m); background: var(--papier); box-shadow: var(--elev-1); color: inherit;
+  font: 600 1.2rem/1.5 var(--sans); cursor: pointer; transition: background 0.18s, opacity 0.18s;
+}
+.regle-choix button.bon { background: color-mix(in srgb, var(--matcha) 24%, var(--papier)); }
+.regle-choix button.mauvais { background: color-mix(in srgb, var(--sceau) 18%, var(--papier)); text-decoration: line-through; text-decoration-color: var(--sceau); }
+.regle-choix button.pale { opacity: 0.45; }
+.regle-pourquoi { display: grid; gap: 0.9rem; }
+.regle-pourquoi p { margin: 0; line-height: 1.55; text-wrap: pretty; }
+
+.regle-toi .formes-dis, .regle-toi h2 { margin: 0; }
+.regle-toi h2 { font-size: 1.35rem; line-height: 1.4; text-wrap: balance; }
+.regle-toi form { display: grid; gap: 0.7rem; }
+.regle-voir { align-self: flex-start; min-height: 2.75rem; padding: 0; border: none; background: none; box-shadow: none; color: var(--sceau); font: 600 0.95rem var(--sans); cursor: pointer; }
+.regle-dite {
+  margin: 0; min-height: 4.6rem; padding: 1rem 1.1rem; border-radius: var(--r-m); background: var(--papier); box-shadow: var(--elev-1); font-size: 1.25rem; line-height: 1.5;
+  display: flex; align-items: center; flex-wrap: wrap; gap: 0.6rem;
+}
+.regle-dite.vide { font-size: 1rem; color: var(--encre-douce); }
+.regle-verdict { display: grid; gap: 0.4rem; padding: 0.9rem 1.1rem; border-radius: var(--r-m); background: color-mix(in srgb, var(--yamabuki, #d9a23a) 16%, var(--papier)); }
+.regle-verdict.juste { background: color-mix(in srgb, var(--matcha) 18%, var(--papier)); }
+.regle-verdict.faux { background: color-mix(in srgb, var(--sceau) 12%, var(--papier)); }
+.regle-verdict p { margin: 0; line-height: 1.55; }
+.regle-correction { font-size: 1.2rem; }
+
+/* La série à voix haute, avec des phrases plus longues qu'un verbe. */
+.formes-sous { margin: 0.25rem 0 0; color: var(--encre-douce); }
+.formes-mot.long { font-size: 1.45rem; line-height: 1.6; text-wrap: balance; }
+.formes-lecture { margin: -0.3rem 0 0; font-size: 1.1rem; color: var(--encre-douce); }
+.est-ecoute .formes-temps { opacity: 0; }
+
+/* .principal prend toute la place libre ailleurs : ici, sa hauteur suffit. */
+.redites-page > .principal { flex: none !important; }
+.redites-page .redites-liste { list-style: none; margin: 0; padding: 0; }
+.redites-page .redites-liste.carte { padding: 0.4rem 1.1rem; }
+.redites-liste li { display: grid; gap: 0.2rem; padding: 0.8rem 0; border-top: 1px solid var(--filet); }
+.redites-liste li:first-child { border-top: none; }
+.redites-liste p { margin: 0; font-size: 1.12rem; line-height: 1.55; }
+.redites-liste small { font-size: 0.9rem; color: var(--encre-douce); }
+.redite-ligne { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.6rem; }
+.redite-pied { display: flex; justify-content: space-between; align-items: center; }
+.redite-retirer { min-height: 2.75rem; padding: 0 0.2rem; border: none; background: none; box-shadow: none; color: var(--encre-douce); font: 500 0.88rem var(--sans); cursor: pointer; }
+
+.regles-ecran .regles-liste { list-style: none; margin: 0; padding: 0.3rem 1.1rem; }
+.regles-liste li { border-top: 1px solid var(--filet); }
+.regles-liste li:first-child { border-top: none; }
+.regles-liste button {
+  display: flex; justify-content: space-between; align-items: center; gap: 1rem; width: 100%; padding: 0.8rem 0; border: none; border-radius: 0; background: none; box-shadow: none;
+  color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.regles-liste button > span:first-child { display: grid; gap: 0.1rem; }
+.regles-liste b { font-weight: 650; }
+.regles-liste small { font-size: 0.88rem; color: var(--encre-douce); }
+.regles-liste .regles-attente { white-space: nowrap; }
+.retour-oral { display: grid; gap: 0.6rem; }

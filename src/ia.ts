@@ -1,6 +1,7 @@
 // Le lien avec le serveur de Keiko (worker/) : phrase secrète, jugement des réponses libres
 // par l'IA, sauvegarde partagée entre le téléphone et l'ordinateur.
 
+import type { Phrase3 } from './redites';
 import type { Exercice } from './kata/moteur';
 import { normaliser } from './kana';
 
@@ -323,6 +324,8 @@ export interface BilanCoursIA {
   a_travailler: string;
   vocabulaire: { mot: string; lecture: string; sens: string }[];
   a_preparer: string[];
+  /** 先生の言葉 Les phrases que Riho lui a données, à redire dans les leçons (absent des bilans d'avant le 26/12). */
+  riho?: { question: { ja: string; fr: string }; ja: string; kana: string; fr: string; aussi: string[]; variantes: Phrase3[] }[];
 }
 export type EchecCours = Echec | 'sans-transcription' | 'trop-gros' | 'transcription';
 export const MESSAGE_COURS: Record<EchecCours, string> = {

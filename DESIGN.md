@@ -397,3 +397,17 @@ Demande d'Arsène, après une leçon bien plus dure que les autres : « des peti
 - **Pas un second Anki** : jamais de vocabulaire, seulement des règles.
 - **Une seule ligne sur l'accueil**, dans la carte de la leçon, et seulement s'il y a quelque chose à relire. Toutes les fiches, en aide-mémoire : Carnet, sous les fautes, et « Ton retour » (`#/fiches/toutes`).
 - Vérif : `npm run check:fiches`.
+
+## 29. 決まり La règle du jour et 先生の言葉 Les phrases de Riho (26/12)
+
+Demande d'Arsène après un cours enregistré : il lit et comprend bien, mais parle au feeling, sans jamais avoir posé les règles, et ne garde rien des phrases que sa professeure lui donne. Il veut ritualiser certaines tournures, quitte à allonger la leçon.
+
+- **決まり** (`src/regles-cours.ts` le contenu, `src/regles.ts` la progression, `src/ui/regle.tsx`) : douze règles écrites à la main, une neuve par jour, en tête de la leçon. Quatre temps, environ cinq minutes : comprendre (deux ou trois pages qu'on touche pour les entendre), vérifier du doigt (le pourquoi à chaque fois), dire (huit questions, la suivante arrive dès que c'est juste, une ratée revient à la fin), puis deux phrases vraies sur sa vie. L'IA y juge le japonais, jamais le contenu ; sans elle, on compare avec l'exemple.
+- **Rappel** : les jours suivants, deux questions par règle (quatre au plus avec une règle neuve, six ensuite), jusqu'à trois jours justes, avec au moins une réponse partie en moins de quatre secondes. Le jour de la découverte ne compte pas. Clé `regle:<id>`.
+- **Dosage** : la règle neuve prend la place de l'échauffement 活用, qui revient quand les douze sont ouvertes. Une règle par leçon, comptée en règles et non en dates : un jour sauté ne fait rien perdre. Jamais en bonus. Le moteur (section 21) n'est pas touché. Simulé dans les tests : tout tient en moins de trois semaines si tout est réussi, et une règle qui coince n'arrête pas les autres. La leçon normale passe d'environ 14 à 20 minutes.
+- **Les nombres** : le micro écrit 6日 même pour une mauvaise lecture. Keiko ne peut donc pas juger la lecture : elle l'affiche et la fait entendre après chaque réponse, et le dit.
+- **先生の言葉** (`src/redites.ts`, `src/ui/redites.tsx`, `#/redites`) : au tiers de la leçon, sept phrases au plus, dont trois neuves au plus. Une neuve s'écoute et se redit avec le texte, puis de mémoire en fin de série. Quand Riho avait posé une question, sa voix la repose. Après un premier jour réussi, on demande la même tournure avec une autre idée : c'est la tournure qu'on veut automatique, pas la phrase. Écarts d'un puis deux jours ; trois jours réussis, elle vient seule, puis une vérification quatorze jours plus tard. Une phrase dite autrement est relue par l'IA à la fin. Clé `redite:<id>`.
+- **D'où elles viennent** : du bilan d'un cours enregistré (champ `riho`, douze au plus), ou d'un lien fait par `scripts/paquet.mjs` à partir d'un fichier gardé hors du dépôt. Le contenu est dans l'adresse, après le # : l’ouvrir ne l’envoie à aucun serveur. Une fois ajoutées, elles suivent la synchro entre ses appareils, comme le reste. Aucune phrase de cours dans ce dépôt ni dans les résultats exportés.
+- `SerieOrale` (`src/ui/serie-orale.tsx`) est la série à voix haute commune à 活用, 決まり et 先生の言葉.
+- Accès : « Ton retour », « Ce que tu rends automatique ». Aucune entrée de plus sur l'accueil.
+- Vérif : `npm run check:regles`.

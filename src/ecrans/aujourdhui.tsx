@@ -29,6 +29,7 @@ import { etapeAAnnoncer, PassageVoie } from '../ui/passage-voie';
 import { etapeVoie, ETAPES_VOIE, mesurer, preuves } from '../voie';
 import { CartePreuve, LigneCritere } from './voie';
 import { CarteRetour } from './retour';
+import { COURS_REGLE } from '../regles';
 import { LigneFiches } from './fiches';
 
 /** Où il en est sur la voie : ce qui reste avant la prochaine étape, et une preuve par jour. */
@@ -218,6 +219,8 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
   const defi = useMemo(() => defiDeLaSemaine(donnees.journal, maintenant), [donnees.journal, maintenant]);
   const passageVideo = items.some((i) => i.type === 'video');
   const jardin = items.some((i) => i.type === 'jardin');
+  const regle = items.flatMap((i) => (i.type === 'regle' ? [i.regle] : []))[0];
+  const redites = items.some((i) => i.type === 'redites');
   const suggestion = suggestionDuJour(maintenant, donnees, j, iaActive(), webgl());
   const exercices = items.filter((i) => i.type === 'ex');
   const presentes = items.flatMap((i) => (i.type === 'intro' ? [i.kata] : []));
@@ -264,7 +267,8 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
   const taux = j?.cartes ? Math.round((j.justes / j.cartes) * 100) : 0;
 
   const katas = [...new Map(exercices.flatMap((i) => (i.type === 'ex' ? [[i.ex.kata.etiquette ?? i.ex.kata.ja, i.ex.kata] as const] : []))).values()];
-  const minutes = Math.max(3, Math.round(etapes * 0.8));
+  // Une règle à apprendre prend cinq minutes, les phrases de Riho deux : bien plus qu'un exercice.
+  const minutes = Math.max(3, Math.round(etapes * 0.8 + (regle ? (regle.id ? 4.2 : 0.7) : 0) + (redites ? 1.4 : 0)));
 
   return (
     <main class="page aujourdhui">
@@ -352,16 +356,27 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
                 )}
               </p>
               <ul class="menu-lecon">
+                {regle && (
+                  <li class={regle.id ? 'neuf' : ''}>
+                    <span>{regle.id ? COURS_REGLE.get(regle.id)?.nom : 'Les règles d’avant'}</span>
+                    {regle.id && <small>règle du jour</small>}
+                  </li>
+                )}
+                {redites && (
+                  <li>
+                    <span>Les phrases de Riho</span>
+                  </li>
+                )}
                 {[...katas]
                   .sort((x, y) => Number(presentes.some((p) => p.id === y.id)) - Number(presentes.some((p) => p.id === x.id)))
-                  .slice(0, 5)
+                  .slice(0, regle ? 4 : 5)
                   .map((k) => (
                     <li key={k.id + (k.etiquette ?? '')} data-famille={k.famille} class={presentes.some((p) => p.id === k.id) ? 'neuf' : ''}>
                       <span lang="ja">{k.etiquette ?? k.ja}</span>
                       {presentes.some((p) => p.id === k.id) && <small>nouveau</small>}
                     </li>
                   ))}
-                {katas.length > 5 && <li class="reste">+{katas.length - 5}</li>}
+                {katas.length > (regle ? 4 : 5) && <li class="reste">+{katas.length - (regle ? 4 : 5)}</li>}
                 {jardin && (
                   <li>
                     <span>Le jardin</span>

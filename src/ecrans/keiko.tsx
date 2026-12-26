@@ -39,6 +39,10 @@ import { GainForce, Promotion } from '../ui/rang';
 import { ChampAuto } from '../ui/champ';
 import { signaler } from '../familier/familier';
 import { FormesItem } from '../ui/formes';
+import { RegleItem } from '../ui/regle';
+import { ReditesItem } from '../ui/redites';
+import { noterRegles } from '../regles';
+import { noterRedites, toutesRedites } from '../redites';
 import { RafaleItem } from '../ui/rafale';
 import { fautesJardin, noterJardin } from '../hakoniwa/defis';
 import { JardinItem } from '../hakoniwa/jardin';
@@ -300,6 +304,47 @@ export function Keiko({ donnees, focus, encore, setDonnees, changerJournee, onFi
               bonus: bonus ? (j.bonus ?? 0) + 1 : j.bonus,
             }));
             setBilan((x) => ({ exercices: x.exercices + rs.length, justes: x.justes + b.justes, reflexes: x.reflexes + b.reflexes }));
+            setI(i + 1);
+          }}
+        />
+      ) : item.type === 'regle' ? (
+        <RegleItem
+          key={`${i}-regle-${mode}`}
+          item={item.regle}
+          mode={mode}
+          onFait={(rs) => {
+            const cartes = noterRegles(donnees.cartes, item.regle, rs, new Date());
+            for (const [cle, etat] of Object.entries(cartes)) sauverCarte(cle, etat);
+            setDonnees((d) => d && { ...d, cartes: { ...d.cartes, ...cartes } });
+            const justes = rs.filter((r) => r.juste).length;
+            changerJournee((j) => ({
+              ...j,
+              regles: (j.regles ?? 0) + rs.length,
+              reglesJustes: (j.reglesJustes ?? 0) + justes,
+              dites: (j.dites ?? 0) + (mode === 'oral' ? rs.filter((r) => r.dit).length : 0),
+            }));
+            setBilan((x) => ({ ...x, exercices: x.exercices + rs.length, justes: x.justes + justes }));
+            setI(i + 1);
+          }}
+        />
+      ) : item.type === 'redites' ? (
+        <ReditesItem
+          key={`${i}-redites-${mode}`}
+          phrases={toutesRedites(donnees).filter((r) => item.ids.includes(r.id))}
+          cartes={donnees.cartes}
+          mode={mode}
+          onFait={(rs) => {
+            const cartes = noterRedites(donnees.cartes, rs, new Date());
+            for (const [cle, etat] of Object.entries(cartes)) sauverCarte(cle, etat);
+            setDonnees((d) => d && { ...d, cartes: { ...d.cartes, ...cartes } });
+            const justes = rs.filter((r) => r.juste).length;
+            changerJournee((j) => ({
+              ...j,
+              redites: (j.redites ?? 0) + rs.length,
+              reditesJustes: (j.reditesJustes ?? 0) + justes,
+              dites: (j.dites ?? 0) + (mode === 'oral' ? justes : 0),
+            }));
+            setBilan((x) => ({ ...x, exercices: x.exercices + rs.length, justes: x.justes + justes }));
             setI(i + 1);
           }}
         />

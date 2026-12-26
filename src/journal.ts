@@ -40,6 +40,12 @@ export interface Journee {
   formes?: number;
   formesJustes?: number;
   formesReflexes?: number;
+  /** 決まり Questions de règles dites (règle du jour et rappels), et justes. */
+  regles?: number;
+  reglesJustes?: number;
+  /** 先生の言葉 Phrases de Riho redites de mémoire, et justes. */
+  redites?: number;
+  reditesJustes?: number;
   /** 箱庭 Scènes jouées, et dites sans voir la phrase. */
   scenes?: number;
   scenesJustes?: number;
