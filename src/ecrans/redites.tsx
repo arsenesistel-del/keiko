@@ -64,7 +64,7 @@ export function ReditesEcran({ paquet, donnees, setDonnees, onChange }: Props) {
             {!recues.length
               ? 'Il manque un morceau. Demande à Claude de te le redonner.'
               : nouvelles.length
-                ? `Ton cours du ${jourDe(recues[0].le)}. Keiko t’en apprend ${NEUVES_PAR_LECON} par leçon, puis te les redemande les jours suivants. Elles restent sur tes appareils.`
+                ? `Ton cours du ${jourDe(recues[0].le)}. Keiko t’en apprend ${NEUVES_PAR_LECON} par leçon, puis te les redemande les jours suivants.`
                 : 'Ces phrases sont déjà dans tes leçons.'}
           </p>
         </section>
