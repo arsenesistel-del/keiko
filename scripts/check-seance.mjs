@@ -2,7 +2,7 @@
 // CHROME=/opt/pw-browsers/chromium node scripts/check-seance.mjs  (après npm run build)
 import { mkdir } from 'node:fs/promises';
 import { preview } from 'vite';
-import { lancer, passerFormes } from './chrome.mjs';
+import { lancer, passerRafale } from './chrome.mjs';
 
 const serveur = await preview({ preview: { port: 4175, strictPort: true } });
 const base = 'http://localhost:4175/';
@@ -27,9 +27,9 @@ const taille = { width: 390, height: 844 };
   const annonce = await page.textContent('.heros-duree');
   const annonces = Number(annonce.match(/(\d+) exercices/)?.[1]);
   await page.click('.lancer');
-  await page.waitForSelector('.formes-pret');
+  await page.waitForSelector('.formes-pret, .regle-jour, .regle-pret');
   // L'échauffement est la première étape de la leçon.
-  await passerFormes(page);
+  await passerRafale(page);
   await page.click("text=C'est parti");
   const compte = async () => (await page.textContent('.barre .compte'))?.trim();
   await page.waitForSelector('.champ');
@@ -139,8 +139,8 @@ for (const ambiance of ['jour', 'soir']) {
   await page.click('.fermer');
   await page.goto(`${base}?ambiance=${ambiance}#/keiko`, { waitUntil: 'networkidle' });
   await page.reload({ waitUntil: 'networkidle' });
-  await page.waitForSelector('.formes-pret');
-  await passerFormes(page);
+  await page.waitForSelector('.formes-pret, .regle-jour, .regle-pret');
+  await passerRafale(page);
   let raison = null;
   for (let k = 0; k < 8 && !raison; k++) {
     await page.waitForSelector('.presentation, .champ');

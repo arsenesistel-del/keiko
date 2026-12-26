@@ -21,6 +21,8 @@ import { EXERCICES_RANDORI, exercicesRandori } from './randori';
 import { etapeVoie, ETAPES_VOIE } from './voie';
 import { COURS_PAR_SEANCE, exercicesCours } from './cours';
 import { serieFormes, type Tir } from './katsuyo';
+import { regleDuJour, type ItemRegle } from './regles';
+import { serieRedites } from './redites';
 import { composerRafale, type PhraseRafale } from './rafale';
 import { chapitreEnCours, faitsDe, CHAPITRES, serieJardin, type Defi } from './hakoniwa/defis';
 import { regleDeLExercice, serieKihon, type SerieKihon } from './kihon';
@@ -154,6 +156,20 @@ export function rattraperJardin(file: Item[], i: number, d: Donnees, maintenant:
 
 /** Ouvre la leçon sur l'échauffement. */
 export const avecFormes = (items: Item[], tirs: Tir[]): Item[] => (items.length < 6 || !tirs.length ? items : [{ type: 'formes', tirs }, ...items]);
+
+/** 決まり Ouvre la leçon sur la règle du jour. */
+export const avecRegle = (items: Item[], regle: ItemRegle | null): Item[] => (items.length < 6 || !regle ? items : [{ type: 'regle', regle }, ...items]);
+
+/** 先生の言葉 Glisse les phrases de Riho au tiers de la leçon. */
+export function avecRedites(items: Item[], ids: string[]): Item[] {
+  if (items.length < 6 || !ids.length) return items;
+  const res = [...items];
+  // Jamais entre la présentation d'une structure et son premier exercice.
+  let pos = Math.round(items.length / 3);
+  while (pos > 0 && items[pos - 1].type === 'intro') pos--;
+  res.splice(pos, 0, { type: 'redites', ids });
+  return res;
+}
 
 /** 基本 La série sur les bases, dite comme une rafale. */
 export const phrasesKihon = (s: SerieKihon): PhraseRafale[] =>
@@ -302,7 +318,13 @@ export function composerSeance(
   if (o.focus || o.ecoute === false) return items;
   // 活用 : la leçon s'ouvre sur une minute de formes, pour se délier la langue.
   const tour = o.encore ? (j?.bonus ?? 0) + 1 : 0;
-  const complete = (t: Item[]) => avecFormes(avecVideo(t, passageDuJour(o.videos ?? [])), serieFormes(d, maintenant, tour));
+  // 決まり, 先生の言葉 : une fois par jour, jamais en bonus. Le jour où une règle s'apprend, elle prend la place de l'échauffement.
+  const regle = o.encore || j?.lecon ? null : regleDuJour(d, maintenant);
+  const redites = o.encore || j?.lecon ? [] : serieRedites(d, maintenant).map((r) => r.id);
+  const complete = (t: Item[]) => {
+    const corps = avecRedites(avecVideo(t, passageDuJour(o.videos ?? [])), redites);
+    return avecRegle(regle?.id ? corps : avecFormes(corps, serieFormes(d, maintenant, tour)), regle);
+  };
   // 箱庭 : un jour sur deux (et un bonus sur deux), des scènes à faire arriver.
   if (o.jardin && (o.encore ? tour % 2 === 1 : jardinDu(d.journal, maintenant))) return complete(avecJardin(items, serieJardin(d, maintenant, tour)));
   // 基本 : quand une règle de base lui échappe encore, la rafale du jour la travaille (même place, même durée).

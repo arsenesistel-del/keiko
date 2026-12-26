@@ -32,9 +32,50 @@ export async function passerFormes(page) {
   return true;
 }
 
-/** Passe la rafale 瞬間作文 (ou l'échauffement) si la leçon y est : chaque idée est sautée, puis le bilan. */
+/** Passe une série à voix haute : chaque réponse est montrée, puis on enchaîne, jusqu'à l'écran `fin`. */
+export async function passerSerie(page, fin) {
+  for (;;) {
+    await page.waitForSelector(`.formes-tir.est-tir, .formes-tir.est-ecoute, ${fin}`);
+    if (await page.$(fin)) return;
+    await page.click('.formes-tir .plein-large');
+    await page.waitForTimeout(30);
+    if (await page.$('.formes-tir.est-rate')) await page.click('.formes-tir .plein-large');
+    await page.waitForSelector('.formes-tir.est-rate', { state: 'detached' });
+  }
+}
+
+/** Passe la règle du jour 決まり : les pages, le tri (premier choix), la série, puis « Passer ». */
+export async function passerRegle(page) {
+  if (!(await page.$('.regle-jour, .regle-pret'))) return false;
+  if (!(await page.$('.regle-jour'))) {
+    await page.click('.regle-pret .principal');
+    await passerSerie(page, '.regle-jour, .regle-bilan');
+  }
+  while (await page.$('.regle-pages')) {
+    await page.click('.regle-nav .principal');
+    await page.waitForTimeout(30);
+  }
+  while (await page.$('.regle-tri')) {
+    await page.click('.regle-choix button');
+    await page.click('.regle-pourquoi .principal');
+    await page.waitForTimeout(30);
+  }
+  if (await page.$('.regle-pret')) {
+    await page.click('.regle-pret .principal');
+    await passerSerie(page, '.regle-toi');
+  }
+  while (await page.$('.regle-toi')) {
+    await page.click('.regle-toi .petites-actions button');
+    await page.waitForTimeout(30);
+  }
+  await page.click('.regle-bilan > .principal');
+  await page.waitForSelector('.regle-bilan', { state: 'detached' });
+  return true;
+}
+
+/** Passe la rafale 瞬間作文 (ou la règle du jour, ou l'échauffement) si la leçon y est : chaque idée est sautée, puis le bilan. */
 export async function passerRafale(page) {
-  if (await passerFormes(page)) return true;
+  if ((await passerRegle(page)) || (await passerFormes(page))) return true;
   if (!(await page.$('.rafale-pret'))) return false;
   await page.click('.rafale-pret .principal');
   while (!(await page.$('.rafale-bilan'))) {

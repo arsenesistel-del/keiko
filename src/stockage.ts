@@ -7,6 +7,7 @@ import type { SuiviArticle } from './riho';
 import type { EpisodeSaga } from './saga';
 import type { RoundKumite } from './kumite';
 import type { CoursEnregistre } from './cours';
+import type { Redite } from './redites';
 import type { EtatCarte } from './srs';
 
 const BASE = 'keiko';
@@ -70,6 +71,8 @@ export interface Donnees {
   kumite: RoundKumite[];
   /** Les cours de Riho enregistrés, transcrits et audités. */
   cours: CoursEnregistre[];
+  /** 先生の言葉 Les phrases de Riho ajoutées par un lien (celles des cours enregistrés viennent de leur bilan), et celles qu'il a retirées. */
+  redites?: Redite[];
 }
 
 /** Une faute au carnet : ce qui a été répondu, et ce qu'il fallait. */
@@ -107,6 +110,7 @@ export async function charger(): Promise<Donnees> {
     saga: (reglages.saga as EpisodeSaga[] | undefined) ?? [],
     kumite: (reglages.kumite as RoundKumite[] | undefined) ?? [],
     cours: (reglages.cours as CoursEnregistre[] | undefined) ?? [],
+    redites: (reglages.redites as Redite[] | undefined) ?? [],
   };
 }
 
@@ -124,8 +128,9 @@ export const sauverRiho = (r: SuiviArticle[]) => ecrire('reglages', [['riho', r]
 export const sauverSaga = (s: EpisodeSaga[]) => ecrire('reglages', [['saga', s]]);
 export const sauverKumite = (k: RoundKumite[]) => ecrire('reglages', [['kumite', k]]);
 export const sauverCours = (c: CoursEnregistre[]) => ecrire('reglages', [['cours', c]]);
+export const sauverRedites = (r: Redite[]) => ecrire('reglages', [['redites', r]]);
 /** Après une synchro : cartes, journées, fautes et articles fusionnés. */
-export const sauverTout = async (d: Pick<Donnees, 'cartes' | 'journal' | 'fautes' | 'riho' | 'saga'> & { kumite?: RoundKumite[]; cours?: CoursEnregistre[] }) => {
+export const sauverTout = async (d: Pick<Donnees, 'cartes' | 'journal' | 'fautes' | 'riho' | 'saga'> & { kumite?: RoundKumite[]; cours?: CoursEnregistre[]; redites?: Redite[] }) => {
   await ecrire('cartes', Object.entries(d.cartes));
   await ecrire('journal', Object.entries(d.journal));
   await sauverFautes(d.fautes);
@@ -133,4 +138,5 @@ export const sauverTout = async (d: Pick<Donnees, 'cartes' | 'journal' | 'fautes
   await sauverSaga(d.saga);
   if (d.kumite) await sauverKumite(d.kumite);
   if (d.cours) await sauverCours(d.cours);
+  if (d.redites) await sauverRedites(d.redites);
 };

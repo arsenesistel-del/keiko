@@ -8,6 +8,9 @@ import { etatFormes, JOURS_FORME } from '../katsuyo';
 import { JOURS_POUR_TENIR, REGLES, type EtatRegle } from '../kihon';
 import { exporter, faireRetour, jalonAAnnoncer, jalons, joursEntre, lireJalon, photo, s, verdict, type Jalon, type Photo } from '../retour';
 import { aller, retour } from '../route';
+import { cleRedite, toutesRedites, vientSeule } from '../redites';
+import { etatCours } from '../regles';
+import { COURS_REGLES } from '../regles-cours';
 import type { Donnees } from '../stockage';
 import { cleJour } from '../temps';
 import '../retour.css';
@@ -348,6 +351,8 @@ function Acces({ donnees }: { donnees: Donnees }) {
 export function RetourEcran({ donnees, maintenant }: { donnees: Donnees; maintenant: Date }) {
   const r = useMemo(() => faireRetour(donnees, maintenant), [donnees.cartes, donnees.journal, donnees.fautes]);
   const points = jalons(donnees, maintenant);
+  const redites = toutesRedites(donnees);
+  const seules = redites.filter((x) => vientSeule(donnees.cartes[cleRedite(x.id)])).length;
   const dernier = points.filter((p) => p.passe).pop();
   useEffect(() => {
     if (dernier) lireJalon(dernier.semaines);
@@ -395,6 +400,15 @@ export function RetourEcran({ donnees, maintenant }: { donnees: Donnees; mainten
           </button>
         </section>
       )}
+      <section class="carte retour-oral">
+        <h2 class="voie-titre">Ce que tu rends automatique</h2>
+        <button class="secondaire plein-large" onClick={() => aller({ nom: 'regles' })}>
+          Une règle par jour · {etatCours(donnees.cartes).filter((e) => e.etat !== 'neuve').length} / {COURS_REGLES.length}
+        </button>
+        <button class="secondaire plein-large" onClick={() => aller({ nom: 'redites' })}>
+          Les phrases de Riho{redites.length ? ` · ${seules} / ${redites.length}` : ''}
+        </button>
+      </section>
       <section class="carte">
         <h2 class="voie-titre">Tes douze formes</h2>
         <p class="doux">

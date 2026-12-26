@@ -32,6 +32,8 @@ import { exercicesEpisode } from './saga';
 import { exercicesRihoTous } from './seance';
 import { exercicesDuCours } from './cours';
 import { bilanFormes, noterFormes } from './katsuyo';
+import { ReditesEcran } from './ecrans/redites';
+import { ReglesEcran } from './ecrans/regles';
 import { FormesEcran } from './ecrans/formes';
 import { FichesEcran } from './ecrans/fiches';
 import { cleFiche, noterFiche } from './fiches';
@@ -78,7 +80,7 @@ export function App() {
   useEffect(() => {
     const id = setInterval(() => setMaintenant(new Date()), 60_000);
     charger().then(setDonnees, () =>
-      setDonnees({ phrases: [], cartes: {}, journal: {}, ecrites: [], fautes: [], riho: [], saga: [], kumite: [], cours: [] }),
+      setDonnees({ phrases: [], cartes: {}, journal: {}, ecrites: [], fautes: [], riho: [], saga: [], kumite: [], cours: [], redites: [] }),
     );
     return () => clearInterval(id);
   }, []);
@@ -273,6 +275,17 @@ export function App() {
               dites: (j.dites ?? 0) + rs.filter((r) => r.dit).length,
             }));
           }}
+        />
+      );
+    if (route.nom === 'regles') return <ReglesEcran key={route.id ?? 'toutes'} id={route.id} donnees={donnees} />;
+    if (route.nom === 'redites')
+      return (
+        <ReditesEcran
+          key={route.paquet ?? 'toutes'}
+          paquet={route.paquet}
+          donnees={donnees}
+          setDonnees={setDonnees}
+          onChange={() => setTimeout(lancerSynchro, 0)}
         />
       );
     if (route.nom === 'fiches')

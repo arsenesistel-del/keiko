@@ -9,6 +9,7 @@ import { fusionnerRiho, type SuiviArticle } from './riho';
 import { fusionnerSaga, type EpisodeSaga } from './saga';
 import { fusionnerKumite, type RoundKumite } from './kumite';
 import { fusionnerCours, type CoursEnregistre } from './cours';
+import { fusionnerRedites, type Redite } from './redites';
 import type { EtatCarte } from './srs';
 import { FAUTES_MAX, type Donnees, type Faute } from './stockage';
 
@@ -22,6 +23,7 @@ export interface Sauvegarde {
   saga?: EpisodeSaga[];
   kumite?: RoundKumite[];
   cours?: CoursEnregistre[];
+  redites?: Redite[];
 }
 
 const derniere = (c: EtatCarte) => c.fsrs?.last_review ?? '';
@@ -75,6 +77,10 @@ export function fusionnerJournal(a: Record<string, Journee>, b: Record<string, J
       formes: Math.max(m.formes ?? 0, j.formes ?? 0) || undefined,
       formesJustes: Math.max(m.formesJustes ?? 0, j.formesJustes ?? 0) || undefined,
       formesReflexes: Math.max(m.formesReflexes ?? 0, j.formesReflexes ?? 0) || undefined,
+      regles: Math.max(m.regles ?? 0, j.regles ?? 0) || undefined,
+      reglesJustes: Math.max(m.reglesJustes ?? 0, j.reglesJustes ?? 0) || undefined,
+      redites: Math.max(m.redites ?? 0, j.redites ?? 0) || undefined,
+      reditesJustes: Math.max(m.reditesJustes ?? 0, j.reditesJustes ?? 0) || undefined,
       scenes: Math.max(m.scenes ?? 0, j.scenes ?? 0) || undefined,
       scenesJustes: Math.max(m.scenesJustes ?? 0, j.scenesJustes ?? 0) || undefined,
       recits: Math.max(m.recits ?? 0, j.recits ?? 0) || undefined,
@@ -101,12 +107,12 @@ export function fusionnerFautes(a: Faute[], b: Faute[]): Faute[] {
   return [...vues.values()].sort((x, y) => x.le.localeCompare(y.le)).slice(-FAUTES_MAX);
 }
 
-type Partage = Pick<Donnees, 'cartes' | 'journal' | 'fautes' | 'riho' | 'saga'> & { kumite?: RoundKumite[]; cours?: CoursEnregistre[] };
+type Partage = Pick<Donnees, 'cartes' | 'journal' | 'fautes' | 'riho' | 'saga'> & { kumite?: RoundKumite[]; cours?: CoursEnregistre[]; redites?: Redite[] };
 
 export function fusionner(
   local: Partage,
   distant:
-    | (Omit<Partage, 'riho' | 'saga'> & { riho?: SuiviArticle[]; saga?: EpisodeSaga[]; kumite?: RoundKumite[]; cours?: CoursEnregistre[] })
+    | (Omit<Partage, 'riho' | 'saga'> & { riho?: SuiviArticle[]; saga?: EpisodeSaga[]; kumite?: RoundKumite[]; cours?: CoursEnregistre[]; redites?: Redite[] })
     | null,
 ): Partage {
   if (!distant) return local;
@@ -118,6 +124,7 @@ export function fusionner(
     saga: fusionnerSaga(local.saga ?? [], distant.saga ?? []),
     kumite: fusionnerKumite(local.kumite ?? [], distant.kumite ?? []),
     cours: fusionnerCours(local.cours ?? [], distant.cours ?? []),
+    redites: fusionnerRedites(local.redites ?? [], distant.redites ?? []),
   };
 }
 

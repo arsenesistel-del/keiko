@@ -90,7 +90,7 @@ export const dernierBilan = (cs: CoursEnregistre[], avant?: string) => [...cs].r
 const JOURS_COURS = 21;
 export const COURS_PAR_SEANCE = 2;
 
-const pseudoCours: Kata = {
+export const pseudoCours: Kata = {
   id: 'cours',
   ja: '録',
   famille: 'nuancer',

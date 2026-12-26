@@ -28,6 +28,10 @@ export type Route =
   | { nom: 'retour' }
   /** 活用 L'échauffement des formes, tout seul. */
   | { nom: 'formes' }
+  /** 先生の言葉 Les phrases de Riho ; avec un paquet, celles d'un lien à ajouter. */
+  | { nom: 'redites'; paquet?: string }
+  /** 決まり Les douze règles, à relire ; ou une seule. */
+  | { nom: 'regles'; id?: string }
   /** 覚え書き Les fiches mémo : la pile du jour, ou toutes. */
   | { nom: 'fiches'; toutes?: boolean }
   /** 箱庭 Le jardin : l'histoire, et la parole libre. */
@@ -70,6 +74,10 @@ export function lire(hash: string): Route {
     case 'cours':
     case 'recit':
       return { nom: a };
+    case 'redites':
+      return { nom: a, paquet: b || undefined };
+    case 'regles':
+      return { nom: a, id: b || undefined };
     case 'fiches':
       return b === 'toutes' ? { nom: 'fiches', toutes: true } : { nom: 'fiches' };
     case 'es':
@@ -106,6 +114,10 @@ export function ecrire(r: Route): string {
       return r.onglet ? `#/article/${encodeURIComponent(r.onglet)}` : '#/article';
     case 'dossier':
       return r.etape ? `#/dossier/${encodeURIComponent(r.etape)}` : '#/dossier';
+    case 'redites':
+      return r.paquet ? `#/redites/${r.paquet}` : '#/redites';
+    case 'regles':
+      return r.id ? `#/regles/${encodeURIComponent(r.id)}` : '#/regles';
     case 'fiches':
       return r.toutes ? '#/fiches/toutes' : '#/fiches';
     case 'es':
@@ -219,6 +231,8 @@ export const espaceDe = (r: Route): Espace | null =>
           r.nom === 'retour' ||
           r.nom === 'formes' ||
           r.nom === 'fiches' ||
+          r.nom === 'redites' ||
+          r.nom === 'regles' ||
           r.nom === 'jardin' ||
           r.nom === 'capsule' ||
           r.nom === 'familier' ||

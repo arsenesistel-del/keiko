@@ -80,7 +80,7 @@ describe('cours enregistré', () => {
     const e = env();
     await brancher(e);
     const vus: any[] = [];
-    const bilan = { resume: 'r', francais: [], fautes: [], reussites: [], a_travailler: 't', vocabulaire: [], a_preparer: ['p'] };
+    const bilan = { resume: 'r', francais: [], fautes: [], reussites: [], a_travailler: 't', vocabulaire: [], a_preparer: ['p'], riho: [{ question: { ja: '', fr: '' }, ja: '元気です', kana: 'げんきです', fr: 'Ça va.', aussi: [], variantes: [] }] };
     const client = {
       messages: {
         create: async (p: any) => {
