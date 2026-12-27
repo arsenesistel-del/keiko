@@ -431,6 +431,21 @@ export function pileDuJour(d: Pick<Donnees, 'cartes' | 'fautes'>, maintenant: Da
     .map(([id, s]) => tirage(ficheParId(id)!, d.cartes[cleFiche(id)]?.fsrs?.reps ?? 0, s));
 }
 
+/** Au milieu de la leçon : deux fiches, moins d'une minute. */
+export const FICHES_PAR_LECON = 2;
+
+/** Celles de la leçon, prises au moment où on y arrive : ce qui vient de coincer peut déjà y être. */
+export function fichesLecon(d: Pick<Donnees, 'cartes' | 'fautes'>, maintenant: Date): Tirage[] {
+  // La règle du jour (regles.ts) vient d'être expliquée en tête de leçon : sa fiche attendra.
+  const vueCeJour = (id: string) => {
+    const le = id.startsWith('regle:') ? vuLe(d.cartes[id]) : '';
+    return !!le && cleJour(new Date(le)) === cleJour(maintenant);
+  };
+  return pileDuJour(d, maintenant)
+    .filter((t) => !vueCeJour(t.fiche.id))
+    .slice(0, FICHES_PAR_LECON);
+}
+
 /** « Je l'ai » ou « À revoir ». Sue seulement au deuxième passage du jour, elle ne compte pas comme un jour réussi. */
 export function noterFiche(avant: EtatCarte | undefined, sue: boolean, maintenant: Date): EtatCarte {
   const jour = cleJour(maintenant);

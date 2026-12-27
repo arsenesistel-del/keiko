@@ -395,7 +395,9 @@ Demande d'Arsène, après une leçon bien plus dure que les autres : « des peti
 - **On cherche avant de lire** : la phrase ratée en français, puis on retourne la fiche. « À revoir » la remet à la fin, « Je l'ai » la range. Ni micro, ni chrono, ni note : c'est le moment calme.
 - **Elle disparaît** quand elle a été sue du premier coup deux jours différents depuis la dernière faute. Une nouvelle faute la ramène. Clé `fiche:<id>` dans les cartes, donc synchronisée ; elle ne compte ni dans le 力, ni dans les points d'étape.
 - **Pas un second Anki** : jamais de vocabulaire, seulement des règles.
-- **Une seule ligne sur l'accueil**, dans la carte de la leçon, et seulement s'il y a quelque chose à relire. Toutes les fiches, en aide-mémoire : Carnet, sous les fautes, et « Ton retour » (`#/fiches/toutes`).
+- **Dans la leçon (27/12)** : sous le bouton, il les oubliait. Deux fiches (`fichesLecon`) arrivent d'elles-mêmes au milieu, avant la rafale : une pause sans micro d'une minute à peine. Elles sont choisies en y arrivant, donc ce qui vient de coincer peut déjà y être ; celle de la règle expliquée le jour même attend. « À revoir » ne la ramène qu'une fois. Jamais en bonus. Les autres exercices et leur dosage ne changent pas. Journal : `fiches`, `fichesSues`.
+- **Sur l'accueil**, une ligne seulement une fois la leçon faite, et s'il en reste à relire. Toutes les fiches, en aide-mémoire : Carnet, sous les fautes, et « Ton retour » (`#/fiches/toutes`).
+- **La leçon quittée pendant les reprises** : quand il ne restait que des fautes à reprendre, partir laissait la leçon non comptée. Elle est maintenant faite dès la dernière étape (`etapesFinies`), et l'accueil répare celle du jour.
 - Vérif : `npm run check:fiches`.
 
 ## 29. 決まり La règle du jour et 先生の言葉 Les phrases de Riho (26/12)

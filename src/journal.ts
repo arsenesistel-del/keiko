@@ -49,6 +49,9 @@ export interface Journee {
   /** 箱庭 Scènes jouées, et dites sans voir la phrase. */
   scenes?: number;
   scenesJustes?: number;
+  /** 覚え書き Fiches mémo relues pendant la leçon, et celles sues du premier coup. */
+  fiches?: number;
+  fichesSues?: number;
   /** 4・3・2 faits ; vitesse du 3e tour (kana/min, le meilleur du jour) et sa part de français (0 à 1). */
   recits?: number;
   recitDebit?: number;

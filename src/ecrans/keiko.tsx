@@ -43,6 +43,8 @@ import { RegleItem } from '../ui/regle';
 import { ReditesItem } from '../ui/redites';
 import { noterRegles } from '../regles';
 import { noterRedites, toutesRedites } from '../redites';
+import { FichesItem } from './fiches';
+import { cleFiche, noterFiche } from '../fiches';
 import { RafaleItem } from '../ui/rafale';
 import { fautesJardin, noterJardin } from '../hakoniwa/defis';
 import { JardinItem } from '../hakoniwa/jardin';
@@ -56,7 +58,7 @@ import { Deblocage } from '../familier/deblocage';
 import { etapeForcee } from '../familier/formes';
 import { creerLecteur, type LecteurYT } from '../ui/youtube';
 import { garderVideo, videosSuivies } from '../video';
-import { avancee, garderSeance, lireSeance, oublierSeance } from '../seance-sauvee';
+import { avancee, etapesFinies, garderSeance, lireSeance, oublierSeance } from '../seance-sauvee';
 import { leconFaite, leconJa, numeroLecon } from '../lecon';
 
 interface Props {
@@ -136,10 +138,12 @@ export function Keiko({ donnees, focus, encore, setDonnees, changerJournee, onFi
   const enRetour = item?.type === 'ex' && item.essai === 2;
   const estLecon = !focus && !bonus;
   // La leçon est finie : on la marque une fois pour toutes (完), le reste de la journée sera du bonus.
+  // Dès la dernière étape : quitter pendant les reprises de fautes ne doit pas faire perdre la leçon.
+  const finie = etapesFinies(file, i);
   useEffect(() => {
-    if (item || !estLecon || !file.length) return;
+    if (!finie || !estLecon) return;
     changerJournee((j) => (j.lecon ? j : { ...j, lecon: true, leconEtapes: total }));
-  }, [!item]);
+  }, [finie]);
 
   if (!item && estLecon && file.length && !ceremonieVue)
     return <LeconFinie n={numero} bilan={{ ...bilan, exercices: total }} onSuite={() => setCeremonieVue(true)} />;
@@ -345,6 +349,21 @@ export function Keiko({ donnees, focus, encore, setDonnees, changerJournee, onFi
               dites: (j.dites ?? 0) + (mode === 'oral' ? justes : 0),
             }));
             setBilan((x) => ({ ...x, exercices: x.exercices + rs.length, justes: x.justes + justes }));
+            setI(i + 1);
+          }}
+        />
+      ) : item.type === 'fiches' ? (
+        <FichesItem
+          key={`${i}-fiches`}
+          donnees={donnees}
+          onNote={(id, sue) => {
+            const k = cleFiche(id);
+            const etat = noterFiche(donnees.cartes[k], sue, new Date());
+            sauverCarte(k, etat);
+            setDonnees((d) => d && { ...d, cartes: { ...d.cartes, [k]: etat } });
+          }}
+          onFait={(vues, sues) => {
+            if (vues) changerJournee((j) => ({ ...j, fiches: (j.fiches ?? 0) + vues, fichesSues: (j.fichesSues ?? 0) + sues }));
             setI(i + 1);
           }}
         />

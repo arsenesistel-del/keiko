@@ -252,7 +252,9 @@ export type Item =
   /** 決まり La règle de base du jour, et le rappel de celles d'avant (début de la leçon). */
   | { type: 'regle'; regle: ItemRegle }
   /** 先生の言葉 Les phrases données par Riho, à redire jusqu'à ce qu'elles viennent seules. */
-  | { type: 'redites'; ids: string[] };
+  | { type: 'redites'; ids: string[] }
+  /** 覚え書き Deux fiches mémo, choisies en y arrivant (milieu de la leçon). */
+  | { type: 'fiches' };
 
 /** Une structure dont il a besoin maintenant : elle passe devant l'ordre du catalogue. */
 export interface Besoin {

@@ -83,6 +83,8 @@ export function fusionnerJournal(a: Record<string, Journee>, b: Record<string, J
       reditesJustes: Math.max(m.reditesJustes ?? 0, j.reditesJustes ?? 0) || undefined,
       scenes: Math.max(m.scenes ?? 0, j.scenes ?? 0) || undefined,
       scenesJustes: Math.max(m.scenesJustes ?? 0, j.scenesJustes ?? 0) || undefined,
+      fiches: Math.max(m.fiches ?? 0, j.fiches ?? 0) || undefined,
+      fichesSues: Math.max(m.fichesSues ?? 0, j.fichesSues ?? 0) || undefined,
       recits: Math.max(m.recits ?? 0, j.recits ?? 0) || undefined,
       recitDebit: Math.max(m.recitDebit ?? 0, j.recitDebit ?? 0) || undefined,
       es:
