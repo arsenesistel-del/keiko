@@ -327,7 +327,6 @@ for (const [nom, taille] of Object.entries(formats)) {
         );
     await new Promise((ok) => (tx.oncomplete = ok));
   });
-  // Recharger avant d'entrer dans la séance : elle est gardée dès qu'elle s'ouvre.
   await page.reload({ waitUntil: 'networkidle' });
   await page.goto(`${base}?ambiance=jour#/keiko/hazu`, { waitUntil: 'networkidle' });
   await page.waitForSelector('.idee');
