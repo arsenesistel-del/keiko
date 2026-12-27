@@ -411,3 +411,15 @@ Demande d'Arsène après un cours enregistré : il lit et comprend bien, mais pa
 - `SerieOrale` (`src/ui/serie-orale.tsx`) est la série à voix haute commune à 活用, 決まり et 先生の言葉.
 - Accès : « Ton retour », « Ce que tu rends automatique ». Aucune entrée de plus sur l'accueil.
 - Vérif : `npm run check:regles`.
+
+## 30. Le renard refait (27/12)
+
+Demande d'Arsène : le petit bonhomme était « pas très détaillé », ses animations « basiques » ; tout pouvait être repris, dessin, mouvements et interactions. Et sur sa capture, il cachait le bouton « Lire l'article ».
+
+- **Un corps en volumes, à l'arrivée en pixels** (`src/familier/rendu.ts`, `corps.ts`) : boules, œufs et tubes posés dans l'espace, aplatis sur une grille deux fois plus fine qu'avant, ombrés en cinq tons, avec un trait autour. Il se tourne donc vraiment (demi-tour en passant de face), sa tête suit ce qu'il regarde, ses queues ont du poids. Pas de WebGL ; environ 1 ms par image, 4 ms sur un processeur quatre fois plus lent.
+- **41 mouvements** (`squelette.ts`) : une fonction du temps vers une quarantaine d'angles et de distances. On passe de l'un à l'autre sans coupure : l'écart avec la nouvelle posture fond tout seul. Ajouter un mouvement : un nom dans `Mouvement`, un cas dans `posture`, sa durée dans `DUREES`.
+- **La tenue** (`parure.ts`) est accrochée au squelette : elle suit la tête, le cou ou le dos. Les 27 objets sont redessinés. Rien ne prolonge le museau (testé).
+- **Ce qu'il fait** (`familier.tsx`) : une file de scènes (`jouer`). Le nez le fait éternuer, la tête appelle la caresse, la queue le fait tourner, le ventre le met sur le dos. Il fait sa toilette, s'étire, lit, chasse, attrape un flocon ; l'hiver la neige se pose sur lui et il s'ébroue. En leçon il est plus petit, assis, réfléchit si la réponse tarde, hoche la tête après une faute, danse et salue à la fin.
+- **Il ne cache rien** : `obstacles` relève les lignes de texte et les petits boutons au-dessus de son sol ; il se place à côté. Sans place, il change de carte ou passe derrière le bord, où seules ses oreilles dépassent. Quand la page défile, il se baisse derrière la barre.
+- **Vitrines** : les vignettes de la garde-robe sont figées et ne bougent que touchées, celles des traînées à douze images par seconde.
+- Vérif : `npm run check:renard` (dont « il ne reste jamais devant un texte »), `node scripts/check-familier.mjs`, tests du corps dans `familier.test.ts`.

@@ -3,20 +3,12 @@
 // Celui du 狐の間 obéit aux tours (芸) qu'on lui dit : il écoute l'événement « keiko-tour ».
 
 import { useEffect, useRef } from 'preact/hooks';
-import {
-  dessinerEmote,
-  dessinerFumee,
-  dessinerGrain,
-  dessinerRenard,
-  grainDe,
-  HAUTEUR,
-  LARGEUR,
-  type Emote,
-  type Grain,
-  type Pose,
-  type Yeux,
-} from './dessin';
+import { sonRenard } from '../sons';
+import { Corps, type Yeux } from './corps';
+import { dessinerRenard } from './dessin';
+import { dessinerEmote, dessinerFeu, dessinerFumee, dessinerGrain, dessinerOmbre, grainDe, vivreGrain, type Emote, type Grain } from './effets';
 import { pelageDe, PELAGES, type Particule } from './garde-robe';
+import { DUREES, FOULEE, type Mouvement } from './squelette';
 
 /** Les couleurs du renard suivent l'ambiance de l'appli, même sur les pages sombres. */
 export const estSoir = () => document.documentElement.dataset.ambiance === 'soir';
@@ -31,14 +23,14 @@ interface Props {
   /** La traînée (sinon celle du pelage) ; null : aucune. */
   particule?: Particule;
   etape: number;
-  /** Taille d'un pixel, en px CSS. */
+  /** Taille d'un pixel du décor, en px CSS ; ceux du renard sont deux fois plus fins. */
   echelle?: number;
-  /** Largeur et hauteur de la scène, en pixels logiques. */
+  /** Largeur et hauteur de la scène, en pixels du décor. */
   largeur?: number;
   hauteur?: number;
   /** Une ombre seulement (pas encore débloqué). */
   ombre?: boolean;
-  /** Vignette : il bouge à peine, pour ne pas tout agiter dans une grille. */
+  /** Vignette : une pose, qui ne s'anime que lorsqu'on la touche (il y en a des dizaines dans la grille). */
   calme?: boolean;
   /** Fond sombre (couleurs du soir). */
   soir?: boolean;
@@ -49,24 +41,89 @@ interface Props {
   class?: string;
 }
 
+interface Scene {
+  m: Mouvement;
+  ms: number;
+  yeux?: Yeux;
+  emote?: Emote;
+  /** Un saut de cette hauteur ; `salto` : avec un tour complet. */
+  haut?: number;
+  salto?: boolean;
+  dir?: 1 | -1;
+  /** Il avance de tant de pixels, puis revient. */
+  va?: number;
+  f?: () => void;
+}
+
 interface Etat {
-  saut: number;
-  sautMax: number;
-  sautHaut: number;
-  emote: null | { e: Emote; fin: number };
-  grains: Grain[];
+  corps: Corps;
   t: number;
-  pose: Pose;
-  poseFin: number;
-  /** Le tour en cours. */
+  scene: null | (Scene & { debut: number });
+  file: Scene[];
+  /** La prochaine chose qu'il fera de lui-même. */
+  prochaine: number;
   tour: null | { id: string; debut: number; fin: number };
-  dir: 1 | -1;
-  dx: number;
-  tourne: number;
+  emote: null | { e: Emote; debut: number; fin: number };
+  grains: Grain[];
+  x: number;
+  y: number;
+  foulee: number;
   fumees: { x: number; y: number; debut: number; graine: number }[];
   henge: null | { pelage: string; fin: number };
-  feux: number;
+  regard: null | { x: number; y: number; jusqua: number };
+  tete: { x: number; y: number };
+  /** Tant qu'il y a quelque chose à voir dans une vignette. */
+  eveil: number;
 }
+
+/** Les tours (芸), en scènes. */
+const TOURS: Record<string, Scene[]> = {
+  assis: [{ m: 'assis', ms: 2600, emote: 'note' }],
+  saut: [
+    { m: 'guette', ms: 260 },
+    { m: 'saut', ms: 620, haut: 26, yeux: 'heureux' },
+    { m: 'fier', ms: 900, yeux: 'heureux' },
+  ],
+  viens: [
+    { m: 'galop', ms: 1300, va: 18, yeux: 'heureux' },
+    { m: 'joue', ms: 900, yeux: 'heureux', emote: 'coeur' },
+  ],
+  dodo: [
+    { m: 'baille', ms: 1300 },
+    { m: 'dort', ms: 4600, yeux: 'fermes', emote: 'zz' },
+    { m: 'etire', ms: 2300 },
+  ],
+  tourne: [
+    { m: 'queue', ms: 1700 },
+    { m: 'vertige', ms: 900, yeux: 'spirale' },
+  ],
+  patte: [{ m: 'patte', ms: 2600, yeux: 'heureux', emote: 'coeur' }],
+  couche: [{ m: 'couche', ms: 3000 }],
+  kon: [{ m: 'kon', ms: 1500, f: () => sonRenard('kon') }],
+  beau: [{ m: 'leve', ms: 2600, yeux: 'heureux', emote: 'etoile' }],
+  salto: [
+    { m: 'guette', ms: 240 },
+    { m: 'saut', ms: 760, haut: 34, salto: true, yeux: 'heureux' },
+    { m: 'fier', ms: 1100, yeux: 'etoiles' },
+  ],
+  danse: [
+    { m: 'danse', ms: 3600, yeux: 'heureux' },
+    { m: 'salue', ms: 1700 },
+  ],
+  feu: [{ m: 'assis', ms: 3200, yeux: 'malins' }],
+  henge: [{ m: 'fier', ms: 3400, yeux: 'heureux' }],
+  joie: [
+    { m: 'saut', ms: 520, haut: 16, yeux: 'heureux', emote: 'coeurs' },
+    { m: 'danse', ms: 1080, yeux: 'heureux' },
+  ],
+  perdu: [{ m: 'pense', ms: 1700, emote: 'question' }],
+  verrou: [{ m: 'non', ms: 620, emote: 'question' }],
+  nom: [
+    { m: 'saut', ms: 380, haut: 10, yeux: 'heureux', emote: 'exclam' },
+    { m: 'ecoute', ms: 1000, yeux: 'etoiles' },
+  ],
+  ecoute: [{ m: 'ecoute', ms: 9000 }],
+};
 
 export function Vitrine({
   pelage,
@@ -84,54 +141,59 @@ export function Vitrine({
   class: classe,
 }: Props) {
   const toile = useRef<HTMLCanvasElement>(null);
-  const etat = useRef<Etat>({
-    saut: 0,
-    sautMax: 600,
-    sautHaut: 6,
+  const etat = useRef<Etat | null>(null);
+  etat.current ??= {
+    corps: new Corps(),
+    t: 0,
+    scene: null,
+    file: [],
+    prochaine: 1800,
+    tour: null,
     emote: null,
     grains: [],
-    t: 0,
-    pose: 'debout',
-    poseFin: 0,
-    tour: null,
-    dir: 1,
-    dx: 0,
-    tourne: 0,
+    x: 0,
+    y: 0,
+    foulee: 0,
     fumees: [],
     henge: null,
-    feux: 0,
-  });
-  const props = useRef({ pelage, tenue, particule, etape, ombre, calme, soir });
-  props.current = { pelage, tenue, particule, etape, ombre, calme, soir };
+    regard: null,
+    tete: { x: largeur, y: hauteur },
+    eveil: 0,
+  };
+  const props = useRef({ pelage, tenue, particule, etape, ombre, calme, soir, echelle });
+  props.current = { pelage, tenue, particule, etape, ombre, calme, soir, echelle };
+  // Sa scène, sur sa propre grille : deux fois plus fine que celle du décor.
+  const [L, H] = [largeur * 2, hauteur * 2];
+  const SOL = H - 4;
 
-  const eclat = (n: number, couleurs: string[], y = hauteur - 10) => {
-    const s = etat.current;
+  const eclat = (n: number, couleurs: string[], f = 1) => {
+    const s = etat.current!;
     for (let k = 0; k < n; k++) {
       const a = Math.random() * Math.PI * 2;
       s.grains.push({
-        x: largeur / 2 + s.dx,
-        y,
-        vx: Math.cos(a) * 0.02,
-        vy: Math.sin(a) * 0.02 - 0.01,
+        x: L / 2 + s.x,
+        y: SOL - 18,
+        vx: Math.cos(a) * 0.045 * f,
+        vy: Math.sin(a) * 0.045 * f - 0.02,
         vie: 0,
-        max: 700,
+        max: 800,
         c: couleurs[k % couleurs.length],
         forme: k % 3 ? 'point' : 'plus',
+        poids: 0.00004,
       });
     }
   };
-  const sauter = (ms = 600, haut = 6) => {
-    const s = etat.current;
-    s.saut = s.sautMax = ms;
-    s.sautHaut = haut;
+  const jouer = (...scenes: Scene[]) => {
+    const s = etat.current!;
+    s.scene = null;
+    s.file = scenes;
+    s.eveil = s.t + 1200 + scenes.reduce((n, x) => n + x.ms, 0);
   };
 
   useEffect(() => {
     if (essai == null || essai === 0) return;
-    const s = etat.current;
-    sauter();
-    s.emote = { e: 'etoile', fin: s.t + 1100 };
     const p = pelageDe(props.current.pelage);
+    jouer({ m: 'saut', ms: 600, haut: 16, yeux: 'heureux', emote: 'etoile' }, { m: 'fier', ms: 1500, yeux: 'heureux' });
     eclat(18, [p.c.Y, p.c.O, '#ffffff']);
   }, [essai]);
 
@@ -140,55 +202,18 @@ export function Vitrine({
     if (!tours) return;
     const f = (ev: Event) => {
       const id = (ev as CustomEvent<string>).detail;
-      const s = etat.current;
+      const s = etat.current!;
       const p = pelageDe(props.current.pelage);
-      const duree: Record<string, number> = {
-        assis: 2600,
-        saut: 700,
-        viens: 1400,
-        dodo: 3600,
-        tourne: 1300,
-        patte: 2200,
-        couche: 2600,
-        kon: 1800,
-        beau: 2400,
-        salto: 800,
-        danse: 3400,
-        feu: 2600,
-        henge: 3400,
-        joie: 1200,
-        perdu: 1400,
-        nom: 1200,
-        verrou: 1400,
-        ecoute: 9000,
-      };
-      s.tour = { id, debut: s.t, fin: s.t + (duree[id] ?? 1200) };
-      s.pose = 'debout';
-      s.poseFin = s.tour.fin;
-      if (id === 'saut') sauter(700, 12);
-      if (id === 'viens') sauter(500, 5);
-      if (id === 'salto') sauter(800, 16);
-      if (id === 'patte' || id === 'joie') s.emote = { e: 'coeur', fin: s.t + 1400 };
-      if (id === 'assis') s.emote = { e: 'note', fin: s.t + 1000 };
-      if (id === 'kon') sauter(300, 3);
-      if (id === 'perdu' || id === 'verrou') s.emote = { e: 'question', fin: s.t + 1300 };
-      if (id === 'nom') {
-        s.emote = { e: 'exclam', fin: s.t + 1000 };
-        sauter(400, 5);
-      }
-      if (id === 'feu') {
-        s.feux = 0;
-        eclat(14, ['#8fd8ff', '#ffffff', p.c.O]);
-      }
+      const scenes = TOURS[id] ?? TOURS.perdu;
+      jouer(...scenes);
+      s.tour = { id, debut: s.t, fin: s.t + scenes.reduce((n, x) => n + x.ms, 0) };
+      if (id === 'feu') eclat(14, ['#8fd8ff', '#ffffff', p.c.O]);
       if (id === 'henge') {
-        s.fumees.push({ x: largeur / 2, y: hauteur - 10, debut: s.t, graine: Math.random() * 100 });
+        s.fumees.push({ x: L / 2, y: SOL - 18, debut: s.t, graine: Math.random() * 100 });
         const autres = PELAGES.filter((x) => x.id !== props.current.pelage);
         s.henge = { pelage: autres[Math.floor(Math.random() * autres.length)].id, fin: s.t + 3000 };
       }
-      if (id === 'joie') {
-        sauter(600, 8);
-        eclat(12, ['#ff8fa8', '#ffd36a', '#ffffff']);
-      }
+      if (id === 'joie') eclat(12, ['#ff8fa8', '#ffd36a', '#ffffff']);
     };
     addEventListener('keiko-tour', f);
     return () => removeEventListener('keiko-tour', f);
@@ -200,176 +225,129 @@ export function Vitrine({
     const immobile = matchMedia('(prefers-reduced-motion: reduce)').matches;
     let id = 0;
     let avant = performance.now();
-    const s = etat.current;
+    const s = etat.current!;
+    let vue = '';
     // Il ne s'anime que visible à l'écran.
     let visible = true;
     const obs = new IntersectionObserver(([e]) => (visible = e.isIntersecting));
     obs.observe(c);
+
+    /** Seul, il s'occupe : jamais longtemps la même chose. */
+    const sOccuper = () => {
+      const r = Math.random();
+      s.prochaine = s.t + 1600 + Math.random() * 2600;
+      const n = (m: Mouvement, ms = DUREES[m] ?? 1800, yeux?: Yeux): Scene => ({ m, ms, yeux });
+      if (r < 0.24) s.file = [n('assis', 3200)];
+      else if (r < 0.36) s.file = [n('toilette')];
+      else if (r < 0.46) s.file = [n('gratte')];
+      else if (r < 0.55) s.file = [n('renifle', 1700)];
+      else if (r < 0.63) s.file = [n('etire')];
+      else if (r < 0.7) s.file = [n('baille')];
+      else if (r < 0.78) s.file = [n('joue', 1000, 'heureux'), { m: 'saut', ms: 460, haut: 12, yeux: 'heureux' }];
+      else if (r < 0.84) s.file = [n('queue', 1500), n('vertige', 800, 'spirale')];
+      else if (r < 0.9) s.file = [n('dos', undefined, 'heureux')];
+      else if (r < 0.95) s.file = [n('ebroue')];
+    };
+
     const pas = (maintenant: number) => {
-      const dt = Math.min(64, maintenant - avant);
-      avant = maintenant;
       if (!immobile) id = requestAnimationFrame(pas);
+      const { tenue, etape, ombre, calme, soir, echelle } = props.current;
+      // Les petites scènes se contentent de douze images par seconde.
+      if (echelle <= 2 && maintenant - avant < 80 && !immobile) return;
+      const dt = Math.min(90, maintenant - avant);
+      avant = maintenant;
       if (!visible && !immobile) return;
-      const { tenue, etape, ombre, calme, soir } = props.current;
       s.t += dt;
+      const fige = ombre || (calme && s.t > s.eveil);
+      if (fige) {
+        // Une pose, redessinée seulement si sa tenue change.
+        const cle = [props.current.pelage, tenue.join(), etape, !!ombre, !!soir].join('|');
+        if (cle === vue && !immobile) return;
+        vue = cle;
+      } else vue = '';
       if (s.henge && s.t > s.henge.fin) {
-        s.fumees.push({ x: largeur / 2 + s.dx, y: hauteur - 10, debut: s.t, graine: Math.random() * 100 });
+        s.fumees.push({ x: L / 2 + s.x, y: SOL - 18, debut: s.t, graine: Math.random() * 100 });
         s.henge = null;
       }
       const pelage = s.henge && s.t - (s.henge.fin - 3000) > 260 ? s.henge.pelage : props.current.pelage;
-      const particule = s.henge
-        ? pelageDe(pelage).particule
-        : props.current.particule === undefined
-          ? pelageDe(pelage).particule
-          : props.current.particule;
       const p = pelageDe(pelage);
-      if (s.saut > 0) s.saut = Math.max(0, s.saut - dt);
+      const particule = s.henge || props.current.particule === undefined ? p.particule : props.current.particule;
 
-      // Le tour en cours décide de la pose.
-      let yeux: Yeux = s.saut > 0 ? 'heureux' : 'ouverts';
-      s.tourne = 0;
-      const tr = s.tour;
-      if (tr && s.t > tr.fin) {
-        s.tour = null;
-        s.dir = 1;
-        s.dx = 0;
-      } else if (tr) {
-        const k = (s.t - tr.debut) / (tr.fin - tr.debut);
-        switch (tr.id) {
-          case 'assis':
-            s.pose = 'assis';
-            break;
-          case 'patte':
-            s.pose = k > 0.15 ? 'patte' : 'assis';
-            yeux = 'heureux';
-            break;
-          case 'couche':
-            s.pose = 'couche';
-            break;
-          case 'dodo':
-            s.pose = 'couche';
-            yeux = 'fermes';
-            break;
-          case 'beau':
-            s.pose = 'leve';
-            yeux = 'heureux';
-            break;
-          case 'kon':
-            s.pose = 'assis';
-            if (Math.floor(s.t / 400) % 2 && !s.emote) s.emote = { e: 'note', fin: s.t + 380 };
-            break;
-          case 'tourne':
-            s.dir = Math.floor(s.t / 110) % 2 ? 1 : -1;
-            s.pose = 'marche';
-            break;
-          case 'salto':
-            s.tourne = Math.min(3, Math.floor(k * 4.4));
-            s.pose = 'saut';
-            break;
-          case 'saut':
-            s.pose = s.saut > 0 ? 'saut' : 'accroupi';
-            yeux = 'heureux';
-            break;
-          case 'viens':
-            s.dx = Math.round(Math.sin(k * Math.PI) * 6);
-            s.pose = s.saut > 0 ? 'saut' : k < 0.5 ? 'galop1' : 'debout';
-            yeux = 'heureux';
-            break;
-          case 'danse': {
-            // Un pas à gauche, un pas à droite, un saut, un tour.
-            const temps = Math.floor(s.t / 260) % 6;
-            s.pose = (['marche', 'debout', 'leve', 'marche', 'debout', 'patte'] as Pose[])[temps];
-            s.dir = temps < 3 ? 1 : -1;
-            s.dx = temps < 3 ? -2 : 2;
-            if (temps === 2 && s.saut <= 0) sauter(250, 4);
-            if (Math.random() < dt / 260) s.grains.push(grainDe('notes', Math.round(largeur / 2 - 8), hauteur - 22));
-            yeux = 'heureux';
-            break;
-          }
-          case 'feu':
-            s.pose = 'assis';
-            s.feux = Math.min(5, Math.floor(k * 8));
-            break;
-          case 'henge':
-            s.pose = 'assis';
-            yeux = 'heureux';
-            break;
-          case 'ecoute':
-            s.pose = 'assis';
-            break;
-          case 'perdu':
-          case 'verrou':
-            s.pose = 'assis';
-            s.dir = Math.floor(s.t / 500) % 2 ? 1 : -1;
-            break;
-        }
-      } else if (!calme && !ombre && s.t > s.poseFin) {
-        const r = Math.random();
-        s.pose = r < 0.35 ? 'assis' : r < 0.45 ? 'renifle' : 'debout';
-        s.poseFin = s.t + 2000 + Math.random() * 3000;
-        if (r > 0.9) sauter(450, 6);
+      if (s.tour && s.t > s.tour.fin) s.tour = null;
+      if (s.scene && s.t > s.scene.debut + s.scene.ms) s.scene = null;
+      if (!s.scene && s.file.length) {
+        s.scene = { ...s.file.shift()!, debut: s.t };
+        if (s.scene.emote) s.emote = { e: s.scene.emote, debut: s.t, fin: s.t + (s.scene.emote === 'zz' ? s.scene.ms : 1400) };
+        s.scene.f?.();
+        s.prochaine = s.t + s.scene.ms + 1200;
       }
-      ctx.clearRect(0, 0, c.width, c.height);
-      const ox = Math.round(largeur / 2 - LARGEUR / 2) + (etape === 0 ? 1 : 3) + s.dx;
-      const saut = s.saut > 0 ? Math.sin((1 - s.saut / s.sautMax) * Math.PI) * s.sautHaut : 0;
-      const oy = hauteur - HAUTEUR - 2 - Math.round(saut);
-      // L'ombre au sol.
-      ctx.fillStyle = soir ? 'rgba(0,0,0,0.35)' : 'rgba(43,36,32,0.14)';
-      ctx.fillRect(ox + 4, hauteur - 2, LARGEUR - 6, 1);
+      if (!s.scene && !calme && !immobile && s.t > s.prochaine) sOccuper();
+
+      const sc = s.scene;
+      const k = sc ? Math.min(1, (s.t - sc.debut) / sc.ms) : 0;
+      const avantX = s.x;
+      const avantY = s.y;
+      s.x = sc?.va ? Math.sin(k * Math.PI) * sc.va : s.x * Math.exp(-dt / 160);
+      s.y = sc?.haut ? 4 * k * (1 - k) * sc.haut : 0;
+      s.foulee += sc?.m === 'galop' ? (dt * 0.07) / FOULEE.galop : 0;
+      if (s.regard && s.t > s.regard.jusqua) s.regard = null;
+      const corps = s.corps;
+      if (fige || immobile) corps.figer('assis', 700, etape, 1);
+      else
+        corps.avancer(
+          dt,
+          {
+            mouvement: sc?.m ?? 'debout',
+            allure: { foulee: s.foulee, elan: sc?.haut ? 1 - 2 * k : 0 },
+            dir: sc?.va && k > 0.5 ? -1 : (sc?.dir ?? 1),
+            regard: s.regard ? { x: s.regard.x - s.tete.x, y: s.tete.y - s.regard.y } : null,
+            dx: s.x - avantX,
+            dy: s.y - avantY,
+            bascule: sc?.salto ? Math.PI * 2 * (k - Math.sin(k * Math.PI * 2) / (Math.PI * 2)) : 0,
+            roule: 0,
+            yeux: sc?.yeux ?? 'ouverts',
+          },
+          etape,
+        );
+
+      ctx.clearRect(0, 0, L, H);
+      const X = L / 2 + s.x + (etape > 1 ? 3 : 0);
+      if (!ombre) dessinerOmbre(ctx, X, SOL, s.y, !!soir, sc?.m === 'dort' || sc?.m === 'couche' || sc?.m === 'dos' ? 1.15 : 1);
       // Les feux follets du tour 狐火 : ils tournent autour de lui.
-      const feux = s.tour?.id === 'feu' ? s.feux : 0;
-      const posFeux = Array.from({ length: feux }, (_, i) => {
-        const a = s.t / 500 + (i * Math.PI * 2) / Math.max(1, feux);
-        return { x: ox + LARGEUR / 2 + Math.cos(a) * 15, y: oy + 6 + Math.sin(a) * 4, devant: Math.sin(a) > 0 };
-      });
-      const feu = (f: { x: number; y: number }) => {
-        ctx.fillStyle = '#8fd8ff';
-        ctx.fillRect(Math.round(f.x) - 1, Math.round(f.y), 3, 1);
-        ctx.fillRect(Math.round(f.x), Math.round(f.y) - 1, 1, 3);
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(Math.round(f.x), Math.round(f.y), 1, 1);
+      const kf = s.tour?.id === 'feu' ? (s.t - s.tour.debut) / (s.tour.fin - s.tour.debut) : 0;
+      const nf = kf > 0 ? Math.min(6, Math.floor(kf * 10)) : 0;
+      const feux = (devant: boolean) => {
+        for (let i = 0; i < nf; i++) {
+          const a = s.t / 480 + (i * Math.PI * 2) / nf;
+          if (Math.sin(a) > 0 === devant)
+            dessinerFeu(ctx, X + Math.cos(a) * 33, SOL - 22 + Math.sin(a) * 9, s.t, i * 7, 0.8 * Math.min(1, (1 - kf) * 6), false);
+        }
       };
-      posFeux.filter((f) => !f.devant).forEach(feu);
-      dessinerRenard({
-        ctx,
-        ox,
-        oy,
-        dir: s.dir,
-        t: immobile ? 0 : s.t,
-        pose: ombre ? 'debout' : s.saut > 0 && !s.tour ? 'saut' : s.pose,
-        etape,
+      feux(false);
+      const b = dessinerRenard(ctx, corps, X, SOL - s.y, {
         pelage: p,
         tenue,
         soir: !!soir,
-        aura: ombre ? 0 : etape >= 6 ? 0.5 : s.tour?.id === 'feu' ? 0.6 : 0.08,
-        yeux,
-        oreilles: s.tour?.id === 'ecoute' ? 'dressees' : s.tour?.id === 'perdu' ? 'basses' : 'normales',
-        tourne: s.tourne,
+        aura: ombre || calme ? 0 : etape >= 6 ? 0.5 : nf ? 0.6 : 0,
+        ombre: ombre ? (soir ? '#4a4150' : '#cdbfa8') : undefined,
       });
-      posFeux.filter((f) => f.devant).forEach(feu);
-      if (ombre) {
-        ctx.globalCompositeOperation = 'source-in';
-        ctx.fillStyle = soir ? '#4a4150' : '#cdbfa8';
-        ctx.fillRect(0, 0, c.width, c.height);
-        ctx.globalCompositeOperation = 'source-over';
-        return;
-      }
-      if (!immobile && particule && Math.random() < (calme ? 0.02 : 0.06) * (dt / 16)) s.grains.push(grainDe(particule, ox + 2, oy + 4));
-      for (const g of s.grains) {
-        g.vie += dt;
-        g.x += g.vx * dt;
-        g.y += g.vy * dt;
-      }
-      s.grains = s.grains.filter((g) => g.vie < g.max);
+      s.tete = b.tete;
+      feux(true);
+      if (ombre) return;
+      if (!immobile && particule && Math.random() < 0.09 * (dt / 16)) s.grains.push(grainDe(particule, X, SOL - 18));
+      if (sc?.m === 'danse' && Math.random() < dt / 260) s.grains.push(grainDe('notes', X, SOL - 34));
+      s.grains = s.grains.filter((g) => vivreGrain(g, dt));
       for (const g of s.grains) dessinerGrain(ctx, g);
-      s.fumees = s.fumees.filter((f) => s.t - f.debut < 560);
-      for (const f of s.fumees) dessinerFumee(ctx, Math.round(f.x), Math.round(f.y), (s.t - f.debut) / 560, f.graine, !!soir);
-      if (s.tour?.id === 'dodo') dessinerEmote(ctx, ox + 19, oy + 6, 'zz', s.t, !!soir);
-      else if (s.emote && s.t < s.emote.fin) dessinerEmote(ctx, ox + (s.dir === 1 ? 16 : 3), oy - 9, s.emote.e, s.t, !!soir);
+      s.fumees = s.fumees.filter((f) => s.t - f.debut < 620);
+      for (const f of s.fumees) dessinerFumee(ctx, f.x, f.y, (s.t - f.debut) / 620, f.graine, !!soir);
+      if (s.emote && s.t < s.emote.fin) {
+        const y = Math.max(11, Math.min(b.tete.y - 25, b.y + 6) - 8);
+        if (s.emote.e === 'zz') dessinerEmote(ctx, b.tete.x + 8, b.tete.y - 20, 'zz', s.t, !!soir);
+        else dessinerEmote(ctx, b.tete.x + 6, y, s.emote.e, s.t, !!soir, s.t - s.emote.debut, s.emote.fin - s.t);
+      }
     };
     if (immobile) {
       pas(performance.now());
-      cancelAnimationFrame(id);
       const f = () => pas(performance.now());
       addEventListener('keiko-familier-choix', f);
       const fixe = setInterval(f, 500);
@@ -386,21 +364,36 @@ export function Vitrine({
     };
   }, [largeur, hauteur]);
 
-  const toucher = () => {
+  /** Le doigt sur la scène, dans sa grille. */
+  const ou = (e: PointerEvent) => {
+    const r = toile.current!.getBoundingClientRect();
+    return { x: ((e.clientX - r.left) / r.width) * L, y: ((e.clientY - r.top) / r.height) * H };
+  };
+  const suivre = (e: PointerEvent) => {
+    if (!ombre && !calme) etat.current!.regard = { ...ou(e), jusqua: etat.current!.t + 1000 };
+  };
+  const toucher = (e: PointerEvent) => {
     if (ombre) return;
-    const s = etat.current;
-    sauter();
-    s.emote = { e: Math.random() < 0.5 ? 'coeur' : 'note', fin: s.t + 1000 };
+    const s = etat.current!;
+    const o = ou(e);
+    suivre(e);
+    const dx = o.x - s.tete.x;
+    const dy = o.y - s.tete.y;
+    if (Math.hypot(dx, dy) < 17) jouer({ m: 'calin', ms: 1300, yeux: 'heureux', emote: 'coeur' });
+    else if (dx < -26) jouer({ m: 'queue', ms: 1300, emote: 'exclam' }, { m: 'vertige', ms: 800, yeux: 'spirale' });
+    else if (dy > 8 && Math.random() < 0.5) jouer({ m: 'dos', ms: 2600, yeux: 'heureux', emote: 'coeurs' });
+    else jouer({ m: 'saut', ms: 520, haut: 14, yeux: 'heureux', emote: 'note' });
   };
 
   return (
     <canvas
       ref={toile}
       class={`vitrine${classe ? ` ${classe}` : ''}`}
-      width={largeur}
-      height={hauteur}
+      width={L}
+      height={H}
       style={{ width: `${largeur * echelle}px`, height: `${hauteur * echelle}px` }}
       onPointerDown={toucher}
+      onPointerMove={suivre}
       aria-hidden="true"
     />
   );

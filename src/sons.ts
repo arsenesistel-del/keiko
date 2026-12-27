@@ -117,3 +117,13 @@ export function dire(texte: string, vitesse = 0.95, langue = 'ja-JP'): Promise<v
 
 /** Une phrase en français (consignes du mode mains libres). */
 export const direFr = (texte: string) => dire(texte, 1.05, 'fr-FR');
+
+/** La voix du renard : un tout petit son, jamais plus fort que la leçon. */
+export function sonRenard(quoi: 'kon' | 'pouik' | 'ronron' | 'pas') {
+  const c = audio();
+  if (quoi === 'ronron') return vibrer([12, 60, 12, 60, 12]);
+  if (!c) return;
+  if (quoi === 'kon') [0, 0.42].forEach((d) => (note(c, 880, d, 0.1, 0.035, 'triangle'), note(c, 1174, d + 0.05, 0.12, 0.03, 'triangle')));
+  else if (quoi === 'pouik') (note(c, 1568, 0, 0.07, 0.03), note(c, 2093, 0.04, 0.08, 0.025));
+  else note(c, 330, 0, 0.05, 0.03, 'triangle');
+}
