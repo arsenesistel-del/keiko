@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { videosSuivies } from '../video';
 import { defiDeLaSemaine, defiReleve, lundiDe } from '../bilan';
 import { composerSeance, rattraperJardin, suggestionDuJour } from '../seance';
-import { avancee, compte, lireSeance } from '../seance-sauvee';
+import { avancee, compte, etapesFinies, lireSeance } from '../seance-sauvee';
 import { modePrefere } from '../mode';
 import { iaActive } from '../ia';
 import { webgl } from '../hakoniwa/webgl';
@@ -221,6 +221,7 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
   const jardin = items.some((i) => i.type === 'jardin');
   const regle = items.flatMap((i) => (i.type === 'regle' ? [i.regle] : []))[0];
   const redites = items.some((i) => i.type === 'redites');
+  const fiches = items.some((i) => i.type === 'fiches');
   const suggestion = suggestionDuJour(maintenant, donnees, j, iaActive(), webgl());
   const exercices = items.filter((i) => i.type === 'ex');
   const presentes = items.flatMap((i) => (i.type === 'intro' ? [i.kata] : []));
@@ -252,6 +253,11 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
   const etape = etapeVoie(donnees);
   const [passage, setPassage] = useState(() => etapeAAnnoncer(etape));
   const faite = leconFaite(j, jour);
+  // Une leçon quittée pendant les reprises de fautes, avant qu'elle ne se marque d'elle-même : elle est faite.
+  const quittee = !faite && !!enCours && !enCours.bonus && etapesFinies(enCours.file, enCours.i);
+  useEffect(() => {
+    if (quittee) changerJournee((x) => ({ ...x, lecon: true, leconEtapes: dejaFaites }));
+  }, [quittee]);
   const numero = numeroLecon(donnees.journal, maintenant);
   const bonusEnPause = faite && !!enCours?.bonus;
   const demain = useMemo(() => {
@@ -377,6 +383,11 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
                     </li>
                   ))}
                 {katas.length > (regle ? 4 : 5) && <li class="reste">+{katas.length - (regle ? 4 : 5)}</li>}
+                {fiches && (
+                  <li>
+                    <span>Tes fiches mémo</span>
+                  </li>
+                )}
                 {jardin && (
                   <li>
                     <span>Le jardin</span>
@@ -405,7 +416,8 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
               </button>
             </>
           )}
-          <LigneFiches donnees={donnees} maintenant={maintenant} faite={faite} />
+          {/* Avant la leçon, elles sont dedans ; après, celles qui restent. */}
+          {faite && <LigneFiches donnees={donnees} maintenant={maintenant} />}
         </section>
 
         <CoursRiho donnees={donnees} maintenant={maintenant} />

@@ -767,7 +767,7 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
       const d = Math.abs(scrollY - dernierDefil);
       dernierDefil = scrollY;
       if (performance.now() - defileDepuis > 400) defileDepuis = performance.now();
-      if (immobile || s.enSeance || s.porte || s.vol || s.bond || s.saut > 0 || !s.sol) return;
+      if (immobile || (vivant.current.dort && s.eveil <= 0) || s.enSeance || s.porte || s.vol || s.bond || s.saut > 0 || !s.sol) return;
       if (s.sol.hasAttribute('data-sol-nav') && d > 3) {
         s.derriere.but = 1;
         s.derriere.jusqua = s.t + 500;
@@ -1234,7 +1234,7 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
         s.px = s.x;
         s.py = solY;
         s.pause = 600;
-        if (!s.enSeance && Math.random() < 0.4) s.derriere = { k: 1.6, but: 1, jusqua: s.t + 2100, coucou: true };
+        if (!s.enSeance && !(dort && s.eveil <= 0) && Math.random() < 0.4) s.derriere = { k: 1.6, but: 1, jusqua: s.t + 2100, coucou: true };
         else {
           fumee(s.x, solY);
           sauter(420, 7);
@@ -1422,6 +1422,8 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
 
       // Derrière le bord : il monte ou descend, coupé net par la ligne du sol.
       const cd = s.derriere;
+      // Endormi, il reste sur le bord : roulé en boule, on ne le verrait plus.
+      if (endormi) cd.but = 0;
       if (cd.but && s.t > cd.jusqua && !(s.gene && !cd.coucou)) {
         cd.but = 0;
         cd.coucou = false;

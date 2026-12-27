@@ -63,6 +63,11 @@
 .fiches-fin h1 { margin: 0; font-size: 1.7rem; letter-spacing: -0.02em; }
 .fiches-fin .doux { margin: 0; max-width: 25rem; line-height: 1.55; text-wrap: pretty; }
 
+/* ——— Dans la leçon ——— */
+.fiches-lecon { display: flex; flex-direction: column; flex: 1; width: 100%; }
+.fiches-lecon > header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.fiches-lecon > header .surtitre { margin: 0; }
+
 /* ——— Toutes les fiches ——— */
 .fiches-liste { list-style: none; margin: 0; padding: 0; }
 .fiches-liste > li { border-top: 1px solid var(--filet); }
@@ -78,6 +83,6 @@
 .fiche-corps p { margin: 0; }
 
 @media (min-width: 900px) {
-  .fiches-page > * { width: 100%; max-width: 560px; margin-inline: auto; }
+  .fiches-page > *, .fiches-lecon { width: 100%; max-width: 560px; margin-inline: auto; }
 }
 @media (prefers-reduced-motion: reduce) { .fiche, .fiche:not(.ouverte) { animation: none; } }

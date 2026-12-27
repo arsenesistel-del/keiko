@@ -126,8 +126,9 @@ for (const ambiance of ['jour', 'soir']) {
     tx.objectStore('reglages').put([{ le: new Date().toISOString(), sujet: 'journee', cibles: [], tours: 6, caracteres: 60, latence: 2, plusLongue: 12, aides: 0, oraux: 0, occasions: ['tara'] }], 'kumite');
     await new Promise((ok) => (tx.oncomplete = ok));
   });
-  await page.goto(`${base}?ambiance=${ambiance}#/keiko/hazu`, { waitUntil: 'networkidle' });
+  // Recharger avant d'entrer dans la séance : elle est gardée dès qu'elle s'ouvre.
   await page.reload({ waitUntil: 'networkidle' });
+  await page.goto(`${base}?ambiance=${ambiance}#/keiko/hazu`, { waitUntil: 'networkidle' });
   await page.waitForSelector('.idee');
   await page.fill('.champ', 'にもつはあしたくるはずだ');
   await page.keyboard.press('Enter');

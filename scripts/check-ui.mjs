@@ -327,8 +327,8 @@ for (const [nom, taille] of Object.entries(formats)) {
         );
     await new Promise((ok) => (tx.oncomplete = ok));
   });
-  await page.goto(`${base}?ambiance=jour#/keiko/hazu`, { waitUntil: 'networkidle' });
   await page.reload({ waitUntil: 'networkidle' });
+  await page.goto(`${base}?ambiance=jour#/keiko/hazu`, { waitUntil: 'networkidle' });
   await page.waitForSelector('.idee');
   await page.screenshot({ path: 'captures/telephone-jour-17-construire.png' });
   await page.fill('.champ', 'にもつはあしたくるはずだ');
@@ -371,8 +371,8 @@ for (const [nom, taille] of Object.entries(formats)) {
     tx.objectStore('cartes').put({ fsrs: { last_review: '2026-01-01T12:00:00Z', reps: 3 }, saut: 3 }, 'saut:hazu');
     await new Promise((ok) => (tx.oncomplete = ok));
   });
-  await page.goto(`${base}?ambiance=soir#/keiko/hazu`, { waitUntil: 'networkidle' });
   await page.reload({ waitUntil: 'networkidle' });
+  await page.goto(`${base}?ambiance=soir#/keiko/hazu`, { waitUntil: 'networkidle' });
   await page.waitForSelector('.question');
   verifier(!(await page.$('.question .phrase')), 'palier 4 : question écrite visible d’emblée');
   await page.screenshot({ path: 'captures/telephone-soir-20-repondre.png' });

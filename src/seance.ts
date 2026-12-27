@@ -23,6 +23,7 @@ import { COURS_PAR_SEANCE, exercicesCours } from './cours';
 import { serieFormes, type Tir } from './katsuyo';
 import { regleDuJour, type ItemRegle } from './regles';
 import { serieRedites } from './redites';
+import { fichesLecon } from './fiches';
 import { composerRafale, type PhraseRafale } from './rafale';
 import { chapitreEnCours, faitsDe, CHAPITRES, serieJardin, type Defi } from './hakoniwa/defis';
 import { regleDeLExercice, serieKihon, type SerieKihon } from './kihon';
@@ -168,6 +169,17 @@ export function avecRedites(items: Item[], ids: string[]): Item[] {
   let pos = Math.round(items.length / 3);
   while (pos > 0 && items[pos - 1].type === 'intro') pos--;
   res.splice(pos, 0, { type: 'redites', ids });
+  return res;
+}
+
+/** 覚え書き Glisse les fiches mémo au milieu de la leçon : une pause sans micro, avant la rafale. */
+export function avecFiches(items: Item[], ilYEnA: boolean): Item[] {
+  if (items.length < 6 || !ilYEnA) return items;
+  const res = [...items];
+  // Jamais entre la présentation d'une structure et son premier exercice.
+  let pos = Math.round(items.length / 2);
+  while (pos > 0 && items[pos - 1].type === 'intro') pos--;
+  res.splice(pos, 0, { type: 'fiches' });
   return res;
 }
 
@@ -321,8 +333,9 @@ export function composerSeance(
   // 決まり, 先生の言葉 : une fois par jour, jamais en bonus. Le jour où une règle s'apprend, elle prend la place de l'échauffement.
   const regle = o.encore || j?.lecon ? null : regleDuJour(d, maintenant);
   const redites = o.encore || j?.lecon ? [] : serieRedites(d, maintenant).map((r) => r.id);
+  const fiches = !o.encore && !j?.lecon && fichesLecon(d, maintenant).length > 0;
   const complete = (t: Item[]) => {
-    const corps = avecRedites(avecVideo(t, passageDuJour(o.videos ?? [])), redites);
+    const corps = avecRedites(avecVideo(avecFiches(t, fiches), passageDuJour(o.videos ?? [])), redites);
     return avecRegle(regle?.id ? corps : avecFormes(corps, serieFormes(d, maintenant, tour)), regle);
   };
   // 箱庭 : un jour sur deux (et un bonus sur deux), des scènes à faire arriver.

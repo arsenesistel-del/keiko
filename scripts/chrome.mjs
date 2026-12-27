@@ -73,9 +73,19 @@ export async function passerRegle(page) {
   return true;
 }
 
+/** Passe les fiches mémo du milieu de la leçon : retournées, sues. */
+export async function passerFiches(page) {
+  if (!(await page.$('.fiches-lecon'))) return false;
+  while (await page.$('.fiches-lecon')) {
+    await page.click('.fiches-actions .principal');
+    await page.waitForTimeout(40);
+  }
+  return true;
+}
+
 /** Passe la rafale 瞬間作文 (ou la règle du jour, ou l'échauffement) si la leçon y est : chaque idée est sautée, puis le bilan. */
 export async function passerRafale(page) {
-  if ((await passerRegle(page)) || (await passerFormes(page))) return true;
+  if ((await passerRegle(page)) || (await passerFormes(page)) || (await passerFiches(page))) return true;
   if (!(await page.$('.rafale-pret'))) return false;
   await page.click('.rafale-pret .principal');
   while (!(await page.$('.rafale-bilan'))) {

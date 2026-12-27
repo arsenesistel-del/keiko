@@ -1,4 +1,4 @@
-// 覚え書き Les fiches mémo : la ligne sur l'accueil, la pile du jour (à revoir, je l'ai), ce qui est
+// 覚え書き Les fiches mémo : deux au milieu de la leçon, la leçon quittée pendant les reprises, la ligne sur l'accueil, la pile du jour (à revoir, je l'ai), ce qui est
 // gardé, puis l'aide-mémoire. Fautes inventées.
 // CHROME=/opt/pw-browsers/chromium node scripts/check-fiches.mjs   (après npm run build)
 import { mkdir } from 'node:fs/promises';
@@ -47,6 +47,55 @@ async function passer([nom, viewport, amb]) {
   attendu(!(await page.$('.ligne-fiches')), `${nom} : rien à relire le premier jour`);
   await semer(page);
   await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForSelector('.menu-lecon');
+  attendu(!(await page.$('.ligne-fiches')), `${nom} : avant la leçon, pas de ligne à part`);
+  attendu((await page.textContent('.menu-lecon')).includes('Tes fiches mémo'), `${nom} : annoncées dans la leçon`);
+  await cap('0-avant-lecon');
+  // La leçon, posée sur ses fiches : une étape avant, une étape après, une faute à reprendre.
+  const poser = (i, fiches) =>
+    page.evaluate(
+      ([i, fiches]) => {
+        const jour = new Date(Date.now() - 4 * 3600e3).toLocaleDateString('sv');
+        const ex = (id, essai) => ({ type: 'ex', ex: { id }, essai });
+        const file = [ex('hazu.1.0', 1), ...(fiches ? [{ type: 'fiches' }] : []), ex('hazu.1.1', 1), ex('hazu.1.0', 2)];
+        const vide = { focus: '', bilan: { exercices: 1, justes: 1, reflexes: 0 }, gagnes: [], serie: 0, meilleure: 0, forceAvant: 0, bonus: false };
+        localStorage.setItem('keiko.seance', JSON.stringify({ jour, file, i, ...vide }));
+      },
+      [i, fiches],
+    );
+  await poser(1, true);
+  await page.goto(url('keiko'));
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForSelector('.fiches-lecon .fiche');
+  await page.waitForTimeout(300);
+  await cap('8-lecon-question');
+  attendu((await page.$$('.fiches-lecon .rafale-points li')).length === 2, `${nom} : deux fiches dans la leçon`);
+  await page.click('.fiches-actions .principal');
+  await page.waitForSelector('.fiche.ouverte');
+  await page.waitForTimeout(200);
+  await cap('9-lecon-reponse');
+  await deborde('la fiche dans la leçon');
+  // « À revoir » deux fois : elle ne revient qu'une fois, la leçon continue.
+  let lues = 0;
+  for (; (await page.$('.fiches-lecon')) && lues < 9; lues++) {
+    if (!(await page.$('.fiche.ouverte'))) await page.click('.fiches-actions .principal');
+    await page.click('.fiches-actions .secondaire');
+    await page.waitForTimeout(80);
+  }
+  attendu(lues === 4, `${nom} : deux fiches, deux passages chacune (${lues})`);
+  await page.waitForSelector('.champ');
+  // Quitter quand il ne reste que la faute à reprendre : la leçon est faite.
+  await poser(2, false);
+  await page.goto(url(''));
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForSelector('.heros.fait');
+  await page.waitForTimeout(300);
+  const journee = await page.evaluate(async () => {
+    const db = await new Promise((ok) => (indexedDB.open('keiko', 1).onsuccess = (e) => ok(e.target.result)));
+    const jour = new Date(Date.now() - 4 * 3600e3).toLocaleDateString('sv');
+    return new Promise((ok) => (db.transaction('journal').objectStore('journal').get(jour).onsuccess = (e) => ok(e.target.result)));
+  });
+  attendu(journee?.lecon && journee.leconEtapes === 2 && journee.fiches === 2, `${nom} : leçon comptée (${JSON.stringify(journee)})`);
   await page.waitForSelector('.ligne-fiches');
   attendu((await page.textContent('.ligne-fiches')).includes('4 fiches'), `${nom} : quatre fiches annoncées`);
   await page.locator('.ligne-fiches').scrollIntoViewIfNeeded();
@@ -83,10 +132,10 @@ async function passer([nom, viewport, amb]) {
   const garde = await page.evaluate(async () => {
     const db = await new Promise((ok) => (indexedDB.open('keiko', 1).onsuccess = (e) => ok(e.target.result)));
     const lire = (k) => new Promise((ok) => (db.transaction('cartes').objectStore('cartes').get(k).onsuccess = (e) => ok(e.target.result)));
-    return { ba: await lire('fiche:regle:ba'), ni: await lire('fiche:regle:ni') };
+    return { ba: await lire('fiche:regle:ba'), ni: await lire('fiche:regle:ni'), tai: await lire('fiche:forme:tai') };
   });
   attendu(garde.ba?.dernier === 'juste' && !garde.ba.nets, `${nom} : revue le jour même, pas comptée`);
-  attendu(garde.ni?.nets?.length === 1, `${nom} : sue du premier coup, un jour de compté`);
+  attendu(garde.tai?.nets?.length === 1 || garde.ni?.nets?.length === 1, `${nom} : sue du premier coup, un jour de compté`);
   await page.click('.fiches-fin .principal');
   await page.waitForSelector('.heros');
   attendu(!(await page.$('.ligne-fiches')), `${nom} : relues, la ligne disparaît`);
