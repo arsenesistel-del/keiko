@@ -31,10 +31,13 @@ export const choisirDuree = (d: Duree) => localStorage.setItem(CLE, d);
 /** Avant ce jour, une journée avec une séance complète compte comme une leçon faite. */
 export const DEBUT_LECONS = '2026-12-15';
 
+/** Leçon finie, dont la marque a pu être effacée par une synchro (bogue corrigé le 27/12). */
+const LECONS_RATTRAPEES = new Set(['2026-12-27']);
+
 export function leconFaite(j: Journee | undefined, jour: string): boolean {
   if (!j) return false;
   if (j.lecon) return true;
-  return jour < DEBUT_LECONS && j.cartes >= TAILLE_SEANCE;
+  return (jour < DEBUT_LECONS || LECONS_RATTRAPEES.has(jour)) && j.cartes >= TAILLE_SEANCE;
 }
 
 /** Leçons faites avant ce jour (exclu). */
