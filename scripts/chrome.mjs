@@ -1,7 +1,10 @@
 // Lance Chromium : celui de Playwright s'il est installé, sinon le Chrome du système (CHROME=…).
 import { chromium } from 'playwright';
-/** Sauf demande, le dossier du cours de la semaine (dossier.ts) reste fermé : il dépend de la date et changerait l'accueil. */
-export async function lancer({ dossier = false, webgl = false } = {}) {
+/**
+ * Sauf demande, le dossier du cours de la semaine (dossier.ts) reste fermé : il dépend de la date et changerait l'accueil.
+ * De même, le renard ne part pas se promener dans le paysage : on le trouve toujours sur ses cartes (voir check-monde).
+ */
+export async function lancer({ dossier = false, webgl = false, sorties = false } = {}) {
   // Sans carte graphique, la 3D du jardin se dessine en logiciel ; ailleurs on la coupe, la leçon garde sa rafale.
   const args = webgl ? ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : ['--disable-3d-apis'];
   const navigateur = await chromium.launch({ args, ...(process.env.CHROME ? { executablePath: process.env.CHROME } : {}) });
@@ -9,6 +12,7 @@ export async function lancer({ dossier = false, webgl = false } = {}) {
   navigateur.newContext = async (options) => {
     const ctx = await nouveau(options);
     if (!dossier) await ctx.addInitScript(() => localStorage.setItem('keiko.dossier', 'non'));
+    if (!sorties) await ctx.addInitScript(() => localStorage.setItem('keiko.monde.sorties', 'non'));
     return ctx;
   };
   return navigateur;

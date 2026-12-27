@@ -14,7 +14,8 @@ import { aller } from '../route';
 import type { Donnees } from '../stockage';
 import { cleJour, dateAffichee } from '../temps';
 import { Sceau } from '../ui/ornements';
-import { force as calculerForce } from '../rang';
+import { etapeForcee } from '../familier/formes';
+import { etapeDe, force as calculerForce, rangDe } from '../rang';
 import { PastilleRang } from '../ui/rang';
 import { articleCourant } from '../riho';
 import { articleLu, dossierDuMoment, joursAvant, prochaineEtape, suiviDuDossier } from '../dossier';
@@ -278,18 +279,18 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
 
   return (
     <main class="page aujourdhui">
-      <button class="vue" onClick={() => aller({ nom: 'voie' })} aria-label={`Ta voie : ${ETAPES_VOIE[etape - 1].nom}`}>
-        <Paysage etape={etape} maintenant={maintenant} />
-        <span class="vue-lieu" aria-hidden="true">
-          <span class="vue-cartouche" lang="ja">
-            {ETAPES_VOIE[etape - 1].ja}
-          </span>
-          <span class="vue-nom">
-            <b>{ETAPES_VOIE[etape - 1].nom}</b>
-            <small>
-              Ta voie, étape {etape} sur {ETAPES_VOIE.length}
-            </small>
-          </span>
+      <div class="vue" data-monde>
+        <Paysage etape={etape} maintenant={maintenant} vif fete={faite} forme={etapeForcee() ?? etapeDe(rangDe(force))} />
+      </div>
+      <button class="vue-lieu" onClick={() => aller({ nom: 'voie' })} aria-label={`Ta voie : ${ETAPES_VOIE[etape - 1].nom}`}>
+        <span class="vue-cartouche" lang="ja">
+          {ETAPES_VOIE[etape - 1].ja}
+        </span>
+        <span class="vue-nom">
+          <b>{ETAPES_VOIE[etape - 1].nom}</b>
+          <small>
+            Ta voie, étape {etape} sur {ETAPES_VOIE.length}
+          </small>
         </span>
       </button>
       {passage && <PassageVoie etape={passage} maintenant={maintenant} onFin={() => setPassage(null)} />}

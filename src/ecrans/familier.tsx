@@ -26,12 +26,24 @@ import {
   type CleStat,
   type Saison,
 } from '../familier/garde-robe';
-import { FORMES, compagnonActif, etapeForcee, formeSuivante, reglerCompagnon } from '../familier/formes';
+import {
+  ancienVisible,
+  choisirForme,
+  compagnonActif,
+  etapeForcee,
+  FORMES,
+  formeSuivante,
+  formeVue,
+  reglerAncien,
+  reglerCompagnon,
+  reglerSorties,
+  sortiesActives,
+} from '../familier/formes';
 import { Decor } from '../familier/decor';
 import { estSoir, Vitrine } from '../familier/vitrine';
 import { Gei, Kizuna } from '../familier/lien';
 import { Photo } from '../familier/photo';
-import { bilanForce, etapeDe, rangDe } from '../rang';
+import { bilanForce, ETAPES, etapeDe, RANGS, rangDe } from '../rang';
 import { aller, retour } from '../route';
 import type { Donnees } from '../stockage';
 
@@ -72,9 +84,14 @@ export function FamilierEcran({ donnees }: { donnees: Donnees }) {
   const s = useMemo(() => stats(donnees), [donnees]);
   const force = useMemo(() => bilanForce(donnees.cartes).force, [donnees.cartes]);
   const rang = rangDe(force);
-  const etape = etapeForcee() ?? etapeDe(rang);
+  /** La forme du rang ; `etape`, celle qu'il porte (une plus ancienne si on l'a choisie). */
+  const reelle = etapeForcee() ?? etapeDe(rang);
   const [c, setC] = useState(choix);
-  const [onglet, setOnglet] = useState<Type>('p');
+  const [formeEssai, setFormeEssai] = useState<number | null>(null);
+  const etape = formeEssai ?? (c.forme != null ? Math.min(c.forme, reelle) : etapeForcee() !== null ? reelle : formeVue(reelle));
+  const [sorties, setSorties] = useState(sortiesActives);
+  const [ancien, setAncien] = useState(ancienVisible);
+  const [onglet, setOnglet] = useState<Type | 'f'>('p');
   const [apercu, setApercu] = useState<{ type: Type; o: Objet } | null>(null);
   const [essai, setEssai] = useState(0);
   const [nom, setNom] = useState(c.nom);
@@ -114,6 +131,13 @@ export function FamilierEcran({ donnees }: { donnees: Donnees }) {
   const pVu = PELAGES.find((p) => p.id === v.pelage) ?? PELAGES[0];
   const tenueVue = tenueDe(v);
   const decorVu = decorDe(v.decor).id;
+  const reprendre = (n: number) => {
+    setFormeEssai(null);
+    choisirForme(n, reelle);
+    setC(choix());
+    setEssai((k) => k + 1);
+    voirScene();
+  };
   const suite = formeSuivante(rang);
   const total = (t: Type) => LISTE[t].filter((o) => estDebloque(o, s)).length;
   // Le prochain à débloquer : le plus avancé de ceux qui restent (hors saisons).
@@ -301,8 +325,15 @@ export function FamilierEcran({ donnees }: { donnees: Donnees }) {
       )}
 
       <div class="onglets-garde" role="tablist">
+        <button role="tab" aria-selected={onglet === 'f'} onClick={() => (setOnglet('f'), setApercu(null))}>
+          <span lang="ja">形</span>
+          <span class="onglet-garde-nom">Formes</span>
+          <small>
+            {reelle + 1}/{FORMES.length}
+          </small>
+        </button>
         {ONGLETS.map((o) => (
-          <button key={o.id} role="tab" aria-selected={onglet === o.id} onClick={() => (setOnglet(o.id), setApercu(null))}>
+          <button key={o.id} role="tab" aria-selected={onglet === o.id} onClick={() => (setOnglet(o.id), setApercu(null), setFormeEssai(null))}>
             <span lang="ja">{o.ja}</span>
             <span class="onglet-garde-nom">{o.nom}</span>
             <small>
@@ -318,7 +349,60 @@ export function FamilierEcran({ donnees }: { donnees: Donnees }) {
         <p class="doux petit">Un accessoire par place : il peut porter en même temps quelque chose sur la tête, sur le visage, au cou et un objet.</p>
       )}
 
-      {onglet === 'a' ? (
+      {onglet === 'f' ? (
+        <>
+          <p class="doux petit">Reprends une forme que tu as déjà atteinte, quand tu veux. Ton rang et son évolution continuent comme avant.</p>
+          <ul class="vestiaire">
+            {FORMES.map((f, n) => {
+              const ok = n <= reelle;
+              const p = ok && n === (c.forme != null ? Math.min(c.forme, reelle) : reelle);
+              const vu = formeEssai === n;
+              return (
+                <li key={f.ja}>
+                  <button
+                    class={`objet${ok ? '' : ' verrou'}${p ? ' porte' : ''}${vu ? ' vu' : ''}`}
+                    onClick={() => (ok ? reprendre(n) : (setFormeEssai(vu ? null : n), vu || voirScene()))}
+                    aria-label={`${f.nom}${ok ? (p ? ', sa forme en ce moment' : '') : `, au rang ${RANGS[ETAPES[n]].ja}`}`}
+                  >
+                    <span class="objet-vignette">
+                      <Vitrine
+                        pelage={c.pelage}
+                        tenue={n > 0 ? tenueDe(c) : []}
+                        particule={null}
+                        etape={n}
+                        echelle={2}
+                        largeur={46}
+                        hauteur={30}
+                        soir={estSoir()}
+                        calme
+                        ombre={!ok && !vu}
+                      />
+                    </span>
+                    <span class="objet-nom">
+                      <span lang="ja">{f.ja}</span> {f.nom}
+                    </span>
+                    <small class="objet-dit">
+                      {ok ? (
+                        p ? (
+                          'En ce moment'
+                        ) : n === reelle ? (
+                          'Celle de ton rang'
+                        ) : (
+                          f.dit
+                        )
+                      ) : (
+                        <>
+                          Au rang <span lang="ja">{RANGS[ETAPES[n]].ja}</span>
+                        </>
+                      )}
+                    </small>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      ) : onglet === 'a' ? (
         <>
           {PLACES.map((pl) => (
             <section key={pl.id} class="rayon">
@@ -362,6 +446,22 @@ export function FamilierEcran({ donnees }: { donnees: Donnees }) {
             </button>
           ))}
         </div>
+        {actif && (
+          <div class="reglages-monde">
+            <label class="case-reglage">
+              <input
+                type="checkbox"
+                checked={sorties}
+                onChange={(e) => (reglerSorties(e.currentTarget.checked), setSorties(e.currentTarget.checked))}
+              />
+              <span>Il part se promener dans le paysage de l’accueil</span>
+            </label>
+            <label class="case-reglage">
+              <input type="checkbox" checked={ancien} onChange={(e) => (reglerAncien(e.currentTarget.checked), setAncien(e.currentTarget.checked))} />
+              <span>Une de ses anciennes formes vit au loin</span>
+            </label>
+          </div>
+        )}
         <p class="doux petit">
           Touche-le pour qu’il réagise, glisse le doigt dessus pour le caresser, garde le doigt appuyé pour revenir ici. Sa forme suit ton rang :{' '}
           <a href="#/rang" onClick={(e) => (e.preventDefault(), aller({ nom: 'rang' }))}>

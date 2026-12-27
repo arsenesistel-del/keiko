@@ -69,6 +69,10 @@ const paquet = (c: string) => {
 };
 const RAMPES: Uint32Array[] = [];
 const CONNUES = new Map<string, number>();
+/** Les matières qui brillent d'elles-mêmes : la nuit ne les éteint pas. */
+const BRILLANTES = new Set<number>();
+export const rampe = (n: number) => RAMPES[n];
+export const brille = (n: number) => BRILLANTES.has(n);
 /** La matière d'une couleur : trait, ombre, base, clair, éclat. Rend son numéro. */
 export function matiere(base: string, ombre?: string): number {
   const cle = base + (ombre ?? '');
@@ -99,6 +103,7 @@ export function lueur(base: string): number {
   let n = CONNUES.get(cle);
   if (n === undefined) {
     n = RAMPES.length;
+    BRILLANTES.add(n);
     RAMPES.push(
       Uint32Array.from([
         paquet(melange(base, '#3a1020', 0.35)),
@@ -130,8 +135,8 @@ export class Tampon {
   readonly prof: Float32Array;
   readonly piece: Uint8Array;
   /** Le point du sol, sous le corps. */
-  readonly cx: number;
-  readonly cy: number;
+  cx: number;
+  cy: number;
   /** Zone touchée. */
   x0 = 0;
   y0 = 0;
@@ -143,6 +148,8 @@ export class Tampon {
   assombrit = 0;
   /** Rien sous cette ligne (il est derrière un bord). */
   coupe = 1e9;
+  /** L'écart de profondeur à partir duquel un trait sépare deux pièces. */
+  seuil = 2.2;
 
   constructor(l: number, h: number, cx: number, cy: number) {
     this.l = l;
@@ -322,8 +329,44 @@ export class Tampon {
       }
   }
 
-  /** Les traits d'ombre entre deux pièces, puis les couleurs et le contour dans `sortie` (l × h). */
-  resoudre(sortie: Uint32Array, contour?: number) {
+  /**
+   * Un parallélogramme : un coin et ses deux côtés, déjà à l'écran. `m` reçoit l'avancée sur chaque
+   * côté (0 à 1) et rend la matière, ou -1 pour un trou. Un seul ton, celui de sa pente.
+   */
+  plan(a: V3, u: V3, v: V3, m: number | ((u: number, v: number) => number), t?: number) {
+    const det = u[0] * v[1] - u[1] * v[0];
+    if (Math.abs(det) < 1e-6) return;
+    let nx = u[1] * v[2] - u[2] * v[1];
+    let ny = u[2] * v[0] - u[0] * v[2];
+    let nz = u[0] * v[1] - u[1] * v[0];
+    if (nz < 0) [nx, ny, nz] = [-nx, -ny, -nz];
+    const tn = t ?? ton((nx * LX + ny * LY + nz * LZ) / (Math.hypot(nx, ny, nz) || 1));
+    const xs = [a[0], a[0] + u[0], a[0] + v[0], a[0] + u[0] + v[0]];
+    const ys = [a[1], a[1] + u[1], a[1] + v[1], a[1] + u[1] + v[1]];
+    const X0 = Math.max(0, Math.floor(this.cx + Math.min(...xs)));
+    const X1 = Math.min(this.l - 1, Math.ceil(this.cx + Math.max(...xs)));
+    const Y0 = Math.max(0, Math.floor(this.cy - Math.max(...ys)));
+    const Y1 = Math.min(this.h - 1, this.coupe - 1, Math.ceil(this.cy - Math.min(...ys)));
+    for (let Y = Y0; Y <= Y1; Y++)
+      for (let X = X0; X <= X1; X++) {
+        const x = X - this.cx - a[0];
+        const y = this.cy - Y - a[1];
+        const p = (x * v[1] - y * v[0]) / det;
+        const q = (y * u[0] - x * u[1]) / det;
+        if (p < -0.001 || q < -0.001 || p > 1.001 || q > 1.001) continue;
+        const z = a[2] + p * u[2] + q * v[2];
+        const i = Y * this.l + X;
+        if (z <= this.prof[i]) continue;
+        const mat = typeof m === 'number' ? m : m(p, q);
+        if (mat >= 0) this.poser(i, X, Y, z, mat, tn);
+      }
+  }
+
+  /**
+   * Les traits d'ombre entre deux pièces, puis les couleurs et le contour dans `sortie` (l × h).
+   * `teinte` remplace la rampe d'une matière (la nuit, la brume du lointain).
+   */
+  resoudre(sortie: Uint32Array, contour?: number, teinte: (m: number) => Uint32Array = rampe) {
     sortie.fill(0);
     const { l, mat, tons, prof, piece } = this;
     const [x0, y0, x1, y1] = [Math.max(1, this.x0 - 1), Math.max(1, this.y0 - 1), Math.min(l - 2, this.x1 + 1), Math.min(this.h - 2, this.y1 + 1)];
@@ -334,11 +377,11 @@ export class Tampon {
           let t = tons[i];
           // Quelque chose passe devant, nettement : un trait d'ombre juste derrière.
           for (const j of [i - 1, i + 1, i - l, i + l])
-            if (mat[j] >= 0 && piece[j] !== piece[i] && prof[j] - prof[i] > (piece[i] >= 20 && piece[j] >= 20 ? 0.25 : 2.2)) {
-              t = prof[j] - prof[i] > 4.5 ? 0 : Math.min(t, 1);
+            if (mat[j] >= 0 && piece[j] !== piece[i] && prof[j] - prof[i] > (piece[i] >= 20 && piece[j] >= 20 ? 0.25 : this.seuil)) {
+              t = prof[j] - prof[i] > this.seuil * 2 ? 0 : Math.min(t, 1);
               break;
             }
-          sortie[i] = RAMPES[mat[i]][t];
+          sortie[i] = teinte(mat[i])[t];
         } else if (y < this.coupe) {
           // Le contour prend la couleur la plus sombre de ce qu'il borde.
           let v = -1;
@@ -348,7 +391,7 @@ export class Tampon {
               z = prof[j];
               v = mat[j];
             }
-          if (v >= 0) sortie[i] = contour ?? RAMPES[v][0];
+          if (v >= 0) sortie[i] = contour ?? teinte(v)[0];
         }
       }
   }

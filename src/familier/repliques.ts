@@ -147,4 +147,38 @@ export const DIT: Record<string, Replique[]> = {
     ['次、いこう！', 'Allez, la suivante !'],
     ['できるよ！', 'Tu vas y arriver !'],
   ],
+  // Dans le paysage.
+  toit: [
+    ['いい眺め！', 'Quelle belle vue !'],
+    ['屋根の上、好き', 'J’aime bien être sur le toit.'],
+  ],
+  torii: [['おじゃまします', 'Je me permets de passer.']],
+  tas: [
+    ['ふかふか！', 'Tout moelleux !'],
+    ['もう一回！', 'Encore une fois !'],
+  ],
+  lanterne: [
+    ['狐火だよ', 'C’est mon feu follet.'],
+    ['明るくなった！', 'Voilà, on y voit mieux !'],
+  ],
+  jizo: [['お地蔵さん、こんにちは', 'Bonjour, petit jizō.']],
+  arbre: [['つめたっ！', 'Ça tombe !']],
+  'feu-camp': [['あったかい…', 'Il fait bon…']],
+  cloche: [['ゴーン…', 'Dong…']],
+  etal: [
+    ['お団子ください！', 'Un dango, s’il vous plaît !'],
+    ['いい匂い…', 'Ça sent bon…'],
+  ],
+  echo: [['コーン… コーン…', 'L’écho répond.']],
+  boule: [['ころころ…', 'Ça roule, ça roule…']],
+  bonhomme: [['雪だるま、できた！', 'Le bonhomme de neige est fini !']],
+  chat: [['猫さん、遊ぼう', 'Monsieur le chat, on joue ?']],
+  lapin: [['うさぎさん、待って！', 'Attends, petit lapin !']],
+  eau: [['魚、逃げた…', 'Le poisson s’est sauvé…']],
+  dehors: [
+    ['ちょっと行ってくる！', 'Je reviens, je vais faire un tour !'],
+    ['散歩の時間！', 'C’est l’heure de la promenade !'],
+  ],
+  rentre: [['ただいま！', 'Me voilà !']],
+  ancien: [['昔のわたしだ！', 'C’est moi, avant !']],
 };
