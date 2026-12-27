@@ -4,6 +4,11 @@
   display: block;
   width: 100%;
   height: 100%;
+  overflow: hidden;
+}
+.paysage > canvas {
+  display: block;
+  image-rendering: pixelated;
 }
 
 /* ——— L'accueil : le paysage derrière le titre, la leçon posée dessus ——— */
@@ -11,18 +16,23 @@
   position: relative;
 }
 .aujourdhui > .vue {
-  --vue-h: clamp(290px, 43svh, 380px);
+  --vue-h: clamp(270px, calc(66svh - 160px), 440px);
   position: absolute;
   z-index: 0;
   inset: 0 0 auto 0;
   height: var(--vue-h);
   padding: 0;
-  border: none;
-  background: none;
-  cursor: pointer;
+  overflow: hidden;
   animation: none;
-  -webkit-mask-image: linear-gradient(#000 68%, transparent);
-  mask-image: linear-gradient(#000 68%, transparent);
+  -webkit-mask-image: linear-gradient(#000 90%, transparent);
+  mask-image: linear-gradient(#000 90%, transparent);
+}
+/* On le fait glisser d'un doigt ; de haut en bas, c'est la page qui défile. */
+.vue .paysage {
+  touch-action: pan-y;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
 }
 .vue-cartouche,
 .lieu-cartouche {
@@ -37,8 +47,13 @@
     inset 0 0 0 1.5px var(--sceau),
     inset 0 0 0 2.5px rgba(255, 248, 236, 0.55);
 }
-.vue-lieu {
+.aujourdhui > .vue-lieu {
   position: absolute;
+  z-index: 1;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
   top: 6.4rem;
   left: 1.35rem;
   display: flex;
@@ -62,7 +77,7 @@
   font-size: 0.74rem;
   color: color-mix(in srgb, var(--encre) 78%, transparent);
 }
-.aujourdhui > :not(.vue, .passage-voie) {
+.aujourdhui > :not(.vue, .vue-lieu, .passage-voie) {
   position: relative;
   z-index: 1;
 }
@@ -82,7 +97,7 @@
 }
 @media (max-width: 899px) {
   .aujourdhui:not(.hoy) .heros {
-    margin-top: calc(clamp(290px, 43svh, 380px) - 9.6rem);
+    margin-top: calc(clamp(270px, calc(66svh - 160px), 440px) - 9.6rem);
   }
 }
 .aujourdhui:not(.hoy) .heros::after {
@@ -734,10 +749,10 @@
 /* ——— PC ——— */
 @media (min-width: 900px) {
   .aujourdhui > .vue {
-    --vue-h: 330px;
+    --vue-h: 430px;
   }
   .aujourdhui:not(.hoy) .entete-app {
-    margin-bottom: 7.4rem;
+    margin-bottom: 15rem;
   }
   .aujourdhui:not(.hoy) .titre-section:not(.titre-chemin) {
     display: none;
@@ -755,7 +770,7 @@
   .aujourdhui:not(.hoy) .colonne-gauche .heros {
     margin-top: 0;
   }
-  .vue-lieu {
+  .aujourdhui > .vue-lieu {
     flex-direction: row-reverse;
     text-align: right;
     top: 1.6rem;

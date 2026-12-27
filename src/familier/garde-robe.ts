@@ -867,8 +867,10 @@ export interface Choix {
   tenue: Partial<Record<Place, string>>;
   trainee: string;
   decor: string;
+  /** Une ancienne forme reprise par choix ; null : celle du rang. */
+  forme: number | null;
 }
-const DEFAUT: Choix = { pelage: 'sumi', nom: '', tenue: {}, trainee: 'auto', decor: 'yoru' };
+const DEFAUT: Choix = { pelage: 'sumi', nom: '', tenue: {}, trainee: 'auto', decor: 'yoru', forme: null };
 
 export function choix(): Choix {
   try {

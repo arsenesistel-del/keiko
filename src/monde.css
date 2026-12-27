@@ -43,7 +43,7 @@
   mask-image: linear-gradient(transparent 4%, #000 62%);
 }
 :root[data-ambiance='soir'] .horizon {
-  opacity: 0.7;
+  opacity: 0.5;
 }
 /* En défilant, le paysage glisse moins vite que la page. */
 @supports (animation-timeline: scroll()) {
@@ -58,8 +58,8 @@
 }
 @keyframes recule {
   to {
-    transform: translateY(130px) scale(1.06);
-    opacity: 0.25;
+    transform: translateY(110px);
+    opacity: 0.35;
   }
 }
 
@@ -665,4 +665,25 @@
   .keiko .question .phrase {
     font-size: clamp(1.45rem, 6.2vw, 1.7rem);
   }
+}
+
+/* ——— Le renard dans le paysage : ses réglages ——— */
+.reglages-monde {
+  display: grid;
+  gap: 0.2rem;
+  margin: 0.7rem 0 0.4rem;
+}
+.case-reglage {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-height: 44px;
+  font-size: 0.92rem;
+  cursor: pointer;
+}
+.case-reglage input {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
+  accent-color: var(--sceau);
 }

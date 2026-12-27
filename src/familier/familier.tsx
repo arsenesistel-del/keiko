@@ -30,7 +30,11 @@ import {
   type Emote,
   type Grain,
 } from './effets';
-import { compagnonActif, etapeForcee } from './formes';
+import { ombreSol } from '../monde/ancien';
+import { GRAND, Promeneur, type Scene } from '../monde/promeneur';
+import { paysageVif, surTouche, type PaysageVif } from '../monde/vif';
+import type { Touche } from '../monde/vie';
+import { choisirForme, compagnonActif, etapeForcee, formeVue, sortiesActives } from './formes';
 import { choix, particuleDe, pelageDe, tenueDe } from './garde-robe';
 import { noterMoment } from './kizuna';
 import { DIT, type Replique } from './repliques';
@@ -207,9 +211,15 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
       frappe: 0,
       eveil: 0,
       etape: -1,
+      /** La forme du rang, même quand il en porte une plus ancienne. */
+      reelle: -1,
       flash: 0,
       emote: null as null | { e: Emote; debut: number; fin: number },
       sol: null as Element | null,
+      /** Il est dans le paysage de l'accueil : où il s'y promène, et jusqu'à quand. */
+      dehors: null as null | { p: PaysageVif; pro: Promeneur; phase: 'entre' | 'la' | 'sort'; jusqua: number; vers: number; apres: Touche | null },
+      prochaineSortie: 4500,
+      premiere: true,
       bond: null as null | { x0: number; y0: number; debut: number; duree: number; arc: number },
       /** Le perchoir où il s'est posé (ou où on l'a déposé) ; null : le sol de l'écran. */
       perche: null as Element | null,
@@ -531,6 +541,7 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
         s.secoue = 0;
         s.vol = null;
         s.file = [];
+        if (s.dehors) quitter();
         s.action = s.bond = s.mulot = s.balle = null;
         s.derriere.but = s.derriere.k = 0;
         s.eveil = 60_000;
@@ -639,6 +650,15 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
       if (!court) return;
       s.calme = 0;
       const { dort } = vivant.current;
+      if (s.dehors && corps.mouvement === 'dort') {
+        // Il dormait au chaud : il s'étire, et la promenade reprend.
+        s.dehors.pro.arreter();
+        s.eveil = 60_000;
+        jouer({ m: 'debout', ms: 420, yeux: 'ronds' }, { m: 'etire' });
+        emote('exclam', 800);
+        dire('reveil');
+        return;
+      }
       if (s.derriere.k > 0.3) {
         // On l'a trouvé.
         s.derriere.but = 0;
@@ -719,6 +739,8 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
     const ailleurs = (e: PointerEvent) => {
       const el = e.target as Element | null;
       if (el?.closest?.('.familier')) return;
+      // Dans le paysage, c'est surPaysage qui répond.
+      if (el?.closest?.('[data-monde]')) return;
       const maintenant = performance.now();
       const double = maintenant - dernierAppui.t < 450 && Math.hypot(e.clientX - dernierAppui.x, e.clientY - dernierAppui.y) < 40;
       dernierAppui = { t: maintenant, x: e.clientX, y: e.clientY };
@@ -881,7 +903,9 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
       const borne = (v: number, m: number) => Math.max(-m, Math.min(m, v));
       const vx = a && b ? borne((b.x - a.x) / duree, 1.5) : 0;
       const vy = a && b ? borne((b.y - a.y) / duree, 1.7) : 0;
-      s.vol = { x, y, vx, vy, rebonds: 0, fort: Math.hypot(vx, vy) > 0.7, angle: 0 };
+      const fort = Math.hypot(vx, vy) > 0.7;
+      if (!fort && deposer(x, y)) return;
+      s.vol = { x, y, vx, vy, rebonds: 0, fort, angle: 0 };
     }
     /** Un instant de vol : la gravité, les bords de l'écran, puis la première carte sous ses pattes. */
     function voler(dt: number) {
@@ -902,6 +926,19 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
       if (Math.abs(v.vx) > 0.05) s.dir = v.vx > 0 ? 1 : -1;
       s.x = v.x;
       if (v.vy <= 0) return;
+      // Lancé dans le paysage : il y retombe, à mi-chemin du fond.
+      const pv = auPaysage();
+      if (pv) {
+        const m = pv.vie.m;
+        const sol = m.projette(0, (m.lieu.promenade[0] + m.lieu.promenade[1]) / 2).y * E + pv.cadre.getBoundingClientRect().top;
+        if (avantY <= sol && v.y > sol && deposer(v.x, sol)) {
+          s.vol = null;
+          s.joie = 1200;
+          emote('etoile', 1200);
+          dire('lance', 0.8);
+          return;
+        }
+      }
       const tous = perchoirs();
       let el: Element | undefined = tous.find((e) => {
         const r = e.getBoundingClientRect();
@@ -1099,6 +1136,308 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
       for (const f of s.fumees) dessinerFumee(ctx, f.x, f.y, (s.t - f.debut) / 620, f.graine, soirActuel());
     }
 
+    // ——— Dehors, dans le paysage de l'accueil ———
+    const acteur = { f: 0.8, peint: (c2: CanvasRenderingContext2D) => peindreDehors(c2) };
+    const auPaysage = () => {
+      const p = paysageVif();
+      return !immobile && p && vivant.current.ecran === 'aujourdhui' && scrollY < 130 && !document.querySelector('.passage-voie') ? p : null;
+    };
+    const peutSortir = () => {
+      // Rien de fait aujourd'hui : on le trouve endormi dans le paysage, tout de suite.
+      const attend = s.premiere && vivant.current.dort ? 0 : s.prochaineSortie;
+      if (s.t < attend || s.porte || s.vol || s.bond || s.action || s.file.length || s.mulot || s.balle || s.saut > 0 || s.y < 0) return false;
+      if (s.colis.length && s.t < s.rouleauDit) return false;
+      return sortiesActives() && !!auPaysage();
+    };
+    /** Un point de l'écran, vu comme un point du paysage à cette profondeur. */
+    const versMonde = (p: PaysageVif, x: number, y: number, f: number): [number, number, number] => {
+      const r = p.cadre.getBoundingClientRect();
+      const m = p.vie.m;
+      const X = m.versX((x - r.left) / p.E, f);
+      const sol = m.projette(X, f);
+      return [X, f, (sol.y - (y - r.top) / p.E) / sol.e];
+    };
+    const voix = {
+      emote,
+      dit: (cle: string, proba = 1) => {
+        if (DIT[cle]) dire(cle, proba * 0.6);
+      },
+    };
+    /** Il descend de sa carte d'un bond ; la première fois, on le trouve déjà là-bas. */
+    function sortirDehors(t: Touche | null) {
+      const p = auPaysage();
+      if (!p) return;
+      const pro = new Promeneur(p.vie, voix);
+      const dormait = vivant.current.dort && s.eveil <= 0;
+      s.derriere.but = s.derriere.k = 0;
+      s.traces = [];
+      jouer();
+      s.dehors = { p, pro, phase: 'entre', jusqua: s.t + 50_000 + Math.random() * 35_000, vers: 0, apres: t };
+      const [a, b] = p.vie.m.lieu.promenade;
+      if (s.premiere && dormait && !t) {
+        // Rien de fait aujourd'hui : il dort au chaud, dehors.
+        const feu = p.vie.m.objet('feu');
+        const toit = p.vie.m.objet('maison');
+        if (feu) Object.assign(pro, { X: feu.X + 46, f: feu.f + 0.012, dir: -1 });
+        else if (toit) Object.assign(pro, { X: toit.X, f: toit.f + 0.002, alt: toit.perchoir?.[0] ?? 100 });
+        else Object.assign(pro, { X: 48, f: b - 0.12 });
+        pro.scene = dodo();
+        s.dehors.phase = 'la';
+      } else {
+        const f = b;
+        [pro.X, pro.f, pro.alt] = versMonde(p, s.x, s.y, f);
+        const X = Math.max(-190, Math.min(190, pro.X + (Math.random() - 0.5) * 60));
+        pro.dir = s.dir;
+        pro.scene = entree(X, a + (b - a) * 0.8);
+        if (!t) dire('dehors', 0.5);
+      }
+      s.premiere = false;
+    }
+    function* dodo(): Scene {
+      yield { m: 'dort', ms: 14_000 };
+      yield { m: 'baille' };
+      yield { m: 'etire' };
+    }
+    function* entree(X: number, f: number): Scene {
+      yield { m: 'guette', ms: 260 };
+      yield { saute: [X, f, 0], arc: 70, ms: 760 };
+      yield { m: 'atterrit', ms: 240 };
+    }
+    /** Il n'est plus dans le paysage (on l'emporte, l'écran change). */
+    function quitter() {
+      const d = s.dehors;
+      if (!d) return;
+      d.p.vie.hotes = d.p.vie.hotes.filter((h) => h !== acteur);
+      d.p.vie.renard = null;
+      d.p.suivre = null;
+      s.dehors = null;
+      s.prochaineSortie = s.t + 22_000 + Math.random() * 16_000;
+    }
+    /** Il rentre : il vient devant, et saute sur sa carte. */
+    function rentrer() {
+      const d = s.dehors!;
+      const sol = trouverSol();
+      const r = sol?.getBoundingClientRect();
+      if (!sol || !r || r.width <= 0 || r.top > innerHeight - 4) {
+        d.jusqua = s.t + 15_000;
+        return;
+      }
+      const y = solDe(sol, r);
+      const vise = Math.min(r.right - 26, Math.max(r.left + 26, s.x));
+      const x = placeLibre(r, y, vise) ?? vise;
+      const f = d.p.vie.m.lieu.promenade[1];
+      d.phase = 'sort';
+      d.vers = x;
+      const [X] = versMonde(d.p, x, y, f);
+      d.pro.jouer('retour', retour(d.p, X, f, x, y));
+    }
+    function* retour(p: PaysageVif, X: number, f: number, x: number, y: number): Scene {
+      yield { va: [X, f - 0.02], court: true };
+      yield { m: 'guette', ms: 240 };
+      yield { saute: versMonde(p, x, y, f), arc: 46, ms: 620 };
+    }
+    /** On l'a lâché au-dessus du paysage : il y retombe. */
+    function deposer(x: number, y: number) {
+      const p = auPaysage();
+      if (!p || !sortiesActives()) return false;
+      const r = p.cadre.getBoundingClientRect();
+      const m = p.vie.m;
+      const f0 = m.versF((y - r.top) / p.E);
+      const [a, b] = m.lieu.promenade;
+      if (x < r.left || x > r.right || f0 > b + 0.05) return false;
+      const f = Math.max(a, Math.min(b, f0));
+      const pro = new Promeneur(p.vie, voix);
+      [pro.X, pro.f, pro.alt] = versMonde(p, x, y, f);
+      pro.dir = s.dir;
+      s.dehors = { p, pro, phase: 'la', jusqua: s.t + 60_000, vers: 0, apres: null };
+      pro.scene = chute(pro.X, f, pro.alt);
+      emote('note', 1200);
+      s.secoue = 0;
+      return true;
+    }
+    function* chute(X: number, f: number, alt: number): Scene {
+      yield { saute: [X, f, 0], arc: 0, ms: 200 + Math.sqrt(Math.max(0, alt)) * 26 };
+      yield { m: 'atterrit', ms: 260 };
+      yield { m: 'ebroue' };
+      dire('pose', 0.6);
+    }
+    /** On a touché le paysage : il accourt voir, et joue avec ce qu'il y a là. */
+    const allerVoir = (t: Touche) => {
+      const { pro, p } = s.dehors!;
+      const o = t.genre === 'objet' ? p.vie.m.objet(t.id!) : undefined;
+      const f = o && pro.sceneAvec(o);
+      if (o && f) pro.jouer(o.id!, f());
+      else if (t.genre === 'bete' && t.bete && t.bete.alt < 30) pro.jouer('ami', pro.ami(t.bete));
+      else if (t.genre === 'eau') pro.jouer('rive', pro.rive());
+      else if (t.genre === 'ciel') pro.jouer('ciel', regarderCiel());
+      else pro.jouer('la', pro.accourir(t.X, t.f));
+    };
+    function* regarderCiel(): Scene {
+      yield { m: 'regarde', ms: 1800, yeux: 'ronds' };
+      emote('etoile', 1000);
+    }
+    const surPaysage = (t: Touche) => {
+      s.calme = 0;
+      if (s.dehors) {
+        if (s.dehors.phase === 'la') {
+          s.dehors.jusqua = Math.max(s.dehors.jusqua, s.t + 26_000);
+          s.action = null;
+          s.file = [];
+          allerVoir(t);
+        }
+        return;
+      }
+      if (s.porte || s.vol || s.bond || !sortiesActives()) return;
+      s.eveil = Math.max(s.eveil, 60_000);
+      s.mulot = s.balle = null;
+      emote('exclam', 700);
+      sortirDehors(t);
+    };
+    const finTouche = surTouche(surPaysage);
+
+    /** Le dessin du renard dans le paysage, appelé par lui à la bonne profondeur. */
+    function peindreDehors(c2: CanvasRenderingContext2D) {
+      const d = s.dehors;
+      if (!d || d.phase !== 'la') return;
+      const { pro, p } = d;
+      const m = p.vie.m;
+      const saute = s.saut > 0 ? 4 * (1 - s.saut / s.sautMax) * (s.saut / s.sautMax) * s.hautSaut : 0;
+      const q = m.projette(pro.X, pro.f, pro.alt + saute - pro.enfoui * 4);
+      if (!pro.enfoui) ombreSol(c2, p.vie, pro);
+      const b = dessinerRenard(c2, corps, q.x, q.y, { pelage, tenue: tenueVue(corps.mouvement), soir: soirActuel(), aura: s.flash > 0 ? 0.7 : 0 });
+      poserBoite(p, b);
+    }
+    /** Ses contours, ramenés sur la couche du dessus (toucher, bulle, émotions). */
+    function poserBoite(p: PaysageVif, b: Boite) {
+      const r = p.cadre.getBoundingClientRect();
+      const [ox, oy] = [r.left / E, r.top / E];
+      const v = (q: { x: number; y: number }) => ({ x: q.x + ox, y: q.y + oy });
+      s.boite = { ...b, x: b.x + ox, y: b.y + oy, gx: b.gx + ox, gy: b.gy + oy, tete: v(b.tete), museau: v(b.museau) };
+    }
+    const tenueVue = (m: Mouvement) =>
+      s.colis.length
+        ? ['makimono', ...tenue.filter((a) => a !== 'katana' && a !== 'dango' && a !== 'tanzaku' && a !== 'koinobori')]
+        : m === 'lit'
+          ? [...tenue, 'livre']
+          : tenue;
+
+    /** Un instant de sa vie là-bas. */
+    function vivreDehors(dt: number) {
+      const d = s.dehors!;
+      const { pro } = d;
+      const p = auPaysage();
+      ctx.clearRect(0, 0, W, H);
+      if (p !== d.p) {
+        // L'écran a changé, ou on est descendu lire plus bas : il disparaît dans sa fumée.
+        if (s.y > 0 && s.y < innerHeight) fumee(s.x, s.y);
+        quitter();
+        s.cache = s.t + 400;
+        s.revient = true;
+        return;
+      }
+      const m = p.vie.m;
+      p.vie.renard = pro;
+      // Ce qu'on lui fait faire en le touchant passe avant sa promenade.
+      if (s.action && s.t > s.action.fin) s.action = null;
+      if (!s.action && s.file.length && !pro.enLair) {
+        const a = s.file.shift()!;
+        s.action = { ...a, debut: s.t, fin: s.t + (a.ms ?? DUREES[a.m] ?? 1500) };
+        if (a.emote) emote(a.emote);
+        if (a.m === 'kon') sonRenard('kon');
+        a.f?.();
+      }
+      const geste = s.action && !pro.enLair ? s.action : null;
+      if (!geste || pro.enLair) {
+        if (!pro.occupe) {
+          if (d.phase === 'entre') {
+            d.phase = 'la';
+            if (d.apres) allerVoir(d.apres);
+            d.apres = null;
+          } else if (d.phase === 'sort') {
+            // Il s'est reçu sur sa carte.
+            quitter();
+            s.x = s.cible = d.vers;
+            s.y = -1;
+            s.perche = null;
+            s.sol = trouverSol();
+            s.atterrit = 260;
+            s.pause = 900;
+            corps.taille = 1;
+            dire('rentre', 0.25);
+            return;
+          } else if (s.t > d.jusqua && !(vivant.current.dort && s.eveil <= 0)) rentrer();
+          else pro.jouer(...pro.choisir());
+        }
+        const avant = pro.mouvement;
+        if (pro.occupe) pro.avancer(dt);
+        if (pro.mouvement === 'kon' && avant !== 'kon') sonRenard('kon');
+      }
+      const enBond = d.phase !== 'la';
+      const saute = s.saut > 0;
+      const mv: Mouvement = geste ? (saute ? 'saut' : geste.m) : saute ? 'saut' : pro.mouvement;
+      const e = pro.f * m.k.u;
+      corps.taille = e * GRAND;
+      const r = p.cadre.getBoundingClientRect();
+      const q = m.projette(pro.X, pro.f, pro.alt);
+      s.x = r.left + q.x * E;
+      s.y = s.solY = r.top + q.y * E;
+      s.px = s.x;
+      s.py = s.y;
+      s.dir = pro.dir;
+      if (s.regard && s.t >= s.regard.jusqua) s.regard = null;
+      const tb = s.boite?.tete;
+      const salto = s.salto > 0 ? 1 - s.salto / s.saltoMax : 0;
+      corps.avancer(
+        dt,
+        {
+          mouvement: mv,
+          allure: { foulee: pro.foulee, elan: saute ? 2 * (s.saut / s.sautMax) - 1 : pro.elan },
+          dir: pro.dir,
+          regard: s.regard && tb && mv !== 'dort' && !pro.enLair ? { x: s.regard.x / E - tb.x, y: tb.y - s.regard.y / E } : null,
+          dx: geste ? 0 : pro.dx * e,
+          dy: geste ? 0 : pro.dy * e,
+          bascule: salto > 0 ? Math.PI * 2 * (salto - Math.sin(salto * Math.PI * 2) / (Math.PI * 2)) : 0,
+          yeux: mv === 'dort' ? 'fermes' : (geste?.yeux ?? pro.yeux),
+        },
+        s.etape,
+      );
+      if (!s.regard && pro.mouvement !== 'dort') {
+        // Le regard de la caméra le suit s'il s'éloigne du milieu.
+        const ecart = q.x - m.k.w / 2;
+        p.suivre = Math.abs(ecart) > m.k.w * 0.28 ? pro.X - (Math.sign(ecart) * m.k.w * 0.2) / e : null;
+      }
+      acteur.f = pro.enfoui ? pro.f - 0.004 : pro.f;
+      p.vie.hotes = [...p.vie.hotes.filter((h) => h !== acteur), acteur];
+      // Le bond entre la carte et le paysage se voit par-dessus tout.
+      if (enBond) s.boite = dessinerRenard(ctx, corps, s.x / E, s.y / E, { pelage, tenue: tenueVue(mv), soir: soirActuel(), aura: 0 });
+      dessinerAlentour(dt);
+      const b = s.boite;
+      c.style.opacity = '1';
+      if (!b) return;
+      const haut = b.y + 4;
+      if (mv === 'dort') dessinerEmote(ctx, b.tete.x + s.dir * 6, b.tete.y - 14, 'zz', s.t, soirActuel());
+      else if (s.emote && s.t < s.emote.fin)
+        dessinerEmote(ctx, b.tete.x + (s.dir === 1 ? 4 : -12), haut - 8, s.emote.e, s.t, soirActuel(), s.t - s.emote.debut, s.emote.fin - s.t);
+      else if (s.emote) s.emote = null;
+      // Au loin il est petit : la zone à toucher, elle, reste assez grande pour un doigt.
+      const l = Math.max(44, (b.w - 4) * E);
+      const h = Math.max(44, (b.h - 4) * E);
+      hit.style.display = pro.enfoui ? 'none' : 'block';
+      hit.style.transform = `translate(${(b.x + b.w / 2) * E - l / 2}px, ${(b.y + b.h / 2) * E - h / 2}px)`;
+      hit.style.width = `${l}px`;
+      hit.style.height = `${h}px`;
+      poserBulle(b.tete.x * E, haut);
+    }
+    /** La bulle au-dessus de sa tête, sans sortir de l'écran. */
+    function poserBulle(tx: number, haut: number) {
+      if (!bulle.current) return;
+      const bw = bulle.current.offsetWidth;
+      const bx = Math.min(innerWidth - bw - 8, Math.max(8, tx - bw / 2));
+      bulle.current.style.transform = `translate(${bx}px, ${Math.max(8, (haut - 2) * E - bulle.current.offsetHeight - 6)}px)`;
+      bulle.current.style.opacity = '1';
+      bulle.current.style.setProperty('--pointe', `${Math.min(bw - 16, Math.max(16, tx - bx))}px`);
+    }
+
     let avant = performance.now();
     let id = 0;
     let retenu = 0;
@@ -1112,8 +1451,13 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
       s.t += dt;
       s.calme += dt;
       const { force, dort, ecran } = vivant.current;
-      const etapeVraie = etapeForcee() ?? etapeDe(rangDe(Math.max(force, s.forceMin)));
-      if (s.etape >= 0 && etapeVraie > s.etape) {
+      const reelle = etapeForcee() ?? etapeDe(rangDe(Math.max(force, s.forceMin)));
+      const evolue = s.reelle >= 0 && reelle > s.reelle;
+      s.reelle = reelle;
+      // Une évolution se voit toujours : il quitte l'ancienne forme qu'il avait reprise.
+      if (evolue && choix().forme != null) choisirForme(reelle, reelle);
+      const etapeVraie = formeVue(reelle);
+      if (evolue) {
         // Il évolue sous nos yeux.
         s.flash = 900;
         sauter(900, 16);
@@ -1135,6 +1479,14 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
       if (vivant.current.nouveau && !s.emote && !dort && s.t % 5000 < dt) {
         emote('exclam', 1400);
         sauter(380, 5);
+      }
+
+      if (s.dehors || peutSortir()) {
+        if (!s.dehors) sortirDehors(null);
+        if (s.dehors) {
+          vivreDehors(dt);
+          return;
+        }
       }
 
       // De temps en temps, il change de perchoir tout seul.
@@ -1637,11 +1989,6 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
         }
       }
       // Ce qu'il porte : sa tenue, plus le rouleau à livrer, sur le dos (à la place d'un autre objet), ou le livre qu'il lit.
-      const tenueVue = s.colis.length
-        ? ['makimono', ...tenue.filter((a) => a !== 'katana' && a !== 'dango' && a !== 'tanzaku' && a !== 'koinobori')]
-        : m === 'lit'
-          ? [...tenue, 'livre']
-          : tenue;
       // Au 型 : il dépose le rouleau sur la case du kata qui a gagné un palier.
       if (s.colis.length && ecran === 'kata' && !s.vol && !s.porte && s.t - s.arrive > 900 && s.t - s.livraisonVue > 400 && !s.livre) {
         s.livraisonVue = s.t;
@@ -1657,7 +2004,7 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
       if (s.balle) dessinerBalle(ctx, s.balle.x / E, sy, s.balle.angle, soir);
 
       const aura = immobile ? 0 : (s.etape >= 6 ? 0.4 : 0) + Math.min(0.7, Math.max(0, s.serie - 2) * 0.12) + (s.flash > 0 ? 0.7 : 0);
-      const boite = dessinerRenard(ctx, corps, lx, ly, { pelage, tenue: tenueVue, soir, aura });
+      const boite = dessinerRenard(ctx, corps, lx, ly, { pelage, tenue: tenueVue(m), soir, aura });
       if (cachee && !enLair) {
         // Coupé par le bord : on efface ce qui dépasse sous la ligne, puis ses deux pattes posées dessus.
         ctx.clearRect(boite.x - 2, sy, boite.w + 4, H - sy);
@@ -1734,14 +2081,7 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
       hit.style.transform = `translate(${(boite.x + 3) * E}px, ${(boite.y + 4) * E}px)`;
       hit.style.width = `${Math.max(12, boite.w - 6) * E}px`;
       hit.style.height = `${Math.max(12, bas - boite.y - 4) * E}px`;
-      if (bulle.current) {
-        const bw = bulle.current.offsetWidth;
-        const tx = boite.tete.x * E;
-        const bx = Math.min(innerWidth - bw - 8, Math.max(8, tx - bw / 2));
-        bulle.current.style.transform = `translate(${bx}px, ${Math.max(8, (Math.min(haut, boite.y) - 2) * E - bulle.current.offsetHeight - 6)}px)`;
-        bulle.current.style.opacity = '1';
-        bulle.current.style.setProperty('--pointe', `${Math.min(bw - 16, Math.max(16, tx - bx))}px`);
-      }
+      poserBulle(boite.tete.x * E, Math.min(haut, boite.y));
     }
     id = requestAnimationFrame(pas);
     const visibilite = () => {
@@ -1756,6 +2096,8 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
       cancelAnimationFrame(id);
       removeEventListener('resize', taille);
       removeEventListener('keiko-compagnon', surSignal);
+      finTouche();
+      quitter();
       removeEventListener('keiko-familier-choix', surChoix);
       removeEventListener('pointermove', curseur);
       removeEventListener('pointerdown', ailleurs);

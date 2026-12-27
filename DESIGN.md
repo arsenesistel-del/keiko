@@ -429,3 +429,16 @@ Demande d'Arsène : le petit bonhomme était « pas très détaillé », ses ani
 - **Il ne cache rien** : `obstacles` relève les lignes de texte et les petits boutons au-dessus de son sol ; il se place à côté. Sans place, il change de carte ou passe derrière le bord, où seules ses oreilles dépassent. Quand la page défile, il se baisse derrière la barre.
 - **Vitrines** : les vignettes de la garde-robe sont figées et ne bougent que touchées, celles des traînées à douze images par seconde.
 - Vérif : `npm run check:renard` (dont « il ne reste jamais devant un texte »), `node scripts/check-familier.mjs`, tests du corps dans `familier.test.ts`.
+
+## 31. Le monde du renard (27/12)
+
+Arsène trouvait le décor « bien, mais un peu plat » et voulait que le renard y vive. Le paysage de la voie est entièrement refait dans la même matière que lui (`src/monde`), même grain de pixel, mêmes volumes.
+
+- **Le relief.** Chaque chose (maison, torii, cèdre, pagode, barque) est un modèle en volume, rendu une fois par angle puis gardé en image. Le sol est peint une fois et posé ligne par ligne, chacune à sa vitesse : c'est ce qui donne la profondeur sans WebGL. Une chose à la profondeur `f` (1 devant, 0 à l'horizon) fait `f` fois sa taille.
+- **Les cinq lieux** (`lieux.ts`) : village, chemin des cèdres, col, côte, capitale. L'heure donne la lumière, la date la saison, la lune et le temps du jour (`meteoDu` : neige, pluie, vent, brume, pétales, feuilles). Essais : `?etape=`, `?heure=`, `?saison=`, `?meteo=clair|chute|pluie|vent|brume`.
+- **La vie** (`vie.ts`, `betes.ts`) : rafales de vent, fumées, chat, cerf, lapin, hibou, moineaux, grues, crabes, poissons, passants avec ombrelle ou lanterne, feux d'artifice le soir quand la leçon est faite. Tout répond au doigt.
+- **Le renard dedans** (`promeneur.ts`) : une scène est une fonction génératrice qui rend des pas (aller, faire, sauter). Il dort sur le toit ou près du feu, passe sous le torii et s'y perche, plonge dans le tas de saison, allume les lanternes, roule un bonhomme de neige de visite en visite. Rien de fait aujourd'hui : on le trouve endormi dans le paysage. Sinon il y part une minute, puis revient sur ses cartes.
+- **Toucher.** Glisser fait tourner le regard, une touche fait jouer ce qui est dessous et le renard accourt. De haut en bas, c'est la page qui défile. Le nom du lieu ouvre la voie.
+- **Les formes.** 狐の間, onglet 形 : reprendre une forme déjà atteinte. Le rang et l'évolution ne changent pas, et une évolution ramène toujours à la forme du rang. Une seule ancienne forme, différente chaque jour et jamais celle qu'il porte, vit au loin. Deux réglages coupent les promenades et l'ancienne forme.
+- **Coût.** 30 images par seconde sur l'accueil, 20 derrière les titres, 11 derrière une leçon, rien quand on ne le voit pas. Peinture par tranches de 7 ms. Mesuré : environ 10 ms par image avec un processeur bridé quatre fois. Avec le réglage « réduire les animations », tout est fixe.
+- Vérifs : `npm run check:monde`, `monde.test.ts`. Les autres contrôles coupent les promenades (`lancer({ sorties })`).

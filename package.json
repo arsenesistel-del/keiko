@@ -23,6 +23,7 @@
     "check:voie": "node scripts/vue-voie.mjs",
     "check:affichage": "node scripts/check-affichage.mjs",
     "check:renard": "node scripts/check-renard.mjs",
+    "check:monde": "node scripts/check-monde.mjs",
     "check:es": "node scripts/check-es.mjs",
     "check:voix": "node scripts/check-voix.mjs",
     "check:dossier": "node scripts/check-dossier.mjs",

@@ -127,3 +127,17 @@ export function sonRenard(quoi: 'kon' | 'pouik' | 'ronron' | 'pas') {
   else if (quoi === 'pouik') (note(c, 1568, 0, 0.07, 0.03), note(c, 2093, 0.04, 0.08, 0.025));
   else note(c, 330, 0, 0.05, 0.03, 'triangle');
 }
+
+/** Les bruits du paysage : grelot, cloche de temple, neige, eau, feu, oiseaux. Tout bas, eux aussi. */
+export function sonMonde(quoi: 'grelot' | 'cloche' | 'pouf' | 'plouf' | 'flamme' | 'envol' | 'bois' | 'fusee') {
+  const c = audio();
+  if (!c) return;
+  if (quoi === 'grelot') [0, 0.09, 0.2, 0.34].forEach((d, i) => note(c, 2200 + (i % 2) * 420, d, 0.16, 0.018, 'triangle'));
+  else if (quoi === 'cloche') [98, 196, 247, 392].forEach((f, i) => note(c, f, 0, 3.4 - i * 0.6, 0.075 / (i + 1)));
+  else if (quoi === 'pouf') [180, 140, 110].forEach((f, i) => note(c, f, i * 0.02, 0.12, 0.03, 'triangle'));
+  else if (quoi === 'plouf') [520, 760, 980].forEach((f, i) => note(c, f, i * 0.05, 0.09, 0.022));
+  else if (quoi === 'flamme') [392, 587, 784, 1174].forEach((f, i) => note(c, f, i * 0.05, 0.3, 0.018, 'triangle'));
+  else if (quoi === 'envol') [1800, 2100, 1900, 2300, 2000].forEach((f, i) => note(c, f, i * 0.06, 0.05, 0.012, 'triangle'));
+  else if (quoi === 'bois') (note(c, 740, 0, 0.06, 0.035, 'triangle'), note(c, 590, 0.09, 0.08, 0.03, 'triangle'));
+  else [220, 160, 120].forEach((f, i) => note(c, f, i * 0.03, 0.5, 0.03));
+}

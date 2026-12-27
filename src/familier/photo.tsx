@@ -8,7 +8,7 @@ import { Corps } from './corps';
 import { DECOR_L, peindreDecor } from './decor';
 import { dessinerRenard } from './dessin';
 import { dessinerGrain, dessinerOmbre, grainDe } from './effets';
-import { FORMES, etapeForcee } from './formes';
+import { FORMES, formeVue } from './formes';
 import { choix, decorDe, particuleDe, pelageDe, tenueDe } from './garde-robe';
 import { kizuna } from './kizuna';
 
@@ -21,7 +21,7 @@ export async function faireLaPhoto(donnees: Donnees): Promise<HTMLCanvasElement>
   const c = choix();
   const force = bilanForce(donnees.cartes).force;
   const rang = rangDe(force);
-  const etape = etapeForcee() ?? etapeDe(rang);
+  const etape = formeVue(etapeDe(rang));
   const k = kizuna(donnees.journal);
   const pelage = pelageDe(c.pelage);
 
