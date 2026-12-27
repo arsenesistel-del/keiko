@@ -3,6 +3,7 @@
 
 import { useMemo, useState } from 'preact/hooks';
 import { cleRedite, deballer, fusionnerRedites, JOURS_REDITE, NEUVES_PAR_LECON, toutesRedites, vientSeule, type Redite } from '../redites';
+import { iaActive } from '../ia';
 import { aller, retour } from '../route';
 import { sonSceau } from '../sons';
 import { sauverRedites, type Donnees } from '../stockage';
@@ -22,6 +23,9 @@ interface Props {
 
 export function ReditesEcran({ paquet, donnees, setDonnees, onChange }: Props) {
   const [aRetirer, setARetirer] = useState<string | null>(null);
+  const [copie, setCopie] = useState(false);
+  /** null : le bouton seul ; sinon la case où coller à la main, et ce qui n'a pas marché. */
+  const [collage, setCollage] = useState<string | null>(null);
   const recues = useMemo(() => (paquet ? deballer(paquet) : []), [paquet]);
   const toutes = toutesRedites(donnees);
   const connues = new Set((donnees.redites ?? []).map((r) => r.id));
@@ -37,6 +41,13 @@ export function ReditesEcran({ paquet, donnees, setDonnees, onChange }: Props) {
     onChange();
   }
 
+  function ouvrirLien(texte: string) {
+    const m = /#\/redites\/([\w-]+)/.exec(texte);
+    if (!m) return setCollage('Je ne trouve pas de lien là-dedans. Colle-le ici en entier.');
+    setCollage(null);
+    aller({ nom: 'redites', paquet: m[1] });
+  }
+
   const tete = (
     <header class="barre-rang">
       <button class="fermer" onClick={() => retour({ nom: 'retour' })} aria-label="Retour">
@@ -47,6 +58,25 @@ export function ReditesEcran({ paquet, donnees, setDonnees, onChange }: Props) {
       </p>
     </header>
   );
+
+  // Un autre navigateur (celui qu'une appli ouvre toute seule) a son propre stockage : y ajouter les
+  // phrases ne servirait à rien, les leçons sont ailleurs.
+  if (paquet && recues.length && !iaActive() && !Object.keys(donnees.cartes).length)
+    return (
+      <main class="page plein voie-page redites-page">
+        {tete}
+        <section class="retour-verdict">
+          <h1>Tes leçons ne sont pas ici</h1>
+          <p>
+            Ce lien s’est ouvert dans un autre navigateur que ton Keiko. Copie-le, ouvre Keiko comme d’habitude, puis touche « Ton retour » sur
+            l’accueil, « Les phrases de Riho », et touche « Coller un lien ».
+          </p>
+        </section>
+        <button class="principal plein-large" onClick={() => navigator.clipboard.writeText(location.href).then(() => setCopie(true))}>
+          {copie ? 'Lien copié' : 'Copier le lien'}
+        </button>
+      </main>
+    );
 
   if (paquet)
     return (
@@ -152,6 +182,28 @@ export function ReditesEcran({ paquet, donnees, setDonnees, onChange }: Props) {
           </ul>
         </section>
       ))}
+      {collage === null ? (
+        <button
+          class="secondaire plein-large"
+          onClick={() =>
+            (navigator.clipboard?.readText?.() ?? Promise.reject()).then(ouvrirLien, () =>
+              setCollage('Le presse-papiers est fermé. Colle le lien ici.'),
+            )
+          }
+        >
+          Coller un lien
+        </button>
+      ) : (
+        <label class="redites-coller">
+          {collage}
+          <input
+            class="champ"
+            placeholder="https://…"
+            autocomplete="off"
+            onInput={(e) => /#\/redites\/[\w-]+/.test(e.currentTarget.value) && ouvrirLien(e.currentTarget.value)}
+          />
+        </label>
+      )}
     </main>
   );
 }
