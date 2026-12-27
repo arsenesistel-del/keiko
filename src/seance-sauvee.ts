@@ -52,6 +52,9 @@ export function avancee(file: Item[], i: number) {
   return { faites, total };
 }
 
+/** Toutes les étapes sont passées : ne restent que des fautes à reprendre, la leçon est faite. */
+export const etapesFinies = (file: Item[], i: number) => i > 0 && file.some(compte) && !file.slice(i).some(compte);
+
 export function lireSeance(focus = '', maintenant = new Date()): SeanceSauvee | null {
   try {
     const s = JSON.parse(localStorage.getItem(CLE) ?? 'null') as SeanceSauvee | null;

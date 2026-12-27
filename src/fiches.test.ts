@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   cleFiche,
+  fichesLecon,
   FICHES_FORMES,
   FICHES_REGLES,
   ficheParId,
@@ -12,8 +13,11 @@ import {
 } from './fiches';
 import { CATALOGUE } from './kata/catalogue';
 import { REGLES } from './kihon';
+import type { Item } from './kata/moteur';
+import { composerSeance } from './seance';
+import { etapesFinies } from './seance-sauvee';
 import type { EtatCarte } from './srs';
-import type { Faute } from './stockage';
+import type { Donnees, Faute } from './stockage';
 
 const le = (jour: number, h = 18) => new Date(2026, 11, jour, h);
 const faute = (ex: string, donne: string, correction: string, jour = 23, plus: Partial<Faute> = {}): Faute => ({
@@ -47,6 +51,43 @@ describe('les fiches', () => {
   });
   it('la précision en français d’une jointure passe à gauche', () => {
     expect(ficheParId('kata:bayokatta')!.lignes[1]).toEqual({ quand: 'regretter de l’avoir fait', a: 'V-なければ + よかった' });
+  });
+});
+
+describe('dans la leçon', () => {
+  const rates = (n: number) =>
+    Object.fromEntries(
+      CATALOGUE.filter((x) => !x.kit)
+        .slice(0, n)
+        .map((k) => [`kata:${k.id}.1.0:oral`, { fsrs: { last_review: le(23).toISOString(), due: le(23).toISOString() }, dernier: 'faux', rateLe: '2026-12-23' }]),
+    ) as unknown as Record<string, EtatCarte>;
+  it('deux fiches, sans celle de la règle expliquée le jour même', () => {
+    expect(fichesLecon({ cartes: rates(5), fautes: [] }, le(24))).toHaveLength(2);
+    const vue = { fsrs: { last_review: le(24, 10).toISOString() }, dernier: 'juste' } as unknown as EtatCarte;
+    expect(fichesLecon({ cartes: {}, fautes: [BA] }, le(24, 12))).toHaveLength(1);
+    expect(fichesLecon({ cartes: { 'regle:ba': vue }, fautes: [BA] }, le(24, 12))).toEqual([]);
+  });
+  it('au milieu, une fois, sans changer le reste ; rien sans faute, en bonus ou sur une seule structure', () => {
+    const o = { maintenant: le(24), canal: 'oral' as const, duree: 'normale' as const, videos: [] };
+    const d = (cartes: Record<string, EtatCarte>) =>
+      ({ phrases: [], cartes, journal: {}, ecrites: [], fautes: [], riho: [], saga: [], kumite: [], cours: [], redites: [] }) as unknown as Donnees;
+    const items = composerSeance(d(rates(5)), o);
+    const n = items.findIndex((i) => i.type === 'fiches');
+    expect(items.filter((i) => i.type === 'fiches')).toHaveLength(1);
+    expect(n / items.length).toBeGreaterThan(0.3);
+    expect(n / items.length).toBeLessThan(0.7);
+    expect(items[n - 1].type).not.toBe('intro');
+    expect(composerSeance(d({}), o).some((i) => i.type === 'fiches')).toBe(false);
+    for (const x of [{ encore: true }, { focus: 'hazu' }]) expect(composerSeance(d(rates(5)), { ...o, ...x }).some((i) => i.type === 'fiches')).toBe(false);
+  });
+});
+
+describe('la leçon quittée pendant les reprises', () => {
+  const ex = (essai: 1 | 2) => ({ type: 'ex', essai }) as unknown as Item;
+  it('est faite dès que toutes les étapes sont passées', () => {
+    const file = [ex(1), ex(1), ex(2)];
+    expect([0, 1, 2, 3].map((i) => etapesFinies(file, i))).toEqual([false, false, true, true]);
+    expect(etapesFinies([], 0)).toBe(false);
   });
 });
 

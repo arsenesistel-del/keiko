@@ -7,6 +7,7 @@ import {
   FICHES_REGLES,
   fichesStructures,
   minutesPile,
+  fichesLecon,
   pileDuJour,
   type Fiche,
   type Tirage,
@@ -17,8 +18,8 @@ import { Ja } from '../ui/ja';
 import { parler, taire } from '../voix';
 import '../fiches.css';
 
-/** Sur l'accueil, dans la carte de la leçon : une ligne, seulement s'il y a de quoi relire. */
-export function LigneFiches({ donnees, maintenant, faite }: { donnees: Donnees; maintenant: Date; faite: boolean }) {
+/** Sur l'accueil, une fois la leçon faite : une ligne, seulement s'il y a encore de quoi relire. */
+export function LigneFiches({ donnees, maintenant }: { donnees: Donnees; maintenant: Date }) {
   const n = useMemo(() => pileDuJour(donnees, maintenant).length, [donnees.cartes, donnees.fautes, maintenant]);
   if (!n) return null;
   return (
@@ -27,7 +28,7 @@ export function LigneFiches({ donnees, maintenant, faite }: { donnees: Donnees; 
         覚
       </span>
       <span>
-        <b>{faite ? 'Relire ce qui a coincé' : 'Relire avant de commencer'}</b>
+        <b>Relire ce qui a coincé</b>
         <small>
           {n} fiche{n > 1 ? 's' : ''} mémo · {minutesPile(n)} min, sans micro
         </small>
@@ -98,30 +99,29 @@ function Corps({ f, faute, reponse }: { f: Fiche; faute?: Tirage['faute']; repon
   );
 }
 
-function Pile({ donnees, onNote, onFin }: { donnees: Donnees; onNote: (id: string, sue: boolean) => void; onFin: () => void }) {
-  // La pile est prise une fois : les notes données en route ne la changent pas.
-  const [depart] = useState(() => pileDuJour(donnees, new Date()));
-  const [file, setFile] = useState(depart);
+/** Une série de fiches : celle qu'on montre, les autres, et ce qu'on répond. */
+function useSerie(depart: Tirage[], onNote: (id: string, sue: boolean) => void, reprises = Infinity) {
+  const [file, setFile] = useState(() => depart.map((t) => ({ t, essai: 0 })));
   const [ouverte, setOuverte] = useState(false);
   const [passage, setPassage] = useState(0);
-  const total = depart.length;
-  const sues = total - file.length;
-  const t = file[0];
-  useEffect(() => () => (taire(), onFin()), []);
+  const [duPremierCoup, setDuPremierCoup] = useState(0);
+  const tete = file[0];
   useEffect(() => scrollTo(0, 0), [passage, ouverte]);
 
   function repondre(sue: boolean) {
     taire();
-    onNote(t.fiche.id, sue);
-    setFile(sue ? file.slice(1) : [...file.slice(1), t]);
+    onNote(tete.t.fiche.id, sue);
+    if (sue && !tete.essai) setDuPremierCoup(duPremierCoup + 1);
+    const revient = !sue && tete.essai < reprises;
+    setFile(revient ? [...file.slice(1), { t: tete.t, essai: tete.essai + 1 }] : file.slice(1));
     setOuverte(false);
     setPassage(passage + 1);
   }
 
   useEffect(() => {
-    if (!t) return;
+    if (!tete) return;
     const f = (e: KeyboardEvent) => {
-      if (e.repeat || (e.target as HTMLElement).closest?.('.voix, .fermer')) return;
+      if (e.repeat || (e.target as HTMLElement).closest?.('.voix, .barre')) return;
       if (!ouverte && (e.key === ' ' || e.key === 'Enter')) setOuverte(true);
       else if (ouverte && (e.key === 'Enter' || e.key === '2')) repondre(true);
       else if (ouverte && e.key === '1') repondre(false);
@@ -131,6 +131,103 @@ function Pile({ donnees, onNote, onFin }: { donnees: Donnees; onNote: (id: strin
     addEventListener('keydown', f);
     return () => removeEventListener('keydown', f);
   });
+  return { t: tete?.t, faites: depart.length - file.length, ouverte, ouvrir: () => setOuverte(true), passage, repondre, duPremierCoup };
+}
+
+const Points = ({ total, faites }: { total: number; faites: number }) => (
+  <ol class="rafale-points" aria-label={`${faites} fiches faites sur ${total}`}>
+    {Array.from({ length: total }, (_, n) => (
+      <li key={n} class={n < faites ? 'fait' : n === faites ? 'ici' : ''} />
+    ))}
+  </ol>
+);
+
+/** La fiche, question puis réponse, et ses boutons. */
+function Carte({ s, t }: { s: ReturnType<typeof useSerie>; t: Tirage }) {
+  return (
+    <>
+      <article class={`fiche${s.ouverte ? ' ouverte' : ''}`} key={s.passage}>
+        <header class="fiche-tete">
+          <b lang="ja">{t.fiche.ja}</b>
+          <small>{t.fiche.nom}</small>
+        </header>
+        <div class="fiche-demande">
+          {t.demande.contexte && (
+            <p class="fiche-contexte" lang={/[ぁ-ヶ一-鿿]/.test(t.demande.contexte) ? 'ja' : undefined}>
+              {t.demande.contexte}
+            </p>
+          )}
+          <p class="fiche-fr">{t.demande.fr}</p>
+        </div>
+        {s.ouverte ? (
+          <>
+            <p class="fiche-reponse" lang="ja">
+              <Ja>{t.reponse}</Ja>
+              <Voix texte={t.reponse} />
+            </p>
+            <Corps f={t.fiche} faute={t.faute} reponse={t.reponse} />
+          </>
+        ) : (
+          <p class="doux fiche-consigne">Dis-la à voix haute ou dans ta tête, puis retourne la fiche.</p>
+        )}
+      </article>
+      <div class="fiches-actions">
+        {s.ouverte ? (
+          <>
+            <button class="secondaire" onClick={() => s.repondre(false)}>
+              À revoir
+            </button>
+            <button class="principal" onClick={() => s.repondre(true)}>
+              Je l’ai
+            </button>
+          </>
+        ) : (
+          <button class="principal" onClick={s.ouvrir}>
+            Retourner
+          </button>
+        )}
+      </div>
+    </>
+  );
+}
+
+/** Dans la leçon : deux fiches, « À revoir » ne revient qu'une fois, puis la leçon continue. */
+export function FichesItem({
+  donnees,
+  onNote,
+  onFait,
+}: {
+  donnees: Donnees;
+  onNote: (id: string, sue: boolean) => void;
+  onFait: (vues: number, sues: number) => void;
+}) {
+  const [depart] = useState(() => fichesLecon(donnees, new Date()));
+  const s = useSerie(depart, onNote, 1);
+  useEffect(() => taire, []);
+  // Plus de fiche (ou relues ailleurs pendant une pause) : on enchaîne.
+  useEffect(() => {
+    if (!s.t) onFait(depart.length, s.duPremierCoup);
+  }, [!s.t]);
+  if (!s.t) return null;
+  return (
+    <section class="fiches-lecon">
+      <header>
+        <p class="surtitre">
+          <span lang="ja">覚え書き</span> Ce qui coince en ce moment
+        </p>
+        <Points total={depart.length} faites={s.faites} />
+      </header>
+      <Carte s={s} t={s.t} />
+    </section>
+  );
+}
+
+function Pile({ donnees, onNote, onFin }: { donnees: Donnees; onNote: (id: string, sue: boolean) => void; onFin: () => void }) {
+  // La pile est prise une fois : les notes données en route ne la changent pas.
+  const [depart] = useState(() => pileDuJour(donnees, new Date()));
+  const s = useSerie(depart, onNote);
+  const total = depart.length;
+  useEffect(() => () => (taire(), onFin()), []);
 
   return (
     <main class="page plein keiko fiches-page">
@@ -138,18 +235,14 @@ function Pile({ donnees, onNote, onFin }: { donnees: Donnees; onNote: (id: strin
         <button class="fermer" onClick={() => retour()} aria-label="Fermer">
           ✕
         </button>
-        {total > 0 && (
-          <ol class="rafale-points" aria-label={`${sues} fiches sues sur ${total}`}>
-            {depart.map((_, n) => (
-              <li key={n} class={n < sues ? 'fait' : n === sues ? 'ici' : ''} />
-            ))}
-          </ol>
-        )}
+        {total > 0 && <Points total={total} faites={s.faites} />}
         <span class="puce-lecon" lang="ja">
           覚え書き
         </span>
       </header>
-      {!t ? (
+      {s.t ? (
+        <Carte s={s} t={s.t} />
+      ) : (
         <section class="fiches-fin" data-sol="bas">
           <h1>{total ? 'C’est relu' : 'Rien à relire'}</h1>
           <p class="doux">
@@ -164,50 +257,6 @@ function Pile({ donnees, onNote, onFin }: { donnees: Donnees; onNote: (id: strin
             Voir toutes les fiches
           </button>
         </section>
-      ) : (
-        <>
-          <article class={`fiche${ouverte ? ' ouverte' : ''}`} key={passage}>
-            <header class="fiche-tete">
-              <b lang="ja">{t.fiche.ja}</b>
-              <small>{t.fiche.nom}</small>
-            </header>
-            <div class="fiche-demande">
-              {t.demande.contexte && (
-                <p class="fiche-contexte" lang={/[ぁ-ヶ一-鿿]/.test(t.demande.contexte) ? 'ja' : undefined}>
-                  {t.demande.contexte}
-                </p>
-              )}
-              <p class="fiche-fr">{t.demande.fr}</p>
-            </div>
-            {ouverte ? (
-              <>
-                <p class="fiche-reponse" lang="ja">
-                  <Ja>{t.reponse}</Ja>
-                  <Voix texte={t.reponse} />
-                </p>
-                <Corps f={t.fiche} faute={t.faute} reponse={t.reponse} />
-              </>
-            ) : (
-              <p class="doux fiche-consigne">Dis-la à voix haute ou dans ta tête, puis retourne la fiche.</p>
-            )}
-          </article>
-          <div class="fiches-actions">
-            {ouverte ? (
-              <>
-                <button class="secondaire" onClick={() => repondre(false)}>
-                  À revoir
-                </button>
-                <button class="principal" onClick={() => repondre(true)}>
-                  Je l’ai
-                </button>
-              </>
-            ) : (
-              <button class="principal" onClick={() => setOuverte(true)}>
-                Retourner
-              </button>
-            )}
-          </div>
-        </>
       )}
     </main>
   );
