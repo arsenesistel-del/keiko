@@ -98,23 +98,41 @@ export function App() {
   const ref = useRef(donnees);
   ref.current = donnees;
   const enCours = useRef(false);
+  /** Demandée pendant qu'une autre attendait le serveur : elle part juste après. */
+  const aRefaire = useRef(false);
   const lancerSynchro = useCallback(async (): Promise<boolean> => {
     const d = ref.current;
-    if (!d || !iaActive() || enCours.current) return false;
+    if (!d || !iaActive()) return false;
+    if (enCours.current) {
+      aRefaire.current = true;
+      return false;
+    }
     enCours.current = true;
     try {
       const f = await synchroniser(d);
       if (!f) return false;
-      await sauverTout(f);
-      // Si l'accès de Claude est ouvert, sa copie filtrée suit la synchro.
-      deposerResultats({ ...d, ...f, kumite: f.kumite ?? d.kumite });
-      setDonnees((x) => x && { ...x, ...fusionner(x, f) });
+      // Il a pu finir sa leçon ou ajouter des phrases pendant l'attente : on part de ce qui est vrai
+      // maintenant, jamais de ce qui était vrai au départ de la synchro, sinon on l'effacerait.
+      let garde: Promise<void> | undefined;
+      setDonnees((x) => {
+        if (!x) return x;
+        const tout = { ...x, ...fusionner(x, f) };
+        garde = sauverTout(tout);
+        // Si l'accès de Claude est ouvert, sa copie filtrée suit la synchro.
+        deposerResultats(tout);
+        return tout;
+      });
+      await garde;
       return true;
     } catch (e) {
       console.warn('synchro', e);
       return false;
     } finally {
       enCours.current = false;
+      if (aRefaire.current) {
+        aRefaire.current = false;
+        setTimeout(lancerSynchro, 0);
+      }
     }
   }, []);
   const charge = !!donnees;

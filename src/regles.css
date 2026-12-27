@@ -76,6 +76,7 @@
 
 /* .principal prend toute la place libre ailleurs : ici, sa hauteur suffit. */
 .redites-page > .principal { flex: none !important; }
+.redites-coller { display: grid; gap: 0.5rem; font-size: 0.95rem; }
 .redites-page .redites-liste { list-style: none; margin: 0; padding: 0; }
 .redites-page .redites-liste.carte { padding: 0.4rem 1.1rem; }
 .redites-liste li { display: grid; gap: 0.2rem; padding: 0.8rem 0; border-top: 1px solid var(--filet); }

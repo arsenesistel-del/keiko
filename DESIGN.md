@@ -411,3 +411,7 @@ Demande d'Arsène après un cours enregistré : il lit et comprend bien, mais pa
 - `SerieOrale` (`src/ui/serie-orale.tsx`) est la série à voix haute commune à 活用, 決まり et 先生の言葉.
 - Accès : « Ton retour », « Ce que tu rends automatique ». Aucune entrée de plus sur l'accueil.
 - Vérif : `npm run check:regles`.
+
+### La synchro n'efface plus rien (27/12)
+
+Au retour du serveur, la synchro réécrivait sur l'appareil l'état d'avant son départ : ce qui était arrivé pendant l'attente (phrases ajoutées par le lien, fin de leçon) disparaissait au rechargement. Elle fusionne maintenant avec l'état du moment, et une synchro demandée pendant une autre part juste après. Un lien ouvert dans un navigateur sans leçons le dit, et `#/redites` a « Coller un lien ». Vérif : `npm run check:synchro`.

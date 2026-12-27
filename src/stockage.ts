@@ -131,12 +131,15 @@ export const sauverCours = (c: CoursEnregistre[]) => ecrire('reglages', [['cours
 export const sauverRedites = (r: Redite[]) => ecrire('reglages', [['redites', r]]);
 /** Après une synchro : cartes, journées, fautes et articles fusionnés. */
 export const sauverTout = async (d: Pick<Donnees, 'cartes' | 'journal' | 'fautes' | 'riho' | 'saga'> & { kumite?: RoundKumite[]; cours?: CoursEnregistre[]; redites?: Redite[] }) => {
-  await ecrire('cartes', Object.entries(d.cartes));
-  await ecrire('journal', Object.entries(d.journal));
-  await sauverFautes(d.fautes);
-  await sauverRiho(d.riho);
-  await sauverSaga(d.saga);
-  if (d.kumite) await sauverKumite(d.kumite);
-  if (d.cours) await sauverCours(d.cours);
-  if (d.redites) await sauverRedites(d.redites);
+  // Toutes les écritures sont demandées d'un coup : une carte notée juste après passe forcément derrière.
+  await Promise.all([
+    ecrire('cartes', Object.entries(d.cartes)),
+    ecrire('journal', Object.entries(d.journal)),
+    sauverFautes(d.fautes),
+    sauverRiho(d.riho),
+    sauverSaga(d.saga),
+    d.kumite && sauverKumite(d.kumite),
+    d.cours && sauverCours(d.cours),
+    d.redites && sauverRedites(d.redites),
+  ]);
 };

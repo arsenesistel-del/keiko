@@ -105,7 +105,8 @@ export function Keiko({ donnees, focus, encore, setDonnees, changerJournee, onFi
   );
   const [numero] = useState(() => numeroLecon(donnees.journal, new Date()));
   const [ceremonieVue, setCeremonieVue] = useState(false);
-  useEffect(() => {
+  // useLayoutEffect : écrit tout de suite, même si l'appli passe en fond à cet instant.
+  useLayoutEffect(() => {
     garderSeance({ jour: cleJour(new Date()), focus: focus ?? '', file, i, bilan, gagnes, serie, meilleure, forceAvant, bonus });
   }, [file, i]);
   const setMode = (m: Canal) => {
@@ -136,7 +137,7 @@ export function Keiko({ donnees, focus, encore, setDonnees, changerJournee, onFi
   const enRetour = item?.type === 'ex' && item.essai === 2;
   const estLecon = !focus && !bonus;
   // La leçon est finie : on la marque une fois pour toutes (完), le reste de la journée sera du bonus.
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (item || !estLecon || !file.length) return;
     changerJournee((j) => (j.lecon ? j : { ...j, lecon: true, leconEtapes: total }));
   }, [!item]);
