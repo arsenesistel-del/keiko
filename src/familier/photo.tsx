@@ -4,8 +4,10 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Donnees } from '../stockage';
 import { bilanForce, etapeDe, rangDe } from '../rang';
-import { dessinerGrain, dessinerRenard, grainDe, HAUTEUR, LARGEUR } from './dessin';
+import { Corps } from './corps';
 import { DECOR_L, peindreDecor } from './decor';
+import { dessinerRenard } from './dessin';
+import { dessinerGrain, dessinerOmbre, grainDe } from './effets';
 import { FORMES, etapeForcee } from './formes';
 import { choix, decorDe, particuleDe, pelageDe, tenueDe } from './garde-robe';
 import { kizuna } from './kizuna';
@@ -42,28 +44,29 @@ export async function faireLaPhoto(donnees: Donnees): Promise<HTMLCanvasElement>
     ctx.fillRect(0, HAUT + 36 * E, COTE, 21 * E);
   }
 
-  // Le renard, dessiné en petit puis agrandi sans flou ; quelques grains de sa traînée autour.
-  const L = 56;
-  const H = 34;
+  // Le renard, dessiné en petit (deux fois plus fin que le décor) puis agrandi sans flou ;
+  // quelques grains de sa traînée autour.
+  const L = 112;
+  const H = 68;
   const petit = document.createElement('canvas');
   petit.width = L;
   petit.height = H;
   const p = petit.getContext('2d')!;
-  const ox = Math.round(L / 2 - LARGEUR / 2) + (etape === 0 ? 1 : 3);
-  const oy = H - HAUTEUR - 2;
-  p.fillStyle = 'rgba(0,0,0,0.3)';
-  p.fillRect(ox + 4, H - 2, LARGEUR - 6, 1);
-  dessinerRenard({ ctx: p, ox, oy, dir: 1, t: 1234, pose: 'assis', etape, pelage, tenue: tenueDe(c), soir: true, aura: 0.35, yeux: 'heureux' });
+  const corps = new Corps();
+  corps.figer('assis', 700, etape, 1);
+  corps.yeux = 'heureux';
+  dessinerOmbre(p, L / 2, H - 4, 0, true);
+  dessinerRenard(p, corps, L / 2, H - 4, { pelage, tenue: tenueDe(c), soir: true, aura: etape >= 6 ? 0.5 : 0 });
   const particule = particuleDe(c);
   if (particule)
     for (let i = 0; i < 14; i++) {
-      const g = grainDe(particule, ox + 2, oy + 4);
+      const g = grainDe(particule, L / 2, H - 22);
       g.vie = g.max * (0.2 + Math.random() * 0.4);
       g.x += g.vx * g.vie;
       g.y += g.vy * g.vie;
       dessinerGrain(p, g);
     }
-  ctx.drawImage(petit, Math.round((COTE - L * E) / 2), HAUT + 4 * E, L * E, H * E);
+  ctx.drawImage(petit, Math.round((COTE - (L * E) / 2) / 2), HAUT + 4 * E, (L * E) / 2, (H * E) / 2);
 
   // Le cadre : bandeau du haut, carton du bas, sceau.
   ctx.fillStyle = '#140d0a';

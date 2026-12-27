@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { comprendre } from './tours';
 import { ACCESSOIRES, dansSaison, PELAGES, SAISONNIERS } from './garde-robe';
-import { dessinerRenard, HAUTEUR, LARGEUR, POSES, TETE_DY, type Pose } from './dessin';
+import { Corps, GRILLE, QUEUES, rendreRenard } from './corps';
+import { Tampon } from './rendu';
+import { posture, type Mouvement } from './squelette';
 
 describe('芸 : il comprend', () => {
   it('les ordres en kana ou en kanji', () => {
@@ -30,35 +32,87 @@ describe('Saisons', () => {
   });
 });
 
-/** Une toile qui retient les pixels posés, sans navigateur. */
-function peindre(pose: Pose, tenue: string[], tete = false) {
-  const px = new Set<string>();
-  const ctx = {
-    canvas: { width: 120, height: 90 },
-    fillStyle: '',
-    createRadialGradient: () => ({ addColorStop: () => {} }),
-    fillRect: (x: number, y: number, w: number, h: number) => w === 1 && h === 1 && px.add(`${x - 50},${y - 50}`),
-  } as unknown as CanvasRenderingContext2D;
-  dessinerRenard({ ctx, ox: 50, oy: 50, dir: 1, t: 400, pose, etape: 1, pelage: PELAGES[1], tenue, soir: true, aura: 0, tete });
-  return [...px].map((p) => p.split(',').map(Number));
+const MOUVEMENTS: Mouvement[] = [
+  ...(['debout', 'marche', 'galop', 'saut', 'atterrit', 'vol', 'porte', 'assis', 'couche', 'dort', 'renifle', 'creuse', 'baille', 'etire'] as const),
+  ...([
+    'joue',
+    'gratte',
+    'toilette',
+    'kon',
+    'patte',
+    'leve',
+    'danse',
+    'salue',
+    'lit',
+    'pense',
+    'ecoute',
+    'acquiesce',
+    'triste',
+    'non',
+    'dos',
+  ] as const),
+  ...(['eternue', 'ebroue', 'guette', 'plonge', 'accroche', 'epie', 'regarde', 'queue', 'calin', 'fier', 'flocon', 'vertige', 'pousse'] as const),
+];
+const g = new Tampon(GRILLE.l, GRILLE.h, GRILLE.cx, GRILLE.cy);
+const image = new Uint32Array(GRILLE.l * GRILLE.h);
+
+/** Les pixels posés (x à droite des pattes, y vers le bas) pour un mouvement figé, sans navigateur. */
+function peindre(m: Mouvement, t: number, tenue: string[], etape = 1) {
+  g.vider();
+  const c = new Corps().figer(m, t, etape, 1, { foulee: t / 700, elan: 0 });
+  const r = rendreRenard(g, c, { pelage: PELAGES[1], tenue, soir: true });
+  g.resoudre(image);
+  const px: [number, number][] = [];
+  image.forEach((v, i) => v && px.push([(i % GRILLE.l) - GRILLE.cx, Math.floor(i / GRILLE.l) - GRILLE.cy]));
+  return { px, museau: r.museau };
 }
+
+describe('Le corps du renard', () => {
+  it('aucun mouvement ne part de travers, à aucun moment', () => {
+    for (const m of MOUVEMENTS)
+      for (let t = 0; t <= 4000; t += 160)
+        for (const [cle, v] of Object.entries(posture(m, t, t)))
+          expect(Number.isFinite(v) && Math.abs(v) < 60, `${m}, ${cle} à ${t} : ${v}`).toBe(true);
+  });
+  it('il tient dans sa grille, avec toutes ses queues', () => {
+    for (const m of MOUVEMENTS)
+      for (let etape = 0; etape < QUEUES.length; etape++) {
+        const { px } = peindre(m, 700, [], etape);
+        expect(px.length, `${m}, forme ${etape}`).toBeGreaterThan(150);
+        const xs = px.map(([x]) => x + GRILLE.cx);
+        const ys = px.map(([, y]) => y + GRILLE.cy);
+        expect(Math.min(...xs, ...ys), `${m}, forme ${etape}`).toBeGreaterThan(0);
+        expect(Math.max(...xs), `${m}, forme ${etape}`).toBeLessThan(GRILLE.l - 1);
+        expect(Math.max(...ys), `${m}, forme ${etape}`).toBeLessThan(GRILLE.h - 1);
+      }
+  });
+  it('les queues suivent sans jamais se détacher ni s’affoler', () => {
+    const c = new Corps();
+    for (let i = 0; i < 400; i++) {
+      const m = MOUVEMENTS[Math.floor(i / 9) % MOUVEMENTS.length];
+      c.avancer(
+        i % 7 ? 16 : 80,
+        { mouvement: m, allure: { foulee: i / 20, elan: 0 }, dir: i % 90 < 45 ? 1 : -1, dx: Math.sin(i) * 14, dy: Math.cos(i) * 14 },
+        7,
+      );
+      for (const q of c.queues) for (const v of q.p) expect(Math.abs(v), `image ${i}, ${m}`).toBeLessThan(120);
+    }
+  });
+});
 
 describe('Le renard garde sa tête', () => {
   const tout = ['makimono', 'livre', ...ACCESSOIRES.map((a) => a.id), ...SAISONNIERS.map((a) => a.id)];
   // Les masques de tengu et de lion couvrent toute la tête, c'est leur forme ; la lanterne et le livre sont devant lui, pas dans sa gueule.
   const devant = new Set(['tengu', 'shishi', 'chochin', 'livre']);
+  const poses: Mouvement[] = ['debout', 'marche', 'galop', 'assis', 'couche', 'joue', 'patte', 'ecoute', 'pense', 'fier'];
   it('rien de ce qu’il porte ne rallonge son museau, dans aucune pose', () => {
-    for (const pose of POSES)
-      for (const a of tout.filter((x) => !devant.has(x))) {
-        const dy = TETE_DY[pose];
-        const loin = peindre(pose, [a]).filter(([x, y]) => x > LARGEUR && y >= dy + 3 && y <= dy + 8);
-        expect(loin, `${a}, ${pose}`).toEqual([]);
-      }
+    for (const m of poses) {
+      const nu = peindre(m, 700, []);
+      const bande = (p: ReturnType<typeof peindre>) => Math.max(...p.px.filter(([, y]) => Math.abs(y + nu.museau[1]) <= 2).map(([x]) => x));
+      for (const a of tout.filter((x) => !devant.has(x))) expect(bande(peindre(m, 700, [a])), `${a}, ${m}`).toBeLessThanOrEqual(bande(nu) + 1);
+    }
   });
   it('posé, rien ne passe sous ses pattes', () => {
-    for (const pose of POSES.filter((p) => p !== 'saut' && p !== 'porte'))
-      for (const a of tout)
-        for (const tete of [false, true])
-          expect(Math.max(...peindre(pose, [a], tete).map(([, y]) => y)), `${a}, ${pose}`).toBeLessThanOrEqual(HAUTEUR);
+    for (const m of poses) for (const a of tout) expect(Math.max(...peindre(m, 700, [a]).px.map(([, y]) => y)), `${a}, ${m}`).toBeLessThanOrEqual(5);
   });
 });

@@ -116,6 +116,47 @@ for (const [nom, viewport] of Object.entries({ telephone: { width: 390, height: 
     .catch(() => erreurs.push(`${nom} : il ne livre pas`));
   await ctx2.close();
 }
+// Réveillé, sur téléphone, où qu'on fasse défiler : il ne reste jamais devant un texte ou un bouton.
+{
+  const ctx = await navigateur.newContext({ viewport: { width: 393, height: 843 }, deviceScaleFactor: 2.75, serviceWorkers: 'block' });
+  await ctx.addInitScript(() => localStorage.setItem('keiko.familier.etapeVue', '9'));
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => erreurs.push(e.message));
+  for (const ecran of ['', 'kata', 'carnet']) {
+    await page.goto(`http://localhost:4183/?ambiance=soir&heure=21&forme=2#/${ecran}`, { waitUntil: 'networkidle' });
+    await page.waitForTimeout(700);
+    await page.evaluate(() => dispatchEvent(new CustomEvent('keiko-compagnon', { detail: { type: 'reveil' } })));
+    for (const y of [0, 180, 420]) {
+      await page.evaluate((v) => scrollTo(0, v), y);
+      // Il a le droit de passer devant un instant (il marche, il saute) ; pas d'y rester.
+      const cache = () =>
+        page.evaluate(() => {
+          const r = document.querySelector('.familier-touche').getBoundingClientRect();
+          if (!r.width) return null;
+          const [x, bas] = [r.left + r.width / 2, r.bottom];
+          for (const dx of [-12, 0, 12])
+            for (const dy of [12, 26, 40]) {
+              if (dy > r.height) continue;
+              const el = document.elementsFromPoint(x + dx, bas - dy).find((e) => !e.closest('.familier'));
+              if (!el || el.closest('[data-sol-nav]')) continue;
+              for (const n of el.childNodes) {
+                if (n.nodeType !== 3 || !n.textContent.trim()) continue;
+                const p = document.createRange();
+                p.selectNodeContents(n);
+                if ([...p.getClientRects()].some((t) => t.left < x + dx && t.right > x + dx && t.top < bas - dy && t.bottom > bas - dy))
+                  return n.textContent.trim();
+              }
+            }
+          return null;
+        });
+      await page.waitForTimeout(1800);
+      let texte = null;
+      for (let i = 0; i < 6 && (texte = await cache()); i++) await page.waitForTimeout(400);
+      attendu(!texte, `#/${ecran} à ${y} px : il reste devant « ${texte} »`);
+    }
+  }
+  await ctx.close();
+}
 await navigateur.close();
 serveur.httpServer.close();
 console.log(erreurs.length ? erreurs.join('\n') : 'Le renard : tout va bien. Captures dans captures/renard/');
