@@ -68,8 +68,8 @@ export function ReditesEcran({ paquet, donnees, setDonnees, onChange }: Props) {
         <section class="retour-verdict">
           <h1>Tes leçons ne sont pas ici</h1>
           <p>
-            Ce lien s’est ouvert dans un autre navigateur que ton Keiko. Copie-le, ouvre Keiko comme d’habitude, puis va dans Carnet, « Ton retour »,
-            « Les phrases de Riho », et touche « Coller un lien ».
+            Ce lien s’est ouvert dans un autre navigateur que ton Keiko. Copie-le, ouvre Keiko comme d’habitude, puis touche « Ton retour » sur
+            l’accueil, « Les phrases de Riho », et touche « Coller un lien ».
           </p>
         </section>
         <button class="principal plein-large" onClick={() => navigator.clipboard.writeText(location.href).then(() => setCopie(true))}>
