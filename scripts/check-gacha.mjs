@@ -156,7 +156,7 @@ await Promise.all(
     const bouton = page.locator('.fiche-lot .gacha-bouton').first();
     dit(await bouton.isEnabled(), `on peut échanger (${eclats} éclats)`);
     await bouton.click();
-    await page.waitForFunction(() => document.querySelector('.fiche-lot .gacha-bouton')?.textContent === 'Le porter');
+    await page.waitForFunction(() => document.querySelector('.fiche-lot .gacha-bouton')?.textContent === 'La lui apprendre');
     dit(Number(await page.textContent('.gacha-eclats b')) < eclats, 'les éclats sont dépensés, l’objet est à lui');
     await page.waitForTimeout(400);
     await cap('6-fiche');

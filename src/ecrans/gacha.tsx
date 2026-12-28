@@ -9,7 +9,7 @@ import { estPorte, ouvrirPenderie, porter } from '../familier/habits';
 import { Vignette } from '../familier/vignette';
 import { estSoir } from '../familier/vitrine';
 import { Machine, MANIVELLE, SCENE_H, SCENE_L, type Pilote } from '../gacha/machine';
-import { Ouverture, Portrait, type Sorti } from '../gacha/ouverture';
+import { Ouverture, Portrait, POSER, type Sorti } from '../gacha/ouverture';
 import {
   ajouterNeufs,
   bourse,
@@ -411,7 +411,7 @@ function Fiche({
         <div class="gacha-suite">
           {a ? (
             <button class="gacha-bouton" disabled={mis} onClick={() => (setC(porter(l.genre, l.id)), setEssai((k) => k + 1))}>
-              {mis ? 'Il le porte' : 'Le porter'}
+              {mis ? (l.genre === 'w' ? 'Il la connaît' : l.genre === 'd' ? 'Installé' : 'Il le porte') : (POSER[l.genre] ?? 'Le porter')}
             </button>
           ) : (
             <button class="gacha-bouton" disabled={eclats < prix} onClick={() => (onEchange(), setEssai((k) => k + 1))}>

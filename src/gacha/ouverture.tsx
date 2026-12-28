@@ -14,7 +14,7 @@ import { capsule } from './capsule';
 import { course, DUREE_COURSE } from './course';
 import { Plein } from './plein';
 import { DUREE_SOMMET, sommet } from './sommet';
-import { ECLATS, lotDe, NOM_GENRE, RARETES, type Lot, type Rarete, type Tirage } from './tirage';
+import { ECLATS, lotDe, NOM_GENRE, RARETES, type Genre, type Lot, type Rarete, type Tirage } from './tirage';
 
 export interface Sorti {
   t: Tirage;
@@ -296,6 +296,9 @@ function Capsule({ t, onOuverte }: { t: Tirage; onOuverte: () => void }) {
   );
 }
 
+/** Ce qu'on fait d'un lot, selon son genre ; sinon on le porte. */
+export const POSER: Partial<Record<Genre, string>> = { w: 'La lui apprendre', d: 'L’installer' };
+
 /** Le portrait d'un lot sur lui, en grand, avec son entrée. */
 export function Portrait({ l, base, etape, essai }: { l: Lot; base: Choix; etape: number; essai: number }) {
   const vu = avec(base, l.genre, l.id);
@@ -503,7 +506,7 @@ export function Ouverture({
           <p class="gacha-dit">{s.double ? `Il l’avait déjà : tu gagnes ${ECLATS[s.t.r]} éclats à échanger.` : l.dit}</p>
           <div class="gacha-suite">
             <button class="gacha-bouton" onClick={() => (mettreLe(s), suivante())}>
-              Le porter
+              {POSER[l.genre] ?? 'Le porter'}
             </button>
             <button class="gacha-bouton discret" onClick={suivante}>
               {i + 1 < sortis.length ? 'Suivante' : plusieurs ? 'Voir les dix' : 'Garder pour plus tard'}

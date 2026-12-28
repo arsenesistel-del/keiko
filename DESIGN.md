@@ -456,3 +456,15 @@ Demandes d'Arsène : habiller le renard sans aller chercher un menu, et un vrai 
 - **Le dessin.** La silhouette et l'aura sont dans la tenue (`s:neko`, `o:nichirin`) : tout ce qui dessine `tenueDe` les suit. Motifs des pelages : `motifs.ts`. Décors et ce qui y bouge : `decor-gacha.ts`. Les vignettes sont des images dessinées une fois, à l'arrivée à l'écran (`vignette.tsx`).
 - **Ajouter un lot** : une ligne dans `src/familier/lots/`, son dessin sous le même identifiant ; un test refuse un lot sans dessin ou sans lecture.
 - Vérifs : `npm run check:gacha`, `tirage.test.ts`, `familier.test.ts`.
+
+## 33. Le gacha poussé plus loin (28/12, soir)
+
+Retour d'Arsène sur la section 32 : « très bien », à pousser « beaucoup plus loin » (animations du tirage, modèles). 207 lots désormais.
+
+- **Le dessin fin.** Le renard est rendu deux fois plus grand (`GRILLE_FINE`) puis posé à demi-taille sur une toile à deux pixels pour un (`toileFine`) ; le décor garde son grain. Neuf tons, mèches de poil, yeux lisses, jabot, contre-jour (`Tableau.contre`). `repos()` espace les images d'une vitrine sur un appareil lent, `estLourd()` ramène le renard qui se promène au dessin simple. `Corps.tourne` le fait pivoter : plateau du doigt dans les vitrines `tournable`, vue de dos dans la course.
+- **28 silhouettes** : les 14 nouvelles dans `silhouettes-rares.ts` (panda, orque, trois têtes, squelette, phénix…).
+- **技 Les techniques** (genre `w`, 18 lots) : `techniques.ts` donne à chaque instant sa pose et ce qui se peint derrière puis devant lui ; `jouer-technique.ts` les joue partout (vitrine, promenade, vignette). Une seule à la fois (`Choix.technique`). Bouton 技 près de lui quand on le touche ; il la refait de temps en temps sur l'accueil, et à la fin de l'anneau. Pendant la leçon, jamais.
+- **Le tirage.** `plein.tsx` tient les scènes plein écran, qu'un toucher passe. `course.ts` : les mille torii, puis le bond devant la lune ; les lanternes prennent la première couleur de la plus belle capsule, pour qu'une promotion (昇格) reste une surprise. `sommet.ts` : colonne de lumière pour un 特上 ; pour un 極, le kanji au pinceau, ses yeux, son ombre.
+- **Les entrées** (`entrees.ts`) : le pelage le repeint de la queue au nez, l'accessoire tombe du ciel (calculé en comparant avec et sans), la silhouette sort de la fumée, l'aura s'allume dans une onde, la traînée le fait galoper, le décor se déroule, la technique se fait.
+- Si l'appareil demande moins d'animations : ni course, ni sommet, ni entrée, ni technique.
+- **Ajouter une technique** : une ligne dans `lots/techniques.ts`, sa scène sous le même identifiant ; elle doit finir au sol, à sa place et à sa taille (un test le vérifie).

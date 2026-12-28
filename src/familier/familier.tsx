@@ -308,6 +308,7 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
       s.eveil = Math.max(s.eveil, 60_000);
       s.derriere.but = s.derriere.k = 0;
       s.calme = 0;
+      setReplique(null);
       s.prochaineTech = s.t + 50_000 + Math.random() * 60_000;
       s.tech = { id, debut: s.t };
     };
@@ -1509,6 +1510,7 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
       hit.style.width = `${l}px`;
       hit.style.height = `${h}px`;
       poserBulle(b.tete.x * E, haut);
+      poserGestes(b.x * E, (b.x + b.w) * E, (b.y + b.h) * E);
     }
     /** Les gestes, du côté où il y a de la place, à hauteur de ses pattes. */
     function poserGestes(gauche: number, droite: number, bas: number) {
