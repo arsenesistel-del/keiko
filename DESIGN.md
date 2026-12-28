@@ -378,7 +378,7 @@ Demande d'Arsène : un très gros travail, poussé plus loin que d'habitude. Le 
 
 - **Une scène** : le jardin la rêve (couleurs passées, sans un mot), puis revient à la réalité. Il la dit, elle arrive. Si la phrase est juste mais dit autre chose, c'est cette autre chose qui arrive, avec « Tu as dit ». Si la phrase est fausse, le renard ne comprend pas et demande (誰に？, ん？) : on le pousse à se corriger, la forme juste n'arrive qu'au deuxième essai.
 - **Aides** : un indice, le sens, la phrase. Rien n'est minuté. « C'est dit » envoie, jamais tout seul.
-- **Huit chapitres de six scènes** : て, が・を・に・で, ～に～てほしい, ～ば (la règle posée reste vraie dans le monde), ～はず (deviner ce qui est caché), 開ける・開く, puis la nuit et le mélange. Ensuite, des scènes neuves sans fin, centrées sur ce qui a raté.
+- **Neuf chapitres de six scènes** : て, が・を・に・で, le potentiel (28/12, section 34), ～に～てほしい, ～ば (la règle posée reste vraie dans le monde), ～はず (deviner ce qui est caché), 開ける・開く, puis la nuit et le mélange. Ensuite, des scènes neuves sans fin, centrées sur ce qui a raté.
 - **Aucune IA, aucun coût, marche hors ligne.** `phrase.ts` découpe et comprend, `monde.ts` applique (déterministe, testé), `defis.ts` compose et juge, `monde3d/` dessine (three.js, chargé seulement à l'ouverture, 163 Ko compressés). Le jugement compare l'état du monde, pas la phrase : toutes les bonnes façons de le dire comptent.
 - **Dans la leçon** : un jour sur deux, à la place de la rafale et sans l'allonger. Il est dû dès qu'il n'y en a eu ni aujourd'hui ni la veille (`jardinDu`), donc un jardin manqué revient le lendemain. Une leçon commencée avant une mise à jour le reçoit en la reprenant (`rattraperJardin`). Sur l'accueil, aucune entrée de plus : il passe par « Pour finir » tant que le premier chapitre n'est pas fini, puis les jours sans jardin. Le jardin libre (`#/jardin`) est aussi dans les outils.
 - **Fautes** : au carnet sous `jardin:<scène>`, avec la règle déjà nommée ; elles nourrissent donc 基本 et le retour. Les temps de parole ne sont pas comptés dans la vitesse des points à 2, 4 et 6 semaines, pour rester comparables.
@@ -468,3 +468,20 @@ Retour d'Arsène sur la section 32 : « très bien », à pousser « beaucoup pl
 - **Les entrées** (`entrees.ts`) : le pelage le repeint de la queue au nez, l'accessoire tombe du ciel (calculé en comparant avec et sans), la silhouette sort de la fumée, l'aura s'allume dans une onde, la traînée le fait galoper, le décor se déroule, la technique se fait.
 - Si l'appareil demande moins d'animations : ni course, ni sommet, ni entrée, ni technique.
 - **Ajouter une technique** : une ligne dans `lots/techniques.ts`, sa scène sous le même identifiant ; elle doit finir au sol, à sa place et à sa taille (un test le vérifie).
+
+## 34. Le jardin poussé plus loin (28/12, soir)
+
+Demande d'Arsène : pousser les modèles, les animations et le concept « beaucoup plus loin, à peu près partout », le jardin compris. La formule de la leçon ne change pas : même place, même nombre de scènes. Tout ce qui s'ajoute autour vit sur la page du jardin. Toujours sans IA ni coût.
+
+- **Le potentiel (可能形)**, qui lui échappe encore. Il dit 猫は泳げない, et le chat essaie pour de vrai. Le monde compare avec ce qu'il a dit. Chacun a ses limites (`NE_PEUT_PAS`), une porte fermée ou le noir en créent d'autres. Un ordre impossible (犬、木に登って) est essayé aussi, et celui qui échoue le dit au potentiel. Les formes sont tirées de la table des verbes (`potentiels`).
+- **物語 Neuf histoires** (`histoires.ts`, `histoire.tsx`) : quelqu'un a un souci, il le règle en parlant, le monde garde tout. Aucune phrase n'est attendue, seule la fin compte. Une histoire est une liste de situations lues de haut en bas, chacune avec sa réplique, sa piste et une phrase qui marche ; un test joue chaque histoire avec ces phrases. Clé `histoire:<id>`.
+- **発見帳 Trente-six découvertes** (`decouvertes.ts`) : ce qu'il fait arriver pour la première fois au jardin libre. Le carnet montre une devinette, jamais la phrase. Clé `decouverte:<id>`.
+- **Ce qui pousse** (`pousses.ts`) : un chapitre fini fait apparaître quelque chose pour toujours (carillon, lanternes, cerisier, cascade…). Le Nouvel An et les saisons s'y voient aussi, d'après la date.
+- **Le monde** : lapin et tortue (ils attendent derrière le torii au jardin libre), source chaude, tambour, livre, thé, bonhomme de neige, feu d'artifice, arc-en-ciel, lune, étoiles, orage. Il pleut ou il neige, jamais les deux.
+- **Le dessin.** `sculpture.ts` modèle des volumes fondus (surface nets) avec leurs couleurs, gardés en mémoire. `habiller()` ajoute vent, neige, pluie et nuit à toutes les matières, par des valeurs partagées (`AIR`). `fondre()` réunit ce qui ne bouge pas. `vie.ts` porte ce qu'ils font sans qu'on leur demande, `chemins.ts` les lieux et les trajets, `ciel.ts` le temps et les particules. La nuit tombe aussi sur la page, derrière le plateau (`onCiel`).
+- **Toucher** : un doigt tourne le plateau, deux doigts rapprochent, une touche fait réagir. De haut en bas, c'est la page qui défile. À la souris, on bascule aussi.
+- **Sons** (`bruits.ts`) : fabriqués sur place, coupés dès que le micro écoute.
+- **Fluidité** : environ 300 appels de dessin et 500 000 triangles avec tout le monde et tout ce qui pousse. Un appareil qui peine reçoit moins de points par pouce, une ombre une image sur deux, puis trente images régulières (`mesurer`). Pas mesuré sur son téléphone.
+- **Ajouter une histoire** : une entrée dans `HISTOIRES`, toujours à la fin ; ses empêchements dans `FREINS`. **Une découverte** : une ligne dans `DECOUVERTES`.
+- Un monde gardé par une vieille leçon peut manquer de champs : `copie()` les complète.
+- Vérif : `npm run check:jardin` joue une histoire entière, une découverte et un essai raté.

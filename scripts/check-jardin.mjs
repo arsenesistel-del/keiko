@@ -180,6 +180,52 @@ for (const [nom, viewport, amb] of vues) {
     `${nom} : le journal ${JSON.stringify(garde.journal)}`,
   );
 
+  // Une petite histoire, de bout en bout : le chien s'en va, le chat descend, et c'est gardé.
+  await page.click('.jardin-portes button:first-child');
+  await page.waitForSelector('.jardin-liste');
+  await cap('13-histoires', true);
+  await page.click('.jardin-liste .ici');
+  const ecoute = () => avancer('.jardin-histoire .jardin-entendu');
+  await ecoute();
+  await page.waitForTimeout(300);
+  await cap('14-histoire');
+  attendu((await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)) <= 1, `${nom} : l’histoire tient à l’écran`);
+  // Avant que le chien parte, le chat ne peut pas : il essaie, et on le voit.
+  await dire('猫、降りて');
+  await page.waitForSelector('.ton-souci');
+  await faire(900);
+  await cap('15-ne-peut-pas');
+  await ecoute();
+  for (let i = 0; i < 3; i++) await page.click('.jardin-bas .petites-actions button:nth-child(2)');
+  await page.waitForSelector('.jardin-modele');
+  await cap('16-histoire-aides', true);
+  await dire('犬、家に入って');
+  await page.waitForSelector('.jardin-replique:has-text("いない")', { state: 'attached', timeout: 50 }).catch(() => {});
+  await page.waitForTimeout(1100);
+  await ecoute();
+  await dire('猫、降りて');
+  await page.waitForTimeout(1100);
+  await avancer('.jardin-histoire .principal[autofocus], .jardin-histoire .plein-large.principal');
+  await faire(1200);
+  await cap('17-histoire-finie');
+  await page.click('.jardin-histoire .petites-actions button');
+  await page.waitForSelector('.jardin-portes');
+  attendu((await page.textContent('.jardin-portes')).includes('1 histoire sur'), `${nom} : l’histoire finie est gardée`);
+
+  // Une découverte au jardin libre, et le carnet.
+  await page.waitForSelector('.jardin-libre .jardin-parler:not([disabled])');
+  await page.click('.jardin-parler');
+  await dire('花火を上げて');
+  await page.waitForTimeout(1100);
+  await faire(2200);
+  await cap('18-hanabi');
+  await avancer('.jardin-pousse');
+  await cap('19-decouverte', true);
+  await page.click('.jardin-portes button:last-child');
+  await page.waitForSelector('.jardin-carnet .vue');
+  await cap('20-carnet', true);
+  attendu((await deborde()) <= 0, `${nom} : le carnet déborde`);
+
   // Dans la leçon : 魚が猫を食べる joue la scène à l'envers ; ～ば, はず et ～てほしい.
   await page.evaluate(async () => {
     const d = new Date(Date.now() - 4 * 3600e3);
@@ -264,6 +310,12 @@ for (const [nom, viewport, amb] of vues) {
   attendu((await page.textContent('.jardin-bulle')) === '誰に？', `${nom} : le monde demande 誰に？`);
   await page.waitForTimeout(400);
   await cap('10-dareni');
+  // Ce qu'il dit possible est essayé pour de vrai, puis le jardin revient et l'écoute de nouveau.
+  await dire('猫は飛べる');
+  await page.click('.jardin-boutons .principal');
+  await avancer('.jardin-signe.fort');
+  attendu((await page.textContent('.jardin-signe.fort')).includes('飛べない'), `${nom} : le chat essaie de voler`);
+  await avancer('.est-dis');
   await dire('猫に来てほしい');
   await page.waitForSelector('.est-gagne');
   await page.click('.jardin-gagne .principal');

@@ -4,11 +4,13 @@
 import { normaliser } from '../kana';
 import { bases, enKana, sansLecture, type Bases, type Verbe } from '../katsuyo';
 
-export type Etre = 'kitsune' | 'neko' | 'inu' | 'tanuki' | 'tori';
-export type Chose = 'sakana' | 'ringo' | 'onigiri' | 'kasa' | 'boru';
-export type Lieu = 'niwa' | 'ie' | 'ie-devant' | 'toit' | 'ki' | 'ki-haut' | 'ike' | 'ike-bord' | 'hashi' | 'iwa' | 'hako' | 'hako-haut';
+export type Etre = 'kitsune' | 'neko' | 'inu' | 'tanuki' | 'tori' | 'usagi' | 'kame';
+export type Chose = 'sakana' | 'ringo' | 'onigiri' | 'kasa' | 'boru' | 'taiko' | 'ocha' | 'hon' | 'yukidaruma';
+export type Lieu =
+  'niwa' | 'ie' | 'ie-devant' | 'toit' | 'ki' | 'ki-haut' | 'ike' | 'ike-bord' | 'hashi' | 'iwa' | 'hako' | 'hako-haut' | 'onsen' | 'torii';
 /** Le décor qui agit tout seul : la porte s'ouvre, la pluie tombe… */
-export type Nature = 'doa' | 'akari' | 'hana' | 'ame' | 'yuki' | 'kaze' | 'yoru' | 'asa' | 'hakofuta';
+export type Nature =
+  'doa' | 'akari' | 'hana' | 'ame' | 'yuki' | 'kaze' | 'yoru' | 'asa' | 'hakofuta' | 'hanabi' | 'niji' | 'tsuki' | 'hoshi' | 'kaminari';
 export type Id = Etre | Chose | Nature;
 
 export interface Nom {
@@ -19,7 +21,8 @@ export interface Nom {
   fr: string;
 }
 /** Un nom de lieu, avant de savoir si on parle de dedans, dessus ou à côté. */
-export type LieuNom = 'l-ie' | 'l-ki' | 'l-ike' | 'l-hashi' | 'l-iwa' | 'l-hako' | 'l-niwa' | 'l-toit' | 'l-dedans';
+export type LieuNom =
+  'l-ie' | 'l-ki' | 'l-ike' | 'l-hashi' | 'l-iwa' | 'l-hako' | 'l-niwa' | 'l-toit' | 'l-dedans' | 'l-onsen' | 'l-torii' | 'l-ciel';
 
 const n = (id: Nom['id'], genre: Nom['genre'], ja: string, fr: string, ...formes: string[]): [Nom, string[]] => [
   { id, genre, ja, fr },
@@ -32,11 +35,17 @@ export const NOMS: [Nom, string[]][] = [
   n('inu', 'etre', '犬', 'le chien', 'いぬ', '犬さん', '犬ちゃん', 'いぬさん', 'ワンちゃん'),
   n('tanuki', 'etre', 'タヌキ', 'le tanuki', '狸', 'タヌキさん', '狸さん'),
   n('tori', 'etre', '鳥', 'l’oiseau', 'とり', '鳥さん', '鳥ちゃん', '小鳥', 'ことり', 'とりさん', '取り'),
+  n('usagi', 'etre', 'ウサギ', 'le lapin', '兎', 'うさぎ', 'ウサギさん', 'ウサギちゃん', '兎さん'),
+  n('kame', 'etre', '亀', 'la tortue', 'かめ', '亀さん', 'かめさん', '亀ちゃん', '瓶'),
   n('sakana', 'chose', '魚', 'le poisson', 'さかな', 'お魚', 'おさかな'),
   n('ringo', 'chose', 'りんご', 'la pomme', '林檎'),
   n('onigiri', 'chose', 'おにぎり', 'l’onigiri', 'お握り', 'おむすび'),
   n('kasa', 'chose', '傘', 'le parapluie', 'かさ', '笠'),
   n('boru', 'chose', 'ボール', 'la balle', '玉', 'たま'),
+  n('taiko', 'chose', '太鼓', 'le tambour', 'たいこ', '太古', '大鼓'),
+  n('ocha', 'chose', 'お茶', 'le thé', '茶', 'おちゃ', 'お湯'),
+  n('hon', 'chose', '本', 'le livre', 'ほん', '絵本', 'えほん'),
+  n('yukidaruma', 'chose', '雪だるま', 'le bonhomme de neige', 'ゆきだるま', '雪達磨', '雪ダルマ'),
   n('doa', 'nature', 'ドア', 'la porte', '戸', '扉', 'とびら', '玄関'),
   n('akari', 'nature', '明かり', 'la lumière', 'あかり', '電気', 'でんき', '提灯', 'ちょうちん', 'ライト', '灯り', '灯籠', '灯篭', 'とうろう'),
   n('hana', 'nature', '花', 'les fleurs', 'はな', 'お花', '桜', 'さくら', '鼻'),
@@ -46,6 +55,11 @@ export const NOMS: [Nom, string[]][] = [
   n('kaze', 'nature', '風', 'le vent', 'かぜ', '風邪'),
   n('yoru', 'nature', '夜', 'la nuit', 'よる'),
   n('asa', 'nature', '朝', 'le matin', 'あさ'),
+  n('hanabi', 'nature', '花火', 'le feu d’artifice', 'はなび'),
+  n('niji', 'nature', '虹', 'l’arc-en-ciel', 'にじ'),
+  n('tsuki', 'nature', '月', 'la lune', 'つき', 'お月様', 'お月さま', 'おつきさま', '満月'),
+  n('hoshi', 'nature', '星', 'les étoiles', 'ほし', 'お星様', 'お星さま', '流れ星', 'ながれぼし'),
+  n('kaminari', 'nature', '雷', 'le tonnerre', 'かみなり'),
   n('l-ie', 'lieu', '家', 'la maison', 'いえ', 'うち', 'お家', 'おうち', '部屋', 'へや', '小屋', 'こや'),
   n('l-ki', 'lieu', '木', 'l’arbre', 'き', '気'),
   n('l-ike', 'lieu', '池', 'l’étang', 'いけ', '水', 'みず'),
@@ -55,6 +69,9 @@ export const NOMS: [Nom, string[]][] = [
   n('l-niwa', 'lieu', '庭', 'le jardin', 'にわ', 'お庭', 'おにわ', 'ここ', 'こっち', '外', 'そと', '真ん中', 'まんなか', 'そこ', 'あそこ'),
   n('l-toit', 'lieu', '屋根', 'le toit', 'やね'),
   n('l-dedans', 'lieu', '中', 'dedans', 'なか'),
+  n('l-onsen', 'lieu', '温泉', 'la source chaude', 'おんせん', 'お風呂', '風呂', 'おふろ'),
+  n('l-torii', 'lieu', '鳥居', 'le portique', 'とりい'),
+  n('l-ciel', 'lieu', '空', 'le ciel', 'そら'),
 ];
 
 export const NOM = new Map(NOMS.map(([x]) => [x.id, x]));
@@ -86,6 +103,12 @@ export function placeDe(lieu: LieuNom, rel?: Relation): Lieu {
       return 'toit';
     case 'l-dedans':
       return 'ie';
+    case 'l-onsen':
+      return 'onsen';
+    case 'l-torii':
+      return 'torii';
+    case 'l-ciel':
+      return 'ki-haut';
     default:
       return 'niwa';
   }
@@ -104,6 +127,8 @@ export const LIEUX_FR: Record<Lieu, string> = {
   iwa: 'sur le rocher',
   hako: 'dans la boîte',
   'hako-haut': 'sur la boîte',
+  onsen: 'dans la source chaude',
+  torii: 'sous le portique',
 };
 
 // ——— Les verbes ———
@@ -125,6 +150,8 @@ export interface VerbeMonde extends Verbe {
   seul?: Nature[];
   /** Le verbe où quelqu'un agit (pour « seul »), ou l'inverse. */
   paire?: string;
+  /** Un phénomène du ciel peut aussi en être le sujet : 月が出る. */
+  ciel?: Nature[];
   /** Autres écritures que la reconnaissance vocale peut choisir. */
   autres?: string[];
 }
@@ -144,7 +171,7 @@ export const VERBES_MONDE: VerbeMonde[] = [
   v('kuru', '来[く]る', 'kuru', 'vient', { d: 'possible' }),
   v('iku', '行[い]く', 'u', 'va {l}', { d: 'requis' }),
   v('hairu', '入[はい]る', 'u', 'entre {l}', { d: 'requis', paire: 'ireru' }),
-  v('deru', '出[で]る', 'ru', 'sort', { s: true, d: 'possible', paire: 'dasu' }),
+  v('deru', '出[で]る', 'ru', 'sort', { s: true, d: 'possible', paire: 'dasu', ciel: ['tsuki', 'hoshi', 'niji'] }),
   v('kaeru', '帰[かえ]る', 'u', 'rentre à la maison', { d: 'possible' }),
   v('noru', '乗[の]る', 'u', 'monte {l}', { d: 'requis', autres: ['載る'] }),
   v('noboru', '登[のぼ]る', 'u', 'grimpe {l}', { d: 'requis', p: true, autres: ['上る', '昇る'] }),
@@ -183,12 +210,23 @@ export const VERBES_MONDE: VerbeMonde[] = [
   v('tsukeru', 'つける', 'ru', 'allume {o}', { o: true, paire: 'tsuku', autres: ['付ける', '点ける', '着ける'] }),
   v('tsuku', 'つく', 'u', 's’allume', { seul: ['akari'], paire: 'tsukeru', autres: ['付く', '点く', '着く'] }),
   v('kesu', '消[け]す', 'u', 'éteint {o}', { o: true, paire: 'kieru' }),
-  v('kieru', '消[き]える', 'ru', 's’éteint', { seul: ['akari'], paire: 'kesu' }),
+  v('kieru', '消[き]える', 'ru', 's’éteint', { seul: ['akari', 'niji'], paire: 'kesu' }),
   v('furu', '降[ふ]る', 'u', 'tombe', { seul: ['ame', 'yuki'], autres: ['振る'] }),
   v('yamu', '止[や]む', 'u', 's’arrête', { seul: ['ame', 'yuki', 'kaze'], autres: ['病む'] }),
   v('fuku', '吹[ふ]く', 'u', 'souffle', { seul: ['kaze'], autres: ['拭く'] }),
   v('saku', '咲[さ]く', 'u', 'fleurissent', { seul: ['hana'], autres: ['裂く', '割く'] }),
-  v('naru', 'なる', 'u', 'tombe', { seul: ['yoru', 'asa'], autres: ['成る', '鳴る'] }),
+  v('naru', 'なる', 'u', 'tombe', { seul: ['yoru', 'asa', 'kaminari'], autres: ['成る', '鳴る'] }),
+  v('nomu', '飲[の]む', 'u', 'boit {o}', { o: true, autres: ['呑む'] }),
+  v('yomu', '読[よ]む', 'u', 'lit {o}', { o: true }),
+  v('tataku', '叩[たた]く', 'u', 'tape sur {o}', { o: true }),
+  v('tsukuru', '作[つく]る', 'u', 'fabrique {o}', { o: true, autres: ['造る', '創る'] }),
+  v('miru', '見[み]る', 'ru', 'regarde {o}', { o: true, autres: ['観る', '診る'] }),
+  v('oriru', '降[お]りる', 'ru', 'descend', { s: true, d: 'possible', autres: ['下りる'] }),
+  v('modoru', '戻[もど]る', 'u', 'revient', { d: 'possible' }),
+  v('bakeru', '化[ば]ける', 'ru', 'se change {a}', { a: true }),
+  v('naku', '泣[な]く', 'u', 'pleure', { autres: ['鳴く'] }),
+  v('agaru', '上[あ]がる', 'u', 'éclate dans le ciel', { seul: ['hanabi'], paire: 'uchiageru', autres: ['揚がる', '挙がる'] }),
+  v('uchiageru', '打[う]ち上[あ]げる', 'ru', 'lance {o}', { o: true, paire: 'agaru' }),
   v('iru', 'いる', 'ru', 'est {l}', { d: 'possible', autres: ['居る'] }),
   v('aru', 'ある', 'u', 'est {l}', { d: 'possible', autres: ['有る'] }),
 ];
@@ -213,11 +251,15 @@ export interface VerbeDit {
   si?: FormeSi;
   /** Forme du dictionnaire (ou ～ない, ～ている, ～た) : peut se mettre devant はず, と, なら. */
   neutre?: boolean;
+  /** Le potentiel : 泳げる, 入れない. */
+  pot?: boolean;
+  /** ら抜き : 食べれる, dit partout, écrit nulle part. */
+  court?: boolean;
 }
 export interface FormeFausse {
   k: 'faute';
   v: VerbeMonde;
-  forme: 'ba' | 'te' | 'nai';
+  forme: 'ba' | 'te' | 'nai' | 'pot';
   juste: string;
 }
 
@@ -237,12 +279,42 @@ export type Jeton =
 
 /** Les adjectifs utiles pour deviner : 静かなはず, 寒いはず, 空のはず. */
 export const ADJECTIFS: { id: string; genre: 'na' | 'i'; ja: string; fr: string; formes: string[] }[] = [
-  { id: 'shizuka', genre: 'na', ja: '静か', fr: 'calme', formes: ['静か', 'しずか'] },
-  { id: 'genki', genre: 'na', ja: '元気', fr: 'en forme', formes: ['元気', 'げんき'] },
+  {
+    id: 'shizuka',
+    genre: 'na',
+    ja: '静か',
+    fr: 'calme',
+    formes: ['静か', 'しずか'],
+  },
+  {
+    id: 'genki',
+    genre: 'na',
+    ja: '元気',
+    fr: 'en forme',
+    formes: ['元気', 'げんき'],
+  },
   { id: 'hima', genre: 'na', ja: '暇', fr: 'libre', formes: ['暇', 'ひま'] },
-  { id: 'samui', genre: 'i', ja: '寒い', fr: 'gelé', formes: ['寒い', 'さむい'] },
-  { id: 'nemui', genre: 'i', ja: '眠い', fr: 'fatigué', formes: ['眠い', 'ねむい'] },
-  { id: 'kurai', genre: 'i', ja: '暗い', fr: 'sombre', formes: ['暗い', 'くらい', '位'] },
+  {
+    id: 'samui',
+    genre: 'i',
+    ja: '寒い',
+    fr: 'gelé',
+    formes: ['寒い', 'さむい'],
+  },
+  {
+    id: 'nemui',
+    genre: 'i',
+    ja: '眠い',
+    fr: 'fatigué',
+    formes: ['眠い', 'ねむい'],
+  },
+  {
+    id: 'kurai',
+    genre: 'i',
+    ja: '暗い',
+    fr: 'sombre',
+    formes: ['暗い', 'くらい', '位'],
+  },
 ];
 
 const passe = (te: string) => te.replace(/て$/, 'た').replace(/で$/, 'だ');
@@ -269,6 +341,61 @@ const DEMANDES = [
   'おねがいします',
 ];
 const SOUHAITS = ['', 'です', 'な', 'なあ', 'んだ', 'んです', 'んだけど', 'んですけど', 'んですが', 'なと思う', 'と思う', 'と思います'];
+
+type Dit = [string, Omit<VerbeDit, 'k' | 'v'>];
+
+/** Ce qu'on peut faire, et surtout ce qu'on ne peut pas : 泳げる, 食べられない, 見えない. */
+function potentiels(x: VerbeMonde): { justes: Dit[]; fausses: [string, FormeFausse['forme'], string][] } {
+  if (x.seul || x.id === 'aru' || x.id === 'iru') return { justes: [], fausses: [] };
+  const compose = x.id === 'mottekuru' ? '持[も]って' : '';
+  const b = bases(compose ? { ...x, verbe: '来[く]る' } : x);
+  const radicaux = b.pot.map((p, i) => ({ r: compose + p.slice(0, -1), court: i > 0 }));
+  if (x.id === 'miru') radicaux.unshift({ r: '見[み]え', court: false });
+  const justes = radicaux.flatMap(({ r, court }): Dit[] => {
+    const m = { pot: true, ...(court ? { court } : {}) };
+    return [
+      [`${r}る`, { mode: 'dit', neutre: true, ...m }],
+      [`${r}ます`, { mode: 'dit', ...m }],
+      [`${r}た`, { mode: 'dit', neutre: true, ...m }],
+      [`${r}ました`, { mode: 'dit', ...m }],
+      [`${r}て`, { mode: 'te', ...m }],
+      ...['ない', 'なかった'].map((f): Dit => [r + f, { mode: 'dit', neg: true, neutre: true, ...m }]),
+      ...['ません', 'ませんでした'].map((f): Dit => [r + f, { mode: 'dit', neg: true, ...m }]),
+      [`${r}なくて`, { mode: 'te', neg: true, ...m }],
+      [`${r}れば`, { mode: 'si', si: 'ba', ...m }],
+      [`${r}たら`, { mode: 'si', si: 'tara', ...m }],
+      [`${r}なければ`, { mode: 'si', si: 'ba', neg: true, ...m }],
+      [`${r}なかったら`, { mode: 'si', si: 'tara', neg: true, ...m }],
+    ];
+  });
+  // 泳ぐことができる : la même idée, en plus long.
+  for (const [f, neg, neutre] of [
+    ['る', false, true],
+    ['ます', false, false],
+    ['ない', true, true],
+    ['ません', true, false],
+  ] as const)
+    justes.push([
+      `${x.verbe}ことができ${f}`,
+      {
+        mode: 'dit',
+        pot: true,
+        ...(neg ? { neg } : {}),
+        ...(neutre ? { neutre } : {}),
+      },
+    ]);
+  const juste = compose + b.pot[0];
+  const faux =
+    x.groupe === 'u'
+      ? [`${b.a}れる`, `${b.a}られる`, `${juste.slice(0, -1)}られる`, `${juste.slice(0, -1)}れる`, `${b.i}れる`]
+      : x.groupe === 'ru'
+        ? [`${b.a}える`, `${b.a}れられる`]
+        : [];
+  const fausses = faux.flatMap((f): [string, FormeFausse['forme'], string][] =>
+    ['る', 'ない', 'ます', 'ません'].map((s) => [f.slice(0, -1) + s, 'pot', juste.slice(0, -1) + s]),
+  );
+  return { justes, fausses };
+}
 
 function formesDe(x: VerbeMonde): { justes: [string, Omit<VerbeDit, 'k' | 'v'>][]; fausses: [string, FormeFausse['forme'], string][] } {
   const dico = x.verbe;
@@ -362,7 +489,27 @@ for (const f of ['はず', '筈']) mettre(f, { k: 'hazu' });
 mettre('な', { k: 'na' });
 for (const f of ['だ', 'です', 'だった', 'でした']) mettre(f, { k: 'da' });
 mettre('なら', { k: 'part', p: 'なら' });
-for (const f of ['ね', 'よ', 'よね', 'なあ', 'か', 'でしょう', 'だろう', 'と思う', 'と思います', 'かな', 'さ', 'わ', 'ぞ', 'んだ', 'んです'])
+for (const f of [
+  'ね',
+  'よ',
+  'よね',
+  'なあ',
+  'か',
+  'でしょう',
+  'だろう',
+  'と思う',
+  'と思います',
+  'かな',
+  'さ',
+  'わ',
+  'ぞ',
+  'んだ',
+  'んです',
+  'んですか',
+  'のかな',
+  'けど',
+  'けれど',
+])
   mettre(f, { k: 'fin' });
 for (const f of [
   'えっと',
@@ -414,6 +561,15 @@ for (const f of [
   '静かに',
   'しずかに',
   '元気に',
+  '上手に',
+  '遠くまで',
+  '全然',
+  'ぜんぜん',
+  'でも',
+  '大きく',
+  '大きな',
+  '大きい',
+  'きれいな',
   'そう',
 ])
   mettre(f, { k: 'mot' });
@@ -432,8 +588,11 @@ const ecritures = (f: string, x: VerbeMonde): string[] => {
 };
 const toutes = VERBES_MONDE.map((x) => ({ x, ...formesDe(x) }));
 for (const { x, justes } of toutes) for (const [f, m] of justes) for (const e of ecritures(f, x)) mettre(e, { k: 'verbe', v: x, ...m });
+// Le potentiel passe après : 入れる reste d'abord « mettre » (phrase.ts tranche selon les particules).
+const peuvent = VERBES_MONDE.map((x) => ({ x, ...potentiels(x) }));
+for (const { x, justes } of peuvent) for (const [f, m] of justes) for (const e of ecritures(f, x)) mettre(e, { k: 'verbe', v: x, ...m });
 // 夜になる, 暗くなる se disent avec un mot de plus : voir phrase.ts. Les formes fausses passent en dernier.
 const DES_JUSTES = new Set(TABLE.keys());
-for (const { x, fausses } of toutes)
+for (const { x, fausses } of [...toutes, ...peuvent])
   for (const [f, forme, juste] of fausses)
     for (const e of ecritures(f, x)) if (!DES_JUSTES.has(normaliser(e))) mettre(e, { k: 'faute', v: x, forme, juste: sansLecture(juste) }, true);

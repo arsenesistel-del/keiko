@@ -13,9 +13,15 @@ import {
   MONDE_LIBRE,
   motsUtiles,
   noterJardin,
+  quiParle,
+  rate,
+  regleDuSouci,
   rever,
   serieJardin,
 } from './defis';
+import { DECOUVERTES } from './decouvertes';
+import { HISTOIRE, HISTOIRES, situationDe } from './histoires';
+import { VERBES_MONDE } from './lexique';
 import { decrire, jouer, redire } from './monde';
 import { comprendre } from './phrase';
 
@@ -48,9 +54,9 @@ describe('les défis', () => {
     }
     if (d.exige === 'interdit') expect(betise(d)?.souci).toBeUndefined();
   });
-  it('huit chapitres de six, sans doublon', () => {
-    expect(CHAPITRES.map((c) => c.defis.length)).toEqual(Array(8).fill(6));
-    expect(DEFIS.size).toBe(48);
+  it('neuf chapitres de six, sans doublon', () => {
+    expect(CHAPITRES.map((c) => c.defis.length)).toEqual(Array(9).fill(6));
+    expect(DEFIS.size).toBe(54);
   });
   it('les défis inventés se gagnent tous avec leur phrase', () => {
     const vus = new Set<string>();
@@ -156,7 +162,7 @@ describe('le monde vit', () => {
   });
   it('les obstacles arrêtent la scène et disent quoi faire', () => {
     const ferme = { ...MONDE_LIBRE, porte: false };
-    expect(jouer(ferme, oui('猫、家に入って')).souci?.ja).toBe('ドアが閉まってる！');
+    expect(jouer(ferme, oui('猫、家に入って')).souci?.ja).toBe('ドアが閉まってて、入れない！');
     expect(jouer(ferme, oui('ドアを開けて、家に入って')).souci).toBeUndefined();
     expect(jouer({ ...MONDE_LIBRE, dort: ['neko'] }, oui('猫、踊って')).souci?.ja).toBe('ぐうぐう……');
     expect(jouer({ ...MONDE_LIBRE, dort: ['neko'] }, oui('猫を起こして')).souci).toBeUndefined();
@@ -169,6 +175,179 @@ describe('le monde vit', () => {
   it('redit en français', () => {
     expect(decrire({ v: 'kakureru', qui: 'neko', ou: 'hako', neg: true })).toBe('le chat ne se cache pas dans la boîte');
     expect(redire(oui('魚を取って、犬にあげて'))).toBe('le renard prend le poisson, puis il donne le poisson au chien');
+  });
+});
+
+describe('le potentiel', () => {
+  it.each([
+    ['鳥は飛べる', true, '飛べる！'],
+    ['鳥が空を飛べます', true, '飛べる！'],
+    ['犬は泳ぐことができる', true, '泳げる！'],
+    ['猫は泳げない', false, '泳げない！'],
+    ['亀は速く走れません', false, '速く走れない！'],
+    ['ウサギは木に登れない', false, '登れない！'],
+    ['タヌキは化けられない', undefined, undefined],
+  ])('%s', (s, ok, dit) => {
+    const r = jouer(MONDE_LIBRE, s.startsWith('タヌキ') ? { ...oui('タヌキは猫に化けられない') } : oui(s));
+    if (ok === undefined) return expect(r.souci?.ja).toBe('え？化けられるよ！');
+    expect(r.souci).toBeUndefined();
+    expect(r.evs.at(-1)).toMatchObject({ t: 'essai', ok, dit });
+  });
+  it('le monde vérifie ce qu’on affirme', () => {
+    expect(jouer(MONDE_LIBRE, oui('猫は泳げる')).souci?.ja).toBe('泳げない！');
+    expect(jouer(MONDE_LIBRE, oui('犬は泳げない')).souci?.ja).toBe('え？泳げるよ！');
+    expect(jouer(MONDE_LIBRE, oui('犬、木に登って')).souci?.ja).toBe('登れない！');
+  });
+  it('入れる se lit selon ce qui l’entoure', () => {
+    expect(oui('家に入れない').actes[0]).toMatchObject({ v: 'hairu', pot: true, neg: true, ou: 'ie' });
+    expect(oui('猫が家に入れる').actes[0]).toMatchObject({ v: 'hairu', pot: true, qui: 'neko' });
+    expect(oui('箱に魚を入れる').actes[0]).toMatchObject({ v: 'ireru', quoi: 'sakana' });
+    expect(oui('猫が木から降ります').actes[0]).toMatchObject({ v: 'oriru', qui: 'neko' });
+    expect(oui('雪が降ります').actes[0]).toMatchObject({ v: 'furu', qui: 'yuki' });
+  });
+  it('が ou を devant le potentiel, ら抜き accepté avec un mot', () => {
+    expect(oui('猫は魚が食べられる').actes[0]).toMatchObject({ v: 'taberu', qui: 'neko', quoi: 'sakana', pot: true });
+    expect(oui('猫が魚を食べられる').actes[0]).toMatchObject({ qui: 'neko', quoi: 'sakana' });
+    expect(oui('月が見える').actes[0]).toMatchObject({ v: 'miru', quoi: 'tsuki', pot: true });
+    expect(oui('橋が渡れない').actes[0]).toMatchObject({ v: 'wataru', ou: 'hashi', neg: true });
+    expect(oui('魚が食べれる').note).toContain('ら');
+  });
+  it('～ない au lieu du potentiel : presque ; une forme inventée montre la juste', () => {
+    expect(juger(x('pot.2'), '猫は泳がない', lire).issue).toBe('presque');
+    expect(juger(x('pot.1'), '鳥が飛ぶ', lire).issue).toBe('presque');
+    expect(non('猫は泳がれない')).toMatchObject({ type: 'forme', juste: '泳げない', pot: true });
+    expect(regleDuSouci(non('鳥は飛びれる'))).toBe('pot');
+  });
+});
+
+describe('les mots neufs', () => {
+  const nuit = { ...MONDE_LIBRE, nuit: true };
+  it.each([
+    ['お茶を入れて', { t: 'cree', qui: 'kitsune', quoi: 'ocha' }],
+    ['花火を上げて', { t: 'feux', qui: 'kitsune' }],
+    ['花火が上がる', { t: 'feux' }],
+    ['雷が鳴る', { t: 'foudre' }],
+    ['虹が出る', { t: 'ciel', quoi: 'niji', oui: true }],
+    ['月が出てほしい', { t: 'ciel', quoi: 'tsuki', oui: true }],
+    ['犬に太鼓を叩いてほしい', { t: 'geste', qui: 'inu', g: 'tape', sur: 'taiko' }],
+    ['タヌキが猫に化ける', { t: 'forme', qui: 'tanuki', en: 'neko' }],
+    ['ウサギ、来て', { t: 'arrive', qui: 'usagi' }],
+    ['空を見て', undefined],
+    ['猫、温泉に入って', { t: 'va', qui: 'neko', vers: 'onsen', allure: 'marche' }],
+    ['本を読んで', { t: 'geste', qui: 'kitsune', g: 'lit', sur: 'hon' }],
+    ['鳥が鳴く', { t: 'geste', qui: 'tori', g: 'pleure' }],
+  ])('%s', (s, ev) => {
+    for (const dit of [s, lire(s)]) {
+      const c = comprendre(dit, lire);
+      if (!ev) return expect(c.ok).toBe(false);
+      expect(c.ok && jouer(MONDE_LIBRE, c.phrase).evs).toContainEqual(ev);
+    }
+  });
+  it('le tambour empêche de dormir jusqu’à ce qu’on l’arrête', () => {
+    const a = jouer(nuit, oui('犬、太鼓を叩いて')).monde;
+    expect(jouer(a, oui('猫、寝て')).souci?.ja).toBe('太鼓がうるさくて、寝られない！');
+    const b = jouer(a, oui('犬、太鼓を叩かないで'));
+    expect(b.evs).toContainEqual({ t: 'cesse', qui: 'inu' });
+    expect(jouer(b.monde, oui('猫、寝て')).souci).toBeUndefined();
+  });
+  it('chaque verbe a son infinitif', () => {
+    for (const v of VERBES_MONDE)
+      if (!v.seul && v.id !== 'aru' && v.id !== 'iru')
+        expect(decrire({ v: v.id, qui: 'neko', quoi: 'ringo', a: 'inu', ou: 'ie', pot: true })).toMatch(/ peut (se |s’)?\S+(er|ir|re|oir)( |$)/);
+  });
+});
+
+describe('les histoires', () => {
+  const nu = (s: string) => s.replace(/\[[^\]]*\]/g, '');
+  it.each(HISTOIRES.map((h) => [h.id, h] as const))('%s se termine avec ses phrases', (_, h) => {
+    let m = h.monde;
+    expect(h.fini(m)).toBe(false);
+    for (let i = 0; i < 8 && !h.fini(m); i++) {
+      const s = situationDe(h, m);
+      const r = jouer(m, oui(nu(s.modele)));
+      expect([s.modele, r.souci]).toEqual([s.modele, undefined]);
+      m = r.monde;
+    }
+    expect(h.fini(m)).toBe(true);
+  });
+  it('d’autres chemins mènent à la fin', () => {
+    const finir = (id: string, ...ds: string[]) => {
+      const h = HISTOIRE.get(id)!;
+      return h.fini(ds.reduce((m, s) => jouer(m, oui(s)).monde, h.monde));
+    };
+    expect(finir('perche', '犬を呼んで', '猫、降りて')).toBe(true);
+    expect(finir('pluie', '雨が止む', '猫、橋を渡って')).toBe(true);
+    expect(finir('hanabi', '犬、起きて', '犬、来て', '花火を上げて')).toBe(true);
+    expect(finir('perche', '猫、降りて')).toBe(false);
+    expect(finir('pluie', '猫、橋を渡って')).toBe(false);
+  });
+});
+
+describe('les découvertes', () => {
+  it('chacune peut arriver', () => {
+    const phrases = [
+      '花火を上げて',
+      '虹が出る',
+      '月が出る',
+      '星が出る',
+      '雷が鳴る',
+      '雪が降る',
+      'ウサギ、雪だるまを作って',
+      '風が吹く',
+      '花が咲く',
+      '亀、来て',
+      '猫、踊って',
+      '鳥、歌って',
+      '犬、太鼓を叩いて',
+      '猫は寝られない',
+      '犬、太鼓を叩かないで',
+      '朝になる',
+      'お茶を入れて',
+      'お茶を飲んで',
+      '本を読んで',
+      '夜になる',
+      '明かりをつけて',
+      '月を見て',
+      '猫、泣いて',
+      '猫、箱に隠れて',
+      'タヌキ、屋根の上で寝て',
+      'タヌキ、起きて',
+      'おにぎりを食べて',
+      'おにぎりを作って',
+      'タヌキ、猫に化けて',
+      'タヌキ、戻って',
+      'タヌキ、りんごに化けて',
+      '猫、温泉に入って',
+      '犬、温泉に入って',
+      '亀、温泉に入って',
+      '猫、家に入って',
+      '犬、家に入って',
+      '亀、家に入って',
+      'ウサギ、家に入って',
+      '猫、木に登って',
+      'タヌキ、木に登って',
+      'りんご、踊って',
+      '雨が降る',
+      '傘を差して',
+      '鳥は飛べる',
+      '猫は泳げない',
+      '雨が降れば、猫が踊る',
+      '猫が踊れば、犬が歌う',
+      '雨が降る',
+      'りんごを取って、猫にあげて、踊って',
+      '魚が猫を食べる',
+    ];
+    const vus = new Set<string>();
+    let m = MONDE_LIBRE;
+    for (const s of phrases) {
+      const p = oui(s);
+      if (s === '雨が降る') m = { ...m, pluie: false };
+      const r = jouer(m, p);
+      expect([s, r.souci]).toEqual([s, undefined]);
+      for (const y of DECOUVERTES) if (y.quand({ avant: m, apres: r.monde, evs: r.evs, p })) vus.add(y.id);
+      m = r.monde;
+    }
+    expect(DECOUVERTES.filter((y) => !vus.has(y.id)).map((y) => y.id)).toEqual([]);
   });
 });
 
@@ -204,5 +383,22 @@ describe('la série', () => {
     );
     const fautes = fautesJardin([{ id: 'nuit.1', juste: false, essais: 3, dit: '食べなくて', modele: '猫、魚を食べないで', regle: 'nai' }], t0);
     expect(serieJardin({ cartes: tout, fautes }, t0)[0].id).toBe('libre.nai');
+  });
+});
+
+describe('ce qu’il ne peut pas faire se voit', () => {
+  it('l’ordre est essayé, et celui qui échoue garde la parole', () => {
+    const h = HISTOIRES[0];
+    const c = comprendre('猫、降りて');
+    if (!c.ok) throw new Error(c.souci.fr);
+    const r = jouer(h.monde, c.phrase);
+    expect(r.souci?.ja).toBe('犬がいるから、降りられない！');
+    expect(r.evs.at(-1)).toMatchObject({ t: 'essai', qui: 'neko', v: 'oriru', ok: false });
+    expect(quiParle(rate(r), r.souci!.ja)).toBe('neko');
+  });
+  it('la pluie chasse la neige', () => {
+    const c = comprendre('雨が降る');
+    if (!c.ok) throw new Error(c.souci.fr);
+    expect(jouer({ ...MONDE_LIBRE, neige: true }, c.phrase).monde).toMatchObject({ pluie: true, neige: false });
   });
 });

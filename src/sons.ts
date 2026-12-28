@@ -12,6 +12,9 @@ function audio(): AudioContext | null {
   return ctx;
 }
 
+/** Pour les sons du jardin (hakoniwa/bruits.ts) : le même contexte, le même réglage. */
+export const contexteAudio = audio;
+
 function note(c: AudioContext, freq: number, debut: number, duree: number, volume: number, forme: OscillatorType = 'sine') {
   const o = c.createOscillator();
   const g = c.createGain();

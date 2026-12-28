@@ -42,6 +42,7 @@ import { FichesEcran } from './ecrans/fiches';
 import { cleFiche, noterFiche } from './fiches';
 import { JardinEcran } from './ecrans/jardin';
 import { fautesJardin, noterJardin } from './hakoniwa/defis';
+import { noterLe } from './hakoniwa/histoires';
 import { Mission } from './ecrans/mission';
 import { Aujourdhui } from './ecrans/aujourdhui';
 import { estPratique, journeeVide, type Journee } from './journal';
@@ -332,6 +333,12 @@ export function App() {
       return (
         <JardinEcran
           donnees={donnees}
+          onTrouve={(cles) => {
+            const cartes = noterLe(donnees.cartes, cles, new Date());
+            for (const [cle, etat] of Object.entries(cartes)) sauverCarte(cle, etat);
+            setDonnees((d) => d && { ...d, cartes: { ...d.cartes, ...cartes } });
+            setTimeout(lancerSynchro, 0);
+          }}
           onFait={(rs) => {
             const cartes = noterJardin(donnees.cartes, rs, new Date());
             for (const [cle, etat] of Object.entries(cartes)) sauverCarte(cle, etat);

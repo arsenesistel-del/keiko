@@ -4,8 +4,10 @@
 import type { RefObject } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { choix, pelageDe } from '../familier/garde-robe';
+import { bruit, taireBruits } from './bruits';
 import type { Id } from './lexique';
 import type { Jardin } from './monde3d/scene';
+import type { Pousse } from './pousses';
 
 export type EtatScene = 'charge' | 'prete' | 'impossible';
 
@@ -29,18 +31,21 @@ class Bulles {
       e.style.setProperty('--pointe', `${p.x - x}px`);
     }
   }
-  signe(id: Id, texte: string) {
+  signe(id: Id, texte: string, fort = false) {
     const e = document.createElement('span');
-    e.className = 'jardin-signe';
+    e.className = `jardin-signe${fort ? ' fort' : ''}`;
     e.lang = 'ja';
     e.append(Object.assign(document.createElement('i'), { textContent: texte }));
     this.couche.append(e);
     this.vives.set(e, id);
     this.suivre();
-    setTimeout(() => {
-      this.vives.delete(e);
-      e.remove();
-    }, 1500);
+    setTimeout(
+      () => {
+        this.vives.delete(e);
+        e.remove();
+      },
+      fort ? 2600 : 1500,
+    );
   }
   /** Ce que le monde demande : reste là tant qu'on n'a pas répondu. */
   demander(id: Id | null, texte: string | null) {
@@ -68,7 +73,7 @@ export interface Prise {
 
 const soir = () => document.documentElement.dataset.ambiance === 'soir';
 
-export function useJardin(toile: RefObject<HTMLCanvasElement | null>, couche: RefObject<HTMLDivElement | null>) {
+export function useJardin(toile: RefObject<HTMLCanvasElement | null>, couche: RefObject<HTMLDivElement | null>, pousses?: ReadonlySet<Pousse>) {
   const [etat, setEtat] = useState<EtatScene>('charge');
   const prise = useRef<Prise | null>(null);
   useEffect(() => {
@@ -84,7 +89,14 @@ export function useJardin(toile: RefObject<HTMLCanvasElement | null>, couche: Re
             soir: s,
             renard: { B: c.B, D: c.D, W: c.W, M: c.M ?? c.D, E: c.E ?? '#f0c14b' },
             calme: matchMedia('(prefers-reduced-motion: reduce)').matches,
-            onSigne: (x) => bulles.signe(x.sur, x.texte),
+            pousses,
+            onSigne: (x) => bulles.signe(x.sur, x.texte, x.fort),
+            onBruit: bruit,
+            onCiel: (nuit, gris) => {
+              const cadre = toile.current?.parentElement;
+              cadre?.style.setProperty('--nuit', nuit.toFixed(2));
+              cadre?.style.setProperty('--gris', gris.toFixed(2));
+            },
             onImage: () => prise.current?.bulles.suivre(),
           });
           const bulles = new Bulles(couche.current, (id) => jardin.ancre(id));
@@ -103,6 +115,7 @@ export function useJardin(toile: RefObject<HTMLCanvasElement | null>, couche: Re
     );
     return () => {
       vivant = false;
+      taireBruits(false);
       prise.current?.jardin.detruire();
       prise.current = null;
     };
@@ -124,35 +137,65 @@ export function Toile({
   classe?: string;
   charge?: boolean;
 }) {
-  const depart = useRef<{ x: number; tour: number; bouge: boolean } | null>(null);
-  const tour = useRef(0);
+  // Un doigt fait tourner et bascule le plateau ; deux doigts, ou la molette, rapprochent.
+  const doigts = useRef(new Map<number, { x: number; y: number }>());
+  const geste = useRef({ tour: 0, leve: 0, loupe: 1, x: 0, y: 0, t0: 0, l0: 0, ecart: 0, z0: 1, bouge: false });
+  const g = geste.current;
+  const ecart = () => {
+    const [a, b] = [...doigts.current.values()];
+    return Math.hypot(a.x - b.x, a.y - b.y);
+  };
+  const loupe = (k: number) => {
+    g.loupe = Math.max(1, Math.min(2.1, k));
+    prise.current?.jardin.zoomer(g.loupe);
+  };
+  const lacher = (id: number) => {
+    doigts.current.delete(id);
+    // Le doigt qui reste reprend la rotation là où elle en est.
+    const [p] = doigts.current.values();
+    if (p) Object.assign(g, { x: p.x, y: p.y, t0: g.tour, l0: g.leve });
+  };
   return (
     <div class={`jardin-cadre ${classe}`}>
+      <i class="jardin-ciel" aria-hidden="true" />
       <canvas
         ref={toile}
         aria-label="Le jardin"
         onPointerDown={(e) => {
-          depart.current = { x: e.clientX, tour: tour.current, bouge: false };
+          (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
+          doigts.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          if (doigts.current.size === 2) Object.assign(g, { ecart: ecart(), z0: g.loupe, bouge: true });
+          else Object.assign(g, { x: e.clientX, y: e.clientY, t0: g.tour, l0: g.leve, bouge: false });
         }}
         onPointerMove={(e) => {
-          const d = depart.current;
-          if (!d) return;
-          const dx = e.clientX - d.x;
-          if (Math.abs(dx) > 8) d.bouge = true;
-          if (!d.bouge) return;
-          tour.current = Math.max(-0.7, Math.min(0.7, d.tour - dx / 260));
-          prise.current?.jardin.tourner(tour.current);
+          const p = doigts.current.get(e.pointerId);
+          if (!p) return;
+          Object.assign(p, { x: e.clientX, y: e.clientY });
+          if (doigts.current.size === 2) return loupe((g.z0 * ecart()) / Math.max(20, g.ecart));
+          const [dx, dy] = [e.clientX - g.x, e.clientY - g.y];
+          if (Math.hypot(dx, dy) > 8) g.bouge = true;
+          if (!g.bouge) return;
+          g.tour = Math.max(-0.9, Math.min(0.9, g.t0 - dx / 240));
+          // Au doigt, glisser vers le haut ou le bas fait défiler la page ; la souris, elle, bascule.
+          if (e.pointerType === 'mouse') g.leve = Math.max(-0.3, Math.min(0.32, g.l0 + dy / 320));
+          prise.current?.jardin.tourner(g.tour, g.leve);
         }}
         onPointerUp={(e) => {
-          const d = depart.current;
-          depart.current = null;
+          const seul = doigts.current.size === 1;
+          lacher(e.pointerId);
           const p = prise.current;
-          if (!d || d.bouge || !p) return;
+          if (!seul || g.bouge || !p) return;
           const r = (e.target as HTMLElement).getBoundingClientRect();
           const id = p.jardin.toucher(e.clientX - r.left, e.clientY - r.top);
           if (id) p.jardin.sursaut(id);
         }}
-        onPointerCancel={() => (depart.current = null)}
+        onPointerCancel={(e) => lacher(e.pointerId)}
+        onWheel={(e) => {
+          // La molette seule fait défiler la page ; avec Ctrl (ou le pincement du pavé), elle rapproche.
+          if (!e.ctrlKey) return;
+          e.preventDefault();
+          loupe(g.loupe * Math.exp(-e.deltaY / 300));
+        }}
       />
       <div class="jardin-bulles" ref={couche} aria-live="polite" />
       <i class="jardin-voile" aria-hidden="true" />
