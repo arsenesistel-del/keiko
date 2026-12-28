@@ -118,8 +118,8 @@ export function lueur(base: string): number {
   return n;
 }
 
-/** Choisit la matière d'un point : normale ou position dans le repère de la pièce ; -1 : rien ici. */
-export type Peau = (x: number, y: number, z: number) => number;
+/** Choisit la matière d'un point : normale ou position dans le repère de la pièce ; -1 : rien ici. `tete` : c'est la tête. */
+export type Peau = (x: number, y: number, z: number, tete?: boolean) => number;
 
 // La lumière vient d'en haut, un peu de côté et devant.
 const LX = -0.3;
@@ -191,8 +191,8 @@ export class Tampon {
     const i = Y * this.l + X;
     if (z > this.prof[i]) this.poser(i, X, Y, z, m, t);
   }
-  /** Une boule. */
-  boule(c: V3, r: number, m: number) {
+  /** Une boule ; sa peau reçoit la place du point par rapport au centre, à l'écran. */
+  boule(c: V3, r: number, m: number | Peau) {
     const X0 = Math.max(0, Math.ceil(this.cx + c[0] - r));
     const X1 = Math.min(this.l - 1, Math.floor(this.cx + c[0] + r));
     const Y0 = Math.max(0, Math.ceil(this.cy - c[1] - r));
@@ -206,7 +206,8 @@ export class Tampon {
         if (d < 0) continue;
         const dz = Math.sqrt(d);
         const i = Y * this.l + X;
-        if (c[2] + dz > this.prof[i]) this.poser(i, X, Y, c[2] + dz, m, ton((dx * LX + dy * LY + dz * LZ) / r));
+        if (c[2] + dz > this.prof[i])
+          this.poser(i, X, Y, c[2] + dz, typeof m === 'number' ? m : m(dx, dy, dz), ton((dx * LX + dy * LY + dz * LZ) / r));
       }
     }
   }
@@ -265,7 +266,7 @@ export class Tampon {
     }
   }
   /** Un tube : des boules serrées le long d'une ligne (points déjà à l'écran), rayon et matière selon l'avancée. */
-  tube(pts: V3[], r: (u: number) => number, m: number | ((u: number) => number), pas = 1.3) {
+  tube(pts: V3[], r: (u: number) => number, m: number | ((u: number) => number | Peau), pas = 1.3) {
     let total = 0;
     const L: number[] = [0];
     for (let i = 1; i < pts.length; i++)

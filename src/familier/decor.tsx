@@ -1,14 +1,15 @@
 // 景 : les décors du 狐の間, en pixel art à la même échelle que le renard (un carré = un pixel
 // du renard dans la scène). 160 × 57 carrés ; le sol commence à la ligne 36, là où il pose les pattes.
-// Dessinés en SVG (rectangles nets), une fois pour toutes : rien ne tourne en boucle.
+// Le fond est peint une fois ; ce qui bouge (decor-gacha.ts, VIE) passe par-dessus dix fois par seconde,
+// seulement à l'écran, et jamais si l'appareil demande moins d'animations.
 
 import type { JSX } from 'preact';
+import { useEffect, useRef } from 'preact/hooks';
+import { SCENES, VIE, type R } from './decor-gacha';
 
 export const DECOR_L = 160;
 export const DECOR_H = 57;
 const SOL = 36;
-
-type R = [x: number, y: number, w: number, h: number, c: string, o?: number];
 
 /** Un petit générateur pseudo-aléatoire, pour que chaque décor soit toujours le même. */
 function graine(n: number) {
@@ -198,41 +199,76 @@ function yukimi(): R[] {
   return r;
 }
 
-const DESSINS: Record<string, () => R[]> = { dojo, chikurin, torii, yozakura, fuji, yukimi };
+const DESSINS: Record<string, () => R[]> = { dojo, chikurin, torii, yozakura, fuji, yukimi, ...SCENES };
 const memo = new Map<string, R[]>();
 
-/** Le décor, posé derrière le renard : son sol tombe sous ses pattes si l'échelle est la même. */
-export function Decor({ id, echelle = 6, class: classe }: { id: string; echelle?: number; class?: string }): JSX.Element | null {
-  const f = DESSINS[id];
-  if (!f) return null;
-  if (!memo.has(id)) memo.set(id, f());
-  const rs = memo.get(id)!;
+const peindre = (ctx: CanvasRenderingContext2D, rs: R[], x0: number, y0: number, echelle: number) => {
+  for (const [x, y, w, h, c, o] of rs) {
+    if (o !== undefined && o <= 0) continue;
+    ctx.globalAlpha = Math.min(1, o ?? 1);
+    ctx.fillStyle = c;
+    ctx.fillRect(x0 + Math.round(x) * echelle, y0 + Math.round(y) * echelle, Math.max(1, Math.round(w)) * echelle, Math.max(1, Math.round(h)) * echelle);
+  }
+  ctx.globalAlpha = 1;
+};
+const fond = (id: string) => {
+  if (!memo.has(id)) memo.set(id, DESSINS[id]());
+  return memo.get(id)!;
+};
+
+/** Le décor, posé derrière le renard : son sol tombe sous ses pattes si l'échelle est la même. `fige` : une vignette. */
+export function Decor({ id, echelle = 6, fige, class: classe }: { id: string; echelle?: number; fige?: boolean; class?: string }): JSX.Element | null {
+  const toile = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const c = toile.current;
+    if (!c || !DESSINS[id]) return;
+    const ctx = c.getContext('2d')!;
+    ctx.clearRect(0, 0, DECOR_L, DECOR_H);
+    peindre(ctx, fond(id), 0, 0, 1);
+    const vie = VIE[id];
+    if (!vie) return;
+    peindre(ctx, vie(2600), 0, 0, 1);
+    if (fige || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    // Le fond sur une toile à part : on ne le repeint pas rectangle par rectangle.
+    const image = document.createElement('canvas');
+    image.width = DECOR_L;
+    image.height = DECOR_H;
+    peindre(image.getContext('2d')!, fond(id), 0, 0, 1);
+    let visible = true;
+    const obs = new IntersectionObserver(([e]) => (visible = e.isIntersecting));
+    obs.observe(c);
+    let [n, avant] = [0, 0];
+    const pas = (t: number) => {
+      n = requestAnimationFrame(pas);
+      if (!visible || t - avant < 95) return;
+      avant = t;
+      ctx.clearRect(0, 0, DECOR_L, DECOR_H);
+      ctx.drawImage(image, 0, 0);
+      peindre(ctx, vie(t), 0, 0, 1);
+    };
+    n = requestAnimationFrame(pas);
+    return () => {
+      cancelAnimationFrame(n);
+      obs.disconnect();
+    };
+  }, [id, fige]);
+  if (!DESSINS[id]) return null;
   return (
-    <svg
+    <canvas
+      ref={toile}
       class={`decor decor-${id}${classe ? ` ${classe}` : ''}`}
-      viewBox={`0 0 ${DECOR_L} ${DECOR_H}`}
-      width={DECOR_L * echelle}
-      height={DECOR_H * echelle}
-      shape-rendering="crispEdges"
+      width={DECOR_L}
+      height={DECOR_H}
+      style={{ width: `${DECOR_L * echelle}px`, height: `${DECOR_H * echelle}px`, imageRendering: 'pixelated' }}
       aria-hidden="true"
-    >
-      {rs.map(([x, y, w, h, c, o], i) => (
-        <rect key={i} x={Math.round(x)} y={Math.round(y)} width={Math.max(1, Math.round(w))} height={Math.round(h)} fill={c} opacity={o} />
-      ))}
-    </svg>
+    />
   );
 }
 
 /** Dessine le décor sur un canvas (pour la photo). */
-export function peindreDecor(ctx: CanvasRenderingContext2D, id: string, x0: number, y0: number, echelle: number) {
-  const f = DESSINS[id];
-  if (!f) return false;
-  if (!memo.has(id)) memo.set(id, f());
-  for (const [x, y, w, h, c, o] of memo.get(id)!) {
-    ctx.globalAlpha = o ?? 1;
-    ctx.fillStyle = c;
-    ctx.fillRect(x0 + Math.round(x) * echelle, y0 + Math.round(y) * echelle, Math.max(1, Math.round(w)) * echelle, Math.round(h) * echelle);
-  }
-  ctx.globalAlpha = 1;
+export function peindreDecor(ctx: CanvasRenderingContext2D, id: string, x0: number, y0: number, echelle: number, t = 2600) {
+  if (!DESSINS[id]) return false;
+  peindre(ctx, fond(id), x0, y0, echelle);
+  if (VIE[id]) peindre(ctx, VIE[id](t), x0, y0, echelle);
   return true;
 }

@@ -8,6 +8,7 @@ import type { EpisodeSaga } from './saga';
 import type { RoundKumite } from './kumite';
 import type { CoursEnregistre } from './cours';
 import type { Redite } from './redites';
+import type { Tirage } from './gacha/tirage';
 import type { EtatCarte } from './srs';
 
 const BASE = 'keiko';
@@ -73,6 +74,8 @@ export interface Donnees {
   cours: CoursEnregistre[];
   /** 先生の言葉 Les phrases de Riho ajoutées par un lien (celles des cours enregistrés viennent de leur bilan), et celles qu'il a retirées. */
   redites?: Redite[];
+  /** ガチャ : ce que la machine à capsules a donné, le plus ancien en premier. */
+  gacha?: Tirage[];
 }
 
 /** Une faute au carnet : ce qui a été répondu, et ce qu'il fallait. */
@@ -111,6 +114,7 @@ export async function charger(): Promise<Donnees> {
     kumite: (reglages.kumite as RoundKumite[] | undefined) ?? [],
     cours: (reglages.cours as CoursEnregistre[] | undefined) ?? [],
     redites: (reglages.redites as Redite[] | undefined) ?? [],
+    gacha: (reglages.gacha as Tirage[] | undefined) ?? [],
   };
 }
 
@@ -129,8 +133,9 @@ export const sauverSaga = (s: EpisodeSaga[]) => ecrire('reglages', [['saga', s]]
 export const sauverKumite = (k: RoundKumite[]) => ecrire('reglages', [['kumite', k]]);
 export const sauverCours = (c: CoursEnregistre[]) => ecrire('reglages', [['cours', c]]);
 export const sauverRedites = (r: Redite[]) => ecrire('reglages', [['redites', r]]);
+export const sauverGacha = (g: Tirage[]) => ecrire('reglages', [['gacha', g]]);
 /** Après une synchro : cartes, journées, fautes et articles fusionnés. */
-export const sauverTout = async (d: Pick<Donnees, 'cartes' | 'journal' | 'fautes' | 'riho' | 'saga'> & { kumite?: RoundKumite[]; cours?: CoursEnregistre[]; redites?: Redite[] }) => {
+export const sauverTout = async (d: Pick<Donnees, 'cartes' | 'journal' | 'fautes' | 'riho' | 'saga'> & { kumite?: RoundKumite[]; cours?: CoursEnregistre[]; redites?: Redite[]; gacha?: Tirage[] }) => {
   // Toutes les écritures sont demandées d'un coup : une carte notée juste après passe forcément derrière.
   await Promise.all([
     ecrire('cartes', Object.entries(d.cartes)),
@@ -141,5 +146,6 @@ export const sauverTout = async (d: Pick<Donnees, 'cartes' | 'journal' | 'fautes
     d.kumite && sauverKumite(d.kumite),
     d.cours && sauverCours(d.cours),
     d.redites && sauverRedites(d.redites),
+    d.gacha && sauverGacha(d.gacha),
   ]);
 };

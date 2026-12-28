@@ -25,6 +25,7 @@ import {
   dessinerGrain,
   dessinerOmbre,
   dessinerTrace,
+  frequenceDe,
   grainDe,
   vivreGrain,
   type Emote,
@@ -1860,26 +1861,7 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
 
       // Les particules du pelage.
       if (!immobile && particule && !cachee) {
-        const freq = {
-          neige: marche ? 0.25 : 0.05,
-          petales: marche ? 0.2 : 0.03,
-          feuilles: marche ? 0.15 : 0.02,
-          etoiles: 0.06,
-          eclairs: 0.05,
-          fumee: 0.16,
-          braises: 0.16,
-          paillettes: 0.08,
-          lucioles: 0.02,
-          nuages: marche ? 0.05 : 0.012,
-          bulles: marche ? 0.18 : 0.04,
-          lune: 0.05,
-          arcenciel: marche ? 0.7 : 0.05,
-          encre: marche ? 0.14 : 0.03,
-          rayons: 0.1,
-          notes: marche ? 0.05 : 0.02,
-          coeurs: marche ? 0.05 : 0.02,
-        }[particule];
-        if (Math.random() < freq * (dt / 16)) s.grains.push(grainDe(particule, lx, ly - 18));
+        if (Math.random() < frequenceDe(particule, marche) * (dt / 16)) s.grains.push(grainDe(particule, lx, ly - 18));
       }
       // La saison tombe autour de lui ; l'hiver, la neige se pose sur lui, et il finit par s'ébrouer.
       if (!immobile && saison && saison !== particule && Math.random() < 0.05 * (dt / 16)) {
