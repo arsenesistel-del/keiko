@@ -104,16 +104,16 @@
 }
 .horizon::after {
   background: linear-gradient(
-    color-mix(in srgb, var(--voile) 74%, transparent) 48%,
-    color-mix(in srgb, var(--voile) 34%, transparent) 74%,
+    color-mix(in srgb, var(--voile) 84%, transparent) 50%,
+    color-mix(in srgb, var(--voile) 34%, transparent) 78%,
     color-mix(in srgb, var(--voile) 20%, transparent)
   );
 }
 
 :root[data-ambiance='soir'] .horizon::after {
   background: linear-gradient(
-    color-mix(in srgb, var(--voile) 56%, transparent) 48%,
-    color-mix(in srgb, var(--voile) 26%, transparent) 74%,
+    color-mix(in srgb, var(--voile) 72%, transparent) 50%,
+    color-mix(in srgb, var(--voile) 26%, transparent) 78%,
     color-mix(in srgb, var(--voile) 14%, transparent)
   );
 }
@@ -149,6 +149,7 @@
 .lancer small,
 .lancer span[lang='ja'] {
   color: inherit;
+  opacity: 0.94;
 }
 .lancer:active,
 .principal:not(.parler):active,
@@ -174,6 +175,9 @@
   color: color-mix(in srgb, var(--bois-encre) 62%, transparent) !important;
   text-shadow: none;
   filter: saturate(0.35);
+}
+:root[data-ambiance='soir'] :is(.principal, .lancer, .secondaire):disabled {
+  filter: saturate(0.4) brightness(0.62);
 }
 @media (hover: hover) {
   .lancer:hover,
@@ -201,6 +205,10 @@
 .fin-gacha,
 .pour-finir,
 .detail-entete,
+.detail-kata > .bloc,
+.semaine-page .tuile-stat,
+.jardin-portes button,
+textarea.champ,
 .bequilles-aide,
 .case-kit,
 .entree,
@@ -977,8 +985,7 @@
   padding: 1.35rem 1.1rem 1.5rem;
 }
 /* Ce qu'on écrit va sur une planche claire. */
-.saisie .champ,
-textarea.champ {
+.saisie .champ:not(textarea) {
   border: 9px solid transparent !important;
   border-image: var(--claire) 6 fill / 9px / 0 repeat stretch !important;
   border-radius: 0 !important;
@@ -994,6 +1001,38 @@ textarea.champ {
 .saisie .champ:focus {
   outline: 2px solid color-mix(in srgb, var(--sceau) 70%, transparent);
   outline-offset: 1px;
+}
+/* Un texte plus long s'écrit sur du papier : le fil du bois gênerait la lecture. */
+textarea.champ {
+  padding: 1.4rem 1rem;
+  color: var(--encre) !important;
+}
+textarea.champ::placeholder {
+  color: var(--encre-douce) !important;
+}
+/* De petites plaques : les formes de l'échauffement, les tours du récit. */
+.formes-cibles li,
+.recit-tours li {
+  border: 9px solid transparent !important;
+  border-image: var(--claire) 6 fill / 9px / 0 repeat stretch !important;
+  border-radius: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  image-rendering: pixelated;
+}
+.formes-cibles li > *,
+.recit-tours li > *,
+.recit-tours li {
+  color: var(--bois-encre) !important;
+}
+.formes-cibles li b {
+  color: #9c1f14 !important;
+}
+.recit-tours li.ici {
+  border-image-source: var(--rouge) !important;
+}
+.recit-tours li.ici > * {
+  color: #fff6e6 !important;
 }
 /* Le micro : une grande lanterne de papier. */
 .parler.principal {
@@ -1148,4 +1187,29 @@ textarea.champ {
   .scene-accueil .pierre.faite::after {
     animation: none !important;
   }
+}
+
+/* ——— Les autres pages ——— */
+/* La fiche d'une structure : tout ce qui se lit est sur le papier, jamais sur le décor. */
+.detail-kata > .bloc {
+  padding: 1.5rem 1.1rem 1.7rem;
+}
+.detail-kata > .bloc .section-titre {
+  text-shadow: none;
+}
+.semaine-page .tuile-stat,
+.jardin-portes button {
+  padding-block: 1.25rem;
+}
+.semaine-page .tuile-stat .ecart {
+  top: 1.1rem;
+}
+/* Ces pages gardent leur nuit à elles, même le jour : pas de halo clair sous leurs titres. */
+.rang-page .section-titre,
+.familier-page .section-titre {
+  text-shadow: none;
+}
+.cours-date .champ {
+  min-width: 0;
+  max-width: 100%;
 }

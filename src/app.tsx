@@ -85,7 +85,19 @@ export function App() {
   useEffect(() => {
     const id = setInterval(() => setMaintenant(new Date()), 60_000);
     charger().then(setDonnees, () =>
-      setDonnees({ phrases: [], cartes: {}, journal: {}, ecrites: [], fautes: [], riho: [], saga: [], kumite: [], cours: [], redites: [], gacha: [] }),
+      setDonnees({
+        phrases: [],
+        cartes: {},
+        journal: {},
+        ecrites: [],
+        fautes: [],
+        riho: [],
+        saga: [],
+        kumite: [],
+        cours: [],
+        redites: [],
+        gacha: [],
+      }),
     );
     return () => clearInterval(id);
   }, []);

@@ -66,10 +66,38 @@ const pose = (im, x, y, c, a = 255) => x >= 0 && y >= 0 && x < im.w && y < im.h 
 const lit = (im, x, y) => im.d.subarray((y * im.w + x) * 4, (y * im.w + x) * 4 + 4);
 const copie = (im) => ({ ...im, d: im.d.slice() });
 
-const CLAIR = [[168, 122, 82], [196, 150, 104], [219, 178, 130], [234, 200, 154], [244, 217, 178], [250, 231, 200]];
-const SOMBRE = [[48, 32, 28], [66, 44, 36], [86, 58, 44], [108, 74, 54], [132, 93, 66], [156, 114, 82]];
-const ROUGE = [[122, 30, 24], [156, 40, 29], [186, 50, 34], [208, 63, 43], [226, 86, 60], [242, 124, 94]];
-const GRIS = [[150, 138, 128], [170, 158, 146], [188, 177, 164], [204, 194, 181], [216, 208, 196], [226, 219, 208]];
+const CLAIR = [
+  [168, 122, 82],
+  [196, 150, 104],
+  [219, 178, 130],
+  [234, 200, 154],
+  [244, 217, 178],
+  [250, 231, 200],
+];
+const SOMBRE = [
+  [48, 32, 28],
+  [66, 44, 36],
+  [86, 58, 44],
+  [108, 74, 54],
+  [132, 93, 66],
+  [156, 114, 82],
+];
+const ROUGE = [
+  [122, 30, 24],
+  [156, 40, 29],
+  [186, 50, 34],
+  [208, 63, 43],
+  [226, 86, 60],
+  [242, 124, 94],
+];
+const GRIS = [
+  [150, 138, 128],
+  [170, 158, 146],
+  [188, 177, 164],
+  [204, 194, 181],
+  [216, 208, 196],
+  [226, 219, 208],
+];
 const TRAIT = [52, 34, 30];
 
 /** Le fil du bois, dans le sens de la longueur. */
@@ -134,13 +162,28 @@ function ema(w, h, pal) {
   for (let x = 0; x < w; x++) {
     const t = Math.max(0, toit(x));
     for (let y = t; y < h; y++) im.d.set(lit(bois, x, y), (y * w + x) * 4);
-    for (const [k, c] of [[0, TRAIT], [1, TRAIT], [2, SOMBRE[4]], [3, SOMBRE[2]], [4, pal[5]]]) pose(im, x, t + k, c);
+    for (const [k, c] of [
+      [0, TRAIT],
+      [1, TRAIT],
+      [2, SOMBRE[4]],
+      [3, SOMBRE[2]],
+      [4, pal[5]],
+    ])
+      pose(im, x, t + k, c);
     // Son ombre, tramée, sur ce qu'il y a derrière.
     if (x > 2) for (let y = h; y < h + 4; y++) if ((x + y) % 2 || y === h) pose(im, x, y, [30, 18, 26], 120 - (y - h) * 26);
   }
   const m = w >> 1;
   for (let y = 0; y < 13; y++) for (const x of [m - 1, m]) pose(im, x, y, y % 3 ? [196, 48, 34] : [150, 34, 26]);
-  for (const [x, y] of [[m - 3, 11], [m - 2, 12], [m + 1, 12], [m + 2, 11], [m - 3, 13], [m + 2, 13]]) pose(im, x, y, [214, 66, 48]);
+  for (const [x, y] of [
+    [m - 3, 11],
+    [m - 2, 12],
+    [m + 1, 12],
+    [m + 2, 11],
+    [m - 3, 13],
+    [m + 2, 13],
+  ])
+    pose(im, x, y, [214, 66, 48]);
   return im;
 }
 function lanterne(w, h, allumee) {
@@ -148,8 +191,22 @@ function lanterne(w, h, allumee) {
   const [haut, bas] = [4, h - 5];
   const [cx, cy] = [(w - 1) / 2, (haut + bas) / 2];
   const pal = allumee
-    ? [[196, 72, 30], [228, 104, 38], [248, 150, 58], [255, 196, 96], [255, 232, 160], [255, 248, 214]]
-    : [[136, 128, 122], [166, 158, 148], [196, 188, 174], [216, 209, 194], [232, 226, 212], [244, 240, 230]];
+    ? [
+        [196, 72, 30],
+        [228, 104, 38],
+        [248, 150, 58],
+        [255, 196, 96],
+        [255, 232, 160],
+        [255, 248, 214],
+      ]
+    : [
+        [136, 128, 122],
+        [166, 158, 148],
+        [196, 188, 174],
+        [216, 209, 194],
+        [232, 226, 212],
+        [244, 240, 230],
+      ];
   const dedans = (x, y) => Math.abs((x - cx) / (w / 2 - 0.5)) ** 2.3 + Math.abs((y - cy) / ((bas - haut) / 2 + 0.6)) ** 2.6 < 1;
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++) {
@@ -174,7 +231,13 @@ function pierre(allumee, sousNeige) {
   const [w, h] = [38, 60];
   const im = image(w, h);
   const T = [70, 68, 80];
-  const pal = [[104, 102, 116], [128, 127, 140], [152, 152, 162], [176, 177, 184], [200, 201, 206]];
+  const pal = [
+    [104, 102, 116],
+    [128, 127, 140],
+    [152, 152, 162],
+    [176, 177, 184],
+    [200, 201, 206],
+  ];
   const n = bruit(w, h, 3, 3);
   const bord = (y) => {
     if (y >= 1 && y <= 6) return [16 + (y === 1 || y === 6 ? 1 : 0), 21 - (y === 1 || y === 6 ? 1 : 0)];
@@ -197,7 +260,8 @@ function pierre(allumee, sousNeige) {
       const arete = !plein(x - 1, y) || !plein(x + 1, y) || !plein(x, y - 1) || !plein(x, y + 1) || [30, 34, 53].includes(y);
       pose(im, x, y, arete ? T : ton(pal, 0.82 - (x / w) * 0.65 + 0.4 * (n(x, y) - 0.5), x, y));
     }
-  for (let y = 19; y < 28; y++) for (let x = 14; x < 24; x++) pose(im, x, y, allumee ? (y > 21 && x > 15 && x < 22 ? [255, 246, 206] : [255, 206, 110]) : [58, 54, 66]);
+  for (let y = 19; y < 28; y++)
+    for (let x = 14; x < 24; x++) pose(im, x, y, allumee ? (y > 21 && x > 15 && x < 22 ? [255, 246, 206] : [255, 206, 110]) : [58, 54, 66]);
   for (let y = 19; y < 28; y++) pose(im, 19, y, T);
   for (let x = 14; x < 24; x++) pose(im, x, 23, T);
   for (let x = 2; sousNeige && x < 36; x++)
@@ -217,7 +281,12 @@ function washi(base, fibre, force) {
   for (let y = 0; y < c; y++)
     for (let x = 0; x < c; x++) {
       const v = (a(x, y) - 0.5) * force + (b(x, y) - 0.5) * force * 1.4 + (alea() - 0.5) * force * 0.5;
-      pose(im, x, y, base.map((k) => Math.round(Math.max(0, Math.min(255, k + v)))));
+      pose(
+        im,
+        x,
+        y,
+        base.map((k) => Math.round(Math.max(0, Math.min(255, k + v)))),
+      );
     }
   for (let i = 0; i < 46; i++) {
     let [x, y, t] = [alea() * c, alea() * c, alea() * 6.28];
@@ -238,7 +307,8 @@ function soir(im, chaud = 0.2, garde = () => false) {
   const n = copie(im);
   const k = [0.5 + chaud, 0.45 + chaud * 0.6, 0.62 - chaud * 0.42];
   for (let y = 0; y < im.h; y++)
-    for (let x = 0; x < im.w; x++) if (!garde(x, y)) for (let c = 0; c < 3; c++) n.d[(y * im.w + x) * 4 + c] = Math.min(255, im.d[(y * im.w + x) * 4 + c] * k[c]);
+    for (let x = 0; x < im.w; x++)
+      if (!garde(x, y)) for (let c = 0; c < 3; c++) n.d[(y * im.w + x) * 4 + c] = Math.min(255, im.d[(y * im.w + x) * 4 + c] * k[c]);
   return n;
 }
 
@@ -263,12 +333,18 @@ await deux('pilier', planche(64, 256, SOMBRE.slice(1).concat([[176, 130, 94]]), 
 await deux('baguette', planche(200, 7, SOMBRE, { coin: 0, epais: 1, suite: 'x' }), 0.14);
 await deux('ema', ema(112, 100, CLAIR), 0.32);
 await deux('ema-vide', ema(112, 100, GRIS), 0.06);
-for (const [nom, l, h] of [['lanterne', 27, 34], ['micro', 66, 70]]) {
+for (const [nom, l, h] of [
+  ['lanterne', 27, 34],
+  ['micro', 66, 70],
+]) {
   await ecrire(`${nom}-allumee`, lanterne(l, h, true));
   if (nom === 'lanterne') await deux('lanterne-eteinte', lanterne(l, h, false), 0.06);
 }
 const flamme = (x, y) => y > 18 && y < 28 && x > 13 && x < 24;
-for (const [suite, n] of [['', false], ['-neige', true]]) {
+for (const [suite, n] of [
+  ['', false],
+  ['-neige', true],
+]) {
   await deux(`pierre-eteinte${suite}`, pierre(false, n), 0.05);
   await deux(`pierre-allumee${suite}`, pierre(true, n), 0.05, flamme);
 }
