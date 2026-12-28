@@ -3,6 +3,7 @@
 // Rien n'est généré pendant qu'on joue. Tant qu'un son n'est pas arrivé, l'ancien, calculé, prend sa place.
 
 import { contexteAudio, sonActif, sonGacha, sonTechnique, vibrer } from '../sons';
+import { adressePublique } from '../versions';
 import { coupsEntre } from './jouer-technique';
 
 export const BRUITS = [
@@ -170,7 +171,7 @@ export const PARTITIONS: Record<string, Note[]> = {
   ],
 };
 
-export const adresseBruit = (b: Bruit) => `${import.meta.env.BASE_URL}bruits/${b}.mp3`;
+export const adresseBruit = (b: Bruit) => adressePublique(`bruits/${b}.mp3`);
 
 const prets = new Map<Bruit, AudioBuffer>();
 const enRoute = new Set<Bruit>();

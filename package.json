@@ -10,6 +10,7 @@
     "test": "vitest run",
     "check:ui": "node scripts/check-ui.mjs",
     "icons": "node scripts/icons.mjs",
+    "versions": "node scripts/versions.mjs",
     "dict": "node scripts/dict.mjs",
     "predev": "node scripts/dict.mjs",
     "prebuild": "node scripts/dict.mjs",
