@@ -792,6 +792,7 @@ const INFINITIF: Record<string, string> = {
   lit: 'lire',
   tape: 'taper',
   fabrique: 'fabriquer',
+  prépare: 'préparer',
   regarde: 'regarder',
   descend: 'descendre',
   revient: 'revenir',
@@ -805,7 +806,7 @@ export function decrire(a: Acte): string {
   const ou = a.ou ? LIEUX_FR[a.ou] : '';
   const nature = a.qui === 'yoru' ? 'la nuit tombe' : a.qui === 'asa' ? 'le matin arrive' : null;
   if (nature) return nature;
-  const il = v.il
+  const il = (a.v === 'tsukuru' && a.quoi === 'ocha' ? 'prépare {o}' : v.il)
     .replace('{o}', a.quoi ? lui(a.quoi) : '')
     .replace('{a}', a.a && a.v === 'bakeru' ? `en ${lui(a.a).replace(/^(le |la |les |l’)/, '')}` : a.a ? `à ${lui(a.a)}`.replace('à le ', 'au ') : '')
     .replace('{l}', ou)

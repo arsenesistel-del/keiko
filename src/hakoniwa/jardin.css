@@ -39,6 +39,7 @@
   display: block;
   width: 100%;
   height: 100%;
+  border-radius: 22px;
   touch-action: pan-y;
   cursor: grab;
   transition: filter 0.5s;
