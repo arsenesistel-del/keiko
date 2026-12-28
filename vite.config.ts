@@ -62,19 +62,19 @@ export default defineConfig({
         runtimeCaching: [
           {
             // 声 Les répliques de l'annonceur du gacha : gardées à la première écoute (src/gacha/annonceur.ts).
-            urlPattern: /\/voix\/[\w-]+\.mp3$/,
+            urlPattern: /\/voix\/[\w-]+\.mp3(\?v=\d+)?$/,
             handler: 'CacheFirst',
             options: { cacheName: 'annonceur', expiration: { maxEntries: 600 }, cacheableResponse: { statuses: [200] } },
           },
           {
             // 景 Les décors du renard (rendus 3D) : gardés dès qu'on les a vus une fois (src/familier/decor.tsx).
-            urlPattern: /\/(decors|planches)\/[\w-]+\.webp$/,
+            urlPattern: /\/(decors|planches)\/[\w-]+\.webp(\?v=\d+)?$/,
             handler: 'CacheFirst',
             options: { cacheName: 'decors', expiration: { maxEntries: 200 }, cacheableResponse: { statuses: [200] } },
           },
           {
             // 音 Ses bruitages (src/familier/bruits.ts).
-            urlPattern: /\/bruits\/\w+\.mp3$/,
+            urlPattern: /\/bruits\/\w+\.mp3(\?v=\d+)?$/,
             handler: 'CacheFirst',
             options: { cacheName: 'bruits', expiration: { maxEntries: 120 }, cacheableResponse: { statuses: [200] } },
           },

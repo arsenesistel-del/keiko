@@ -9,6 +9,7 @@ import type { JSX } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { animer, animerDevant, VIE_H, VIE_L, vit, vitDevant } from './decor-vie';
 import SCENES from './decors.json';
+import { adressePublique } from '../versions';
 import { charger, image } from './images';
 
 export const DECOR_L = 960;
@@ -25,7 +26,7 @@ interface Scene {
 const SCENE = SCENES as unknown as Record<string, Scene>;
 export const aDecor = (id: string) => id in SCENE;
 type Couche = 'fond' | 'scene' | 'avant' | 'mini';
-export const adresseDecor = (id: string, couche: Couche) => `${import.meta.env.BASE_URL}decors/${id}-${couche}.webp`;
+export const adresseDecor = (id: string, couche: Couche) => adressePublique(`decors/${id}-${couche}.webp`);
 
 // ——— La parallaxe : un seul regard pour toutes les scènes à l'écran ———
 const regard = { x: 0, y: 0, vx: 0, vy: 0 };

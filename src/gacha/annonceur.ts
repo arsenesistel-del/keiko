@@ -5,6 +5,7 @@
 import { adresseBruit, BRUITS } from '../familier/bruits';
 import { adressesDecors } from '../familier/decor';
 import { adressePlanche, PLANCHES, type NomPlanche } from '../familier/planches';
+import { adressePublique } from '../versions';
 import { contexteAudio, dire, sonActif } from '../sons';
 import { LOTS, type Lot } from './tirage';
 
@@ -33,7 +34,7 @@ export type Appel = keyof typeof APPELS;
 const PAR_LECTURE = new Map<string, string>();
 for (const l of LOTS) if (!PAR_LECTURE.has(l.lu)) PAR_LECTURE.set(l.lu, l.lot.replace(':', '-'));
 export const fichierDe = (l: Lot) => PAR_LECTURE.get(l.lu)!;
-const adresse = (f: string) => `${import.meta.env.BASE_URL}voix/${f}.mp3`;
+const adresse = (f: string) => adressePublique(`voix/${f}.mp3`);
 
 const prets = new Map<string, Promise<AudioBuffer | null>>();
 function charger(f: string): Promise<AudioBuffer | null> {
@@ -107,14 +108,17 @@ export async function mettreEnReserve() {
   reserve = true;
   const tous = [...Object.keys(APPELS).map((a) => `_${a}`), ...new Set(PAR_LECTURE.values())];
   try {
-    const gardees = new Set((await (await caches.open('annonceur')).keys()).map((r) => new URL(r.url).pathname.split('/').pop()));
     // Le service worker range chaque réponse au passage (vite.config.ts, « annonceur »).
-    for (const f of tous) if (!gardees.has(`${f}.mp3`)) await fetch(adresse(f));
-    // Puis les bruitages et les planches des techniques et les décors (environ 7 Mo).
-    const la = async (c: string) => new Set((await (await caches.open(c)).keys()).map((r) => new URL(r.url).pathname));
-    const deja = new Set([...(await la('bruits')), ...(await la('decors'))]);
-    const suite = [...BRUITS.map(adresseBruit), ...(Object.keys(PLANCHES) as NomPlanche[]).map(adressePlanche), ...adressesDecors()];
-    for (const u of suite) if (!deja.has(new URL(u, location.href).pathname)) await fetch(u);
+    // Puis les bruitages, les planches des techniques et les décors (environ 7 Mo).
+    const la = async (c: string) => new Set((await (await caches.open(c)).keys()).map((r) => r.url));
+    const deja = new Set([...(await la('annonceur')), ...(await la('bruits')), ...(await la('decors'))]);
+    const suite = [
+      ...tous.map(adresse),
+      ...BRUITS.map(adresseBruit),
+      ...(Object.keys(PLANCHES) as NomPlanche[]).map(adressePlanche),
+      ...adressesDecors(),
+    ];
+    for (const u of suite) if (!deja.has(new URL(u, location.href).href)) await fetch(u);
   } catch {
     reserve = false;
   }
