@@ -63,7 +63,7 @@ export function teinte(h: number, s = 0.8, l = 0.6): string {
 }
 
 /** ABGR, comme ImageData sur une machine petit-boutiste. */
-const paquet = (c: string) => {
+export const paquet = (c: string) => {
   const [r, g, b] = rvb(c);
   return ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0;
 };
@@ -72,6 +72,26 @@ const CONNUES = new Map<string, number>();
 /** Les matières qui brillent d'elles-mêmes : la nuit ne les éteint pas. */
 const BRILLANTES = new Set<number>();
 export const rampe = (n: number) => RAMPES[n];
+/** La même rampe, avec un ton de plus entre chacun : pour les dessins fins. */
+const FINES: Uint32Array[] = [];
+export function rampeFine(n: number): Uint32Array {
+  let r = FINES[n];
+  if (!r) {
+    const a = RAMPES[n];
+    r = FINES[n] = new Uint32Array(9);
+    for (let i = 0; i < 9; i++) r[i] = i % 2 ? moyenne(a[(i - 1) / 2], a[(i + 1) / 2], 0.5) : a[i / 2];
+  }
+  return r;
+}
+/** Entre deux couleurs déjà rangées comme dans une image. */
+export const moyenne = (a: number, b: number, k: number) => {
+  let v = 0xff000000;
+  for (const d of [0, 8, 16]) {
+    const [x, y] = [(a >>> d) & 255, (b >>> d) & 255];
+    v |= Math.round(x + (y - x) * k) << d;
+  }
+  return v >>> 0;
+};
 export const brille = (n: number) => BRILLANTES.has(n);
 /** La matière d'une couleur : trait, ombre, base, clair, éclat. Rend son numéro. */
 export function matiere(base: string, ombre?: string): number {
@@ -126,6 +146,15 @@ const LX = -0.3;
 const LY = 0.78;
 const LZ = 0.55;
 const ton = (n: number) => (n > 0.9 ? 4 : n > 0.6 ? 3 : n > 0.02 ? 2 : 1);
+/** Neuf tons au lieu de cinq, rangés de deux en deux dans la même échelle (2 = ton 1, 4 = ton 2…). */
+const tonFin = (n: number) => (n > 0.97 ? 8 : n > 0.86 ? 7 : n > 0.64 ? 6 : n > 0.4 ? 5 : n > 0.08 ? 4 : n > -0.28 ? 3 : 2);
+
+/** Une lumière derrière lui : sa couleur (voir `paquet`), sa force (0 à 1), le côté d'où elle vient. */
+export interface ContreJour {
+  c: number;
+  force: number;
+  cote: 1 | -1;
+}
 
 export class Tampon {
   readonly l: number;
@@ -148,10 +177,16 @@ export class Tampon {
   assombrit = 0;
   /** Rien sous cette ligne (il est derrière un bord). */
   coupe = 1e9;
+  /** Dessin fin : neuf tons, le poil peint mèche par mèche (voir `poil`), un liseré de lumière. */
+  readonly fin: boolean;
+  /** La force du poil sur ce qu'on dessine : 0 pour le tissu, le bois, le métal. */
+  poil = 0;
   /** L'écart de profondeur à partir duquel un trait sépare deux pièces. */
   seuil = 2.2;
 
-  constructor(l: number, h: number, cx: number, cy: number) {
+  constructor(l: number, h: number, cx: number, cy: number, fin = false) {
+    this.fin = fin;
+    if (fin) this.seuil = 3.4;
     this.l = l;
     this.h = h;
     this.cx = cx;
@@ -169,18 +204,25 @@ export class Tampon {
     this.x1 = -1;
     this.y1 = -1;
     this.assombrit = 0;
+    this.poil = 0;
     this.p = 0;
     this.coupe = 1e9;
   }
   private poser(i: number, X: number, Y: number, z: number, m: number, t: number) {
     this.prof[i] = z;
     this.mat[i] = m;
-    this.tons[i] = Math.max(1, t - this.assombrit);
+    this.tons[i] = this.fin ? Math.max(2, t - this.assombrit * 2) : Math.max(1, t - this.assombrit);
     this.piece[i] = this.p;
     if (X < this.x0) this.x0 = X;
     if (X > this.x1) this.x1 = X;
     if (Y < this.y0) this.y0 = Y;
     if (Y > this.y1) this.y1 = Y;
+  }
+  /** Le ton d'une pente ; dans un dessin fin, les mèches du poil l'éclairent ou l'ombrent un peu. */
+  private ton(n: number, x: number, y: number, z: number) {
+    if (!this.fin) return ton(n);
+    if (this.poil) n += Math.sin(x * 0.9 + y * 0.55 + Math.sin(z * 0.7 + x * 0.3) * 1.6) * Math.sin(y * 1.25 - x * 0.35 + z * 0.8) * this.poil;
+    return tonFin(n);
   }
   /** Un pixel, à une profondeur, avec son ton. */
   point(v: V3, m: number, t = 2, avance = 0) {
@@ -189,7 +231,7 @@ export class Tampon {
   pixel(X: number, Y: number, z: number, m: number, t = 2) {
     if (X < 0 || Y < 0 || X >= this.l || Y >= this.h || Y >= this.coupe) return;
     const i = Y * this.l + X;
-    if (z > this.prof[i]) this.poser(i, X, Y, z, m, t);
+    if (z > this.prof[i]) this.poser(i, X, Y, z, m, this.fin ? t * 2 : t);
   }
   /** Une boule ; sa peau reçoit la place du point par rapport au centre, à l'écran. */
   boule(c: V3, r: number, m: number | Peau) {
@@ -207,7 +249,14 @@ export class Tampon {
         const dz = Math.sqrt(d);
         const i = Y * this.l + X;
         if (c[2] + dz > this.prof[i])
-          this.poser(i, X, Y, c[2] + dz, typeof m === 'number' ? m : m(dx, dy, dz), ton((dx * LX + dy * LY + dz * LZ) / r));
+          this.poser(
+            i,
+            X,
+            Y,
+            c[2] + dz,
+            typeof m === 'number' ? m : m(dx, dy, dz),
+            this.ton((dx * LX + dy * LY + dz * LZ) / r, c[0] + dx, c[1] + dy, 0),
+          );
       }
     }
   }
@@ -261,7 +310,7 @@ export class Tampon {
         const nx = a * x + b * y + e * z;
         const ny = b * x + d * y + f * z;
         const nz = e * x + f * y + g * z;
-        this.poser(i, X, Y, c[2] + z, mat, ton((nx * LX + ny * LY + nz * LZ) / Math.hypot(nx, ny, nz)));
+        this.poser(i, X, Y, c[2] + z, mat, this.ton((nx * LX + ny * LY + nz * LZ) / Math.hypot(nx, ny, nz), x, y, 0));
       }
     }
   }
@@ -325,7 +374,7 @@ export class Tampon {
           Math.round(this.cy - GRILLE[k + 1]),
           GRILLE[k + 2],
           mat,
-          t ?? ton((nx * LX + ny * LY + nz * LZ) / n),
+          t ?? (this.fin ? tonFin((nx * LX + ny * LY + nz * LZ) / n) / 2 : ton((nx * LX + ny * LY + nz * LZ) / n)),
         );
       }
   }
@@ -341,7 +390,8 @@ export class Tampon {
     let ny = u[2] * v[0] - u[0] * v[2];
     let nz = u[0] * v[1] - u[1] * v[0];
     if (nz < 0) [nx, ny, nz] = [-nx, -ny, -nz];
-    const tn = t ?? ton((nx * LX + ny * LY + nz * LZ) / (Math.hypot(nx, ny, nz) || 1));
+    const pente = (nx * LX + ny * LY + nz * LZ) / (Math.hypot(nx, ny, nz) || 1);
+    const tn = this.fin ? (t === undefined ? tonFin(pente) : t * 2) : (t ?? ton(pente));
     const xs = [a[0], a[0] + u[0], a[0] + v[0], a[0] + u[0] + v[0]];
     const ys = [a[1], a[1] + u[1], a[1] + v[1], a[1] + u[1] + v[1]];
     const X0 = Math.max(0, Math.floor(this.cx + Math.min(...xs)));
@@ -367,9 +417,9 @@ export class Tampon {
    * Les traits d'ombre entre deux pièces, puis les couleurs et le contour dans `sortie` (l × h).
    * `teinte` remplace la rampe d'une matière (la nuit, la brume du lointain).
    */
-  resoudre(sortie: Uint32Array, contour?: number, teinte: (m: number) => Uint32Array = rampe) {
+  resoudre(sortie: Uint32Array, contour?: number, teinte: (m: number) => Uint32Array = this.fin ? rampeFine : rampe, contre?: ContreJour) {
     sortie.fill(0);
-    const { l, mat, tons, prof, piece } = this;
+    const { l, mat, tons, prof, piece, fin } = this;
     const [x0, y0, x1, y1] = [Math.max(1, this.x0 - 1), Math.max(1, this.y0 - 1), Math.min(l - 2, this.x1 + 1), Math.min(this.h - 2, this.y1 + 1)];
     for (let y = y0; y <= y1; y++)
       for (let x = x0; x <= x1; x++) {
@@ -379,10 +429,15 @@ export class Tampon {
           // Quelque chose passe devant, nettement : un trait d'ombre juste derrière.
           for (const j of [i - 1, i + 1, i - l, i + l])
             if (mat[j] >= 0 && piece[j] !== piece[i] && prof[j] - prof[i] > (piece[i] >= 20 && piece[j] >= 20 ? 0.25 : this.seuil)) {
-              t = prof[j] - prof[i] > this.seuil * 2 ? 0 : Math.min(t, 1);
+              t = fin ? (prof[j] - prof[i] > this.seuil * 2 ? 1 : Math.min(t, 2)) : prof[j] - prof[i] > this.seuil * 2 ? 0 : Math.min(t, 1);
               break;
             }
           sortie[i] = teinte(mat[i])[t];
+          // Le contre-jour : un liseré sur le bord éclairé par-derrière.
+          if (contre) {
+            const [a, b] = [y - 1 < 1 || mat[i - l + contre.cote] < 0, y < 3 || mat[i - 2 * l + 2 * contre.cote] < 0];
+            if (a || b) sortie[i] = moyenne(sortie[i], contre.c, contre.force * (a ? 1 : 0.5));
+          }
         } else if (y < this.coupe) {
           // Le contour prend la couleur la plus sombre de ce qu'il borde.
           let v = -1;

@@ -3,73 +3,15 @@
 // change, ce sont les oreilles, la queue, les joues, le museau, et ce qu'on lui ajoute.
 // Codées dans la tenue (« s:neko ») : tout ce qui dessine le renard les suit sans rien savoir.
 
-import type { Dessin } from './accroches';
-import type { Matieres } from './corps';
-import { enfant, lacet, lueur, matiere, melange, tangage, vers, type Peau, type V3 } from './rendu';
+import { enfant, lacet, lueur, matiere, melange, tangage, vers, type V3 } from './rendu';
+import { fine, forme, moustaches, pleine, pompon, type Silhouette } from './silhouette';
+import { SILHOUETTES_RARES } from './silhouettes-rares';
 
-const { sin, cos, PI, abs, floor, max, min, pow } = Math;
-
-export interface Silhouette {
-  oreille: { genre: 'pointe' | 'ronde' | 'longue' | 'aucune'; H: number; L: number; y?: number; z?: number; ecart?: number; bout?: boolean };
-  /** Longueur, grosseur, enroulement ; `profil` : le rayon le long de la queue (0 à 1) ; `peau` : ses anneaux. */
-  queue: {
-    long: number;
-    gros: number;
-    enroule: number;
-    pointe?: boolean;
-    profil?: (u: number) => number;
-    peau?: (u: number, m: Matieres) => number;
-  };
-  crane: V3;
-  joues: number;
-  touffes?: boolean;
-  meche?: boolean;
-  museau: V3;
-  tronc: number;
-  /** Grosseur des pattes ; 0 : il n'en a pas. */
-  pattes: number;
-  /** Une marque sur le crâne et les joues ; -1 : rien ici. */
-  masque?: (x: number, y: number, z: number, m: Matieres) => number;
-  nez?: (m: Matieres) => Peau;
-  /** Des boutons cousus à la place des yeux. */
-  boutons?: boolean;
-  /** Ce qui s'ajoute : cornes, laine, clé… */
-  plus?: Dessin;
-}
-
-export const RENARD: Silhouette = {
-  oreille: { genre: 'pointe', H: 10.6, L: 4.6, bout: true },
-  queue: { long: 1, gros: 1, enroule: 0, pointe: true },
-  crane: [1, 1, 1],
-  joues: 1,
-  touffes: true,
-  meche: true,
-  museau: [1, 1, 1],
-  tronc: 1,
-  pattes: 1,
-};
-const forme = (s: Partial<Silhouette>): Silhouette => ({ ...RENARD, ...s });
-
-/** Une queue pleine jusqu'au bout, effilée à la base. */
-const pleine = (u: number) => 0.35 + 0.65 * pow(sin(min(1, u * 1.25) * PI * 0.5), 0.9) * (u > 0.86 ? Math.sqrt(max(0, 1 - pow((u - 0.86) / 0.14, 2))) : 1);
-/** Une queue fine, égale. */
-const fine = (u: number) => (u > 0.94 ? 0.8 : 1);
-/** Un pompon. */
-const pompon = (u: number) => 0.45 + 0.55 * sin(min(1, 0.12 + u * 0.88) * PI);
-
-/** Des moustaches, trois de chaque côté, qui partent vers l'arrière. */
-const moustaches: Dessin = (g, c, os) => {
-  g.p = 8;
-  const m = lueur('#a89488');
-  for (const s of [1, -1]) {
-    // Celles de l'autre joue se cachent quand il est de profil.
-    if ((os.tete.m[6] * 0.5 + os.tete.m[8] * s) / os.k < 0.35) continue;
-    for (let i = -1; i <= 1; i++)
-      g.tube([vers(os.tete, 7.4, -3 + i * 0.8, s * 3.4), vers(os.tete, 5.6, -3.2 + i * 2.2 + sin(c.s / 420) * 0.4, s * 14.5)], () => 0.3, m, 0.7);
-  }
-};
+export { RENARD, type Silhouette } from './silhouette';
+const { sin, cos, PI, abs, floor, pow } = Math;
 
 export const SILHOUETTES: Record<string, Silhouette> = {
+  ...SILHOUETTES_RARES,
   's:shiba': forme({
     oreille: { genre: 'pointe', H: 7.6, L: 4.2, y: 5, z: 5 },
     queue: { long: 1.05, gros: 0.92, enroule: 3.3, pointe: true, profil: pleine },
@@ -210,7 +152,11 @@ export const SILHOUETTES: Record<string, Silhouette> = {
         const b = sin(c.s / 300 + i) * 0.35;
         const [y, z] = [cos(a), sin(a)];
         g.tube(
-          [vers(os.poitrail, 2.4, 1.6 + y * 5, z * 5), vers(os.poitrail, -1.6, 2 + y * 8.8 + b, z * 8.4), vers(os.poitrail, -6.4, 1.4 + y * 10.4 + b, z * 9.4)],
+          [
+            vers(os.poitrail, 2.4, 1.6 + y * 5, z * 5),
+            vers(os.poitrail, -1.6, 2 + y * 8.8 + b, z * 8.4),
+            vers(os.poitrail, -6.4, 1.4 + y * 10.4 + b, z * 9.4),
+          ],
           (u) => (3.1 - u * 2.6) * os.k,
           y < -0.45 ? m.W : i % 2 ? m.D : m.B(18, y * 5, z * 5),
           0.9,
@@ -248,6 +194,7 @@ export const SILHOUETTES: Record<string, Silhouette> = {
     },
   }),
   's:ryuuko': forme({
+    lisse: true,
     oreille: { genre: 'pointe', H: 9.6, L: 3, y: 2.8, z: 7.2, ecart: 0.85 },
     queue: {
       long: 1.3,
@@ -332,17 +279,29 @@ export const SILHOUETTES: Record<string, Silhouette> = {
       for (let i = 0; i < 9; i++) {
         g.p = 15 + (i % 3);
         const v = (((c.s / 700 + i * 0.37) % 1) + 1) % 1;
-        const a = i < 5 ? vers(t, -3.6 - i * 1.2, 7.4 - i * 2.4, 0) : vers(os.tronc, os.local[8 - (i - 5) * 2][0], os.local[8 - (i - 5) * 2][1] + 5.4, 0);
+        const a =
+          i < 5 ? vers(t, -3.6 - i * 1.2, 7.4 - i * 2.4, 0) : vers(os.tronc, os.local[8 - (i - 5) * 2][0], os.local[8 - (i - 5) * 2][1] + 5.4, 0);
         for (let j = 0; j < 4; j++) {
           const u = j / 3;
-          g.boule([a[0] - (u * 3.6 + v) * k + sin(c.s / 130 + i + j) * 0.7, a[1] + (u * 6.4 + v * 1.8) * k, a[2] + 3 - u * 2], (3.2 - u * 2.4) * k, feu[j]);
+          g.boule(
+            [a[0] - (u * 3.6 + v) * k + sin(c.s / 130 + i + j) * 0.7, a[1] + (u * 6.4 + v * 1.8) * k, a[2] + 3 - u * 2],
+            (3.2 - u * 2.4) * k,
+            feu[j],
+          );
         }
       }
     },
   }),
   's:karakuri': forme({
+    lisse: true,
     oreille: { genre: 'pointe', H: 9.8, L: 4, y: 4.8, z: 5.2, bout: true },
-    queue: { long: 1, gros: 0.8, enroule: 0.5, profil: (u) => (floor(u * 24) % 4 === 3 ? 0.45 : 0.95 - u * 0.3), peau: (u) => (floor(u * 24) % 4 === 3 ? matiere('#5a4a3a') : -1) },
+    queue: {
+      long: 1,
+      gros: 0.8,
+      enroule: 0.5,
+      profil: (u) => (floor(u * 24) % 4 === 3 ? 0.45 : 0.95 - u * 0.3),
+      peau: (u) => (floor(u * 24) % 4 === 3 ? matiere('#5a4a3a') : -1),
+    },
     touffes: false,
     meche: false,
     museau: [0.96, 1.02, 1],
@@ -418,7 +377,8 @@ export const SILHOUETTES: Record<string, Silhouette> = {
         const p = base[1 + i];
         const pts: V3[] = [];
         const long = 9 + sin(c.s / 500 + i * 1.7) * 2;
-        for (let j = 0; j <= 4; j++) pts.push(vers(os.tronc, p[0] - j * 1.1 + sin(c.s / 260 + i + j * 0.8) * j * 0.45, p[1] - 3 - (j / 4) * long, (i % 2 ? 1 : -1) * 1.8));
+        for (let j = 0; j <= 4; j++)
+          pts.push(vers(os.tronc, p[0] - j * 1.1 + sin(c.s / 260 + i + j * 0.8) * j * 0.45, p[1] - 3 - (j / 4) * long, (i % 2 ? 1 : -1) * 1.8));
         g.tube(
           pts,
           (u) => (4.2 - u * 3.7) * k,
@@ -429,23 +389,20 @@ export const SILHOUETTES: Record<string, Silhouette> = {
       // Le triangle blanc au front, et deux âmes qui tournent.
       g.p = 16;
       const f = enfant(os.tete, [7.4, 5.4, 0], tangage(0.3));
-      g.nappe(
-        f,
-        5,
-        4.6,
-        (u, v) => [0.9, v * 4.4 - 1.2, (u - 0.5) * 5 * (1 - v)],
-        lueur('#ffffff'),
-        2,
-      );
+      g.nappe(f, 5, 4.6, (u, v) => [0.9, v * 4.4 - 1.2, (u - 0.5) * 5 * (1 - v)], lueur('#ffffff'), 2);
       for (let i = 0; i < 2; i++) {
         const a = c.s / 900 + i * PI;
         const o: V3 = [(cos(a) * 17 - 5 * (cos(c.cap()) >= 0 ? 1 : -1)) * k, (19 + sin(c.s / 420 + i) * 3) * k, sin(a) * 15];
         g.p = 17;
         g.boule(o, 2.7 * k, lueur('#8fd0ff'));
         g.boule([o[0], o[1], o[2] + 1.6], 1.5 * k, lueur('#f0fbff'));
-        g.tube([o, [o[0] + sin(a) * 3, o[1] + 4 * k, o[2]], [o[0] + sin(a) * 6, o[1] + 6.4 * k, o[2]]], (u) => (2 - u * 1.8) * k, lueur('#5a9cf0'), 0.8);
+        g.tube(
+          [o, [o[0] + sin(a) * 3, o[1] + 4 * k, o[2]], [o[0] + sin(a) * 6, o[1] + 6.4 * k, o[2]]],
+          (u) => (2 - u * 1.8) * k,
+          lueur('#5a9cf0'),
+          0.8,
+        );
       }
     },
   }),
 };
-

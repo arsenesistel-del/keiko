@@ -4,8 +4,8 @@
 
 export type Rarete = 1 | 2 | 3 | 4;
 
-/** Le genre d'un lot : pelage, accessoire, traînée, décor, silhouette (姿), aura (後光). */
-export type Genre = 'p' | 'a' | 't' | 'd' | 's' | 'o';
+/** Le genre d'un lot : pelage, accessoire, traînée, décor, silhouette (姿), aura (後光), technique (技). */
+export type Genre = 'p' | 'a' | 't' | 'd' | 's' | 'o' | 'w';
 
 /** Ce que tous les lots ont en commun. */
 export interface EnMachine {

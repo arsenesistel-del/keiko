@@ -1296,7 +1296,7 @@ export const PARURES_GACHA: Record<string, Dessin> = {
       if (q % 2 && c.queues.length > 3) return;
       g.p = 12 + (q % 6);
       const { o } = autourQueue(g, c, os, q, 4, grosseurQueue(c), 0.8, matiere(ROUGE));
-      const b = droit([o[0] + sin(c.s / 190 + q) * 0.8, o[1] - (grosseurQueue(c) + 0.6) * os.k, o[2] + 3], os.k);
+      const b = droit([o[0] + sin(c.s / 190 + q) * 0.8, o[1] - (grosseurQueue(c) + 0.6) * os.k, o[2] + 5.5 * os.k], os.k);
       g.oeuf(b, [0, 0, 0], [2.1, 2.1, 2.1], (x, y) =>
         y < -0.4 && abs(x) < 0.5 ? matiere('#5a3a08') : abs(y + 0.1) < 0.35 ? matiere('#a87418') : or,
       );

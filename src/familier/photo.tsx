@@ -6,7 +6,7 @@ import type { Donnees } from '../stockage';
 import { bilanForce, etapeDe, rangDe } from '../rang';
 import { Corps } from './corps';
 import { DECOR_L, peindreDecor } from './decor';
-import { dessinerRenard } from './dessin';
+import { dessinerRenard, toileFine } from './dessin';
 import { dessinerGrain, dessinerOmbre, grainDe } from './effets';
 import { FORMES, formeVue } from './formes';
 import { choix, decorDe, particuleDe, pelageDe, tenueDe } from './garde-robe';
@@ -49,14 +49,19 @@ export async function faireLaPhoto(donnees: Donnees): Promise<HTMLCanvasElement>
   const L = 112;
   const H = 68;
   const petit = document.createElement('canvas');
-  petit.width = L;
-  petit.height = H;
-  const p = petit.getContext('2d')!;
+  const p = toileFine(petit, L, H);
   const corps = new Corps();
   corps.figer('assis', 700, etape, 1);
   corps.yeux = 'heureux';
   dessinerOmbre(p, L / 2, H - 4, 0, true);
-  dessinerRenard(p, corps, L / 2, H - 4, { pelage, tenue: tenueDe(c), soir: true, aura: etape >= 6 ? 0.5 : 0 });
+  dessinerRenard(p, corps, L / 2, H - 4, {
+    pelage,
+    tenue: tenueDe(c),
+    soir: true,
+    aura: etape >= 6 ? 0.5 : 0,
+    fin: true,
+    contre: { c: pelage.c.Y, force: 0.35 },
+  });
   const particule = particuleDe(c);
   if (particule)
     for (let i = 0; i < 14; i++) {

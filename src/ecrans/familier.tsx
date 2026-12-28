@@ -120,13 +120,15 @@ export function FamilierEcran({ donnees }: { donnees: Donnees }) {
     const p = estPorte(c, r.genre, o.id);
     const vu = apercu?.o.id === o.id && apercu.r.id === r.id;
     const enCours = o.saison && saisonEnCours(o.saison);
-    const enlevable = r.genre === 'a' || r.genre === 's' || r.genre === 'o';
+    const enlevable = r.genre === 'a' || r.genre === 's' || r.genre === 'o' || r.genre === 'w';
     return (
       <li key={`${r.id}${o.id}`}>
         <button
           class={`objet${ok ? '' : ' verrou'}${p ? ' porte' : ''}${vu ? ' vu' : ''}${neufs.has(o.lot ?? `${r.genre}:${o.id}`) ? ' neuf' : ''}${enCours ? ' de-saison' : ''}${o.rarete ? ' de-machine' : ''}`}
           style={o.rarete ? { '--rar': RARETES[o.rarete].couleur } : undefined}
-          onClick={() => (ok ? equiper(r, o.id) : (setApercu(vu ? null : { r, o }), vu || voirScene()))}
+          onClick={() =>
+            ok ? equiper(r, o.id) : (setApercu(vu ? null : { r, o }), vu || voirScene(), !vu && r.genre === 'w' && setEssai((k) => k + 1))
+          }
           aria-label={`${o.nom}${ok ? (p ? ', porté' : '') : `, verrouillé : ${o.condition}`}`}
         >
           <span class="objet-vignette">
@@ -200,6 +202,8 @@ export function FamilierEcran({ donnees }: { donnees: Donnees }) {
           soir={estSoir()}
           essai={essai}
           ombre={false}
+          technique={(apercu?.r.genre ?? onglet) === 'w' ? v.technique : null}
+          tournable
           tours
           class="scene-renard"
         />

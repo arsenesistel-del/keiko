@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { comprendre } from './tours';
-import { ACCESSOIRES, dansSaison, PELAGES, SAISONNIERS, SILHOUETTES_LOTS } from './garde-robe';
+import { ACCESSOIRES, dansSaison, PELAGES, SAISONNIERS, SILHOUETTES_LOTS, TECHNIQUES_LOTS } from './garde-robe';
 import { Corps, GRILLE, QUEUES, rendreRenard } from './corps';
 import { Tampon } from './rendu';
+import { TECHNIQUES } from './techniques';
 import { posture, type Mouvement } from './squelette';
 
 describe('芸 : il comprend', () => {
@@ -132,6 +133,24 @@ describe('Le renard garde sa tête', () => {
           expect(Math.max(...px.map(([a]) => a + GRILLE.cx)), `${x.id}, ${m}, forme ${etape}`).toBeLessThan(GRILLE.l - 1);
           expect(Math.max(...px.map(([, y]) => y)), `${x.id}, ${m}, forme ${etape}`).toBeLessThanOrEqual(5);
         }
+  });
+  it('chaque technique de la machine a sa mise en scène, et l’inverse', () => {
+    expect(TECHNIQUES_LOTS.map((x) => x.id).sort()).toEqual(Object.keys(TECHNIQUES).sort());
+    for (const [id, q] of Object.entries(TECHNIQUES)) {
+      expect(q.duree, id).toBeLessThanOrEqual(5000);
+      expect(q.vue, id).toBeLessThan(q.duree);
+      for (const c of q.coups ?? []) expect(c, id).toBeLessThan(q.duree);
+      // Il finit au sol, à sa place, visible et à sa taille : la suite repart de là.
+      const p = q.pose(q.duree - 1);
+      expect([Math.abs(p.alt ?? 0) < 1, Math.abs(p.dx ?? 0) < 1, !p.cache, Math.abs((p.gros ?? 1) - 1) < 0.02, !p.ombre], id).toEqual([
+        true,
+        true,
+        true,
+        true,
+        true,
+      ]);
+      expect(Math.abs(Math.sin((p.tourne ?? 0) / 2)), id).toBeLessThan(0.1);
+    }
   });
   it('posé, rien ne passe sous ses pattes', () => {
     for (const m of poses) for (const a of tout) expect(Math.max(...peindre(m, 700, [a]).px.map(([, y]) => y)), `${a}, ${m}`).toBeLessThanOrEqual(5);

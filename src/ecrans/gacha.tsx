@@ -3,14 +3,13 @@
 // Rien ne s'achète, et ce qu'on gagne par l'effort (paliers, rang, saisons) ne sort jamais d'ici.
 
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { choix, particuleDe, tenueDe } from '../familier/garde-robe';
-import { Decor } from '../familier/decor';
+import { choix } from '../familier/garde-robe';
 import { etapeForcee, formeVue } from '../familier/formes';
-import { avec, estPorte, ouvrirPenderie, porter } from '../familier/habits';
+import { estPorte, ouvrirPenderie, porter } from '../familier/habits';
 import { Vignette } from '../familier/vignette';
-import { estSoir, Vitrine } from '../familier/vitrine';
+import { estSoir } from '../familier/vitrine';
 import { Machine, MANIVELLE, SCENE_H, SCENE_L, type Pilote } from '../gacha/machine';
-import { Ouverture, type Sorti } from '../gacha/ouverture';
+import { Ouverture, Portrait, POSER, type Sorti } from '../gacha/ouverture';
 import {
   ajouterNeufs,
   bourse,
@@ -307,7 +306,7 @@ export function GachaEcran({
   );
 }
 
-const GENRES: Genre[] = ['s', 'p', 'a', 'o', 't', 'd'];
+const GENRES: Genre[] = ['s', 'w', 'p', 'a', 'o', 't', 'd'];
 
 /** 図鑑 Tout ce que la machine contient : en ombre ce qui manque, qu'on peut prendre contre des éclats. */
 function Album({ b, c, etape, onFiche }: { b: ReturnType<typeof bourse>; c: ReturnType<typeof choix>; etape: number; onFiche: (l: Lot) => void }) {
@@ -379,7 +378,6 @@ function Fiche({
 }) {
   const [c, setC] = useState(choix);
   const [essai, setEssai] = useState(1);
-  const vu = avec(c, l.genre, l.id);
   const prix = PRIX[l.r];
   const mis = estPorte(c, l.genre, l.id);
   useEffect(() => {
@@ -401,20 +399,7 @@ function Fiche({
         <p class="gacha-rarete">
           <b lang="ja">{RARETES[l.r].ja}</b> {RARETES[l.r].nom}
         </p>
-        <div class="gacha-portrait">
-          {(l.genre === 'd' || l.genre === 't') && <Decor id={vu.decor} echelle={6} class="gacha-decor" />}
-          <Vitrine
-            pelage={vu.pelage}
-            tenue={tenueDe(vu)}
-            particule={particuleDe(vu)}
-            etape={Math.max(1, etape)}
-            echelle={6}
-            largeur={60}
-            hauteur={42}
-            soir
-            essai={essai}
-          />
-        </div>
+        <Portrait l={l} base={c} etape={etape} essai={essai} />
         <button class="gacha-nom" onClick={() => void dire(l.lu, 0.85)} aria-label={`Écouter ${l.nom}`}>
           {l.lu !== l.ja && <small lang="ja">{l.lu}</small>}
           <span lang="ja">{l.ja}</span>
@@ -426,7 +411,7 @@ function Fiche({
         <div class="gacha-suite">
           {a ? (
             <button class="gacha-bouton" disabled={mis} onClick={() => (setC(porter(l.genre, l.id)), setEssai((k) => k + 1))}>
-              {mis ? 'Il le porte' : 'Le porter'}
+              {mis ? (l.genre === 'w' ? 'Il la connaît' : l.genre === 'd' ? 'Installé' : 'Il le porte') : (POSER[l.genre] ?? 'Le porter')}
             </button>
           ) : (
             <button class="gacha-bouton" disabled={eclats < prix} onClick={() => (onEchange(), setEssai((k) => k + 1))}>

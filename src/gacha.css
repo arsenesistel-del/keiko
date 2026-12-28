@@ -1088,3 +1088,103 @@
     animation: none !important;
   }
 }
+
+/* ——— La mise en scène du tirage (28/12, soir) : la course, l'entrée d'une belle prise ——— */
+.gacha-plein {
+  position: fixed;
+  inset: 0;
+  z-index: 61;
+  padding: 0;
+  border: none;
+  outline: none;
+  overflow: hidden;
+  background: #0a0710;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.gacha-plein canvas {
+  display: block;
+  image-rendering: pixelated;
+}
+.gacha-plein span {
+  position: absolute;
+  right: 1.1rem;
+  bottom: calc(1.1rem + env(safe-area-inset-bottom));
+  padding: 0.7rem 1.1rem;
+  border-radius: 999px;
+  background: rgba(10, 6, 16, 0.5);
+  color: #f6ead2;
+  font: 650 0.86rem/1 var(--sans);
+  animation: fondu 0.4s 0.5s ease both;
+}
+.vitrine.tournable {
+  touch-action: pan-y !important;
+  cursor: grab;
+}
+/* Un décor se déroule comme un rouleau peint. */
+.gacha-portrait.genre-d .gacha-decor {
+  animation: rouleau 0.95s 0.25s cubic-bezier(0.3, 0.9, 0.3, 1) both;
+}
+@keyframes rouleau {
+  from {
+    clip-path: inset(0 50%);
+  }
+  to {
+    clip-path: inset(0 0);
+  }
+}
+.gacha-portrait.genre-d::before,
+.gacha-portrait.genre-d::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  top: -6px;
+  bottom: -6px;
+  left: calc(50% - 7px);
+  width: 14px;
+  border-radius: 7px;
+  background: linear-gradient(90deg, #5a2a14, #c4844a 40%, #7a3d1c);
+  animation: baton-g 0.95s 0.25s cubic-bezier(0.3, 0.9, 0.3, 1) both;
+}
+.gacha-portrait.genre-d::after {
+  animation-name: baton-d;
+}
+@keyframes baton-g {
+  to {
+    transform: translateX(-196px);
+  }
+}
+@keyframes baton-d {
+  to {
+    transform: translateX(196px);
+  }
+}
+.gacha-montre > .gacha-nom,
+.gacha-montre > .gacha-fr,
+.gacha-montre > .gacha-dit {
+  animation: nom-arrive 0.45s 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
+}
+.gacha-montre > .gacha-fr {
+  animation-delay: 0.4s;
+}
+.gacha-montre > .gacha-dit {
+  animation-delay: 0.48s;
+}
+@keyframes nom-arrive {
+  from {
+    transform: translateY(14px);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gacha-portrait.genre-d .gacha-decor,
+  .gacha-portrait.genre-d::before,
+  .gacha-portrait.genre-d::after,
+  .gacha-montre > * {
+    animation: none !important;
+  }
+  .gacha-portrait.genre-d::before,
+  .gacha-portrait.genre-d::after {
+    display: none;
+  }
+}

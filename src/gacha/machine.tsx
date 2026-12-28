@@ -3,7 +3,7 @@
 
 import { useEffect, useRef } from 'preact/hooks';
 import { Corps, type Yeux } from '../familier/corps';
-import { dessinerRenard } from '../familier/dessin';
+import { dessinerRenard, toileFine } from '../familier/dessin';
 import { dessinerEmote, dessinerGrain, dessinerOmbre, glyphe, grainDe, vivreGrain, type Emote, type Grain } from '../familier/effets';
 import { particuleDe, pelageDe, tenueDe, type Choix } from '../familier/garde-robe';
 import { melange } from '../familier/rendu';
@@ -216,7 +216,7 @@ export function Machine({ c, etape, soir, pilote }: { c: Choix; etape: number; s
   props.current = { c, etape };
 
   useEffect(() => {
-    const ctx = toile.current!.getContext('2d')!;
+    const ctx = toileFine(toile.current!, SCENE_L, SCENE_H);
     const immobile = matchMedia('(prefers-reduced-motion: reduce)').matches;
     let fond = fondDe(soir);
     let [arriere, avant] = machineDe();
@@ -401,7 +401,14 @@ export function Machine({ c, etape, soir, pilote }: { c: Choix; etape: number; s
       // Lui.
       const saut = s.saut > 0 ? sin((s.saut / 420) * PI) * 13 : 0;
       dessinerOmbre(ctx, s.x, SOL + 9, saut, soir);
-      const b = dessinerRenard(ctx, corps, s.x, SOL + 9 - saut, { pelage: pelageDe(c.pelage), tenue: tenueDe(c), soir });
+      const b = dessinerRenard(ctx, corps, s.x, SOL + 9 - saut, {
+        pelage: pelageDe(c.pelage),
+        tenue: tenueDe(c),
+        soir,
+        fin: true,
+        // La machine l'éclaire par-derrière.
+        contre: { c: s.signe > 0 ? '#ffe27a' : '#ffb870', force: 0.3 + min(1, s.agite + (s.signe > 0 ? 0.5 : 0)) * 0.6 },
+      });
       for (const q of s.grains) dessinerGrain(ctx, q);
       if (s.emote && t < s.emote.fin)
         dessinerEmote(ctx, b.tete.x + 6, max(12, b.tete.y - 26), s.emote.e, t, soir, t - s.emote.debut, s.emote.fin - t);
@@ -595,5 +602,5 @@ export function Machine({ c, etape, soir, pilote }: { c: Choix; etape: number; s
     };
   }, [soir]);
 
-  return <canvas ref={toile} class="gacha-toile" width={SCENE_L} height={SCENE_H} aria-hidden="true" />;
+  return <canvas ref={toile} class="gacha-toile" aria-hidden="true" />;
 }

@@ -4,10 +4,12 @@
 
 import { defisReleves } from '../bilan';
 import { anneau, estPratique, totaux } from '../journal';
+import { AU_COU } from './accroches';
 import { kizuna } from './kizuna';
 import { bilanForce, rangDe } from '../rang';
 import type { Donnees } from '../stockage';
 import { ACCESSOIRES_GACHA } from './lots/accessoires';
+import { TECHNIQUES_GACHA, type TechniqueLot } from './lots/techniques';
 import { AURAS_GACHA, DECORS_GACHA, SILHOUETTES_GACHA, TRAINEES_GACHA } from './lots/divers';
 import { PELAGES_GACHA } from './lots/pelages';
 import type { EnMachine } from './lots/type';
@@ -880,11 +882,14 @@ for (const d of DECORS)
 export type SilhouetteLot = EnMachine & { id: string; ja: string; nom: string; dit: string };
 export type Aura = SilhouetteLot;
 export const SILHOUETTES_LOTS: SilhouetteLot[] = SILHOUETTES_GACHA;
+/** 技 Ce qu'il sait faire : seule la machine en donne. */
+export const TECHNIQUES_LOTS: TechniqueLot[] = TECHNIQUES_GACHA;
 export const AURAS: Aura[] = AURAS_GACHA;
 
 // Ce qui sort de la machine rejoint les mêmes listes, après ce qui se gagne par l'effort.
 PELAGES.push(...PELAGES_GACHA);
 ACCESSOIRES.push(...ACCESSOIRES_GACHA);
+for (const a of ACCESSOIRES) if (a.place === 'cou') AU_COU.add(a.id);
 TRAINEES.push(...TRAINEES_GACHA);
 DECORS.push(...DECORS_GACHA);
 
@@ -911,8 +916,20 @@ export interface Choix {
   silhouette: string | null;
   /** 後光 : ce qui tourne ou brille derrière lui ; null : rien. */
   aura: string | null;
+  /** 技 : la technique qu'il fait quand on la lui demande ; null : aucune. */
+  technique: string | null;
 }
-const DEFAUT: Choix = { pelage: 'sumi', nom: '', tenue: {}, trainee: 'auto', decor: 'yoru', forme: null, silhouette: null, aura: null };
+const DEFAUT: Choix = {
+  pelage: 'sumi',
+  nom: '',
+  tenue: {},
+  trainee: 'auto',
+  decor: 'yoru',
+  forme: null,
+  silhouette: null,
+  aura: null,
+  technique: null,
+};
 
 export function choix(): Choix {
   try {

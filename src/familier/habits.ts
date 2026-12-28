@@ -12,6 +12,7 @@ import {
   PELAGES,
   PLACES,
   SILHOUETTES_LOTS,
+  TECHNIQUES_LOTS,
   TRAINEES,
   type Choix,
   type CleStat,
@@ -61,6 +62,7 @@ export const RAYONS: Rayon[] = [
     liste: ACCESSOIRES.filter((a) => a.place === pl),
   })),
   { id: 'o', genre: 'o', ja: '後光', nom: 'Aura', rien: 'Aucune', liste: AURAS },
+  { id: 'w', genre: 'w', ja: '技', nom: 'Technique', rien: 'Aucune', liste: TECHNIQUES_LOTS },
   { id: 't', genre: 't', ja: '気', nom: 'Traînée', liste: TRAINEES },
   { id: 'd', genre: 'd', ja: '景', nom: 'Décor', liste: DECORS },
 ];
@@ -75,6 +77,8 @@ export function avec(c: Choix, genre: Genre, id: string | null, place = id ? acc
       return { ...c, silhouette: id };
     case 'o':
       return { ...c, aura: id };
+    case 'w':
+      return { ...c, technique: id };
     case 't':
       return { ...c, trainee: id ?? 'auto' };
     case 'd':
@@ -89,6 +93,9 @@ export function avec(c: Choix, genre: Genre, id: string | null, place = id ? acc
     }
   }
 }
+/** Le même, sans cet objet s'il le portait. */
+export const retirer = (c: Choix, l: { genre: Genre; id: string }): Choix =>
+  estPorte(c, l.genre, l.id) ? avec(c, l.genre, null, accessoireDe(l.id)?.place) : c;
 export const portee = (c: Choix, genre: Genre, place?: Place): string | null =>
   genre === 'p'
     ? c.pelage
@@ -96,19 +103,21 @@ export const portee = (c: Choix, genre: Genre, place?: Place): string | null =>
       ? c.silhouette
       : genre === 'o'
         ? c.aura
-        : genre === 't'
-          ? c.trainee
-          : genre === 'd'
-            ? c.decor
-            : place
-              ? (c.tenue[place] ?? null)
-              : null;
+        : genre === 'w'
+          ? c.technique
+          : genre === 't'
+            ? c.trainee
+            : genre === 'd'
+              ? c.decor
+              : place
+                ? (c.tenue[place] ?? null)
+                : null;
 export const estPorte = (c: Choix, genre: Genre, id: string) => portee(c, genre, accessoireDe(id)?.place) === id;
 
 /** Met l'objet (ou l'enlève s'il le porte déjà et qu'on peut s'en passer), et l'enregistre. */
 export function mettre(genre: Genre, id: string | null, place?: Place): Choix {
   const c = choix();
-  const enleve = id && (genre === 'a' || genre === 's' || genre === 'o') && estPorte(c, genre, id);
+  const enleve = id && (genre === 'a' || genre === 's' || genre === 'o' || genre === 'w') && estPorte(c, genre, id);
   const n = avec(c, genre, enleve ? null : id, place ?? (id ? accessoireDe(id)?.place : undefined));
   changerChoix(n);
   return n;
@@ -140,7 +149,7 @@ export function auHasard(c: Choix, s: Stats): Choix {
 // ——— Les tenues gardées (sur l'appareil) ———
 export interface Coordonne {
   id: string;
-  c: Pick<Choix, 'pelage' | 'tenue' | 'trainee' | 'decor' | 'silhouette' | 'aura'>;
+  c: Pick<Choix, 'pelage' | 'tenue' | 'trainee' | 'decor' | 'silhouette' | 'aura' | 'technique'>;
 }
 const CLE = 'keiko.familier.coordonnes';
 export const MAX_COORDONNES = 12;
@@ -158,9 +167,10 @@ export const memeTenue = (a: Coordonne['c'], b: Coordonne['c']) =>
   a.decor === b.decor &&
   a.silhouette === b.silhouette &&
   a.aura === b.aura &&
+  (a.technique ?? null) === (b.technique ?? null) &&
   PLACES.every((p) => a.tenue[p.id] === b.tenue[p.id]);
-export function garderTenue({ pelage, tenue, trainee, decor, silhouette, aura }: Choix): Coordonne[] {
-  const c = { pelage, tenue, trainee, decor, silhouette, aura };
+export function garderTenue({ pelage, tenue, trainee, decor, silhouette, aura, technique }: Choix): Coordonne[] {
+  const c = { pelage, tenue, trainee, decor, silhouette, aura, technique };
   const xs = coordonnes();
   if (xs.some((x) => memeTenue(x.c, c))) return xs;
   return noter([{ id: Date.now().toString(36), c }, ...xs].slice(0, MAX_COORDONNES));

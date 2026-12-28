@@ -63,6 +63,8 @@ function Feuille({ donnees, depart }: { donnees: Donnees; depart: string }) {
   const [c, setC] = useState(choix);
   const [avant, setAvant] = useState<Choix[]>([]);
   const [essai, setEssai] = useState(0);
+  /** Le dernier rayon touché : sa technique se montre quand on vient de la choisir. */
+  const [montre, setMontre] = useState('');
   const [tenues, setTenues] = useState(coordonnes);
   /** Ce qu'il n'avait pas encore regardé en ouvrant : le premier rayon, avec une pastille. */
   const [recents] = useState(() => {
@@ -106,6 +108,7 @@ function Feuille({ donnees, depart }: { donnees: Donnees; depart: string }) {
   const toucher = (r: Rayon, id: string | null) => {
     setAvant((xs) => [...xs.slice(-19), c]);
     const n = mettre(r.genre, id, r.place);
+    setMontre(r.genre);
     setC(n);
     setEssai((k) => k + 1);
   };
@@ -155,6 +158,8 @@ function Feuille({ donnees, depart }: { donnees: Donnees; depart: string }) {
             hauteur={40}
             soir={decor === 'yoru' || soir}
             essai={essai}
+            technique={montre === 'w' ? c.technique : null}
+            tournable
             class="penderie-renard"
           />
           <button class="fermer penderie-fermer" onClick={fermer} aria-label="Fermer">

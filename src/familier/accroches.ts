@@ -5,6 +5,8 @@ import type { Allures, Corps, Matieres, Os } from './corps';
 import { enfant, roulis, tangage, vers, type Repere, type Tampon, type V3 } from './rendu';
 
 const { sin, cos, PI, abs, max, min } = Math;
+/** Ce qui se porte au cou : son jabot s'efface dessous (rempli par garde-robe.ts). */
+export const AU_COU = new Set<string>();
 export type Dessin = (g: Tampon, c: Corps, os: Os, a: Allures, mat: Matieres | null) => void;
 
 /** Un disque plat, face à l'axe x du repère. */
@@ -22,17 +24,7 @@ export const disque = (g: Tampon, r: Repere, o: V3, ray: number, m: number | ((d
   );
 
 /** Un ruban qui part d'un point et flotte derrière lui, plus haut quand il court. */
-export function ruban(
-  g: Tampon,
-  c: Corps,
-  depart: V3,
-  long: number,
-  larg: number,
-  m: (u: number) => number,
-  k: number,
-  phase = 0,
-  tombe = 0.9,
-) {
+export function ruban(g: Tampon, c: Corps, depart: V3, long: number, larg: number, m: (u: number) => number, k: number, phase = 0, tombe = 0.9) {
   const v = min(1, max(c.mouvement === 'galop' ? 1 : c.mouvement === 'marche' ? 0.45 : c.mouvement === 'saut' || c.mouvement === 'vol' ? 0.8 : 0.08));
   const sens = -cos(c.cap());
   const pts: V3[] = [depart];
@@ -73,7 +65,10 @@ export function pend(os: Os, x: number, y: number, balance = 0): Repere {
   const h = Math.hypot(os.sol.m[0], os.sol.m[6]) || 1;
   const [cx, cz] = [os.sol.m[0] / h, os.sol.m[6] / h];
   const k = os.k;
-  const base: Repere = { o: [o[0], max(o[1] + (y + 1.5) * k * 0.5, 7.5), o[2] + 1.2], m: [cx * k, 0, -cz * k, 0, k, 0, cz * k, 0, cx * k] };
+  const base: Repere = {
+    o: [o[0], max(o[1] + (y + 1.5) * k * 0.5, 7.5), o[2] + 1.6 * max(1, k)],
+    m: [cx * k, 0, -cz * k, 0, k, 0, cz * k, 0, cx * k],
+  };
   return enfant(base, [0, 0, 0], roulis(balance));
 }
 /** En travers du dos : de la hanche à la nuque, côté proche. */
