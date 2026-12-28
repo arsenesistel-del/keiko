@@ -83,7 +83,7 @@ for (const [nom, viewport] of Object.entries({ telephone: { width: 390, height: 
       await cap('1-accueil');
       if (nom === 'telephone') await cap('1b-accueil-entier', true);
       attendu(await page.$('.carte-voie .preuve'), 'une preuve sur l’accueil');
-      attendu(await page.$eval('.lancer', (b) => b.getBoundingClientRect().bottom < innerHeight - 66), 'Commencer visible sans défiler');
+      attendu(await page.$eval('.lancer', (b) => b.getBoundingClientRect().bottom < innerHeight - (innerWidth < 900 ? 66 : 0)), 'Commencer visible sans défiler');
       attendu((await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0, 'rien ne déborde sur l’accueil');
       await page.click('.carte-voie-tete');
       await page.waitForSelector('.voie-page');

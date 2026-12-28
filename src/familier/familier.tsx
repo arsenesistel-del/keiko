@@ -902,7 +902,9 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
         const dessus = document
           .elementsFromPoint(Math.max(1, Math.min(innerWidth - 1, (r.left + r.right) / 2)), (h + b) / 2)
           .find((e) => !e.closest('.familier'));
-        if (dessus && (el.contains(dessus) || dessus.contains(el)) && !el.closest('[data-sol-nav], [data-sol-pc]'))
+        // Le titre de l'accueil laisse passer le doigt jusqu'au paysage : il se voit quand même.
+        const traverse = getComputedStyle(el).pointerEvents === 'none' && !el.closest('[aria-hidden=true]');
+        if ((traverse || (dessus && (el.contains(dessus) || dessus.contains(el)))) && !el.closest('[data-sol-nav], [data-sol-pc]'))
           rects.push({ g: r.left, d: r.right });
       };
       const textes = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
@@ -1065,7 +1067,8 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
       // Sur l'accueil du téléphone, sa place est en bas, près du pouce : sur la première carte,
       // sinon sur la barre. Il monte de lui-même.
       if (vivant.current.ecran === 'aujourdhui' && innerWidth < 900 && marque) {
-        const bas = document.querySelector('[data-perchoir]');
+        // La poutre des plaquettes est sous le titre : il peut y monter, il n'y habite pas.
+        const bas = document.querySelector('[data-perchoir]:not(.poutre)');
         if (bas && tient(bas)) return bas;
       } else if (marque) return marque;
       if (innerWidth >= 900) return document.querySelector('[data-sol-pc]');

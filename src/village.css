@@ -411,7 +411,7 @@ textarea.champ,
 .lanternes::before {
   content: '';
   position: absolute;
-  inset: 0 -2% auto;
+  inset: 0 0 auto;
   height: 1.05rem;
   border-bottom: 2.5px solid #5b4238;
   border-radius: 0 0 50% 50% / 0 0 100% 100%;
@@ -982,7 +982,7 @@ textarea.champ,
   border-radius: 3px !important;
 }
 .bequilles-aide {
-  padding: 1.35rem 1.1rem 1.5rem;
+  padding: 1.35rem 1rem 1.5rem;
 }
 /* Ce qu'on écrit va sur une planche claire. */
 .saisie .champ:not(textarea) {

@@ -63,7 +63,7 @@ for (const [nom, viewport] of [
   const X2 = await page.evaluate(() => window.derniere);
   attendu(Math.abs(X2 - X1) > 40, `${nom} : le paysage glisse (${Math.round(X1)} → ${Math.round(X2)})`);
 
-  // On l'emporte hors du paysage, on le lâche plus bas : il est sur une carte.
+  // On l'emporte jusqu'en bas, sur la barre : il s'y pose, sans remonter cacher le titre.
   if (nom === 'téléphone') {
     // Endormi au même endroit : facile à prendre.
     await ouvrir('etape=3');
@@ -74,10 +74,15 @@ for (const [nom, viewport] of [
     for (let i = 1; i <= 10; i++) await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2 + i * 34);
     await page.waitForTimeout(150);
     await page.mouse.up();
-    await page.waitForTimeout(1500);
-    attendu(!(await dedans()), 'emporté hors du paysage, il retombe sur une carte');
+    // Il s'y pose, puis se glisse derrière la barre si des mots sont là : on attend de le voir.
+    let b = null;
+    for (let i = 0; i < 40 && !(b && i > 5); i++) {
+      await page.waitForTimeout(150);
+      b = await renard();
+    }
+    const barre = await page.locator('.navigation').boundingBox();
+    attendu(Math.abs(b.y + b.height - barre.y) < 40, `emporté en bas, il se pose sur la barre (${b.y + b.height} pour ${barre.y})`);
     // On le rapporte dans le paysage : il y reste.
-    const b = await renard();
     await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
     await page.mouse.down();
     for (let i = 1; i <= 10; i++)
@@ -85,11 +90,12 @@ for (const [nom, viewport] of [
     await page.waitForTimeout(150);
     await page.mouse.up();
     await page.waitForTimeout(1200);
-    attendu(await dedans(), 'lâché au-dessus du paysage, il y descend');
+    const c = await renard();
+    attendu(c.y + c.height < barre.y - 20, 'lâché au-dessus du paysage, il y descend');
     // On descend lire : il ne reste pas là-haut.
     await page.evaluate(() => scrollTo(0, 500));
     await page.waitForTimeout(1200);
-    attendu((await page.evaluate(() => scrollY)) < 140 || !(await dedans()), 'on descend dans la page : il quitte le paysage');
+    attendu((await page.evaluate(() => scrollY)) < 140 || (await renard())?.y > 300, 'on descend dans la page : il quitte le paysage');
   }
 
   // Le nom du lieu mène toujours à la voie.
