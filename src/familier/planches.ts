@@ -35,7 +35,7 @@ export const PLANCHES = {
   oonami: { l: 260, h: 240, cols: 5, n: 14, ox: 78, oy: 222 },
   fuji: { l: 230, h: 96, cols: 1, n: 1, ox: 115, oy: 95 },
   /** L'anneau de feu, en boucle. */
-  karin: { l: 200, h: 200, cols: 4, n: 16, ox: 100, oy: 100 },
+  karin: { l: 152, h: 152, cols: 4, n: 16, ox: 76, oy: 76 },
   colonne: { l: 150, h: 250, cols: 8, n: 16, ox: 75, oy: 246 },
   /** L'air et le feu, calculés : une bouffée, une explosion, une tornade (12 derrière, 12 devant), un souffle, une comète. */
   fumee: { l: 130, h: 130, cols: 6, n: 12, ox: 65, oy: 74 },

@@ -6,7 +6,7 @@ import { neufs, retirerNeufs, RARETES } from '../gacha/tirage';
 import { etapeDe, bilanForce, rangDe } from '../rang';
 import { aller } from '../route';
 import type { Donnees } from '../stockage';
-import { Decor, DecorDevant } from './decor';
+import { Decor, DecorDevant, rapprocherDecors } from './decor';
 import { etapeForcee, formeVue } from './formes';
 import { changerChoix, choix, decorDe, estDebloque, particuleDe, PELAGES, stats, tenueDe, type Choix } from './garde-robe';
 import {
@@ -99,6 +99,12 @@ function Feuille({ donnees, depart }: { donnees: Donnees; depart: string }) {
     if (b) barre.current!.scrollTo({ left: b.offsetLeft - barre.current!.clientWidth / 2 + b.offsetWidth / 2, behavior: 'smooth' });
   }, [rayon]);
 
+  const possedes = useMemo(() => new Map(RAYONS.map((r) => [r.id, r.liste.filter((o) => estDebloque(o, s))])), [s]);
+  // Au rayon des décors, les siens se rapprochent : il n'y aura rien à attendre.
+  useEffect(() => {
+    if (rayon === 'd') void rapprocherDecors((possedes.get('d') ?? []).map((o) => o.id));
+  }, [rayon]);
+
   const poser = (n: Choix, saute = true) => {
     setAvant((xs) => [...xs.slice(-19), c]);
     changerChoix(n);
@@ -119,7 +125,6 @@ function Feuille({ donnees, depart }: { donnees: Donnees; depart: string }) {
     setC(p);
     setAvant(avant.slice(0, -1));
   };
-  const possedes = useMemo(() => new Map(RAYONS.map((r) => [r.id, r.liste.filter((o) => estDebloque(o, s))])), [s]);
   const actuel = RAYONS.find((r) => r.id === rayon);
   const decor = decorDe(c.decor).id;
   const p = PELAGES.find((x) => x.id === c.pelage) ?? PELAGES[0];

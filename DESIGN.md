@@ -517,13 +517,15 @@ Avis d'Arsène, une fois tous ses tirages finis : la voix est « franchement tr�
 
 - **Décors 景 (23)** : scènes modelées et éclairées dans Blender, rendues en trois plans (`public/decors`, `src/familier/decor.tsx`) qui glissent l'un sur l'autre au doigt et à l'inclinaison du téléphone, avec une couche vivante par-dessus (`decor-vie.ts` : pluie, pétales, bulles, feux d'artifice, lumières). Son ombre se pose au sol.
 - **Planches** (`public/planches`, `planches.ts`) : tout ce qui a un corps est sculpté puis rendu image par image (dragon, phénix, dieu du tonnerre, cent démons, cerisier, lune) ; la grande vague, le Fuji, la fumée, la tornade, le feu et l'horloge sont calculés. Le code ne garde que la mise en scène, la lumière (`lueur`, `eclat`, `voile`, sans bord) et l'air.
-- **Auras** : 龍神 ne tourne plus devant son visage, il veille au-dessus de lui ; 火輪 est un anneau d'or en feu.
+- **Auras** : 龍神 ne tourne plus devant son visage, il veille au-dessus de lui ; 火輪 est un anneau d'or, petit, cerné en pixels, dont les flammes montent.
 - **Silhouettes 極** (`silhouettes-kiwami.ts`) : からくり, 麒麟 et 龍の子 refaits ; 鬼, 海龍 et 氷狼 poussés. Ailes d'ange plume par plume, nuage 筋斗雲 en bouillons.
 - **Bruitages 音** (`public/bruits`, `bruits.ts`) : quarante sons enregistrés une fois (ElevenLabs), une **partition** par technique (instant, son, force, hauteur). Aucun crédit pendant le jeu ; hors ligne ou avant chargement, les anciens sons calculés prennent la place.
 - **Gardés tels quels** : pelages, voix, accessoires de haut niveau, leçons.
 - **Refaire ou ajouter** : l'atelier est dans `scripts/decors` (voir son LISEZMOI). Un décor : sa scène, son rendu, `webp.py`, sa vie. Une planche : sa taille dans `PLANCHES`, son usage dans `PLANCHES_DE`.
+- **Le dosage** (avis d'Arsène, 28/12 au soir) : « l'entre-deux », volumes éclairés mais en pixels cernés, comme le renard. La première 火輪, feu 3D réaliste et trop grand, est l'exemple à ne pas refaire. Alterner 2D et 3D lui plaît.
+- **Au lancement** : il n'utilise Keiko que sur son téléphone. Un décor ne s'affiche qu'entier : toutes ses couches sont chargées et décodées (`preparerDecor`), l'ancien reste jusque-là, puis un seul fondu. Au rayon 景, ses autres décors sont rapprochés d'avance.
 
-## 37. On entre dans le village (28/12, nuit)
+## 38. On entre dans le village (28/12, nuit)
 
 Idée d'Arsène, après la section 36 : Anki et la Saga dans le village plutôt que posées sur la page, et « Commencer » qui fait entrer dedans. Il n'utilise Keiko que sur son téléphone.
 

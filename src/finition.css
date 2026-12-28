@@ -847,9 +847,9 @@ html.secousse body { animation: secousse 0.4s ease both; }
 
 /* ——— 狐の間 v3 : tenue par places, traînées, décors, 絆 et 芸 ——— */
 .scene-decor { -webkit-mask-image: linear-gradient(#000 86%, transparent); mask-image: linear-gradient(#000 86%, transparent); }
-.decor-couche { animation: fondu 0.35s ease both; }
+.decor-couche { will-change: transform; }
+.entre { animation: fondu 0.42s ease both; }
 .decor-ombre { position: absolute; width: 150px; height: 26px; margin: -13px 0 0 -75px; border-radius: 50%; background: radial-gradient(closest-side, rgba(8, 5, 12, 0.5), rgba(8, 5, 12, 0.22) 60%, transparent); }
-.decor.pret .decor-mini { visibility: hidden; }
 .scene.avec-decor { padding-top: 72px; }
 .scene.avec-decor .scene-fond { opacity: 0.35; }
 .scene.avec-decor .scene-fond::after { display: none; }
