@@ -1,17 +1,22 @@
 // Ce qui se passe entre la capsule et l'objet quand il est rare. 特上 : une colonne de lumière et son
-// ombre dedans. 極 : le noir, le kanji au pinceau, ses yeux en gros plan, puis l'ombre de ce qui vient.
+// ombre dedans. 極 : le noir, le kanji au pinceau, ses yeux en gros plan, l'ombre de ce qui vient sur un
+// fond propre à son genre, et son nom frappé caractère par caractère pendant que l'annonceur le crie.
 
 import { Corps } from '../familier/corps';
 import { dessinerRenard, toileFine } from '../familier/dessin';
 import { glyphe } from '../familier/effets';
 import { pelageDe, tenueDe, type Choix } from '../familier/garde-robe';
 import { melange } from '../familier/rendu';
+import { DECOR_L, peindreDecor } from '../familier/decor';
+import { eclair, FEU, flammeche } from '../familier/pinceaux';
 import { sonGacha } from '../sons';
 import type { Vue } from './plein';
-import { RARETES } from './tirage';
+import { RARETES, type Lot } from './tirage';
 
 const { sin, cos, PI, floor, max, min, sqrt, pow, abs } = Math;
-export const DUREE_SOMMET = { 3: 1500, 4: 3500 } as const;
+export const DUREE_SOMMET = { 3: 1500, 4: 5100 } as const;
+/** Quand le nom d'un 極 se frappe et se crie. */
+export const NOM_KIWAMI = 3260;
 
 type Ctx = CanvasRenderingContext2D;
 const px = (c: Ctx, x: number, y: number, w: number, h: number, col: string, a = 1) => {
@@ -62,8 +67,103 @@ const rayons = (g: Ctx, cx: number, cy: number, l: number, H: number, n: number,
   g.globalAlpha = 1;
 };
 
+/** Derrière l'ombre, l'air du lot : la foudre d'une technique, les flammes d'une forme, les rubans d'un pelage… */
+function fond(g: Ctx, l: Lot, apres: Choix, cx: number, cy: number, L: number, H: number, w: number) {
+  const sol = cy + 70;
+  if (l.genre === 'd') {
+    // Le décor lui-même, sur toute la largeur, qui monte du sol.
+    const e = max(2, Math.ceil(L / DECOR_L) + 1);
+    g.save();
+    g.beginPath();
+    g.rect(0, sol - 36 * e - 2, L, 57 * e);
+    g.clip();
+    peindreDecor(g, l.id, floor(cx - (DECOR_L * e) / 2), floor(sol - 36 * e + (1 - monte(w, 0, 420)) * 60), e, w + 2000);
+    px(g, 0, floor(sol - 36 * e + (1 - monte(w, 0, 420)) * 60), L, 2, '#ffd24a');
+    g.restore();
+    return;
+  }
+  if (l.genre === 'w') {
+    for (let i = 0; i < 5; i++) {
+      const v = (w / 430 + h(i)) % 1;
+      const n = floor(w / 430 + h(i));
+      if (v < 0.5)
+        eclair(g, cx + (h(n, i) - 0.5) * L, -4, cx + (h(n, i + 9) - 0.5) * L * 1.1, sol + 10, (n + i) % 11, '#ffd24a', '#ffffff', 1 - v * 2);
+    }
+  } else if (l.genre === 's') {
+    // Un mur de flammes, et trois coups de griffes en travers.
+    for (let i = 0; i < 70; i++) {
+      const v = (h(i) + w / 1000) % 1;
+      flammeche(g, h(i, 1) * L, sol + 20 - v * 120, 15 * (1 - v), v, FEU, (1 - v) * 0.9);
+    }
+    for (let i = 0; i < 3; i++) {
+      const v = monte(w, 60 + i * 60, 220 + i * 60);
+      const a = 1 - monte(w, 500, 1300) * 0.7;
+      for (let j = 0; j < 90 * v; j++) {
+        const u = j / 90;
+        const e = sin(u * PI) * 7 + 1;
+        px(g, cx + 70 - u * 130 + i * 26 - 26, cy - 100 + u * 150 + i * 5, e, 2, i === 1 ? '#ffffff' : '#ffe9b0', a);
+      }
+    }
+  } else if (l.genre === 'p') {
+    // Des rubans aux couleurs du pelage.
+    const { c } = pelageDe(apres.pelage);
+    const cs = [...new Set([c.B, c.O, c.M, c.W, c.D])];
+    for (let j = 0; j < 7; j++)
+      for (let x = 0; x < L; x += 2) {
+        const y = cy - 90 + j * 27 + sin(x / 27 + w / 260 + j * 1.3) * 13;
+        px(g, x, y, 2, 8 + sin(x / 19 - w / 300 + j) * 4, cs[j % cs.length], 0.85);
+        px(g, x, y, 2, 1, '#ffffff', 0.7);
+      }
+  } else if (l.genre === 't') {
+    for (let i = 0; i < 70; i++) {
+      const v = (h(i) + w / 1500) % 1;
+      const [x, y] = [h(i, 1) * (L + 120) - v * 110, v * (H + 40) - 20];
+      for (let j = 0; j < 8; j++) px(g, x + j * 2, y - j * 2.2, 3 - j * 0.3, 3 - j * 0.3, i % 3 ? '#ffe27a' : '#ffffff', 1 - j / 8);
+    }
+  } else
+    // Un objet, une aura : des anneaux d'or qui se referment sur lui.
+    for (let i = 0; i < 5; i++) {
+      const v = (w / 1100 + i / 5) % 1;
+      const R = 125 * (1 - v) + 22;
+      for (let j = 0; j < 120; j++) {
+        const a = (j / 120) * PI * 2 + w / 900 + i;
+        if (j % 10 < 7) px(g, cx + cos(a) * R, cy + sin(a) * R, 2, 2, i % 2 ? '#ffffff' : '#ffe27a', sin(v * PI));
+      }
+    }
+}
+
+/** Le nom, en grand : chaque caractère tombe et s'écrase. `w` : depuis le premier. */
+function enseigne(g: Ctx, texte: string, L: number, y: number, w: number) {
+  const cs = [...texte];
+  const pas = min(52, (L - 14) / cs.length);
+  const haut = pas + 16;
+  const o = monte(w, 0, 160);
+  // La bande d'encre qui le porte, aux bords déchirés.
+  for (let i = 0; i < haut; i++) {
+    const b = (i < 3 || i > haut - 4 ? 0.12 : 0.02) + h(i, 5) * 0.05;
+    px(g, L * b * 0.6, y - haut / 2 + i, L * o * (1 - b * 1.2), 1, '#12040a', 0.9);
+  }
+  px(g, 0, y - haut / 2 - 3, L * o, 1, '#ffd24a');
+  px(g, L * (1 - o), y + haut / 2 + 2, L * o, 1, '#ffd24a');
+  cs.forEach((ch, i) => {
+    const t = w - 60 - i * 85;
+    if (t < 0) return;
+    const u = monte(t, 0, 130);
+    const e = ((pas - 3) / 32) * (1 + (1 - u) * 1.9);
+    const x = L / 2 + (i - (cs.length - 1) / 2) * pas;
+    pinceau(g, ch, 32, x + 1.5, y + 2, e, '#b01c22', 1, u);
+    pinceau(g, ch, 32, x, y, e, melange('#fff3c8', '#ffffff', 1 - monte(t, 130, 420)), 1, u);
+    if (t > 110 && t < 520)
+      for (let j = 0; j < 9; j++) {
+        const v = (t - 110) / 410;
+        const a = h(j, i) * PI * 2;
+        px(g, x + cos(a) * pas * (0.4 + v * 0.7), y + sin(a) * pas * (0.4 + v * 0.7), 2, 2, j % 2 ? '#ffd24a' : '#ffffff', 1 - v);
+      }
+  });
+}
+
 /** `avant` : comme il est ; `apres` : comme il sera. */
-export function sommet(r: 3 | 4, avant: Choix, apres: Choix, etape: number): (v: Vue) => void {
+export function sommet(r: 3 | 4, avant: Choix, apres: Choix, etape: number, lot: Lot): (v: Vue) => void {
   const { couleur, clair } = RARETES[r];
   const corps = new Corps();
   const yeux = new Corps();
@@ -71,6 +171,7 @@ export function sommet(r: 3 | 4, avant: Choix, apres: Choix, etape: number): (v:
   const loupe = toileFine(gros, 132, 124);
   const tableau = (c: Choix) => ({ pelage: pelageDe(c.pelage), tenue: tenueDe(c), soir: true, fin: true });
   let coup = false;
+  let frappe = false;
   const ombreDe = (g: Ctx, x: number, y: number, k: number, dt: number, contre: string) => {
     corps.avancer(
       dt,
@@ -132,7 +233,9 @@ export function sommet(r: 3 | 4, avant: Choix, apres: Choix, etape: number): (v:
     if (!coup) (sonGacha('kiwami'), (coup = true));
     const [cx, cy] = [l / 2, H * 0.45];
     const tremble = (a: number) => max(0, 1 - (t - a) / 240) * (t >= a ? 1 : 0);
-    const q = tremble(0) + tremble(400) + tremble(800) + tremble(2350);
+    const nom = [...lot.ja].slice(0, 6).reduce((n, _, i) => n + tremble(NOM_KIWAMI + 170 + i * 85) * 0.7, 0);
+    if (t >= NOM_KIWAMI && !frappe) (sonGacha('bond', 4), (frappe = true));
+    const q = tremble(0) + tremble(400) + tremble(800) + tremble(2350) + nom;
     if (q > 0) g.translate(floor(sin(t / 9) * q * 4), floor(cos(t / 11) * q * 4));
     px(g, -6, -6, l + 12, H + 12, '#0a0208');
     if (t < 2350) {
@@ -206,6 +309,7 @@ export function sommet(r: 3 | 4, avant: Choix, apres: Choix, etape: number): (v:
       px(g, -6, -6, l + 12, H + 12, melange(couleur, '#3a0610', 0.4));
       rayons(g, cx, cy, l, H, 18, w / 1300, '#ffd24a', 0.55);
       rayons(g, cx, cy, l, H, 9, -w / 1700, '#fff3c0', 0.4);
+      fond(g, lot, apres, cx, cy, l, H, w);
       for (let i = 0; i < 5; i++) {
         g.globalAlpha = 0.2;
         g.fillStyle = '#fffbe0';
@@ -221,7 +325,8 @@ export function sommet(r: 3 | 4, avant: Choix, apres: Choix, etape: number): (v:
         const x = h(i, 1) * l + sin(w / 160 + i) * 6;
         px(g, x, H - v * H, 2 + (i % 2), 2 + (i % 2), ['#ffd24a', '#ffffff', clair][i % 3], abs(sin(v * PI)));
       }
+      if (t > NOM_KIWAMI) enseigne(g, lot.ja, l, max(H * 0.14, cy - 118), t - NOM_KIWAMI);
     }
-    px(g, -6, -6, l + 12, H + 12, '#ffffff', max(1 - t / 110, 0.9 * tremble(2350), monte(t, 3200, 3480)));
+    px(g, -6, -6, l + 12, H + 12, '#ffffff', max(1 - t / 110, 0.9 * tremble(2350), monte(t, 4840, 5080)));
   };
 }

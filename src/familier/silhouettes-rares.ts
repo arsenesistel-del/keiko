@@ -680,4 +680,283 @@ export const SILHOUETTES_RARES: Record<string, Silhouette> = {
       }
     },
   }),
+  's:oni': forme({
+    oreille: { genre: 'pointe', H: 7.4, L: 4, y: 3, z: 7, ecart: 0.9 },
+    queue: { long: 0.94, gros: 1, enroule: 0.9, profil: pleine, peau: (u, m) => (floor(u * 14) % 4 === 0 ? m.encre : -1) },
+    crane: [1.04, 1, 1.06],
+    joues: 1.12,
+    touffes: false,
+    meche: false,
+    museau: [0.98, 1.2, 1.22],
+    tronc: 1.24,
+    pattes: 1.3,
+    // Les peintures de guerre, qui descendent des yeux.
+    masque: (x, y, z) => (x > 2 && abs(abs(z) - 5.4 - (0.5 - y) * 0.16) < 0.75 && y < 1 && y > -5.4 ? matiere('#c8281e') : -1),
+    // Le pagne en peau de tigre.
+    robe: (x, y, z, _m, tete) => {
+      if (tete || y === 0 || x > 12.5) return -1;
+      return sin(x * 1.7 + abs(z) * 0.5 + y * 0.9) > 0.45 ? matiere('#2a1a14') : matiere('#f0b02a');
+    },
+    plus: (g, c, os) => {
+      const k = os.k;
+      // La tignasse rouge, qui se dresse et bouge comme un feu.
+      const poil = ['#5a0e12', '#a81a1a', '#e03a24', '#ff7a4a'].map((h) => matiere(h));
+      for (let i = 0; i < 17; i++) {
+        const an = -1.9 + (i / 16) * 3.8;
+        const L = 7.4 + (i % 3) * 2.2;
+        g.p = 12 + (i % 3);
+        const o = sin(c.s / 240 + i * 1.7) * 0.9;
+        g.tube(
+          [
+            vers(os.tete, -2, 1 + cos(an) * 6.4, sin(an) * 7),
+            vers(os.tete, -5, 1.6 + cos(an) * (6.4 + L * 0.55), sin(an) * (7 + L * 0.4)),
+            vers(os.tete, -7.6 + o, 2.6 + cos(an) * (6.4 + L), sin(an) * (7 + L * 0.72)),
+          ],
+          (u) => (2.7 - u * 2.4) * k,
+          (u) => poil[min(3, floor(u * 3.4) + (i % 2))],
+          0.8,
+        );
+      }
+      // Deux cornes annelées, et les crocs du bas.
+      const [corneA, corneB] = [matiere('#fff0c0', '#c8963a'), matiere('#e0b050', '#9a6a20')];
+      deuxCotes((s) => {
+        g.p = 17;
+        corne(
+          g,
+          os,
+          [
+            [3.6, 6.6, s * 3.4],
+            [4.8, 11, s * 6],
+            [3.4, 16.4, s * 6.2],
+            [1.4, 19.6, s * 4.4],
+          ],
+          2.5,
+          (u) => (floor(u * 13) % 3 === 0 && u < 0.7 ? corneB : corneA),
+        );
+        g.p = 18;
+        g.tube([vers(os.tete, 9, -5, s * 2.7), vers(os.tete, 10.2, -1.6, s * 3.5)], (u) => (1.1 - u * 0.9) * k, matiere('#ffffff'), 0.6);
+      });
+      // Les perles noires autour du cou.
+      for (let i = 0; i < 12; i++) {
+        const an = (i / 12) * 2 * PI;
+        g.p = 14 + (i % 2);
+        g.boule(vers(os.poitrail, 1, 2 + cos(an) * 7, sin(an) * 7.6), (i % 3 ? 1.6 : 2.1) * k, i % 3 ? matiere('#3a2430') : matiere('#f0c040'));
+      }
+      for (const q of os.pattes) {
+        g.p = 14;
+        g.boule(q.genou, 2.5 * k, matiere('#f0c040'));
+      }
+    },
+  }),
+  's:kairyuu': forme({
+    lisse: true,
+    oreille: { genre: 'aucune', H: 0, L: 0 },
+    queue: {
+      long: 1.5,
+      gros: 0.86,
+      enroule: 0.8,
+      profil: (u) => 1.25 - u * 0.95,
+      peau: (u, m) => (floor(u * 24) % 3 === 0 ? m.D : -1),
+    },
+    crane: [1, 0.98, 0.94],
+    joues: 0.94,
+    touffes: false,
+    meche: false,
+    museau: [1.04, 1.02, 1.06],
+    tronc: 1.02,
+    pattes: 0.98,
+    // Les écailles en éventail, le ventre clair à anneaux.
+    robe: (x, y, z, m, tete) => {
+      if (tete || y === 0) return -1;
+      if (y < -3.6) return mod(x, 2.4) < 0.6 ? m.M : m.W;
+      const r = floor((y + 9) / 2.2);
+      const u = mod(x + (r % 2) * 1.7, 3.4) - 1.7;
+      const v = mod(y + 9, 2.2);
+      return hypot(u / 1.7, v / 2.2) > 0.94 && abs(z) < 9 ? m.D : -1;
+    },
+    plus: (g, c, os) => {
+      const k = os.k;
+      const [bord, voile, arete] = [lueur('#7af0f0'), lueur('#2ab0c8'), matiere('#0e5a80', '#083a5a')];
+      const [perle, blanc] = [lueur('#d8fbff'), lueur('#ffffff')];
+      const eventail = (pts: { a: V3; b: V3 }[], r: number) => {
+        // La membrane d'abord, puis ses arêtes, puis la lumière au bord.
+        for (let i = 0; i < pts.length - 1; i++)
+          for (let j = 0; j <= 7; j++) {
+            const w = j / 7;
+            const m = (o: V3, q: V3): V3 => [o[0] + (q[0] - o[0]) * w, o[1] + (q[1] - o[1]) * w, o[2] + (q[2] - o[2]) * w];
+            g.tube(
+              [m(pts[i].a, pts[i + 1].a), m(pts[i].b, pts[i + 1].b)],
+              () => 0.62 * k,
+              (u) => (u > 0.86 ? bord : voile),
+              0.6,
+            );
+          }
+        g.p++;
+        for (const q of pts)
+          g.tube(
+            [q.a, q.b],
+            (u) => (r - u * r * 0.6) * k,
+            (u) => (u > 0.92 ? perle : arete),
+            0.7,
+          );
+      };
+      const bat = sin(c.s / 420) * 0.12;
+      // Les nageoires à la place des oreilles.
+      deuxCotes((s) => {
+        g.p = 14;
+        eventail(
+          [0, 1, 2, 3].map((i) => {
+            const an = 1.5 - i * 0.55 + bat;
+            const L = 11.5 - i * 1.6;
+            return {
+              a: vers(os.tete, -1.6 - i * 0.5, 5 - i * 2, s * 6.4),
+              b: vers(os.tete, -4 - i * 0.8, 5 - i * 2 + sin(an) * L, s * (6.4 + cos(an - 0.5) * L * 0.8)),
+            };
+          }),
+          0.9,
+        );
+      });
+      // La grande voile du dos.
+      g.p = 13;
+      eventail(
+        Array.from({ length: 8 }, (_, i) => {
+          const p = os.local[i + 1];
+          const H = 5 + sin((i / 7) * PI) * 6.5;
+          return {
+            a: vers(os.tronc, p[0], p[1] + 4.6, 0),
+            b: vers(os.tronc, p[0] - 3.4 + sin(c.s / 360 - i * 0.6) * 0.8, p[1] + 4.6 + H, sin(c.s / 420 + i * 0.5) * 1.2),
+          };
+        }),
+        0.9,
+      );
+      // La queue finit en nageoire de poisson.
+      c.queues.forEach((q, i) => {
+        const [o, a]: V3[] = [
+          [q.p[21], q.p[22], q.p[23]],
+          [q.p[18], q.p[19], q.p[20]],
+        ];
+        const n = hypot(o[0] - a[0], o[1] - a[1]) || 1;
+        const [ux, uy] = [(o[0] - a[0]) / n, (o[1] - a[1]) / n];
+        g.p = 20 + i * 2;
+        eventail(
+          [-2, -1, 0, 1, 2].map((j) => {
+            const L = (6.6 + abs(j) * 2.4) * k;
+            const w = j * 0.42 + bat;
+            return { a: o, b: [o[0] + (ux * cos(w) - uy * sin(w)) * L, o[1] + (ux * sin(w) + uy * cos(w)) * L, o[2] + 1] as V3 };
+          }),
+          0.8,
+        );
+      });
+      // Deux longs barbillons, la perle au front, et des bulles.
+      deuxCotes((s) => {
+        g.p = 17;
+        const pts: V3[] = [vers(os.tete, 7, -6, s * 4)];
+        for (let i = 1; i <= 6; i++) pts.push(vers(os.tete, 7 - i * 1.7, -6.4 - i * 1.3 + sin(c.s / 280 - i + s) * 1.2, s * (4 + i * 0.7)));
+        g.tube(pts, (u) => 0.75 - u * 0.4, bord, 0.7);
+      });
+      g.p = 18;
+      g.boule(vers(os.tete, 6.4, 6, 0), (1.9 + sin(c.s / 300) * 0.15) * k, bord);
+      g.boule(vers(os.tete, 7.2, 6.4, 0), 1 * k, blanc);
+      for (let i = 0; i < 7; i++) {
+        const v = mod(c.s / 2600 + i / 7, 1);
+        const p = os.echine[1 + (i % 4)];
+        g.p = 19;
+        g.boule(
+          [p[0] + (i % 2 ? 9 : -9) * k + sin(v * 9 + i) * 2 * k, p[1] + (v * 26 - 6) * k, p[2] + 6],
+          (0.7 + (i % 3) * 0.4) * sin(v * PI) * k,
+          i % 2 ? perle : bord,
+        );
+      }
+    },
+  }),
+  's:hyourou': forme({
+    oreille: { genre: 'pointe', H: 11.6, L: 4.2, y: 5, z: 5, bout: true },
+    queue: { long: 1.16, gros: 1.12, enroule: 0.1, pointe: true },
+    crane: [0.98, 0.98, 0.98],
+    joues: 1.14,
+    museau: [1.08, 0.96, 0.9],
+    tronc: 1.14,
+    pattes: 1.16,
+    masque: (x, y, z) => (x > 3 && abs(z) < 1.1 - (7 - y) * 0.06 && y > 2.4 ? lueur('#a8f0ff') : -1),
+    plus: (g, c, os) => {
+      const k = os.k;
+      const [glace, clair, ombre, coeur] = [
+        matiere('#8ad8f8', '#3a86c8'),
+        matiere('#e0f8ff', '#8ac8f0'),
+        matiere('#4a9ad8', '#2a5a9a'),
+        lueur('#ffffff'),
+      ];
+      const luit = lueur('#a8f0ff');
+      /** Un cristal : une arête claire, un flanc sombre, une pointe qui luit. */
+      const cristal = (a: V3, b: V3, r: number, i: number) => {
+        g.tube(
+          [a, b],
+          (u) => (u < 0.62 ? r * (0.8 + u * 0.32) : r * (1 - (u - 0.62) / 0.38) + 0.1) * k,
+          (u) => (u > 0.86 ? coeur : i % 3 === 0 ? ombre : glace),
+          0.55,
+        );
+        const m = (q: V3): V3 => [q[0] - 0.35 * r * k, q[1] + 0.2 * k, q[2] + 0.7 * r * k];
+        g.tube([m(a), m(b)], (u) => max(0.1, r * 0.42 * (1 - u)) * k, clair, 0.5);
+      };
+      // La crinière de glace : des éclats en couronne autour du cou, puis tout le long du dos.
+      for (let i = 0; i < 15; i++) {
+        const an = -2.2 + (i / 14) * 4.4;
+        const L = 7 + (i % 2) * 3.6 + (i % 5) * 0.5;
+        g.p = 12 + (i % 4);
+        cristal(vers(os.tete, -4, cos(an) * 6.4, sin(an) * 7), vers(os.tete, -7.4, cos(an) * (6.4 + L), sin(an) * (7 + L * 0.8)), 1.7, i);
+      }
+      for (let i = 0; i < 8; i++) {
+        const p = os.local[i];
+        const L = 6 + sin((i / 7) * PI) * 6 + (i % 2) * 2.4;
+        g.p = 16 + (i % 2);
+        cristal(vers(os.tronc, p[0], p[1] + 4, (i % 2 ? 1 : -1) * 1.4), vers(os.tronc, p[0] - 3.6, p[1] + 4 + L, (i % 2 ? 1 : -1) * 3), 1.8, i);
+      }
+      // Trois éclats au bout de la queue, des bracelets de givre.
+      c.queues.forEach((q, i) => {
+        const o: V3 = [q.p[18], q.p[19], q.p[20]];
+        for (let j = -1; j <= 1; j++) {
+          g.p = 20 + i;
+          cristal(o, [o[0] + (j * 5 - 2) * k, o[1] + (8 - abs(j) * 2.4) * k, o[2] + 2 * k], 1.5, j + 1);
+        }
+      });
+      for (const q of os.pattes)
+        for (let j = 0; j < 4; j++) {
+          g.p = 14;
+          const an = (j / 4) * 2 * PI;
+          const o = q.genou;
+          cristal(o, [o[0] + cos(an) * 3.4 * k, o[1] + 2.6 * k, o[2] + sin(an) * 3.4 * k], 0.9, j);
+        }
+      // Son souffle gèle ; trois flocons tournent autour de lui.
+      const v = mod(c.s, 3000) / 1500;
+      if (v < 1)
+        for (let i = 0; i < 6; i++) {
+          g.p = 18;
+          g.boule(
+            vers(os.tete, 8 + v * 9 + i * 0.8, -10 - v * 3 + sin(i * 2.4) * 2 * v, cos(i * 2.4) * 2 * v),
+            (1.5 - v) * (1 - i * 0.08) * k * 0.8,
+            i % 2 ? luit : coeur,
+          );
+        }
+      for (let i = 0; i < 5; i++) {
+        const an = c.s / 1300 + (i / 5) * 2 * PI;
+        const p = vers(os.tronc, os.local[4][0] + cos(an) * 19, 6 + sin(an * 2 + i) * 6, sin(an) * 17);
+        g.p = 19;
+        for (const [a, b] of [
+          [1.6, 0],
+          [0, 1.6],
+          [1.1, 1.1],
+          [1.1, -1.1],
+        ])
+          g.tube(
+            [
+              [p[0] - a * k, p[1] - b * k, p[2]],
+              [p[0] + a * k, p[1] + b * k, p[2]],
+            ],
+            () => 0.34 * k,
+            i % 2 ? luit : coeur,
+            0.5,
+          );
+      }
+    },
+  }),
 };

@@ -485,3 +485,15 @@ Demande d'Arsène : pousser les modèles, les animations et le concept « beauco
 - **Ajouter une histoire** : une entrée dans `HISTOIRES`, toujours à la fin ; ses empêchements dans `FREINS`. **Une découverte** : une ligne dans `DECOUVERTES`.
 - Un monde gardé par une vieille leçon peut manquer de champs : `copie()` les complète.
 - Vérif : `npm run check:jardin` joue une histoire entière, une découverte et un essai raté.
+
+## 35. 声 L'annonceur, et dix 極 de plus (28/12, nuit)
+
+Arsène, « ultra fan » du gacha, voulait remplacer la voix robotique par une voix grave japonaise de son abonnement ElevenLabs, dans l'esprit des annonceurs de jeux de combat, et de nouveaux gros lots.
+
+- **Les enregistrements** (`public/voix`, moins de 3 Mo) : 16 annonces (`_shoukan`, `_kiwami`…) et le nom de chaque lot, générés une seule fois. Rien ne se génère pendant qu'on joue, donc ni attente ni crédits. Voix `2UGDsJpBJAiAlF0jQQ7x`, modèle `eleven_v4`, texte en `[very deep low voice] [epic announcer] … 。` (un « ！ » la fait monter dans l'aigu) ; ensuite hauteur ramenée vers 100 Hz, compression, basses, écho de salle plus long pour un 極.
+- **`src/gacha/annonceur.ts`** : `annoncer('kiwami')`, `nommer(lot)`, `prechauffer`, `taire`. Une réplique chasse la précédente. Il suit le réglage du son. Deux lots qui se lisent pareil partagent un fichier. Sans fichier, la voix du téléphone dit le nom. Six secondes après l'arrivée sur la machine, tout se range dans la réserve `annonceur` du service worker, pour le hors-ligne.
+- **Quand il parle** : 召喚, 十連召喚 ou いざ、参る à la manivelle ; 来るぞ, まさか ou 運命の扉 selon les lanternes ; 昇格 ; la rareté ; le nom ; またお前か pour un double ; les résultats ; もう一度だ pour « Encore dix » ; 降臨 pour un échange rare ; 奥義 et le nom quand on demande sa technique (jamais quand le renard la fait de lui-même).
+- **217 lots.** Six techniques 極 (`techniques-kiwami.ts` : 満開, 大波, 雷神, 時間停止, 火の鳥, 百鬼夜行), trois silhouettes (鬼, 海龍, 氷狼), un décor (竜宮城). Les pinceaux communs sont dans `pinceaux.ts`.
+- **Les anciens 極** : 昇龍 perce les nuages, 九尾 rassemble neuf feux avant l'explosion, 月影 tranche la lune.
+- **`sommet.ts`** : après l'ombre, un fond propre au genre du lot, puis son nom frappé caractère par caractère quand l'annonceur le crie (`NOM_KIWAMI`).
+- **Ajouter un lot** : en plus du dessin, son enregistrement dans `public/voix/<genre>-<id>.mp3` ; `annonceur.test.ts` le réclame.

@@ -153,6 +153,8 @@ await Promise.all(
     await cap('6-techniques');
     await page.locator('.gacha-lot.manque').last().click();
     await page.waitForSelector('.gacha-voile.fiche-lot');
+    // La capsule seule a pu lui apprendre une technique : on compare à ce qu'il savait.
+    const savait = await page.evaluate(() => JSON.parse(localStorage.getItem('keiko.familier') ?? '{}').technique ?? null);
     const bouton = page.locator('.fiche-lot .gacha-bouton').first();
     dit(await bouton.isEnabled(), `on peut échanger (${eclats} éclats)`);
     await bouton.click();
@@ -164,7 +166,7 @@ await Promise.all(
 
     // 技 : la technique échangée se porte, et il la fait sur l'accueil.
     dit(
-      (await page.evaluate(() => JSON.parse(localStorage.getItem('keiko.familier')).technique ?? null)) === null,
+      (await page.evaluate(() => JSON.parse(localStorage.getItem('keiko.familier') ?? '{}').technique ?? null)) === savait,
       'l’échange ne change rien à sa tenue',
     );
 

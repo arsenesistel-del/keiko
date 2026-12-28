@@ -14,6 +14,8 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { ouvrirPenderie } from './habits';
 import { aller } from '../route';
 import { etapeDe, rangDe } from '../rang';
+import { annoncer, nommer } from '../gacha/annonceur';
+import { lotDe } from '../gacha/tirage';
 import { dire as direTexte, sonRenard, sonTechnique } from '../sons';
 import { Corps, type Yeux } from './corps';
 import { copie, dessinerRenard, estLourd, toileFine, type Boite } from './dessin';
@@ -147,7 +149,7 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
   const [actif, setActif] = useState(compagnonActif);
   /** 技 : ce qu'il sait faire en ce moment, et comment le lui demander. */
   const [technique, setTechnique] = useState(() => choix().technique);
-  const demander = useRef<() => void>(() => {});
+  const demander = useRef<(criee?: boolean) => void>(() => {});
   /** Les deux gestes proposés à côté de lui quand on vient de le toucher : l'habiller, la machine. */
   const gestes = useRef<HTMLDivElement>(null);
   const vivant = useRef({ force, dort, ecran, nouveau, souffle, annonce });
@@ -299,7 +301,7 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
       prochaineTech: 40_000,
     };
     /** 技 : il la fait, là où il est. */
-    const faireTechnique = () => {
+    const faireTechnique = (criee = false) => {
       const id = choix().technique;
       if (immobile || !id || !TECHNIQUES[id] || s.tech || s.porte || s.vol || s.bond || s.mulot || s.etape === 0) return;
       s.file = [];
@@ -311,6 +313,9 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
       setReplique(null);
       s.prochaineTech = s.t + 50_000 + Math.random() * 60_000;
       s.tech = { id, debut: s.t };
+      // Demandée au bouton, elle s'annonce ; quand l'envie lui en prend tout seul, il la fait en silence.
+      const l = criee && lotDe(`w:${id}`);
+      if (l) (annoncer('ougi'), setTimeout(() => void nommer(l), 720));
     };
     demander.current = faireTechnique;
     /** Un instant de sa technique ; vrai tant qu'elle dure. */
@@ -2213,7 +2218,7 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
           <button
             tabIndex={-1}
             class="geste-technique"
-            onClick={() => (gestes.current?.classList.remove('la'), demander.current())}
+            onClick={() => (gestes.current?.classList.remove('la'), demander.current(true))}
             title="Sa technique"
           >
             <span lang="ja">技</span>
