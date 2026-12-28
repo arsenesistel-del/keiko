@@ -1171,17 +1171,81 @@ export const PARURES_GACHA: Record<string, Dessin> = {
     for (const i of [0, 22]) g.boule(pts[i], 1.7 * k, lueur('#fff6c8'));
   },
   tenshi(g, c, os) {
-    const [w, o, b] = [matiere('#ffffff', '#b8c4dc'), matiere('#dfe6f4', '#a8b4cc'), matiere('#b8c4dc')];
-    ailes(g, c, os, {
-      L: 27,
-      H: 19,
-      ouvre: 0.78,
-      bat: 0.22,
-      vit: 420,
-      haut: -2,
-      forme: (u) => [-2 + u * 3 - sin(u * PI) * 3, 16 * (1 - u * 0.5) + 2 - ((u * 9) % 1) * 2.6],
-      m: (u, v) => (v < 0.26 ? w : abs(v - 0.3) < 0.05 || abs(v - 0.62) < 0.045 ? b : (u * (v > 0.62 ? 9 : 12)) % 1 < 0.16 ? b : v > 0.62 ? w : o),
-    });
+    // De vraies plumes, sur trois rangs, chacune avec son ombre ; une lumière les parcourt.
+    const [w, o, b] = [matiere('#ffffff', '#a0b0dc'), matiere('#dfe8fa', '#8292c8'), matiere('#b4c4ea', '#6a7cb8')];
+    const [l, or] = [lueur('#ffffff'), lueur('#ffe9a0')];
+    const v = elan(c);
+    const bat = sin(c.s / (v ? 110 : 620)) * (v ? 0.42 : 0.1);
+    const e = os.local[6];
+    for (const s of [-1, 1]) {
+      // Dressées et ouvertes ; celle du fond, un peu en avant, dans l'ombre.
+      const base = enfant(os.tronc, [e[0] - 1 + (s < 0 ? 4 : 0), e[1] + 3.6, e[2] + s * 2.6], tangage(-os.tronc.m[3] * 0.4));
+      const P = (x: number, y: number, q: number): V3 => {
+        const t = bat + (s < 0 ? -0.12 : 0) + v * 0.35;
+        return vers(base, x * cos(t) - y * sin(t), y * cos(t) + x * sin(t), s * q * (4 + 9 * abs(bat)));
+      };
+      g.assombrit = s < 0 ? 1 : 0;
+      for (let rang = 0; rang < 3; rang++) {
+        const n = [13, 11, 8][rang];
+        for (let i = 0; i < n; i++) {
+          // k : 0 à l'épaule, 1 au bout de l'aile. L'os monte, puis les grandes plumes s'ouvrent en éventail.
+          const k = i / (n - 1);
+          const [ax, ay] = [-10 * k - 1.5 * sin(k * PI), 17 * k ** 0.8 - rang * -0.7];
+          const an = 3.75 - k ** 1.35 * 1.95 + sin(c.s / 520 - k * 2.4) * 0.05;
+          const L = (11 + 12 * sin(min(1, k * 1.15) * PI * 0.62)) * [1, 0.64, 0.36][rang];
+          const [dx, dy] = [cos(an) * L, sin(an) * L];
+          const passe = (((k * 0.7 + rang * 0.14 - c.s / 3000) % 1) + 1) % 1;
+          g.p = (s < 0 ? 9 : 16) + ((rang * 2 + (i % 2)) % 6);
+          g.tube(
+            [
+              P(ax, ay, 0.2 + k * 0.5),
+              P(ax + dx * 0.55 + dy * 0.07, ay + dy * 0.55 - dx * 0.07, 0.5 + k * 0.7 + rang * 0.1),
+              P(ax + dx, ay + dy, 0.7 + k + rang * 0.1),
+            ],
+            (u) => (0.7 + 1.35 * sin(min(1, 0.22 + u * 0.82) * PI * 0.92)) * os.k,
+            (u) =>
+              passe < 0.06 && abs(u - 0.3 - passe * 11) < 0.13
+                ? passe < 0.03
+                  ? l
+                  : or
+                : u < 0.2
+                  ? b
+                  : rang === 0 && u > 0.86
+                    ? b
+                    : (i + rang) % 2
+                      ? w
+                      : u < 0.5
+                        ? o
+                        : w,
+            0.6,
+          );
+        }
+      }
+      // Le duvet, le long de l'os.
+      for (let i = 0; i < 12; i++) {
+        const k = i / 11;
+        g.p = (s < 0 ? 9 : 16) + 6;
+        g.boule(P(-10 * k - 1.5 * sin(k * PI) + 0.4, 17 * k ** 0.8 + 2, 0.4 + k * 0.8), (2.5 - k * 0.9 + (i % 2) * 0.3) * os.k, i % 3 ? w : o);
+      }
+      g.assombrit = 0;
+    }
+    // Quelques plumes se détachent et tombent en se balançant.
+    for (let i = 0; i < 4; i++) {
+      const v = (c.s / 4200 + i / 4) % 1;
+      const p = os.echine[2 + i];
+      const [x, y] = [p[0] + ((i % 2 ? 15 : -15) + sin(v * 11 + i) * 4) * os.k, p[1] + (20 - v * 32) * os.k];
+      const a = cos(v * 11 + i) * 0.7;
+      g.p = 19;
+      g.tube(
+        [
+          [x - cos(a) * 2.4, y - sin(a) * 2, 10],
+          [x + cos(a) * 2.4, y + sin(a) * 2, 10],
+        ],
+        (u) => sin(v * PI) * (0.4 + sin(u * PI) * 0.8) * os.k,
+        i % 2 ? w : l,
+        0.6,
+      );
+    }
   },
   hououyoku(g, c, os) {
     const cs = ['#a8142a', '#e03a24', '#ff8a2a', '#ffd23e', '#fffbd0'].map((h) => lueur(h));
@@ -1259,23 +1323,60 @@ export const PARURES_GACHA: Record<string, Dessin> = {
     });
   },
   kintoun(g, c, os) {
-    const [a, b, d] = [matiere('#ffe07a', '#e0a040'), matiere('#fff2b0', '#f0c060'), matiere('#ffcf52', '#d89030')];
+    // Un vrai nuage : des dizaines de bouillons qui gonflent et roulent, de l'or en haut au rose dessous.
     if (!os.pattes.length) return;
-    // Un seul nuage sous les quatre pattes, avec sa queue qui s'effile derrière.
+    const tons = [matiere('#fff6c8', '#ffcf6a'), matiere('#ffe07a', '#e89a3a'), matiere('#ffbf4a', '#d8703a'), matiere('#f08a4a', '#a8486a')];
+    const [l, clair] = [lueur('#fffbe0'), lueur('#ffe48a')];
     const s = cote(c);
     const k = os.k;
     const xs = os.pattes.map((p) => p.bout[0]);
     const y = min(...os.pattes.map((p) => p.bout[1]));
     const [x0, x1] = [min(...xs), max(...xs)];
     const m = (x0 + x1) / 2;
-    const l = (x1 - x0) / 2 + 6 * k;
-    for (let i = 0; i < 13; i++) {
-      const u = (i / 12 - 0.5) * 2;
-      g.p = 12 + (i % 4);
-      const r = (3.4 - abs(u) * 1.1 + sin(i * 2.3 + c.s / 500) * 0.45) * k;
-      g.boule([m + u * l, y + 0.4 + sin(i * 1.9) * 0.9, 7 - abs(u) * 3 + (i % 2) * 3], r, [a, b, d][i % 3]);
+    const L = (x1 - x0) / 2 + 9 * k;
+    for (let i = 0; i < 46; i++) {
+      const u = sin(i * 12.9898) * 43758.5453;
+      const h = (n: number) => abs((u * n) % 1);
+      const a = h(1) * 2 - 1;
+      const z = h(3) * 2 - 1;
+      const bord = Math.sqrt(max(0, 1 - a * a));
+      const r = (2.3 + 3.3 * bord * (0.6 + h(7) * 0.4)) * (1 + 0.11 * sin(c.s / 420 + i * 2.1)) * k;
+      const bas = h(5) * 4.4 * bord;
+      const haut = y - bas * k + 0.4 - (z > 0.2 ? 1.4 * k : 0);
+      g.p = 12 + (i % 5);
+      g.boule(
+        [m + a * L + sin(c.s / 900 + i) * 0.7, haut, z * 9 * bord + 1],
+        r,
+        (_x, dy) => tons[max(0, min(3, floor(bas * 0.66 + (dy < -r * 0.35 ? 1.4 : dy > r * 0.55 ? -0.6 : 0.4))))],
+      );
     }
-    for (let i = 1; i <= 5; i++) g.boule([m - s * (l + i * 3.4 * k), y + 0.6 + sin(c.s / 260 + i) * 0.7, 5], (3 - i * 0.48) * k, i % 2 ? a : b);
+    // La volute de devant, comme sur les estampes.
+    g.p = 18;
+    g.tube(
+      Array.from({ length: 22 }, (_, i): V3 => {
+        const w = (i / 21) * 7.4;
+        const r = (4.6 - i * 0.18) * k;
+        return [m + s * (L - 2 * k) + s * cos(w) * r, y + 0.8 * k + sin(w) * r, 11];
+      }),
+      (u) => (1.7 - u * 0.9) * k,
+      (u) => (u > 0.7 ? l : tons[u < 0.35 ? 1 : 0]),
+      0.6,
+    );
+    // Sa traîne : des bouffées qui se détachent, et une poussière d'or.
+    for (let i = 0; i < 12; i++) {
+      const v = (c.s / 1500 + i / 12) % 1;
+      g.p = 11;
+      g.boule(
+        [m - s * (L - 3 * k + v * 24 * k), y - 0.6 * k + sin(c.s / 260 + i * 2) * 1.2 + v * 2.4 * k, 3 - v * 4],
+        (3.7 * (1 - v) ** 0.8 + 0.2) * k,
+        tons[min(3, floor(v * 3.4))],
+      );
+    }
+    for (let i = 0; i < 9; i++) {
+      const v = (c.s / 1300 + i * 0.618) % 1;
+      g.p = 19;
+      g.boule([m - s * (v * 34 - 12) * k, y + (sin(i * 4 + v * 5) * 5 - 1) * k, 12], sin(v * PI) * 0.8 * k, i % 2 ? l : clair);
+    }
   },
 
   // ——— Queue ———

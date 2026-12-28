@@ -31,7 +31,8 @@ import {
   type Tirage,
 } from '../gacha/tirage';
 import { bilanForce, etapeDe, rangDe } from '../rang';
-import { sonCap, sonGacha } from '../sons';
+import { sonCap } from '../sons';
+import { bruitGacha, preparerBruitsGacha } from '../familier/bruits';
 import { annoncer, mettreEnReserve, nommer, prechauffer } from '../gacha/annonceur';
 import type { Donnees } from '../stockage';
 
@@ -72,6 +73,7 @@ export function GachaEcran({
   useEffect(() => {
     const f = () => setC(choix());
     addEventListener('keiko-familier-choix', f);
+    preparerBruitsGacha();
     // L'annonceur se tient prêt, puis toutes ses répliques se rangent pour le hors-ligne.
     prechauffer([], ['shoukan', 'juuren', 'iza', 'mouichido', 'kuruzo', 'masaka', 'unmei']);
     const id = setTimeout(() => void mettreEnReserve(), 6000);
@@ -302,7 +304,7 @@ export function GachaEcran({
             if (!t) return;
             onTirages([t]);
             ajouterNeufs([t.lot]);
-            sonGacha('ouvre', t.r);
+            bruitGacha('ouvre', t.r);
             if (t.r >= 3) setTimeout(sonCap, 500);
             if (t.r >= 3) setTimeout(() => annoncer('kourin'), 700);
             else void nommer(fiche);

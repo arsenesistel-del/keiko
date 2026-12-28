@@ -145,8 +145,8 @@ export function sonMonde(quoi: 'grelot' | 'cloche' | 'pouf' | 'plouf' | 'flamme'
   else [220, 160, 120].forEach((f, i) => note(c, f, i * 0.03, 0.5, 0.03));
 }
 
-/** La machine à capsules : la manivelle, la capsule qui tombe, l'ouverture (plus riche si c'est rare). */
-export function sonGacha(quoi: 'cran' | 'tombe' | 'secoue' | 'monte' | 'ouvre' | 'course' | 'bond' | 'kiwami', rarete = 1) {
+/** La machine à capsules, en sons calculés (`muet` : la vibration seule, les vrais bruitages sonnent : familier/bruits.ts). */
+export function sonGacha(quoi: 'cran' | 'tombe' | 'secoue' | 'monte' | 'ouvre' | 'course' | 'bond' | 'kiwami', rarete = 1, muet = false) {
   const c = audio();
   if (quoi === 'cran') vibrer(8);
   else if (quoi === 'tombe') vibrer([20, 40, 12, 30, 8]);
@@ -156,7 +156,7 @@ export function sonGacha(quoi: 'cran' | 'tombe' | 'secoue' | 'monte' | 'ouvre' |
   else if (quoi === 'bond') vibrer(30);
   else if (quoi === 'kiwami') vibrer([60, 340, 60, 340, 180]);
   else vibrer(rarete >= 4 ? [40, 50, 40, 50, 160] : rarete === 3 ? [30, 40, 90] : 24);
-  if (!c) return;
+  if (!c || muet) return;
   if (quoi === 'cran') (note(c, 420, 0, 0.04, 0.05, 'square'), note(c, 260, 0.02, 0.05, 0.05, 'triangle'));
   else if (quoi === 'tombe')
     [300, 240, 330, 270, 300].forEach((f, i) => note(c, f, [0, 0.13, 0.22, 0.28, 0.32][i], 0.07, 0.09 - i * 0.015, 'triangle'));
@@ -189,7 +189,6 @@ export function sonGacha(quoi: 'cran' | 'tombe' | 'secoue' | 'monte' | 'ouvre' |
 /** Les coups d'une technique : un choc sourd, et la couleur de chacune. */
 export function sonTechnique(id: string) {
   const c = audio();
-  vibrer(id === 'kyodaika' ? [40, 30, 60] : 28);
   if (!c) return;
   if (id === 'rakurai') [90, 61, 140].forEach((f, i) => note(c, f, i * 0.03, 0.5, 0.12, 'sawtooth'));
   else if (id === 'iai') (note(c, 3200, 0, 0.5, 0.035, 'triangle'), note(c, 4800, 0.01, 0.7, 0.02, 'sine'));

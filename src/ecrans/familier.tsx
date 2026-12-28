@@ -36,7 +36,7 @@ import {
   sortiesActives,
 } from '../familier/formes';
 import { avec, estPorte, mettre, portee, RAYONS, rayonDe, type Habit, type Rayon } from '../familier/habits';
-import { Decor } from '../familier/decor';
+import { Decor, DecorDevant } from '../familier/decor';
 import { Vignette } from '../familier/vignette';
 import { estSoir, Vitrine } from '../familier/vitrine';
 import { Gei, Kizuna } from '../familier/lien';
@@ -186,7 +186,7 @@ export function FamilierEcran({ donnees }: { donnees: Donnees }) {
         class={`scene pelage-${v.pelage}${decorVu !== 'yoru' ? ' avec-decor' : ''}`}
         style={{ '--aura-1': pVu.aura[0], '--aura-2': pVu.aura[1] }}
       >
-        <Decor id={decorVu} echelle={6} class="scene-decor" />
+        <Decor id={decorVu} zoom={0.68} pied={252} class="scene-decor" />
         <button class="bouton-photo" onClick={() => setPhoto(true)} aria-label="Prendre une photo">
           <span lang="ja">写真</span>
         </button>
@@ -207,6 +207,7 @@ export function FamilierEcran({ donnees }: { donnees: Donnees }) {
           tours
           class="scene-renard"
         />
+        <DecorDevant id={decorVu} zoom={0.68} pied={252} class="scene-decor" />
         <div class="scene-texte">
           {apercu ? (
             <p class="apercu-bandeau">

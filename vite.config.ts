@@ -67,6 +67,18 @@ export default defineConfig({
             options: { cacheName: 'annonceur', expiration: { maxEntries: 600 }, cacheableResponse: { statuses: [200] } },
           },
           {
+            // 景 Les décors du renard (rendus 3D) : gardés dès qu'on les a vus une fois (src/familier/decor.tsx).
+            urlPattern: /\/(decors|planches)\/[\w-]+\.webp$/,
+            handler: 'CacheFirst',
+            options: { cacheName: 'decors', expiration: { maxEntries: 200 }, cacheableResponse: { statuses: [200] } },
+          },
+          {
+            // 音 Ses bruitages (src/familier/bruits.ts).
+            urlPattern: /\/bruits\/\w+\.mp3$/,
+            handler: 'CacheFirst',
+            options: { cacheName: 'bruits', expiration: { maxEntries: 120 }, cacheableResponse: { statuses: [200] } },
+          },
+          {
             // Le dictionnaire de kuromoji (12 Mo) : chargé une fois, puis gardé pour le hors-ligne.
             urlPattern: /\/dict\/[\w.]+\.dat\.gz$/,
             handler: 'CacheFirst',

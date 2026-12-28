@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Donnees } from '../stockage';
 import { bilanForce, etapeDe, rangDe } from '../rang';
 import { Corps } from './corps';
-import { DECOR_L, peindreDecor } from './decor';
+import { chargerDecor, peindreDecor } from './decor';
 import { dessinerRenard, toileFine } from './dessin';
 import { dessinerGrain, dessinerOmbre, grainDe } from './effets';
 import { FORMES, formeVue } from './formes';
@@ -33,8 +33,9 @@ export async function faireLaPhoto(donnees: Donnees): Promise<HTMLCanvasElement>
   ctx.fillRect(0, 0, COTE, COTE);
 
   // Le décor (ou la nuit du 狐の間), centré.
-  const x0 = Math.round((COTE - DECOR_L * E) / 2);
-  if (!peindreDecor(ctx, decorDe(c.decor).id, x0, HAUT, E)) {
+  const decor = decorDe(c.decor).id;
+  await chargerDecor(decor);
+  if (!peindreDecor(ctx, decor, COTE / 2, HAUT + 37.5 * E, 1.24)) {
     const g = ctx.createRadialGradient(COTE / 2, HAUT + 360, 20, COTE / 2, HAUT + 360, 520);
     g.addColorStop(0, pelage.aura[0]);
     g.addColorStop(1, '#140d0a');

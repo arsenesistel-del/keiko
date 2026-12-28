@@ -8,7 +8,8 @@ import { dessinerEmote, dessinerGrain, dessinerOmbre, glyphe, grainDe, vivreGrai
 import { particuleDe, pelageDe, tenueDe, type Choix } from '../familier/garde-robe';
 import { melange } from '../familier/rendu';
 import { FOULEE, type Mouvement } from '../familier/squelette';
-import { sonGacha, sonRenard } from '../sons';
+import { sonRenard } from '../sons';
+import { bruitGacha } from '../familier/bruits';
 import { capsule } from './capsule';
 import { RARETES, type Rarete } from './tirage';
 
@@ -309,7 +310,7 @@ export function Machine({ c, etape, soir, pilote }: { c: Choix; etape: number; s
       const n = floor(s.angle / (PI / 4));
       if (n === s.cran) return;
       s.cran = n;
-      sonGacha('cran');
+      bruitGacha('cran');
     };
     const tomber = (r: Rarete, k: number) => {
       s.tombees.push({
@@ -322,7 +323,7 @@ export function Machine({ c, etape, soir, pilote }: { c: Choix; etape: number; s
         repos: false,
         ne: s.t,
       });
-      sonGacha('tombe');
+      bruitGacha('tombe');
     };
 
     const dessiner = () => {
@@ -534,7 +535,7 @@ export function Machine({ c, etape, soir, pilote }: { c: Choix; etape: number; s
         new Promise((ok) => {
           s.tombees = [];
           if (immobile) {
-            sonGacha('tombe');
+            bruitGacha('tombe');
             s.tombees = rs.slice(0, 1).map((r) => ({ x: 104, y: SOL + 9, vx: 0, vy: 0, a: 0, r, repos: true, ne: 0 }));
             fixe();
             return setTimeout(ok, 120);

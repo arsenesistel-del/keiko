@@ -3,13 +3,15 @@
 // Celui du 狐の間 obéit aux tours (芸) qu'on lui dit : il écoute l'événement « keiko-tour ».
 
 import { useEffect, useRef } from 'preact/hooks';
-import { sonRenard, sonTechnique } from '../sons';
+import { sonRenard } from '../sons';
+import { preparerBruits, sonner } from './bruits';
+import { preparer } from './planches';
 import { Corps, type Yeux } from './corps';
 import { dessinerRenard, repos, toileFine, type Boite, type Tableau } from './dessin';
 import { dessinerEmote, dessinerFeu, dessinerFumee, dessinerGrain, dessinerOmbre, grainDe, vivreGrain, type Emote, type Grain } from './effets';
 import { pelageDe, PELAGES, type Particule } from './garde-robe';
 import { dessinerEntree, DUREE_ENTREE, extraire, poseEntree, type Entree } from './entrees';
-import { coupsEntre, jouerTechnique, secousse } from './jouer-technique';
+import { jouerTechnique, secousse } from './jouer-technique';
 import { DUREES, FOULEE, type Mouvement } from './squelette';
 import { TECHNIQUES } from './techniques';
 
@@ -222,6 +224,11 @@ export function Vitrine({
     s.eveil = s.t + TECHNIQUES[id].duree + 800;
   };
 
+  // Ce qu'il porte ou va jouer a peut-être ses images et ses sons : on les demande avant.
+  useEffect(() => {
+    for (const x of tenue) if (x.startsWith('o:')) void preparer(x);
+    if (technique) (void preparer(`w:${technique}`), preparerBruits(technique));
+  }, [technique, tenue.join()]);
   useEffect(() => {
     if (essai == null || essai === 0) return;
     const s = etat.current!;
@@ -361,7 +368,7 @@ export function Vitrine({
           { pelage: p, tenue, soir: !!soir, fin: true },
         );
         ctx.restore();
-        if (coupsEntre(tech, t - dt, t)) sonTechnique(tech);
+        sonner(tech, t - dt, t);
         if (b) {
           s.tete = b.tete;
           return;

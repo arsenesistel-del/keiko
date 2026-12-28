@@ -16,7 +16,9 @@ import { aller } from '../route';
 import { etapeDe, rangDe } from '../rang';
 import { annoncer, nommer } from '../gacha/annonceur';
 import { lotDe } from '../gacha/tirage';
-import { dire as direTexte, sonRenard, sonTechnique } from '../sons';
+import { dire as direTexte, sonRenard } from '../sons';
+import { preparerBruits, sonner } from './bruits';
+import { preparer } from './planches';
 import { Corps, type Yeux } from './corps';
 import { copie, dessinerRenard, estLourd, toileFine, type Boite } from './dessin';
 import {
@@ -42,7 +44,7 @@ import { choisirForme, compagnonActif, etapeForcee, formeVue, sortiesActives } f
 import { choix, particuleDe, pelageDe, tenueDe } from './garde-robe';
 import { noterMoment } from './kizuna';
 import { DIT, type Replique } from './repliques';
-import { coupsEntre, jouerTechnique, secousse } from './jouer-technique';
+import { jouerTechnique, secousse } from './jouer-technique';
 import { TECHNIQUES } from './techniques';
 import { DUREES, FOULEE, type Mouvement } from './squelette';
 
@@ -149,6 +151,10 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
   const [actif, setActif] = useState(compagnonActif);
   /** 技 : ce qu'il sait faire en ce moment, et comment le lui demander. */
   const [technique, setTechnique] = useState(() => choix().technique);
+  // Ses images et ses sons, avant qu'il en ait besoin.
+  useEffect(() => {
+    if (technique) (void preparer(`w:${technique}`), preparerBruits(technique));
+  }, [technique]);
   const demander = useRef<(criee?: boolean) => void>(() => {});
   /** Les deux gestes proposés à côté de lui quand on vient de le toucher : l'habiller, la machine. */
   const gestes = useRef<HTMLDivElement>(null);
@@ -335,7 +341,7 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
         { pelage, tenue, soir: soirActuel(), fin: !estLourd() },
       );
       ctx.restore();
-      if (coupsEntre(id, t - dt, t)) sonTechnique(id);
+      sonner(id, t - dt, t);
       if (!b) {
         s.tech = null;
         s.pause = 600;

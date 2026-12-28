@@ -4,7 +4,7 @@
 import { useEffect, useRef } from 'preact/hooks';
 import type { Genre } from './lots/type';
 import { Corps } from './corps';
-import { peindreDecor } from './decor';
+import { chargerDecor, peindreDecor } from './decor';
 import { dessinerRenard, toileFine } from './dessin';
 import { dessinerGrain, dessinerOmbre, grainDe } from './effets';
 import { jouerTechnique } from './jouer-technique';
@@ -41,13 +41,15 @@ export function dessinerVignette(toile: HTMLCanvasElement, genre: Genre, id: str
   const o = { pelage, tenue, soir, ombre: ombre ? (soir ? '#5a4e58' : '#b9aa94') : undefined, fin: true };
   if (genre === 'd') {
     const ctx = toileFine(toile, 148, 120);
-    if (id && !peindreDecor(ctx, id, -86, 0, 2)) {
+    // La réduction arrive un peu après : la vignette se redessine alors.
+    if (id && !peindreDecor(ctx, id, 74, 88, 0.232, true)) {
+      chargerDecor(id, true).then((ok) => ok && dessinerVignette(toile, genre, id, c, etape, soir, ombre));
       ctx.fillStyle = '#1d1512';
       ctx.fillRect(0, 0, 148, 80);
       ctx.fillStyle = '#2a1d16';
       ctx.fillRect(0, 80, 148, 40);
     }
-    if (!ombre) dessinerRenard(ctx, corps, 74, 84, o);
+    if (!ombre) dessinerRenard(ctx, corps, 74, 90, o);
     else {
       ctx.fillStyle = 'rgba(16, 11, 9, 0.72)';
       ctx.fillRect(0, 0, 148, 120);

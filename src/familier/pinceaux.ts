@@ -39,6 +39,8 @@ export interface Lieu {
   soir: boolean;
   /** Le revoilà, ailleurs : décalé, plus ou moins visible (pour les ombres et les images rémanentes). */
   renard: (dx: number, dy: number, alpha: number, miroir?: boolean) => void;
+  /** Ses dernières images, là où il était, baignées d'une couleur. */
+  sillage?: (alpha: number, col: string) => void;
 }
 export interface Technique {
   duree: number;
@@ -110,23 +112,43 @@ export const trait = (c: Ctx, x0: number, y0: number, x1: number, y1: number, e0
   }
   c.globalAlpha = 1;
 };
-const VOILES = new Map<string, HTMLCanvasElement>();
-/** La lumière baisse autour de lui (peinte une fois par couleur : elle est large). */
-export const voile = (l: Lieu, k: number, col = '#0a0718') => {
-  if (k <= 0.01) return;
-  let e = VOILES.get(col);
+const LUEURS = new Map<string, HTMLCanvasElement>();
+/** Une lumière sans bord, qui s'ajoute à ce qu'elle touche (peinte une fois par couleur). */
+export const lueur = (c: Ctx, x: number, y: number, r: number, col: string, a = 1, ry = r, ajoute = true) => {
+  if (a <= 0.01 || r < 1) return;
+  let e = LUEURS.get(col);
   if (!e) {
     e = document.createElement('canvas');
-    e.width = e.height = 380;
-    const c = e.getContext('2d')!;
-    c.scale(2, 2);
-    for (let i = 0; i < 26; i++) disque(c, 95, 95, 94 - i * 2.6, col, 0.046);
-    VOILES.set(col, e);
+    e.width = e.height = 96;
+    const g = e.getContext('2d')!;
+    const d = g.createRadialGradient(48, 48, 0, 48, 48, 48);
+    for (const [q, o] of [
+      [0, 'ff'],
+      [0.25, 'c4'],
+      [0.5, '66'],
+      [0.75, '1f'],
+      [1, '00'],
+    ] as const)
+      d.addColorStop(q, col + o);
+    g.fillStyle = d;
+    g.fillRect(0, 0, 96, 96);
+    LUEURS.set(col, e);
   }
-  l.ctx.globalAlpha = min(1, k);
-  l.ctx.drawImage(e, l.x - 95, l.y - 24 - 95, 190, 190);
-  l.ctx.globalAlpha = 1;
+  c.save();
+  c.globalAlpha *= min(1, a);
+  if (ajoute) c.globalCompositeOperation = 'lighter';
+  c.imageSmoothingEnabled = true;
+  c.drawImage(e, x - r, y - ry, r * 2, ry * 2);
+  c.restore();
 };
+/** Tout s'illumine un instant. */
+export const eclat = (l: Lieu, u: number, col: string, force = 1) => {
+  if (u < 0 || u >= 1) return;
+  lueur(l.ctx, l.x, l.y - 30, 120, col, force * (1 - u) ** 2);
+  lueur(l.ctx, l.x, l.y - 24, 60, '#ffffff', force * (1 - u) ** 3);
+};
+/** La lumière baisse autour de lui. */
+export const voile = (l: Lieu, k: number, col = '#0a0718') => lueur(l.ctx, l.x, l.y - 34, 150, col, min(1, k), 128, false);
 export const eclair = (c: Ctx, x0: number, y0: number, x1: number, y1: number, g: number, col: string, clair: string, a = 1) => {
   const n = 9;
   let [x, y] = [x0, y0];
