@@ -6,10 +6,11 @@ import type { EtatCarte } from '../srs';
 import type { Donnees, Faute } from '../stockage';
 import { ADJECTIFS, NOM, type Chose, type Etre, type FormeSi, type Id, type Lieu } from './lexique';
 import { comprendre, decouper, type Phrase, type Souci, type Supposition } from './phrase';
-import { empreinte, jouer, MONDE_VIDE, redire, type Ev, type Monde, type Suite } from './monde';
+import { poussesDe } from './pousses';
+import { empreinte, jouer, MONDE_VIDE, redire, saitFaire, type Ev, type Monde, type Suite } from './monde';
 
 /** Ce qu'il doit faire entendre, en plus du sens. */
-export type Exigence = 'demande' | 'souhait' | 'hazu' | 'suite' | 'interdit' | FormeSi;
+export type Exigence = 'demande' | 'souhait' | 'hazu' | 'suite' | 'interdit' | 'pot' | FormeSi;
 
 export interface Defi {
   id: string;
@@ -77,6 +78,21 @@ export const CHAPITRES: Chapitre[] = [
       d('particules.4', '橋を渡って', { neko: 'iwa', inu: 'ki', sakana: 'ike' }),
       d('particules.5', '家を出て', { kitsune: 'ie', neko: 'iwa', inu: 'ike-bord' }),
       d('particules.6', '箱に魚を入れて', { sakana: 'ike-bord', neko: 'iwa', inu: 'ki' }, { regle: 'nide' }),
+    ]),
+  },
+  {
+    id: 'pot',
+    ja: '泳げる',
+    nom: 'Qui peut, qui ne peut pas',
+    forme: '～える・～られる',
+    dit: 'Chacun essaie. Dis s’il y arrive, ou pas.',
+    defis: tous({ exige: 'pot', regle: 'pot' }, [
+      d('pot.1', '鳥は飛べる', { kitsune: 'ki', tori: 'niwa', inu: 'ike-bord' }),
+      d('pot.2', '猫は泳げない', { kitsune: 'ki', neko: 'ike-bord', inu: 'iwa' }),
+      d('pot.3', '犬は木に登れない', { kitsune: 'ie-devant', inu: 'niwa', neko: 'iwa' }),
+      d('pot.4', '家に入れない', { kitsune: 'niwa', neko: 'iwa' }, { m: { porte: false } }),
+      d('pot.5', '本が読めない', { kitsune: 'niwa', hon: 'ie-devant', neko: 'iwa' }, { m: { nuit: true } }),
+      d('pot.6', '明かりがつけば、本が読める', { kitsune: 'ie-devant', hon: 'ie-devant', neko: 'iwa' }, { m: { nuit: true } }),
     ]),
   },
   {
@@ -322,7 +338,8 @@ export type Verdict =
   | { issue: 'presque'; phrase: Phrase; suite: Suite; ja: string; fr: string }
   /** Compris, mais c'est une autre scène : elle se joue. */
   | { issue: 'autre'; phrase: Phrase; suite: Suite; fr: string }
-  | { issue: 'souci'; souci: Souci };
+  /** `evs` : il a essayé, et on le voit ne pas y arriver. */
+  | { issue: 'souci'; souci: Souci; evs?: Ev[] };
 
 const FORME_DITE: Record<Exigence, string> = {
   demande: 'Demande-le : ～て.',
@@ -330,6 +347,7 @@ const FORME_DITE: Record<Exigence, string> = {
   hazu: 'Tu le devines, tu n’en es pas sûr : ～はず.',
   suite: 'Enchaîne les deux dans une seule phrase, avec ～て.',
   interdit: 'Empêche-le : ～ないで.',
+  pot: 'C’est une affaire de capacité : pouvoir, ne pas pouvoir. 泳ぐ → 泳げる.',
   ba: 'Redis la condition avec ～ば.',
   tara: 'Redis la condition avec ～たら.',
   to: 'Redis la condition avec と.',
@@ -345,7 +363,9 @@ const enForme = (p: Phrase, e: Exigence) =>
         ? p.genre === 'hazu'
         : e === 'souhait' || e === 'interdit'
           ? p.mode === e
-          : p.si === e;
+          : e === 'pot'
+            ? !!p.actes[p.actes.length - 1]?.pot
+            : p.si === e;
 
 const memeActe = (a: Phrase['actes'][number], b: Phrase['actes'][number]) =>
   a.v === b.v &&
@@ -358,6 +378,15 @@ function memeIdee(a: Supposition, b: Supposition): boolean {
   if ('adj' in a) return 'adj' in b && a.adj === b.adj;
   return 'acte' in b && memeActe(a.acte, b.acte);
 }
+
+/** Ce qu'on montre quand ça n'a pas marché : la tentative, si quelqu'un a essayé. */
+export const rate = (s: Suite): Ev[] => (s.evs.some((e) => e.t === 'essai') ? s.evs : []);
+
+/** Celui qui vient de dire qu'il n'y arrive pas garde la parole ; sinon, c'est le renard qui s'étonne. */
+export const quiParle = (evs: Ev[], ja: string): Id => {
+  const e = evs.find((x) => x.t === 'essai' && !x.ok && x.dit === ja);
+  return e?.t === 'essai' ? e.qui : 'kitsune';
+};
 
 export function juger(x: Defi, dit: string, lire?: (s: string) => string): Verdict {
   const c = comprendre(dit, lire);
@@ -376,8 +405,21 @@ export function juger(x: Defi, dit: string, lire?: (s: string) => string): Verdi
     if (bonnes.some((h) => memeIdee(h, p.hazu!))) return { issue: 'gagne', phrase: p, suite: { monde: x.monde, evs: devoiler(x) } };
     return { issue: 'souci', souci: { type: 'hazu', ja: '本当に？', fr: `La forme est bonne, mais regarde encore. ${x.indice}` } };
   }
+  // 泳がない au lieu de 泳げない : la même scène, mais il refuserait au lieu de ne pas y arriver.
+  const vise = but.phrase.actes[but.phrase.actes.length - 1];
+  const dernier = p.actes[p.actes.length - 1];
+  if (x.exige === 'pot' && dernier && !dernier.pot && p.genre === but.phrase.genre && memeActe(dernier, vise))
+    return {
+      issue: 'presque',
+      phrase: p,
+      suite: { monde: x.monde, evs: [] },
+      ja: vise.neg ? 'できない……' : 'できる！',
+      fr: vise.neg
+        ? 'Là, tu dis qu’il ne le fait pas. Il aimerait bien, mais il n’y arrive pas : quelle forme ?'
+        : `Là, tu dis qu’il le fait. ${FORME_DITE.pot}`,
+    };
   const suite = jouer(x.monde, p);
-  if (suite.souci) return { issue: 'souci', souci: suite.souci };
+  if (suite.souci) return { issue: 'souci', souci: suite.souci, evs: rate(suite) };
   if (empreinte(suite, p) === empreinte(but.suite, but.phrase)) {
     if (x.exige && !enForme(p, x.exige))
       return { issue: 'presque', phrase: p, suite, ja: 'もう一度！', fr: `C’est bien la scène. ${FORME_DITE[x.exige]}` };
@@ -434,10 +476,10 @@ export function tirage(graine: number): Tirage {
   };
 }
 
-const ETRES: Etre[] = ['neko', 'inu', 'tanuki', 'tori'];
+const ETRES: Etre[] = ['neko', 'inu', 'tanuki', 'tori', 'usagi', 'kame'];
 const CHOSES: Chose[] = ['sakana', 'ringo', 'onigiri', 'boru', 'kasa'];
 const MANGER: Chose[] = ['sakana', 'ringo', 'onigiri'];
-const COINS: Lieu[] = ['iwa', 'ki', 'ike-bord', 'ie-devant', 'niwa'];
+const COINS: Lieu[] = ['iwa', 'ki', 'ike-bord', 'ie-devant', 'niwa', 'torii'];
 
 /** Ce que quelqu'un peut faire : forme en て et forme simple. */
 interface Fait {
@@ -454,6 +496,10 @@ const FAITS: ((t: Tirage) => Fait)[] = [
   () => ({ te: '橋を渡って', dit: '橋を渡る' }),
   () => ({ te: '石の上に座って', dit: '石の上に座る' }),
   () => ({ te: '箱に隠れて', dit: '箱に隠れる' }),
+  () => ({ te: '温泉に入って', dit: '温泉に入る' }),
+  () => ({ te: '太鼓を叩いて', dit: '太鼓を叩く' }),
+  () => ({ te: '本を読んで', dit: '本を読む' }),
+  () => ({ te: 'お茶を飲んで', dit: 'お茶を飲む' }),
   (t) => {
     const o = LU(t(MANGER));
     return { te: `${o}を食べて`, dit: `${o}を食べる` };
@@ -479,6 +525,14 @@ const CIELS = [
   { ba: '明かりがつけば', tara: '明かりがついたら' },
 ];
 
+/** Ce que chacun essaie ; le moteur dit s'il y arrive, et la phrase suit. */
+const ESSAIS = [
+  { v: 'tobu', oui: '飛べる', non: '飛べない' },
+  { v: 'oyogu', oui: '泳げる', non: '泳げない' },
+  { v: 'noboru', oui: '木に登れる', non: '木に登れない' },
+  { v: 'hashiru', oui: '走れる', non: '走れない' },
+];
+
 /** Les familles de défis tirés au hasard, et la règle que chacune fait travailler. */
 const MOULES: { id: string; regle: string; exige?: Exigence; faire: (t: Tirage) => string }[] = [
   { id: 'hoshii', regle: 'ni', exige: 'souhait', faire: (t) => `${LU(t(ETRES))}に${t(FAITS)(t).te}ほしい` },
@@ -493,6 +547,16 @@ const MOULES: { id: string; regle: string; exige?: Exigence; faire: (t: Tirage) 
     },
   },
   { id: 'nai', regle: 'nai', exige: 'interdit', faire: (t) => `${LU(t(ETRES))}、${LU(t(MANGER))}を食べないで` },
+  {
+    id: 'pot',
+    regle: 'pot',
+    exige: 'pot',
+    faire: (t) => {
+      const qui = t(ETRES);
+      const e = t(ESSAIS);
+      return `${LU(qui)}は${saitFaire(qui, e.v) ? e.oui : e.non}`;
+    },
+  },
   { id: 'suite', regle: 'te', exige: 'suite', faire: (t) => `${LU(t(CHOSES))}を取って、${LU(t(ETRES))}にあげて` },
 ];
 export const MOULE_DE: Record<string, string> = Object.fromEntries(MOULES.map((m) => [m.id, m.regle]));
@@ -532,7 +596,7 @@ export function inventer(graine: number, moule?: string): Defi {
 
 /** La règle de base (kihon.ts) que ce souci désigne à coup sûr. */
 export function regleDuSouci(s: Souci): string | undefined {
-  if (s.type === 'forme') return /ば$/.test(s.juste ?? '') ? 'ba' : /ない|ないで$/.test(s.juste ?? '') ? 'nai' : 'te';
+  if (s.type === 'forme') return /ば$/.test(s.juste ?? '') ? 'ba' : s.pot ? 'pot' : /ない|ないで$/.test(s.juste ?? '') ? 'nai' : 'te';
   if (s.type === 'ga-souhait') return 'ni';
   if (s.type === 'particule') return 'nide';
   if (s.type === 'hazu' && s.juste) return /のはず$/.test(s.juste) ? 'no' : /なはず$/.test(s.juste) ? 'na' : 'neutre';
@@ -553,6 +617,12 @@ export const chapitreEnCours = (cartes: Record<string, EtatCarte>): number => {
   const i = CHAPITRES.findIndex((c, n) => chapitreOuvert(cartes, n) && faitsDe(cartes, c) < c.defis.length);
   return i < 0 ? CHAPITRES.length - 1 : i;
 };
+export const chapitreFini = (cartes: Record<string, EtatCarte>, id: string) => {
+  const c = CHAPITRES.find((x) => x.id === id);
+  return !!c && faitsDe(cartes, c) === c.defis.length;
+};
+/** Son jardin tel qu'il a poussé. */
+export const jardinPousse = (cartes: Record<string, EtatCarte>) => poussesDe((id) => chapitreFini(cartes, id));
 export const jardinFini = (cartes: Record<string, EtatCarte>) => CHAPITRES.every((c) => faitsDe(cartes, c) === c.defis.length);
 
 export const TAILLE_JARDIN = 5;
@@ -562,7 +632,7 @@ const moulesVises = (d: Pick<Donnees, 'fautes'>, maintenant: Date): string[] => 
   const parRegle = new Map<string, number>();
   for (const f of recentes) if (f.categorie) parRegle.set(f.categorie, (parRegle.get(f.categorie) ?? 0) + 1);
   const forts = [...parRegle].sort((a, b) => b[1] - a[1]).map(([r]) => r);
-  return ['ba', 'hoshii', ...MOULES.map((m) => m.id)].sort((a, b) => rang(forts, a) - rang(forts, b));
+  return ['ba', 'hoshii', 'pot', ...MOULES.map((m) => m.id)].sort((a, b) => rang(forts, a) - rang(forts, b));
 };
 const rang = (forts: string[], m: string) => {
   const i = forts.indexOf(MOULE_DE[m]);
@@ -646,5 +716,9 @@ export const MONDE_LIBRE: Monde = {
     boru: 'niwa',
     kasa: 'ie-devant',
     onigiri: 'hashi',
+    taiko: 'torii',
+    hon: 'ie-devant',
   },
+  // Eux attendent derrière le portique : il suffit de les appeler.
+  loin: ['usagi', 'kame'],
 };

@@ -202,7 +202,7 @@ export function exporter(d: Pick<Donnees, 'cartes' | 'journal' | 'fautes' | 'kum
     le: maintenant.toISOString(),
     cartes: Object.fromEntries(
       Object.entries(d.cartes)
-        .filter(([k]) => /^(?:kata|kihon|forme|spontane|placer|saut|jardin|fiche|regle|redite):/.test(k) && !/^kata:(?:riho|saga|cours)/.test(k))
+        .filter(([k]) => /^(?:kata|kihon|forme|spontane|placer|saut|jardin|histoire|decouverte|fiche|regle|redite):/.test(k) && !/^kata:(?:riho|saga|cours)/.test(k))
         .map(([k, c]) => [
           k,
           {

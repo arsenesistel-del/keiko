@@ -32,26 +32,15 @@ export interface Acte {
   ou?: Lieu;
   neg?: boolean;
   duree?: boolean;
+  /** Le potentiel : 泳げる, 泳げない. Le monde essaie pour de vrai. */
+  pot?: boolean;
 }
 
 /** Ce qu'il devine : 犬がいるはず, 静かなはず. */
 export type Supposition = { nom: Id } | { adj: string } | { acte: Acte };
 
 export type TypeSouci =
-  | 'vide'
-  | 'inconnu'
-  | 'forme'
-  | 'verbe'
-  | 'qui'
-  | 'quoi'
-  | 'aqui'
-  | 'ou'
-  | 'ga-souhait'
-  | 'particule'
-  | 'paire'
-  | 'iru-aru'
-  | 'hazu'
-  | 'absurde';
+  'vide' | 'inconnu' | 'forme' | 'verbe' | 'qui' | 'quoi' | 'aqui' | 'ou' | 'ga-souhait' | 'particule' | 'paire' | 'iru-aru' | 'hazu' | 'absurde';
 
 /** Pourquoi le monde n'a pas pu obéir. */
 export interface Souci {
@@ -60,6 +49,8 @@ export interface Souci {
   ja: string;
   /** L'indice, en français, sans donner la phrase. */
   fr: string;
+  /** La forme ratée était un potentiel. */
+  pot?: boolean;
   /** La bonne forme du mot en cause, montrée au deuxième essai. */
   juste?: string;
 }
@@ -158,7 +149,7 @@ const nom = (g: Groupe) => g.nom.ja;
 
 const souci = (type: TypeSouci, ja: string, fr: string, juste?: string): Souci => ({ type, ja, fr, ...(juste ? { juste } : {}) });
 
-const DEDANS = new Set(['oyogu', 'aruku', 'odoru', 'utau', 'asobu', 'warau', 'matsu', 'hashiru', 'taberu', 'tobu']);
+const DEDANS = new Set(['yomu', 'nomu', 'tataku', 'naku', 'oyogu', 'aruku', 'odoru', 'utau', 'asobu', 'warau', 'matsu', 'hashiru', 'taberu', 'tobu']);
 const ouvrant = new Set(['akeru', 'shimeru']);
 
 interface Contexte {
@@ -175,7 +166,51 @@ interface Resolu {
   note?: string;
 }
 
-function resoudre(gs: Groupe[], d: VerbeDit, ctx: Contexte): Resolu | Souci {
+/** Même écriture, deux verbes : 家に入れない (はいれない) et 箱に入れない (いれない), 降ります (ふります, おります). */
+function trancher(gs: Groupe[], d: VerbeDit, ctx: Contexte): VerbeDit {
+  const est = (p: string, genre: Nom['genre']) => gs.some((g) => g.p === p && g.nom.genre === genre);
+  if (
+    d.v.id === 'ireru' &&
+    !d.pot &&
+    (d.mode === 'dit' || d.mode === 'si') &&
+    !d.duree &&
+    !gs.some((g) => g.p === 'を' || g.nom.genre === 'chose') &&
+    !ctx.quoi
+  )
+    return { ...d, v: VERBE_MONDE.get('hairu')!, pot: true };
+  if (
+    d.v.id === 'furu' &&
+    !gs.some((g) => g.nom.genre === 'nature') &&
+    (est('が', 'etre') || est('は', 'etre') || est('に', 'etre') || est('を', 'lieu') || est('から', 'lieu') || !gs.length)
+  )
+    return { ...d, v: VERBE_MONDE.get('oriru')! };
+  // よんで en kana : on lit un livre, on appelle quelqu'un.
+  if (d.v.id === 'yobu' && gs.some((g) => g.nom.id === 'hon')) return { ...d, v: VERBE_MONDE.get('yomu')! };
+  if (d.v.id === 'yomu' && est('を', 'etre')) return { ...d, v: VERBE_MONDE.get('yobu')! };
+  // 花火を上げる : la même main que pour donner, mais vers le ciel.
+  if (d.v.id === 'ageru' && gs.some((g) => g.nom.id === 'hanabi')) return { ...d, v: VERBE_MONDE.get('uchiageru')! };
+  // お茶を入れる : on le prépare.
+  if (d.v.id === 'ireru' && gs.some((g) => g.nom.id === 'ocha') && !gs.some((g) => g.nom.genre === 'lieu'))
+    return { ...d, v: VERBE_MONDE.get('tsukuru')! };
+  return d;
+}
+
+/** Ce qu'on peut faire à quoi : on ne boit pas un livre. */
+const CONVIENT: Record<string, Id[]> = {
+  akeru: ['doa', 'hakofuta', 'kasa'],
+  shimeru: ['doa', 'hakofuta', 'kasa'],
+  tsukeru: ['akari'],
+  kesu: ['akari'],
+  sasu: ['kasa'],
+  nomu: ['ocha'],
+  yomu: ['hon'],
+  tataku: ['taiko'],
+  tsukuru: ['yukidaruma', 'onigiri', 'ocha'],
+  uchiageru: ['hanabi'],
+};
+
+function resoudre(gs: Groupe[], brut: VerbeDit, ctx: Contexte): Resolu | Souci {
+  const d = trancher(gs, brut, ctx);
   const { v } = d;
   let avale: string | undefined;
   let note: string | undefined;
@@ -187,7 +222,10 @@ function resoudre(gs: Groupe[], d: VerbeDit, ctx: Contexte): Resolu | Souci {
   const nus: Groupe[] = [];
   let source: Groupe | undefined;
   for (const g of gs) {
-    if (g.p === 'が' || g.p === 'も') sujet = g;
+    // 本が読める : avec le potentiel, が marque aussi ce qu'on arrive à faire.
+    const visee = d.pot && g.p === 'が' && !objet && (v.id === 'miru' || sujet || topique?.nom.genre === 'etre' || g.nom.genre !== 'etre');
+    if (visee && (v.o || (v.p && g.nom.genre === 'lieu'))) objet = g;
+    else if (g.p === 'が' || g.p === 'も') sujet = g;
     else if (g.p === 'は') topique = g;
     else if (g.p === 'を') objet = g;
     else if (g.p === 'に' || g.p === 'へ' || g.p === 'まで') vers.push(g);
@@ -201,9 +239,15 @@ function resoudre(gs: Groupe[], d: VerbeDit, ctx: Contexte): Resolu | Souci {
     else if (!sujet) sujet = topique;
   }
 
+  // 月が出る, 虹が出た : le ciel aussi peut sortir.
+  if (v.ciel) {
+    const c = [sujet, ...nus].find((g) => g && v.ciel!.includes(g.nom.id as never));
+    if (c) return { acte: { v: v.id, qui: c.nom.id as Id, ...(d.neg ? { neg: true } : {}) }, avale: c.p ? undefined : `${nom(c)}が` };
+  }
+
   // ——— Ce qui arrive tout seul : la pluie tombe, la porte s'ouvre ———
   if (v.seul) {
-    if (v.id === 'naru') {
+    if (v.id === 'naru' && !gs.some((g) => g.nom.id === 'kaminari')) {
       const quoi = vers.find((g) => g.nom.id === 'yoru' || g.nom.id === 'asa') ?? null;
       if (quoi) return { acte: { v: v.id, qui: quoi.nom.id as Id } };
       const mal = [sujet, objet, ...nus].find((g) => g && (g.nom.id === 'yoru' || g.nom.id === 'asa'));
@@ -266,6 +310,8 @@ function resoudre(gs: Groupe[], d: VerbeDit, ctx: Contexte): Resolu | Souci {
   const acte: Acte = { v: v.id };
   if (d.neg) acte.neg = true;
   if (d.duree) acte.duree = true;
+  if (d.pot) acte.pot = true;
+  if (d.court) note = 'Compris : à l’oral, tout le monde le dit. À l’écrit, le ら revient : ～られる.';
 
   // ——— Le sujet ———
   if (sujet) {
@@ -318,23 +364,24 @@ function resoudre(gs: Groupe[], d: VerbeDit, ctx: Contexte): Resolu | Souci {
         );
     } else {
       const id = ouvrant.has(v.id) || objet.nom.genre !== 'lieu' ? enObjet(objet) : null;
-      const lumiere = v.id === 'tsukeru' || v.id === 'kesu';
+      const convient = CONVIENT[v.id];
+      const sorte = id && NOM.get(id)?.genre;
       const bon = !id
         ? false
-        : ouvrant.has(v.id)
-          ? id === 'doa' || id === 'hakofuta' || id === 'kasa'
-          : lumiere
-            ? id === 'akari'
+        : convient
+          ? convient.includes(id)
+          : v.id === 'miru'
+            ? true
             : v.id === 'okosu' || v.id === 'yobu'
-              ? NOM.get(id)?.genre === 'etre'
-              : v.id === 'sasu'
-                ? id === 'kasa'
-                : NOM.get(id)?.genre !== 'nature' || (id === 'hana' && v.id !== 'taberu');
+              ? sorte === 'etre'
+              : (sorte !== 'nature' || (id === 'hana' && v.id !== 'taberu')) && !(v.id === 'taberu' && id === 'ocha');
       if (!bon)
         return souci(
           'absurde',
           `${nom(objet)}を？？`,
-          `${v.il.replace('{o}', objet.nom.fr).replace(/ ?\{.\}/g, '')} : le monde ne voit pas comment.`.replace(/^./, (c) => c.toUpperCase()),
+          v.id === 'taberu' && id === 'ocha'
+            ? 'Le thé ne se mange pas : quel est le verbe pour boire ?'
+            : `${v.il.replace('{o}', objet.nom.fr).replace(/ ?\{.\}/g, '')} : le monde ne voit pas comment.`.replace(/^./, (c) => c.toUpperCase()),
         );
       acte.quoi = id!;
       if (id === 'kasa' && v.id === 'akeru') {
@@ -368,7 +415,12 @@ function resoudre(gs: Groupe[], d: VerbeDit, ctx: Contexte): Resolu | Souci {
   }
 
   // ——— À qui ———
-  if (v.a) {
+  if (v.id === 'bakeru') {
+    const g = vers.find((x) => x.nom.genre !== 'lieu');
+    if (g) acte.a = enId(g)!;
+    else if (!ctx.libre) return souci('aqui', '何に？', 'En quoi ? Ce qu’on devient se marque avec に.');
+    if (acte.a === acte.qui) return souci('absurde', '？？', 'Se changer en soi-même, c’est déjà fait.');
+  } else if (v.a) {
     const i = vers.findIndex((g) => g.nom.genre !== 'lieu');
     if (i >= 0) acte.a = enId(vers.splice(i, 1)[0])!;
     else if (ctx.autre && ctx.autre !== acte.qui) acte.a = ctx.autre;
@@ -389,7 +441,7 @@ function resoudre(gs: Groupe[], d: VerbeDit, ctx: Contexte): Resolu | Souci {
     else if (g !== objet && g.p && g.p !== 'を')
       return souci('particule', `${nom(g)}${g.p}？`, 'On traverse le pont de bout en bout : la particule du chemin, c’est laquelle ?', `${nom(g)}を`);
     else acte.ou = 'hashi';
-  } else if (v.id === 'deru' || v.id === 'dasu') {
+  } else if (v.id === 'deru' || v.id === 'dasu' || v.id === 'oriru') {
     if (!source && but && (enLieu(but) === 'ie' || enLieu(but) === 'hako') && v.id === 'deru')
       return souci(
         'particule',
@@ -397,7 +449,8 @@ function resoudre(gs: Groupe[], d: VerbeDit, ctx: Contexte): Resolu | Souci {
         `Avec に, on arrive ${but.nom.fr === 'la maison' ? 'à la maison' : 'dans la boîte'}. Pour en sortir, quelle particule ?`,
         `${nom(but)}を`,
       );
-    if (but) acte.ou = enLieu(but)!;
+    // 木から降りる dit d'où ; 木に降りる n'arriverait nulle part.
+    if (but && !(v.id === 'oriru' && ['ki-haut', 'toit'].includes(enLieu(but)!))) acte.ou = enLieu(but)!;
   } else if (v.id === 'kaeru') acte.ou = 'ie';
   else if (v.id === 'oyogu') {
     if (but && !la.length)
@@ -566,6 +619,19 @@ function analyser(jetons: Jeton[]): Compris {
         : x.id === 'aru' && faute.forme === 'nai'
           ? 'ある, à la négation, c’est simplement ない.'
           : expliquer({ forme, verbe: x, mots: [{ ja: faute.juste }] } as never);
+    if (faute.forme === 'pot')
+      return {
+        ok: false,
+        souci: {
+          ...souci(
+            'forme',
+            'ん？',
+            `Le potentiel : ${x.groupe === 'u' ? `le son en « u » passe en « e », puis る. ${sansLecture(x.verbe)} → ${sansLecture(bases(x).pot[0])}.` : `${sansLecture(x.verbe)} perd son る, puis on ajoute られる.`}`,
+            faute.juste,
+          ),
+          pot: true,
+        },
+      };
     return { ok: false, souci: souci('forme', 'ん？', `La forme en ${forme.ja.replace('～', '')} : ${fr}`, faute.juste) };
   }
   const perdu = jetons.find((j) => j.k === 'inconnu' && (j.texte.length > 1 || /[一-鿿]/.test(j.texte)));

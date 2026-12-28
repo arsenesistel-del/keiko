@@ -372,6 +372,7 @@ export function Keiko({ donnees, focus, encore, setDonnees, changerJournee, onFi
       ) : item.type === 'jardin' ? (
         <JardinItem
           key={`${i}-jardin-${mode}`}
+          cartes={donnees.cartes}
           defis={item.defis}
           mode={mode}
           onFait={(rs) => {

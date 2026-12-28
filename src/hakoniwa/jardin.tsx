@@ -1,17 +1,36 @@
 // 箱庭 Une série de scènes : le monde rêve quelque chose, il le dit, ça arrive. S'il dit autre
 // chose, c'est cette autre chose qui arrive ; puis tout se rembobine et il réessaie.
 
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { IconeMicro, Onde } from '../ecrans/keiko';
 import { signaler } from '../familier/familier';
 import { chargerLecteur, lecteur } from '../lecture';
 import { attendreMots, micro } from '../micro';
 import { sonFaux, sonJuste, vibrer } from '../sons';
-import type { Canal } from '../srs';
+import type { Canal, EtatCarte } from '../srs';
+import { Ja } from '../ui/ja';
 import { TexteJa } from '../ui/furigana';
 import { parler, taire } from '../voix';
-import { atteint, betise, chapitreDe, juger, motsUtiles, regleDuSouci, rever, sens, vraieFaute, type Defi, type ResultatDefi } from './defis';
+import {
+  atteint,
+  betise,
+  chapitreDe,
+  chapitreFini,
+  jardinPousse,
+  juger,
+  noterJardin,
+  quiParle,
+  motsUtiles,
+  regleDuSouci,
+  rever,
+  sens,
+  vraieFaute,
+  type Defi,
+  type ResultatDefi,
+} from './defis';
+import { taireBruits } from './bruits';
 import { redire } from './monde';
+import { POUSSES } from './pousses';
 import { Toile, useJardin } from './scene';
 import './jardin.css';
 
@@ -31,16 +50,23 @@ export function JardinItem({
   mode,
   onFait,
   suite = 'Continuer',
+  cartes,
 }: {
   defis: Defi[];
   mode: Canal;
   onFait: (rs: ResultatDefi[]) => void;
   suite?: string;
+  /** Où il en est : le jardin montre ce qui a déjà poussé. */
+  cartes?: Record<string, EtatCarte>;
 }) {
   const oral = mode === 'oral';
   const toile = useRef<HTMLCanvasElement>(null);
   const couche = useRef<HTMLDivElement>(null);
-  const { etat, prise } = useJardin(toile, couche);
+  const { etat, prise } = useJardin(
+    toile,
+    couche,
+    useMemo(() => cartes && jardinPousse(cartes), []),
+  );
   const [phase, setPhase] = useState<Phase>('pret');
   const [k, setK] = useState(0);
   const [texte, setTexte] = useState('');
@@ -107,6 +133,11 @@ export function JardinItem({
     setTour((n) => n + 1);
   }
 
+  // Pendant que le micro écoute, le jardin se tait.
+  useEffect(() => {
+    taireBruits(oral && phase === 'dis');
+  }, [phase, tour]);
+
   useEffect(() => {
     if (phase !== 'dis') return;
     if (!oral) {
@@ -154,16 +185,23 @@ export function JardinItem({
       vibrer(14);
       signaler('frappe');
       parler(x.modele, 'ami').catch(() => {});
-      await p.jardin.jouer(v.suite.evs);
+      if ((await p.jardin.jouer(v.suite.evs)) && prise.current === p) void p.jardin.feter();
       return;
     }
     essais.current++;
     if (v.issue === 'souci') {
       sonFaux();
       if (vraieFaute(v.souci) && !rate.current.dit) rate.current = { dit, regle: regleDuSouci(v.souci), pourquoi: v.souci.fr };
-      p.bulles.demander('kitsune', v.souci.ja);
       // La question d'abord ; la forme juste seulement s'il bute encore.
       setMessage({ ton: 'souci', fr: v.souci.fr, juste: essais.current > 1 ? v.souci.juste : undefined });
+      if (v.evs?.length) {
+        // Il a essayé pour de vrai : on le voit ne pas y arriver, puis tout revient.
+        setPhase('joue');
+        const fini = await p.jardin.jouer(v.evs);
+        if (!fini || prise.current !== p) return;
+        p.jardin.poser(x.monde, hazu);
+      }
+      p.bulles.demander(quiParle(v.evs ?? [], v.souci.ja), v.souci.ja);
       return ecouter();
     }
     if (v.issue === 'presque') {
@@ -241,7 +279,7 @@ export function JardinItem({
       </section>
     );
 
-  if (phase === 'bilan') return <Bilan resultats={resultats} suite={suite} onFin={() => onFait(resultats)} />;
+  if (phase === 'bilan') return <Bilan resultats={resultats} cartes={cartes} suite={suite} onFin={() => onFait(resultats)} />;
 
   const dernier = k + 1 >= defis.length;
   return (
@@ -379,6 +417,7 @@ const FORMES_LIBRES: Record<string, string> = {
   donner: '～が～に～をあげる',
   nai: '～ないで',
   suite: '～て、～て',
+  pot: '～える・～られる',
 };
 
 function Aides({ defi, aide }: { defi: Defi; aide: number }) {
@@ -407,7 +446,24 @@ function Aides({ defi, aide }: { defi: Defi; aide: number }) {
   );
 }
 
-function Bilan({ resultats, suite, onFin }: { resultats: ResultatDefi[]; suite: string; onFin: () => void }) {
+function Bilan({
+  resultats,
+  cartes,
+  suite,
+  onFin,
+}: {
+  resultats: ResultatDefi[];
+  cartes?: Record<string, EtatCarte>;
+  suite: string;
+  onFin: () => void;
+}) {
+  // Un chapitre qui vient de se finir fait pousser quelque chose.
+  const pousse = useMemo(() => {
+    if (!cartes) return null;
+    const apres = { ...cartes, ...noterJardin(cartes, resultats, new Date()) };
+    const c = Object.keys(POUSSES).find((id) => chapitreFini(apres, id) && !chapitreFini(cartes, id));
+    return c ? POUSSES[c] : null;
+  }, []);
   const justes = resultats.filter((r) => r.juste).length;
   return (
     <section class="rafale rafale-bilan jardin-bilan">
@@ -424,6 +480,14 @@ function Bilan({ resultats, suite, onFin }: { resultats: ResultatDefi[]; suite: 
           <small class="doux">{resultats.filter((r) => r.juste && r.essais === 1).length} du premier coup</small>
         </span>
       </header>
+      {pousse && (
+        <p class="jardin-pousse">
+          <b>
+            <Ja>{pousse.ja}</Ja>
+          </b>
+          <span>{pousse.fr}, pour toujours dans ton jardin.</span>
+        </p>
+      )}
       <ul class="rafale-liste">
         {resultats.map((r, i) => (
           <li key={i} class={r.juste ? 'v-juste' : 'v-presque'}>
