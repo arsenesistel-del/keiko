@@ -47,7 +47,7 @@ export function Deblocage({ ids, etape, onFin }: { ids: string[]; etape: number;
       </p>
       <p class="deblocage-genre">{saison ? `Objet de saison · ${saison.fete}` : GENRE[type]}</p>
       <div class={`deblocage-scene${type === 'd' ? ' avec-decor' : ''}`}>
-        {type === 'd' && revele && <Decor id={nom} echelle={6} class="deblocage-decor" />}
+        {type === 'd' && revele && <Decor id={nom} zoom={0.62} pied={232} class="deblocage-decor" />}
         <Vitrine
           pelage={type === 'p' ? nom : c.pelage}
           tenue={tenue}

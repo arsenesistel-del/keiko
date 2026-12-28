@@ -7,7 +7,7 @@ import { particuleDe, pelageDe, tenueDe, type Choix } from '../familier/garde-ro
 import { dessinerGrain, grainDe, vivreGrain, type Grain } from '../familier/effets';
 import { melange } from '../familier/rendu';
 import { FOULEE } from '../familier/squelette';
-import { sonGacha } from '../sons';
+import { bruitGacha } from '../familier/bruits';
 import type { Vue } from './plein';
 import { RARETES, type Rarete } from './tirage';
 
@@ -253,14 +253,14 @@ export function course(c: Choix, etape: number, annonce: Rarete): (v: Vue) => vo
     if (v.t < COURSE) {
       if (!sonne && v.t > 700) {
         sonne = true;
-        sonGacha('course', annonce);
+        bruitGacha('course', annonce);
       }
       allee(v);
     } else {
       if (!bondi) {
         bondi = true;
         grains = [];
-        sonGacha('bond', annonce);
+        bruitGacha('bond', annonce);
       }
       bond(v, v.t - COURSE);
     }

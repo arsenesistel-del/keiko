@@ -3,6 +3,7 @@ import { comprendre } from './tours';
 import { ACCESSOIRES, dansSaison, PELAGES, SAISONNIERS, SILHOUETTES_LOTS, TECHNIQUES_LOTS } from './garde-robe';
 import { Corps, GRILLE, QUEUES, rendreRenard } from './corps';
 import { Tampon } from './rendu';
+import { SILHOUETTES } from './silhouettes';
 import { TECHNIQUES } from './techniques';
 import { posture, type Mouvement } from './squelette';
 
@@ -104,6 +105,9 @@ describe('Le corps du renard', () => {
 /** Ce qui tourne autour de lui passe aussi devant : ce n'est pas son museau. */
 const AUTOUR = ['kitsunebi', 'maiken', 'sensu', 'hagoromo'];
 
+/** Un ruban d'eau, un vent de neige : ils font le tour de lui. Pour eux, c'est la mesure du museau qu'on garde. */
+const RUBANS = ['kairyuu', 'hyourou'];
+
 describe('Le renard garde sa tête', () => {
   const tout = ['makimono', 'livre', ...ACCESSOIRES.map((a) => a.id), ...SAISONNIERS.map((a) => a.id)];
   // Les masques de tengu et de lion couvrent toute la tête, c'est leur forme ; la lanterne et le livre sont devant lui, pas dans sa gueule.
@@ -120,8 +124,10 @@ describe('Le renard garde sa tête', () => {
     for (const m of poses) {
       const nu = peindre(m, 700, []);
       const bande = (p: ReturnType<typeof peindre>) => Math.max(...p.px.filter(([, y]) => Math.abs(y + nu.museau[1]) <= 2).map(([x]) => x));
-      for (const x of SILHOUETTES_LOTS) expect(bande(peindre(m, 700, [x.lot])), `${x.id}, ${m}`).toBeLessThanOrEqual(bande(nu) + 1);
+      for (const x of SILHOUETTES_LOTS.filter((y) => !RUBANS.includes(y.id)))
+        expect(bande(peindre(m, 700, [x.lot])), `${x.id}, ${m}`).toBeLessThanOrEqual(bande(nu) + 1);
     }
+    for (const id of RUBANS) expect(SILHOUETTES[`s:${id}`].museau[0], id).toBeLessThanOrEqual(1.1);
   });
   it('chaque silhouette tient dans la grille, avec toutes ses queues, et garde les pattes au sol', () => {
     for (const x of SILHOUETTES_LOTS)

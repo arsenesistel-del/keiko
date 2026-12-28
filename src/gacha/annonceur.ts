@@ -2,6 +2,8 @@
 // Chaque réplique a été enregistrée une fois (ElevenLabs) et dort dans public/voix : rien n'est généré
 // pendant qu'on joue. Sans son fichier (hors ligne la première fois), la voix du téléphone dit le nom.
 
+import { adresseBruit, BRUITS } from '../familier/bruits';
+import { adressePlanche, PLANCHES, type NomPlanche } from '../familier/planches';
 import { contexteAudio, dire, sonActif } from '../sons';
 import { LOTS, type Lot } from './tirage';
 
@@ -107,6 +109,11 @@ export async function mettreEnReserve() {
     const gardees = new Set((await (await caches.open('annonceur')).keys()).map((r) => new URL(r.url).pathname.split('/').pop()));
     // Le service worker range chaque réponse au passage (vite.config.ts, « annonceur »).
     for (const f of tous) if (!gardees.has(`${f}.mp3`)) await fetch(adresse(f));
+    // Puis les bruitages et les planches des techniques (un peu plus de 2 Mo).
+    const la = async (c: string) => new Set((await (await caches.open(c)).keys()).map((r) => new URL(r.url).pathname));
+    const deja = new Set([...(await la('bruits')), ...(await la('decors'))]);
+    const suite = [...BRUITS.map(adresseBruit), ...(Object.keys(PLANCHES) as NomPlanche[]).map(adressePlanche)];
+    for (const u of suite) if (!deja.has(new URL(u, location.href).pathname)) await fetch(u);
   } catch {
     reserve = false;
   }

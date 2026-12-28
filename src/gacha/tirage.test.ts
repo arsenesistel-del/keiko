@@ -14,10 +14,15 @@ import {
   TRAINEES,
 } from '../familier/garde-robe';
 import { AURAS_DESSINS } from '../familier/auras';
-import { SCENES, VIE } from '../familier/decor-gacha';
+import { existsSync } from 'node:fs';
+import { aDecor } from '../familier/decor';
+import { vit } from '../familier/decor-vie';
 import { auHasard, avec, estPorte, portee, RAYONS } from '../familier/habits';
 import { PARURES_GACHA } from '../familier/parures-gacha';
+import { BRUITS, PARTITIONS } from '../familier/bruits';
+import { PLANCHES, PLANCHES_DE } from '../familier/planches';
 import { SILHOUETTES } from '../familier/silhouettes';
+import { TECHNIQUES } from '../familier/techniques';
 import { journeeVide, type Journee } from '../journal';
 import { fusionner } from '../synchro';
 import {
@@ -195,16 +200,41 @@ describe('Chaque lot a son dessin', () => {
   it('décors, auras, accessoires, silhouettes : rien ne sort vide', () => {
     for (const l of LOTS) {
       if (l.genre === 'd') {
-        expect(SCENES[l.id]?.().length, l.id).toBeGreaterThan(10);
-        // Ce qui bouge reste dans des nombres, à tout moment.
-        for (const t of [0, 1234, 9999, 123456])
-          for (const [x, y, w, h] of VIE[l.id]?.(t) ?? []) expect([x, y, w, h].every(Number.isFinite), l.id).toBe(true);
+        expect(aDecor(l.id) && vit(l.id), l.id).toBe(true);
       }
       if (l.genre === 'o') expect(AURAS_DESSINS[l.id], l.id).toBeTypeOf('function');
       if (l.genre === 'a') expect(PARURES_GACHA[l.id], l.id).toBeTypeOf('function');
       if (l.genre === 's') expect(SILHOUETTES[l.lot], l.id).toBeTruthy();
       expect(l.lu, l.id).toMatch(/^[ぁ-ゖァ-ヺー・ ]+$/);
     }
+  });
+});
+
+describe('Les décors', () => {
+  it('chacun a ses images rendues et quelque chose qui vit', () => {
+    for (const { id } of DECORS) {
+      if (id === 'yoru') continue;
+      expect(aDecor(id) && vit(id), id).toBe(true);
+      for (const c of ['fond', 'scene', 'mini']) expect(existsSync(`public/decors/${id}-${c}.webp`), `${id}-${c}`).toBe(true);
+    }
+  });
+});
+
+describe('Les techniques', () => {
+  it('chacune a sa partition, dans son temps, et tous ses sons sont là', () => {
+    for (const [id, q] of Object.entries(TECHNIQUES)) {
+      expect(PARTITIONS[id]?.length, id).toBeGreaterThan(0);
+      for (const [t] of PARTITIONS[id]) expect(t, id).toBeLessThan(q.duree);
+    }
+    for (const b of BRUITS) expect(existsSync(`public/bruits/${b}.mp3`), b).toBe(true);
+  });
+  it('chaque planche rendue est là, et sert à quelque chose', () => {
+    const servies = new Set(Object.values(PLANCHES_DE).flat());
+    for (const p of Object.keys(PLANCHES)) {
+      expect(existsSync(`public/planches/${p}.webp`), p).toBe(true);
+      expect(servies.has(p as never), p).toBe(true);
+    }
+    for (const lot of Object.keys(PLANCHES_DE)) expect(lotDe(lot), lot).toBeTruthy();
   });
 });
 

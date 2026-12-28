@@ -7,9 +7,9 @@ import { dessinerRenard, toileFine } from '../familier/dessin';
 import { glyphe } from '../familier/effets';
 import { pelageDe, tenueDe, type Choix } from '../familier/garde-robe';
 import { melange } from '../familier/rendu';
-import { DECOR_L, peindreDecor } from '../familier/decor';
+import { chargerDecor, DECOR_SOL, peindreDecor } from '../familier/decor';
 import { eclair, FEU, flammeche } from '../familier/pinceaux';
-import { sonGacha } from '../sons';
+import { bruitGacha } from '../familier/bruits';
 import type { Vue } from './plein';
 import { RARETES, type Lot } from './tirage';
 
@@ -72,13 +72,11 @@ function fond(g: Ctx, l: Lot, apres: Choix, cx: number, cy: number, L: number, H
   const sol = cy + 70;
   if (l.genre === 'd') {
     // Le décor lui-même, sur toute la largeur, qui monte du sol.
-    const e = max(2, Math.ceil(L / DECOR_L) + 1);
+    const e = max(L / 620, sol / DECOR_SOL);
+    const y = sol + (1 - monte(w, 0, 420)) * 60;
     g.save();
-    g.beginPath();
-    g.rect(0, sol - 36 * e - 2, L, 57 * e);
-    g.clip();
-    peindreDecor(g, l.id, floor(cx - (DECOR_L * e) / 2), floor(sol - 36 * e + (1 - monte(w, 0, 420)) * 60), e, w + 2000);
-    px(g, 0, floor(sol - 36 * e + (1 - monte(w, 0, 420)) * 60), L, 2, '#ffd24a');
+    if (!peindreDecor(g, l.id, cx, y, e, false, w + 2000)) void chargerDecor(l.id);
+    px(g, 0, floor(y - DECOR_SOL * e), L, 2, '#ffd24a');
     g.restore();
     return;
   }
@@ -188,7 +186,7 @@ export function sommet(r: 3 | 4, avant: Choix, apres: Choix, etape: number, lot:
 
   if (r === 3)
     return ({ ctx: g, l, h: H, t, dt }) => {
-      if (!coup) (sonGacha('bond', 3), (coup = true));
+      if (!coup) (bruitGacha('bond', 3), (coup = true));
       const cx = l / 2;
       const sol = H * 0.62;
       px(g, 0, 0, l, H, '#0d0a18');
@@ -230,11 +228,11 @@ export function sommet(r: 3 | 4, avant: Choix, apres: Choix, etape: number, lot:
     };
 
   return ({ ctx: g, l, h: H, t, dt }) => {
-    if (!coup) (sonGacha('kiwami'), (coup = true));
+    if (!coup) (bruitGacha('kiwami'), (coup = true));
     const [cx, cy] = [l / 2, H * 0.45];
     const tremble = (a: number) => max(0, 1 - (t - a) / 240) * (t >= a ? 1 : 0);
     const nom = [...lot.ja].slice(0, 6).reduce((n, _, i) => n + tremble(NOM_KIWAMI + 170 + i * 85) * 0.7, 0);
-    if (t >= NOM_KIWAMI && !frappe) (sonGacha('bond', 4), (frappe = true));
+    if (t >= NOM_KIWAMI && !frappe) (bruitGacha('bond', 4), (frappe = true));
     const q = tremble(0) + tremble(400) + tremble(800) + tremble(2350) + nom;
     if (q > 0) g.translate(floor(sin(t / 9) * q * 4), floor(cos(t / 11) * q * 4));
     px(g, -6, -6, l + 12, H + 12, '#0a0208');

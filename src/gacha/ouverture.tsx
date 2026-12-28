@@ -5,11 +5,12 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { accessoireDe, particuleDe, tenueDe, type Choix } from '../familier/garde-robe';
 import { avec, porter, retirer } from '../familier/habits';
 import { glyphe } from '../familier/effets';
-import { Decor } from '../familier/decor';
+import { Decor, DecorDevant } from '../familier/decor';
 import { Vignette } from '../familier/vignette';
 import { Vitrine } from '../familier/vitrine';
 import { hache } from '../srs';
-import { sonGacha } from '../sons';
+import { bruitGacha, preparerBruits } from '../familier/bruits';
+import { preparer } from '../familier/planches';
 import { annoncer, nommer, prechauffer, taire } from './annonceur';
 import { capsule } from './capsule';
 import { course, DUREE_COURSE } from './course';
@@ -103,7 +104,7 @@ function Capsule({ t, onOuverte }: { t: Tirage; onOuverte: () => void }) {
       const s = suite.current;
       if (immobile) {
         fini.current = true;
-        sonGacha('ouvre', t.r);
+        bruitGacha('ouvre', t.r);
         return onOuverte();
       }
       choc = 1;
@@ -115,14 +116,14 @@ function Capsule({ t, onOuverte }: { t: Tirage; onOuverte: () => void }) {
         const r = RARETES[s[k]];
         ondes.push({ ne: temps, c: '#ffffff' }, { ne: temps + 90, c: r.clair }, { ne: temps + 200, c: r.couleur });
         gerbe(80, [r.couleur, r.clair, '#ffffff'], 0.1);
-        sonGacha('monte');
+        bruitGacha('monte');
         annoncer('shoukaku');
         return;
       }
       ouvre = 0;
       fini.current = true;
       const r = RARETES[t.r];
-      sonGacha('ouvre', t.r);
+      bruitGacha('ouvre', t.r);
       attentes.push(
         setTimeout(() => {
           gerbe(50 + t.r * 44, [r.couleur, r.clair, '#ffffff', '#ffd23e'], 0.08 + t.r * 0.024);
@@ -301,6 +302,9 @@ function Capsule({ t, onOuverte }: { t: Tirage; onOuverte: () => void }) {
 /** Ce qu'on fait d'un lot, selon son genre ; sinon on le porte. */
 export const POSER: Partial<Record<Genre, string>> = { w: 'La lui apprendre', d: 'L’installer' };
 
+/** Où ses pattes tombent dans le portrait. */
+const PIED = 222;
+
 /** Le portrait d'un lot sur lui, en grand, avec son entrée. */
 export function Portrait({ l, base, etape, essai }: { l: Lot; base: Choix; etape: number; essai: number }) {
   const vu = avec(base, l.genre, l.id);
@@ -318,17 +322,19 @@ export function Portrait({ l, base, etape, essai }: { l: Lot; base: Choix; etape
   );
   // Une technique a besoin d'air : le cadre prend du champ, et plus encore pour un 極.
   const geant = l.genre === 'w' && l.r === 4;
+  // Un décor se regarde en grand, le renard plus petit dedans ; une traînée se voit mieux chez lui.
+  const decor = l.genre === 'd' ? 0.58 : l.genre === 't' ? 0.66 : 0;
   return (
     <div class={`gacha-portrait genre-${l.genre}`}>
-      {(l.genre === 'd' || l.genre === 't') && <Decor id={vu.decor} echelle={6} class="gacha-decor" key={essai} />}
+      {decor && <Decor id={vu.decor} zoom={decor} pied={PIED} class="gacha-decor" key={essai} />}
       <Vitrine
         pelage={vu.pelage}
         tenue={tenueDe(vu)}
         particule={particuleDe(vu)}
         etape={Math.max(1, etape)}
-        echelle={geant ? 3 : l.genre === 'w' ? 4 : 6}
-        largeur={geant ? 120 : l.genre === 'w' ? 90 : 60}
-        hauteur={geant ? 84 : l.genre === 'w' ? 63 : 42}
+        echelle={geant ? 3 : l.genre === 'w' || l.genre === 'd' ? 4 : 6}
+        largeur={geant ? 120 : l.genre === 'w' || l.genre === 'd' ? 90 : 60}
+        hauteur={geant ? 84 : l.genre === 'w' || l.genre === 'd' ? 63 : 42}
         soir
         essai={essai}
         technique={l.genre === 'w' ? l.id : null}
@@ -336,6 +342,7 @@ export function Portrait({ l, base, etape, essai }: { l: Lot; base: Choix; etape
         couleurs={[RARETES[l.r].couleur, RARETES[l.r].clair]}
         tournable
       />
+      {decor && <DecorDevant id={vu.decor} zoom={decor} pied={PIED} class="gacha-devant" />}
     </div>
   );
 }
@@ -390,6 +397,8 @@ export function Ouverture({
   /** Le lot dont le nom a déjà été crié dans sa grande scène. */
   const crie = useRef('');
   useEffect(() => {
+    // Leurs images et leurs bruits, pendant qu'il court encore.
+    for (const x of sortis) (void preparer(x.t.lot), preparerBruits(lotDe(x.t.lot)!.id));
     prechauffer(
       sortis.map((x) => lotDe(x.t.lot)!),
       ['shoukaku', 'jou', 'tokujou', 'kiwami', 'mata', 'kekka', 'migoto'],

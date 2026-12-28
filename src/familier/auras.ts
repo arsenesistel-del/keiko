@@ -1,6 +1,9 @@
 // 後光 Les auras de la machine : ce qui tourne, brille ou coule derrière le renard. Dessinées sur la même
 // grille que lui, en pixels nets, en deux temps : le fond, puis ce qui passe devant.
 
+import { lueur } from './pinceaux';
+import { poser } from './planches';
+
 type Ctx = CanvasRenderingContext2D;
 interface Place {
   ctx: Ctx;
@@ -222,63 +225,27 @@ export const AURAS_DESSINS: Record<string, Dessin> = {
     }
   },
   karin(p, devant) {
+    // L'anneau d'or des gardiens, et le feu qui en sort (planche en boucle).
     if (devant) return;
     const Y = p.y - 8 * p.k;
-    const n = 26;
-    // De la plus rouge à la plus claire, des langues qui penchent dans le sens de la roue.
-    ['#c4201a', '#ff6a1a', '#ffb52e', '#fff3b8'].forEach((c, q) => {
-      for (let i = 0; i < n; i++) {
-        const a = (i / n) * TOUR + p.t / 1300;
-        const h = (12 - q * 3 + sin(p.t / 90 + i * 2.7) * 2.6) * p.k;
-        for (let j = 0; j < h; j++) {
-          const u = j / h;
-          const r = (27 + j) * p.k;
-          const b = a + u * u * 0.22;
-          const l = max(1, round((1 - u) * (5.6 - q)));
-          px(p, p.x + cos(b) * r - l / 2, Y + sin(b) * r - l / 2, c, l, l);
-        }
-      }
-    });
+    lueur(p.ctx, p.x, Y, 62 * p.k, '#ff6a1a', 0.5 + 0.08 * sin(p.t / 110));
+    poser(p.ctx, 'karin', floor(p.t / 62) % 16, p.x, Y, { gros: p.k });
+    for (let i = 0; i < 12; i++) {
+      const v = (p.t / 1500 + i * 0.618) % 1;
+      const a = i * 2.4 + v;
+      px(p, p.x + cos(a) * (34 + v * 16) * p.k, Y + sin(a) * 30 * p.k - v * 26, v < 0.5 ? '#ffe27a' : '#ff7a2a', v < 0.6 ? 2 : 1, v < 0.6 ? 2 : 1);
+    }
   },
   ryuujin(p, devant) {
-    // Il s'enroule sur deux tours : la tête en haut, la queue en bas.
-    const N = 84;
-    const place = (u: number): [number, number, number] => {
-      const a = p.t / 1100 - u * TOUR * 1.7;
-      return [cos(a) * (31 - u * 5) * p.k, -24 * p.k + u * 40 * p.k + sin(a) * 7 * p.k, sin(a)];
-    };
-    const or = (i: number) => (floor(p.t / 90 + i) % 9 === 0 ? '#ffffff' : i % 3 === 0 ? '#f0a828' : '#ffd95a');
-    for (let i = N; i >= 0; i--) {
-      const u = i / N;
-      const [x, y, z] = place(u);
-      if (z > 0 !== devant) continue;
-      const r = max(1, round((u < 0.1 ? 2.6 : 3 - u * 2.4) * p.k * 1.15));
-      const [X, Y] = [p.x + x, p.y + y];
-      px(p, X - r, Y - r, z > 0 ? '#a8641a' : '#8a5018', r * 2 + 1, r * 2 + 1);
-      px(p, X - r + 1, Y - r, z > 0 ? or(i) : '#d09a38', max(1, r * 2 - 1), max(1, r * 2 - 1));
-      if (i % 4 === 0 && u > 0.05) px(p, X - 1, Y - r - 2, z > 0 ? '#ff7a4a' : '#b8502a', 2, 2);
+    // Le dragon d'or, qui tourne autour de lui sans jamais le quitter : la moitié du fond, puis celle de devant.
+    if (!devant) lueur(p.ctx, p.x, p.y, 58 * p.k, '#ffb03a', 0.42 + 0.06 * sin(p.t / 400));
+    poser(p.ctx, 'ryuujin', (floor(p.t / 100) % 24) + (devant ? 24 : 0), p.x, p.y - 6 * p.k + sin(p.t / 700) * 1.2, { gros: p.k * 0.94 });
+    for (let i = 0; i < 14; i++) {
+      const v = (p.t / 2600 + i * 0.618) % 1;
+      if ((i % 2 === 0) === devant) continue;
+      const [X, Y] = [p.x + sin(i * 2.4 + v * 3) * 36 * p.k, p.sol - v * 62 * p.k];
+      if ((i + floor(p.t / 160)) % 4 === 0) lueur(p.ctx, X, Y, 6, '#ffd23e', 1 - v);
+      px(p, X, Y, v < 0.6 ? '#fff0a8' : '#e8a020');
     }
-    const [x, y, z] = place(0);
-    if (z > 0 !== devant) return;
-    const [x2] = place(0.03);
-    const s = x >= x2 ? 1 : -1;
-    const [X, Y] = [round(p.x + x), round(p.y + y)];
-    const m = (i: number, j: number, c: string, l = 1, h = 1) => px(p, X + (s > 0 ? i : -i - l + 1), Y + j, c, l, h);
-    // La tête : museau, œil, bois, moustaches.
-    m(-4, -4, '#a8641a', 10, 8);
-    m(-3, -4, '#ffd95a', 8, 6);
-    m(4, -2, '#a8641a', 5, 5);
-    m(4, -2, '#ffd95a', 4, 3);
-    m(5, 2, '#d8322a', 3);
-    m(1, -3, '#2b1010', 2, 2);
-    m(2, -3, '#ffffff');
-    m(-3, -8, '#fff0b8', 1, 4);
-    m(-5, -10, '#fff0b8', 2, 3);
-    m(0, -8, '#fff0b8', 1, 4);
-    m(-6, -3, '#ff7a4a', 3, 2);
-    m(-7, 0, '#ff7a4a', 4, 2);
-    const o = round(sin(p.t / 260) * 2);
-    m(8, 1 + o, '#fff0b8', 3);
-    m(10, 2 + o, '#fff0b8', 2);
   },
 };

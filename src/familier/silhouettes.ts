@@ -3,15 +3,17 @@
 // change, ce sont les oreilles, la queue, les joues, le museau, et ce qu'on lui ajoute.
 // Codées dans la tenue (« s:neko ») : tout ce qui dessine le renard les suit sans rien savoir.
 
-import { enfant, lacet, lueur, matiere, melange, tangage, vers, type V3 } from './rendu';
+import { enfant, lueur, matiere, melange, tangage, vers, type V3 } from './rendu';
 import { fine, forme, moustaches, pleine, pompon, type Silhouette } from './silhouette';
+import { SILHOUETTES_KIWAMI } from './silhouettes-kiwami';
 import { SILHOUETTES_RARES } from './silhouettes-rares';
 
 export { RENARD, type Silhouette } from './silhouette';
-const { sin, cos, PI, abs, floor, pow } = Math;
+const { sin, cos, PI, abs, floor } = Math;
 
 export const SILHOUETTES: Record<string, Silhouette> = {
   ...SILHOUETTES_RARES,
+  ...SILHOUETTES_KIWAMI,
   's:shiba': forme({
     oreille: { genre: 'pointe', H: 7.6, L: 4.2, y: 5, z: 5 },
     queue: { long: 1.05, gros: 0.92, enroule: 3.3, pointe: true, profil: pleine },
@@ -191,169 +193,6 @@ export const SILHOUETTES: Record<string, Silhouette> = {
         const p = os.local[i];
         g.tube([vers(os.tronc, p[0] - 0.7, p[1] + 5, 4.4), vers(os.tronc, p[0] + 0.7, p[1] + 3.2, 5.4)], () => 0.4, matiere('#fff3dc'), 0.6);
       }
-    },
-  }),
-  's:ryuuko': forme({
-    lisse: true,
-    oreille: { genre: 'pointe', H: 9.6, L: 3, y: 2.8, z: 7.2, ecart: 0.85 },
-    queue: {
-      long: 1.3,
-      gros: 0.66,
-      enroule: 0.7,
-      profil: (u) => (u < 0.8 ? 1.25 - u * 0.95 : 0.5 + 1.35 * sin(((u - 0.8) / 0.2) * PI)),
-      peau: (u, m) => (u > 0.8 ? m.M : floor(u * 16) % 4 === 0 ? m.D : -1),
-    },
-    joues: 0.98,
-    touffes: false,
-    meche: false,
-    museau: [1.02, 1.06, 1.1],
-    tronc: 1,
-    pattes: 1.06,
-    plus: (g, c, os, _a, m) => {
-      const k = os.k;
-      const t = os.tete;
-      const or = matiere('#f0c860');
-      const or2 = matiere('#b88420');
-      // Les bois, comme un cerf ; les longues moustaches qui ondulent vers l'arrière.
-      for (const s of [1, -1]) {
-        g.p = 14;
-        const a = vers(t, 0.4, 7, s * 3.2);
-        const b = vers(t, -2.6, 11.6, s * 5);
-        const d = vers(t, -6.4, 14.6, s * 5.4);
-        g.tube(
-          [a, b, d],
-          (u) => (1.5 - u * 0.9) * k,
-          (u) => (u < 0.12 ? or2 : or),
-          0.8,
-        );
-        g.tube([b, vers(t, 0.8, 14.4, s * 5.6)], (u) => (1.1 - u * 0.6) * k, or, 0.8);
-        g.p = 15;
-        const pts: V3[] = [vers(t, 9, -2.8, s * 3)];
-        for (let i = 1; i <= 7; i++) pts.push(vers(t, 9 - i * 2.4, -3 + sin(c.s / 300 - i * 0.9 + s) * 1.5 + i * 0.4, s * (4 + i * 1.5)));
-        g.tube(pts, (u) => 0.75 - u * 0.35, or, 0.7);
-      }
-      // La crête, de la nuque à la croupe.
-      const cr = m?.M ?? or;
-      for (let i = 0; i <= 8; i++) {
-        g.p = 16 + (i % 2);
-        const p = os.local[i];
-        const h = 3.6 + sin((i / 8) * PI) * 1.2;
-        g.tube([vers(os.tronc, p[0], p[1] + 5, p[2]), vers(os.tronc, p[0] - 1.8, p[1] + 5 + h, p[2])], (u) => (1.5 - u * 1.1) * k, cr, 0.7);
-      }
-      for (let i = 0; i < 4; i++) {
-        const y = 7.4 - i * 2.2;
-        g.tube([vers(t, -5.6 - i * 0.9, y, 0), vers(t, -8.4 - i * 1.1, y + 1.8, 0)], (u) => (2 - u * 1.4) * k, cr, 0.8);
-      }
-    },
-  }),
-  's:kirin': forme({
-    oreille: { genre: 'pointe', H: 8.4, L: 2.8, y: 4, z: 6.4, ecart: 0.6 },
-    queue: {
-      long: 1.18,
-      gros: 0.9,
-      enroule: 1.2,
-      profil: (u) => (u < 0.55 ? 0.5 : 0.5 + 0.85 * pow(sin(((u - 0.55) / 0.45) * PI), 0.7)),
-      peau: (u, m) => (u > 0.55 ? m.M : -1),
-    },
-    touffes: false,
-    meche: false,
-    joues: 0.94,
-    museau: [1.02, 1, 0.92],
-    tronc: 0.96,
-    pattes: 0.94,
-    plus: (g, c, os) => {
-      const k = os.k;
-      const t = os.tete;
-      const or = lueur('#ffd76a');
-      const cl = lueur('#fff6cc');
-      // La corne unique, torsadée, qui luit.
-      g.p = 14;
-      g.tube(
-        [vers(t, 5, 6.4, 0), vers(t, 6, 11.4, 0), vers(t, 5.6, 17, 0)],
-        (u) => (1.7 - u * 1.3) * k,
-        (u) => (floor(u * 10) % 2 ? or : cl),
-        0.6,
-      );
-      // La crinière et les flammes des épaules : des langues qui montent et s'éteignent.
-      const feu = ['#fff6c8', '#ffd76a', '#ff9a4a', '#ff6a6a'].map((h) => lueur(h));
-      for (let i = 0; i < 9; i++) {
-        g.p = 15 + (i % 3);
-        const v = (((c.s / 700 + i * 0.37) % 1) + 1) % 1;
-        const a =
-          i < 5 ? vers(t, -3.6 - i * 1.2, 7.4 - i * 2.4, 0) : vers(os.tronc, os.local[8 - (i - 5) * 2][0], os.local[8 - (i - 5) * 2][1] + 5.4, 0);
-        for (let j = 0; j < 4; j++) {
-          const u = j / 3;
-          g.boule(
-            [a[0] - (u * 3.6 + v) * k + sin(c.s / 130 + i + j) * 0.7, a[1] + (u * 6.4 + v * 1.8) * k, a[2] + 3 - u * 2],
-            (3.2 - u * 2.4) * k,
-            feu[j],
-          );
-        }
-      }
-    },
-  }),
-  's:karakuri': forme({
-    lisse: true,
-    oreille: { genre: 'pointe', H: 9.8, L: 4, y: 4.8, z: 5.2, bout: true },
-    queue: {
-      long: 1,
-      gros: 0.8,
-      enroule: 0.5,
-      profil: (u) => (floor(u * 24) % 4 === 3 ? 0.45 : 0.95 - u * 0.3),
-      peau: (u) => (floor(u * 24) % 4 === 3 ? matiere('#5a4a3a') : -1),
-    },
-    touffes: false,
-    meche: false,
-    museau: [0.96, 1.02, 1],
-    tronc: 1.02,
-    pattes: 1.02,
-    // Des plaques vissées.
-    masque: (x, y, z) => {
-      if (abs(y - 2.9) < 0.42 || (abs(z) < 0.42 && y > 2.9)) return matiere('#4a3a30');
-      // La mâchoire articulée des marionnettes.
-      if (abs(abs(z) - 4.2) < 0.5 && y < -2 && x > 2) return matiere('#4a3a30');
-      return Math.hypot(y - 5, abs(z) - 5.4) < 0.8 && x > -2 ? lueur('#ffe08a') : -1;
-    },
-    plus: (g, c, os) => {
-      const k = os.k;
-      const or = matiere('#d8a840');
-      const fer = matiere('#8a929c');
-      // Les joints des pattes.
-      for (const p of os.pattes) {
-        g.p = 14;
-        g.boule(p.genou, 2 * k, or);
-        g.pixel(Math.round(g.cx + p.genou[0]), Math.round(g.cy - p.genou[1]), p.genou[2] + 4, matiere('#4a3a30'), 1);
-      }
-      // La clé dans le dos : elle tourne.
-      g.p = 15;
-      const p = os.local[2];
-      const r = enfant(os.tronc, [p[0], p[1] + 5, p[2]], lacet(c.s / 420));
-      g.tube([vers(r, 0, 0, 0), vers(r, 0, 7, 0)], () => 1.1 * k, fer, 0.8);
-      for (const s of [1, -1]) {
-        const pts: V3[] = [];
-        for (let i = 0; i <= 12; i++) pts.push(vers(r, 0, 9.6 + sin((i / 12) * 2 * PI) * 3.4, s * 3.6 + cos((i / 12) * 2 * PI) * 3.4));
-        g.tube(pts, () => 0.95 * k, or, 0.8);
-      }
-      // Une plaque de verre sur le flanc : le mécanisme tourne derrière.
-      g.p = 16;
-      const f = os.local[5];
-      const h = enfant(os.tronc, [f[0], f[1] + 0.6, 0]);
-      const a = c.s / 500;
-      for (const s of [1, -1])
-        g.nappe(
-          h,
-          7,
-          7,
-          (u, v) => [(u - 0.5) * 7, (v - 0.5) * 7, s * 6.3],
-          (u, v) => {
-            const [x, y] = [u - 0.5, v - 0.5];
-            const d = Math.hypot(x, y) * 2;
-            if (d > 1) return -1;
-            if (d > 0.8) return or;
-            return d < 0.2 || (d < 0.72 && abs(sin(Math.atan2(y, x) * 3 + a)) > 0.62) ? lueur('#ffd76a') : matiere('#3a2c24');
-          },
-          2,
-        );
     },
   }),
   's:yuurei': forme({

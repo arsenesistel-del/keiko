@@ -6,7 +6,7 @@ import { neufs, retirerNeufs, RARETES } from '../gacha/tirage';
 import { etapeDe, bilanForce, rangDe } from '../rang';
 import { aller } from '../route';
 import type { Donnees } from '../stockage';
-import { Decor } from './decor';
+import { Decor, DecorDevant } from './decor';
 import { etapeForcee, formeVue } from './formes';
 import { changerChoix, choix, decorDe, estDebloque, particuleDe, PELAGES, stats, tenueDe, type Choix } from './garde-robe';
 import {
@@ -147,7 +147,7 @@ function Feuille({ donnees, depart }: { donnees: Donnees; depart: string }) {
     <div class="penderie-voile" onClick={(e) => e.target === e.currentTarget && fermer()}>
       <div class="penderie" role="dialog" aria-modal="true" aria-label="Habiller le renard" ref={feuille} tabIndex={-1}>
         <section class="penderie-scene" style={{ '--aura-1': p.aura[0] }}>
-          <Decor id={decor} echelle={6} class="penderie-decor" />
+          <Decor id={decor} zoom={0.64} pied={236} />
           <Vitrine
             pelage={c.pelage}
             tenue={tenueDe(c)}
@@ -162,6 +162,7 @@ function Feuille({ donnees, depart }: { donnees: Donnees; depart: string }) {
             tournable
             class="penderie-renard"
           />
+          <DecorDevant id={decor} zoom={0.64} pied={236} />
           <button class="fermer penderie-fermer" onClick={fermer} aria-label="Fermer">
             ✕
           </button>

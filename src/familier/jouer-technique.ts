@@ -10,6 +10,10 @@ import { TECHNIQUES, type Lieu } from './techniques';
 /** Sa dernière image, pour ses doubles : ils font ce qu'il faisait un instant plus tôt. */
 const TRACES = new WeakMap<Corps, { e: HTMLCanvasElement; dx: number; dy: number; w: number; h: number }>();
 
+/** Là où il était, image après image : les techniques où il file si vite qu'il laisse des ombres. */
+const SILLAGES = new WeakMap<Corps, { e: HTMLCanvasElement; x: number; y: number; w: number; h: number }[]>();
+const FILENT = new Set(['getsuei']);
+
 export interface Place {
   /** Le point du sol sous lui, en pixels du renard. */
   x: number;
@@ -78,7 +82,21 @@ function jouer(ctx: CanvasRenderingContext2D, corps: Corps, id: string, t: numbe
     ctx.drawImage(e.e, e.dx, e.dy, e.w, e.h);
     ctx.restore();
   };
-  const l: Lieu = { ctx, x, y, t, dir, soir: o.soir, renard };
+  const sillage: Lieu['sillage'] = (alpha, col) => {
+    const s = SILLAGES.get(corps);
+    if (!s || alpha <= 0.02) return;
+    s.slice(0, -1).forEach((v, i) => {
+      const g = v.e.getContext('2d')!;
+      g.globalCompositeOperation = 'source-atop';
+      g.globalAlpha = 0.22;
+      g.fillStyle = col;
+      g.fillRect(0, 0, v.e.width, v.e.height);
+      ctx.globalAlpha = (alpha * (i + 1)) / s.length;
+      ctx.drawImage(v.e, v.x, v.y, v.w, v.h);
+    });
+    ctx.globalAlpha = 1;
+  };
+  const l: Lieu = { ctx, x, y, t, dir, soir: o.soir, renard, sillage };
   q.peint(l, false);
   if (!p.cache) dessinerOmbre(ctx, X, y, p.alt ?? 0, o.soir, p.gros ?? 1);
   const gros = p.gros ?? 1;
@@ -96,6 +114,13 @@ function jouer(ctx: CanvasRenderingContext2D, corps: Corps, id: string, t: numbe
   });
   ctx.restore();
   if (id === 'bunshin') TRACES.set(corps, { e: copie(b), dx: b.x - X, dy: b.y - Y, w: b.w, h: b.h });
+  if (FILENT.has(id)) {
+    const s = SILLAGES.get(corps) ?? [];
+    if ((p.bascule ?? 0) > 0) s.push({ e: copie(b), x: b.x, y: b.y, w: b.w, h: b.h });
+    else s.length = 0;
+    if (s.length > 7) s.shift();
+    SILLAGES.set(corps, s);
+  }
   q.peint(l, true);
   return b;
 }
