@@ -61,6 +61,12 @@ export default defineConfig({
         navigateFallback: 'index.html',
         runtimeCaching: [
           {
+            // 声 Les répliques de l'annonceur du gacha : gardées à la première écoute (src/gacha/annonceur.ts).
+            urlPattern: /\/voix\/[\w-]+\.mp3$/,
+            handler: 'CacheFirst',
+            options: { cacheName: 'annonceur', expiration: { maxEntries: 600 }, cacheableResponse: { statuses: [200] } },
+          },
+          {
             // Le dictionnaire de kuromoji (12 Mo) : chargé une fois, puis gardé pour le hors-ligne.
             urlPattern: /\/dict\/[\w.]+\.dat\.gz$/,
             handler: 'CacheFirst',

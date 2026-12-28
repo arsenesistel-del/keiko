@@ -1,4 +1,4 @@
-// 景 Les seize décors de la machine, sur la même grille que les autres (160 × 57, le sol à la ligne 36),
+// 景 Les dix-sept décors de la machine, sur la même grille que les autres (160 × 57, le sol à la ligne 36),
 // et ce qui bouge dedans : des rectangles recalculés une dizaine de fois par seconde (VIE).
 
 import { melange } from './rendu';
@@ -611,6 +611,60 @@ export const SCENES: Record<string, () => R[]> = {
     r.push(...nuage(0, 52, 50, '#ffffff'), ...nuage(108, 53, 56, '#ffffff'), [0, 55, L, 2, '#ffffff', 0.7]);
     return r;
   },
+  ryuuguu() {
+    const r: R[] = [...bandes(['#0a2a6a', '#1460a0', '#2aa0c0', '#6ad8d0'], 0, H, 3)];
+    // La lumière qui descend de la surface.
+    for (let i = 0; i < 6; i++) for (let j = 0; j < 34; j++) r.push([6 + i * 28 + j * 0.42, j, 5 + (i % 3) * 2, 1, '#d8fff8', 0.11 * (1 - j / 34)]);
+    r.push(...crete((x) => 27 + sin(x / 13) * 4 + sin(x / 5) * 1.4, SOL + 2, '#1c6a94'));
+    // Le palais : trois toits retroussés, des murs vermillon, l'or des faîtes, la lumière aux fenêtres.
+    const toit = (x: number, y: number, l: number) => {
+      r.push([x + 3, y - 1, l - 6, 1, '#ffd86a'], [x + 2, y, l - 4, 1, '#1fa890'], [x, y + 1, l, 2, '#148070'], [x - 2, y + 2, 3, 1, '#ffd86a']);
+      r.push([x + l - 1, y + 2, 3, 1, '#ffd86a'], [x - 2, y + 1, 1, 1, '#ffd86a'], [x + l + 1, y + 1, 1, 1, '#ffd86a']);
+    };
+    const mur = (x: number, y: number, l: number, h: number) => {
+      r.push([x, y, l, h, '#d8382a'], [x, y, l, 1, '#8a1c1c']);
+      for (let i = 2; i < l - 2; i += 5) r.push([x + i, y + 2, 3, h - 3, '#ffe8a0'], [x + i + 1, y + 2, 1, h - 3, '#ffb84a']);
+    };
+    mur(59, 24, 42, 11);
+    mur(66, 14, 28, 7);
+    mur(73, 6, 14, 5);
+    toit(54, 21, 52);
+    toit(62, 11, 36);
+    toit(70, 3, 20);
+    r.push([79, 0, 2, 3, '#ffd86a']);
+    for (const x of [30, 118]) {
+      mur(x, 27, 13, 8);
+      toit(x - 3, 24, 19);
+    }
+    // L'escalier de nacre, et le corail tout autour.
+    for (let i = 0; i < 4; i++) r.push([70 - i * 2, 33 + i, 20 + i * 4, 1, i % 2 ? '#ffe8f0' : '#e8c8dc']);
+    const corail = (x: number, y: number, h: number, c: string, d: string) => {
+      r.push(
+        [x, y - h, 2, h, c],
+        [x - 3, y - h * 0.7, 2, h * 0.4, c],
+        [x - 3, y - h * 0.36, 4, 1, c],
+        [x + 4, y - h * 0.9, 2, h * 0.5, d],
+        [x + 1, y - h * 0.44, 4, 1, d],
+      );
+      r.push([x, y - h - 1, 1, 1, '#ffffff', 0.7]);
+    };
+    r.push([0, SOL, L, H - SOL, '#f0dca8'], [0, SOL, L, 1, '#fff4d0']);
+    for (const [x, h, c, d] of [
+      [8, 14, '#ff6a8a', '#ff9ab0'],
+      [18, 9, '#ffa04a', '#ffc88a'],
+      [50, 7, '#c86aff', '#e0a8ff'],
+      [110, 8, '#ff6a8a', '#ff9ab0'],
+      [140, 12, '#c86aff', '#e0a8ff'],
+      [151, 16, '#ffa04a', '#ffc88a'],
+    ] as const)
+      corail(x, SOL + 1, h, c, d);
+    const g = graine(23);
+    for (let i = 0; i < 26; i++) r.push([floor(g() * L), SOL + 2 + floor(g() * 18), 2 + floor(g() * 3), 1, i % 2 ? '#d8bc84' : '#fff0c4']);
+    // Un coquillage et sa perle, une étoile de mer, la boîte qu'il ne faut pas ouvrir.
+    r.push([22, 45, 9, 3, '#ffc8dc'], [23, 43, 7, 2, '#ff9ac0'], [26, 44, 2, 2, '#ffffff'], [128, 47, 5, 1, '#ff7a4a'], [130, 45, 1, 5, '#ff7a4a']);
+    r.push([104, 43, 9, 6, '#1c1424'], [104, 45, 9, 1, '#ffd86a'], [108, 43, 1, 6, '#d8382a'], [107, 42, 3, 1, '#d8382a']);
+    return r;
+  },
 };
 
 const mod = (a: number, n: number) => ((a % n) + n) % n;
@@ -888,6 +942,33 @@ export const VIE: Record<string, (t: number) => R[]> = {
         [x - i * 8 + 2, 7 + i * 2, 1, 1, '#ffffff'],
         [x - i * 8 + 3, 6 + i * 2 + (a ? 0 : 1), 2, 1, '#ffffff'],
       );
+    return r;
+  },
+  ryuuguu: (t) => {
+    const r: R[] = [];
+    // Un banc de poissons, la tortue d'Urashima, des bulles, et le palais qui scintille.
+    for (let i = 0; i < 9; i++) {
+      const x = mod(t / 60 + i * 9 + (i % 3) * 4, 230) - 34;
+      const y = 14 + (i % 4) * 3 + sin(t / 500 + i) * 1.6;
+      r.push([x, y, 3, 1, i % 2 ? '#ffd84a' : '#ff8a5a'], [x - 1, y - (floor(t / 160 + i) % 2), 1, 2, '#ffffff', 0.8]);
+    }
+    const [X, Y] = [190 - mod(t / 90, 250), 11 + sin(t / 900) * 3];
+    const n = sin(t / 260);
+    r.push([X + 2, Y - 2, 7, 1, '#3a8a4a'], [X + 1, Y - 1, 9, 2, '#5ab060'], [X + 3, Y - 1, 1, 2, '#2a6a3a'], [X + 6, Y - 1, 1, 2, '#2a6a3a']);
+    r.push(
+      [X - 2, Y - 1, 3, 2, '#c8d880'],
+      [X - 1, Y - 1, 1, 1, '#1a2a1a'],
+      [X + 2, Y + 1 + round(n), 2, 2, '#c8d880'],
+      [X + 8, Y + 1 - round(n), 2, 1, '#c8d880'],
+    );
+    for (let i = 0; i < 16; i++) {
+      const v = mod(t / (2600 + i * 130) + i * 0.27, 1);
+      r.push([mod(i * 37, L) + sin(v * 14 + i) * 2, SOL + 10 - v * 48, i % 4 ? 1 : 2, i % 4 ? 1 : 2, '#e8ffff', 0.75 * (1 - v)]);
+    }
+    for (let i = 0; i < 7; i++) {
+      const v = max(0, sin(t / 420 + i * 2.1));
+      r.push([[58, 101, 66, 93, 73, 86, 80][i], [21, 21, 11, 11, 3, 3, 0][i], 1, 1, '#ffffff', v]);
+    }
     return r;
   },
 };

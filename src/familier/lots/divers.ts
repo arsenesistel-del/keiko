@@ -45,6 +45,30 @@ export const SILHOUETTES_GACHA: SilhouetteLot[] = enMachine('s', [
   l(4, 'karakuri', 'からくり', 'からくり', 'Automate', 'Un renard mécanique d’Edo, une clé dans le dos. Remonte-le doucement.'),
   l(4, 'kirin', '麒麟', 'きりん', 'Kirin', 'La bête sacrée qui n’apparaît que sous un bon roi. Une corne, une crinière de feu.'),
   l(4, 'ryuuko', '龍の子', 'りゅうのこ', 'Petit dragon', 'Des bois, des moustaches, une crête. Une carpe qui a remonté la cascade.'),
+  l(
+    4,
+    'oni',
+    '鬼',
+    'おに',
+    'Oni',
+    'Deux cornes, une tignasse rouge, un pagne en peau de tigre. 鬼に金棒 : donne-lui une massue, il ne lui manquera rien.',
+  ),
+  l(
+    4,
+    'kairyuu',
+    '海龍',
+    'かいりゅう',
+    'Dragon des mers',
+    'Des voiles en guise d’oreilles, une perle au front. L’air autour de lui fait des bulles.',
+  ),
+  l(
+    4,
+    'hyourou',
+    '氷狼',
+    'ひょうろう',
+    'Loup de glace',
+    'Sa crinière est en cristal, son souffle gèle. Il préfère qu’on ne le caresse pas dans ce sens.',
+  ),
 ]);
 
 export const AURAS_GACHA: Aura[] = enMachine('o', [
@@ -98,4 +122,12 @@ export const DECORS_GACHA: Decor[] = enMachine('d', [
   l(3, 'oorora', 'オーロラ', 'オーロラ', 'L’aurore boréale', 'Des sapins, de la neige, et le ciel de Laponie qui danse.'),
   l(4, 'uchuu', '宇宙', 'うちゅう', 'L’espace', 'La Terre se lève derrière lui. Il a un peu froid aux pattes.'),
   l(4, 'tenkuu', '天空の社', 'てんくうのやしろ', 'Le sanctuaire du ciel', 'Des îles qui flottent, des torii dans les nuages.'),
+  l(
+    4,
+    'ryuuguu',
+    '竜宮城',
+    'りゅうぐうじょう',
+    'Le palais du dragon',
+    'Au fond de la mer, là où la tortue emmena Urashima Tarō. N’ouvre pas la boîte en partant.',
+  ),
 ]);

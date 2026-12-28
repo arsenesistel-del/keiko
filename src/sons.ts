@@ -196,6 +196,14 @@ export function sonTechnique(id: string) {
   else if (id === 'shunkan') (note(c, 1200, 0, 0.07, 0.04, 'triangle'), note(c, 1900, 0.04, 0.09, 0.035, 'triangle'));
   else if (id === 'hanabi')
     (note(c, 70, 0, 0.5, 0.16, 'sine'), [1568, 2093, 2637, 3136].forEach((f, i) => note(c, f, 0.08 + i * 0.05, 0.4, 0.014, 'triangle')));
+  else if (id === 'raijin' || id === 'hyakki')
+    // Les tambours, puis la foudre ou le gong.
+    ([0, 0.09, 0.18].forEach((d) => note(c, 62, d, 0.4, 0.17, 'sine')), note(c, id === 'raijin' ? 104 : 147, 0.05, 0.8, 0.07, 'sawtooth'));
+  else if (id === 'oonami') [55, 82, 124, 73].forEach((f, i) => note(c, f, i * 0.07, 1.1 - i * 0.15, 0.1, i % 2 ? 'sawtooth' : 'sine'));
+  else if (id === 'jikan') [2093, 1568, 2093, 1568].forEach((f, i) => note(c, f, i * 0.14, 0.09, 0.05, 'triangle'));
+  else if (id === 'mankai') [1047, 1319, 1568, 2093, 2637].forEach((f, i) => note(c, f, i * 0.06, 1, 0.03, 'triangle'));
+  else if (id === 'hinotori')
+    (note(c, 82, 0, 0.7, 0.15, 'sine'), [880, 1320, 1760, 1480].forEach((f, i) => note(c, f, 0.04 + i * 0.08, 0.6, 0.035, 'triangle')));
   else if (id === 'katon') [110, 147, 98].forEach((f, i) => note(c, f, i * 0.09, 0.6, 0.07, 'sawtooth'));
   else if (id === 'getsuei' || id === 'taisho') [523, 784, 1175].forEach((f, i) => note(c, f, i * 0.05, 0.9, 0.04, 'triangle'));
   else if (id === 'shouryuu' || id === 'kyuubi')

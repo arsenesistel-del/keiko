@@ -9,11 +9,12 @@ import { Decor } from '../familier/decor';
 import { Vignette } from '../familier/vignette';
 import { Vitrine } from '../familier/vitrine';
 import { hache } from '../srs';
-import { dire, sonActif, sonGacha } from '../sons';
+import { sonGacha } from '../sons';
+import { annoncer, nommer, prechauffer, taire } from './annonceur';
 import { capsule } from './capsule';
 import { course, DUREE_COURSE } from './course';
 import { Plein } from './plein';
-import { DUREE_SOMMET, sommet } from './sommet';
+import { DUREE_SOMMET, NOM_KIWAMI, sommet } from './sommet';
 import { ECLATS, lotDe, NOM_GENRE, RARETES, type Genre, type Lot, type Rarete, type Tirage } from './tirage';
 
 export interface Sorti {
@@ -115,6 +116,7 @@ function Capsule({ t, onOuverte }: { t: Tirage; onOuverte: () => void }) {
         ondes.push({ ne: temps, c: '#ffffff' }, { ne: temps + 90, c: r.clair }, { ne: temps + 200, c: r.couleur });
         gerbe(80, [r.couleur, r.clair, '#ffffff'], 0.1);
         sonGacha('monte');
+        annoncer('shoukaku');
         return;
       }
       ouvre = 0;
@@ -314,8 +316,8 @@ export function Portrait({ l, base, etape, essai }: { l: Lot; base: Choix; etape
             : retirer(base, l),
     [l.lot],
   );
-  // Une technique ou une traînée a besoin d'air : le cadre prend du champ.
-  const large = l.genre === 'w' || l.genre === 't';
+  // Une technique a besoin d'air : le cadre prend du champ, et plus encore pour un 極.
+  const geant = l.genre === 'w' && l.r === 4;
   return (
     <div class={`gacha-portrait genre-${l.genre}`}>
       {(l.genre === 'd' || l.genre === 't') && <Decor id={vu.decor} echelle={6} class="gacha-decor" key={essai} />}
@@ -324,9 +326,9 @@ export function Portrait({ l, base, etape, essai }: { l: Lot; base: Choix; etape
         tenue={tenueDe(vu)}
         particule={particuleDe(vu)}
         etape={Math.max(1, etape)}
-        echelle={large && l.genre === 'w' ? 4 : 6}
-        largeur={large && l.genre === 'w' ? 90 : 60}
-        hauteur={large && l.genre === 'w' ? 63 : 42}
+        echelle={geant ? 3 : l.genre === 'w' ? 4 : 6}
+        largeur={geant ? 120 : l.genre === 'w' ? 90 : 60}
+        hauteur={geant ? 84 : l.genre === 'w' ? 63 : 42}
         soir
         essai={essai}
         technique={l.genre === 'w' ? l.id : null}
@@ -384,11 +386,37 @@ export function Ouverture({
     setBase(porter(o.genre, o.id));
     setPorte(new Set([...porte, x.t.lot]));
   };
+  // 声 L'annonceur : il sent venir la belle, crie la rareté, puis le nom.
+  /** Le lot dont le nom a déjà été crié dans sa grande scène. */
+  const crie = useRef('');
   useEffect(() => {
-    if (phase === 'montre' && sonActif()) {
-      const id = setTimeout(() => void dire(l.lu, 0.9), s.t.r >= 3 ? 900 : 420);
-      return () => clearTimeout(id);
+    prechauffer(
+      sortis.map((x) => lotDe(x.t.lot)!),
+      ['shoukaku', 'jou', 'tokujou', 'kiwami', 'mata', 'kekka', 'migoto'],
+    );
+    return taire;
+  }, []);
+  useEffect(() => {
+    const attentes: ReturnType<typeof setTimeout>[] = [];
+    const dans = (ms: number, f: () => void) => attentes.push(setTimeout(f, ms));
+    if (phase === 'course') {
+      const annonce = Math.max(...sortis.map((x) => montee(x.t)[0]));
+      if (annonce > 1) dans(700, () => annoncer(annonce === 4 ? 'unmei' : annonce === 3 ? 'masaka' : 'kuruzo'));
+    } else if (phase === 'sommet') {
+      dans(s.t.r === 4 ? 420 : 380, () => annoncer(s.t.r === 4 ? 'kiwami' : 'tokujou'));
+      if (s.t.r === 4) dans(NOM_KIWAMI, () => ((crie.current = s.t.id), void nommer(l)));
+    } else if (phase === 'montre') {
+      const deja = crie.current === s.t.id;
+      // Seule, une 上 a droit à son annonce ; dans une série, le nom suffit.
+      const seule = !plusieurs && s.t.r === 2;
+      if (seule) dans(120, () => annoncer('jou'));
+      if (!deja) dans(seule ? 860 : s.t.r >= 3 ? 620 : 320, () => void nommer(l));
+      if (s.double) dans(deja ? 1400 : 2100, () => annoncer('mata'));
+    } else if (phase === 'bilan') {
+      dans(260, () => annoncer('kekka'));
+      if (sortis.some((x) => x.t.r === 4)) dans(2000, () => annoncer('migoto'));
     }
+    return () => attentes.forEach(clearTimeout);
   }, [phase, i]);
 
   if (phase === 'bilan') {
@@ -463,7 +491,7 @@ export function Ouverture({
       <Plein
         key={`s${s.t.id}`}
         duree={DUREE_SOMMET[rr]}
-        dessin={scene(s.t.id, () => sommet(rr, base, avec(base, l.genre, l.id), etape))}
+        dessin={scene(s.t.id, () => sommet(rr, base, avec(base, l.genre, l.id), etape, l))}
         onFin={() => setPhase('montre')}
         dit="Passer"
       />
@@ -496,7 +524,7 @@ export function Ouverture({
             <b lang="ja">{r.ja}</b> {r.nom}
           </p>
           <Portrait l={l} base={base} etape={etape} essai={1} />
-          <button class="gacha-nom" onClick={() => void dire(l.lu, 0.85)} aria-label={`Écouter ${l.nom}`}>
+          <button class="gacha-nom" onClick={() => void nommer(l)} aria-label={`Écouter ${l.nom}`}>
             {l.lu !== l.ja && <small lang="ja">{l.lu}</small>}
             <span lang="ja">{l.ja}</span>
           </button>

@@ -31,7 +31,8 @@ import {
   type Tirage,
 } from '../gacha/tirage';
 import { bilanForce, etapeDe, rangDe } from '../rang';
-import { dire, sonCap, sonGacha } from '../sons';
+import { sonCap, sonGacha } from '../sons';
+import { annoncer, mettreEnReserve, nommer, prechauffer } from '../gacha/annonceur';
 import type { Donnees } from '../stockage';
 
 const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? 's' : ''}`;
@@ -71,17 +72,22 @@ export function GachaEcran({
   useEffect(() => {
     const f = () => setC(choix());
     addEventListener('keiko-familier-choix', f);
+    // L'annonceur se tient prêt, puis toutes ses répliques se rangent pour le hors-ligne.
+    prechauffer([], ['shoukan', 'juuren', 'iza', 'mouichido', 'kuruzo', 'masaka', 'unmei']);
+    const id = setTimeout(() => void mettreEnReserve(), 6000);
     return () => {
+      clearTimeout(id);
       monte.current = false;
       removeEventListener('keiko-familier-choix', f);
     };
   }, []);
 
-  const lancer = async (n: number, tourne = true) => {
+  const lancer = async (n: number, tourne = true, encore = false) => {
     if (occupe) return;
     if (b.jetons < n) return pilote.current?.refuser();
     setOccupe(true);
     setSortis(null);
+    annoncer(encore ? 'mouichido' : n >= 10 ? 'juuren' : tourne ? 'shoukan' : 'iza');
     const ts = tirer(donnees.gacha ?? [], n);
     const deja = new Set(b.possedes);
     const xs = ts.map((t) => {
@@ -276,7 +282,7 @@ export function GachaEcran({
           onRejouer={(n) => {
             setSortis(null);
             setOccupe(false);
-            setTimeout(() => lancerRef.current(n), 0);
+            setTimeout(() => lancerRef.current(n, true, true), 0);
           }}
           onHabiller={() => {
             fermer();
@@ -298,6 +304,8 @@ export function GachaEcran({
             ajouterNeufs([t.lot]);
             sonGacha('ouvre', t.r);
             if (t.r >= 3) setTimeout(sonCap, 500);
+            if (t.r >= 3) setTimeout(() => annoncer('kourin'), 700);
+            else void nommer(fiche);
           }}
           onFin={() => setFiche(null)}
         />
@@ -400,7 +408,7 @@ function Fiche({
           <b lang="ja">{RARETES[l.r].ja}</b> {RARETES[l.r].nom}
         </p>
         <Portrait l={l} base={c} etape={etape} essai={essai} />
-        <button class="gacha-nom" onClick={() => void dire(l.lu, 0.85)} aria-label={`Écouter ${l.nom}`}>
+        <button class="gacha-nom" onClick={() => void nommer(l)} aria-label={`Écouter ${l.nom}`}>
           {l.lu !== l.ja && <small lang="ja">{l.lu}</small>}
           <span lang="ja">{l.ja}</span>
         </button>

@@ -137,7 +137,8 @@ describe('Le renard garde sa tête', () => {
   it('chaque technique de la machine a sa mise en scène, et l’inverse', () => {
     expect(TECHNIQUES_LOTS.map((x) => x.id).sort()).toEqual(Object.keys(TECHNIQUES).sort());
     for (const [id, q] of Object.entries(TECHNIQUES)) {
-      expect(q.duree, id).toBeLessThanOrEqual(5000);
+      // Un 極 peut prendre un peu plus de temps que les autres.
+      expect(q.duree, id).toBeLessThanOrEqual(TECHNIQUES_LOTS.find((x) => x.id === id)!.rarete === 4 ? 6000 : 5000);
       expect(q.vue, id).toBeLessThan(q.duree);
       for (const c of q.coups ?? []) expect(c, id).toBeLessThan(q.duree);
       // Il finit au sol, à sa place, visible et à sa taille : la suite repart de là.
