@@ -34,10 +34,15 @@ for (const [nom, viewport] of Object.entries({ telephone: { width: 390, height: 
   await page.waitForTimeout(150);
   await cap('2-tenu');
   await page.mouse.up();
-  await page.waitForTimeout(1300);
+  // Les plaquettes de la leçon pendent à une poutre : c'est là qu'il se perche, le temps de voir qu'il cache le titre.
+  const poutre = await page.locator('.scene-accueil .poutre').boundingBox();
+  let c = null;
+  for (let i = 0; i < 26 && !(c && Math.abs(c.y + c.height - poutre.y) < 12); i++) {
+    await page.waitForTimeout(80);
+    c = await boite();
+  }
   await cap('3-pose');
-  const c = await boite();
-  attendu(c && Math.abs(c.y + c.height - heros.y) < 12, `${nom} : il s'est posé sur la leçon (${JSON.stringify(c)}, ${heros.y})`);
+  attendu(c && Math.abs(c.y + c.height - poutre.y) < 12, `${nom} : il s'est posé sur la poutre (${JSON.stringify(c)}, ${poutre.y})`);
   // Il repart de lui-même, tôt ou tard.
   await page
     .waitForFunction(

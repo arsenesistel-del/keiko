@@ -58,6 +58,7 @@ import { Coquille } from './ui/navigation';
 import { useLangue } from './langue';
 import { EstructurasEs, HoyEs, SeanceEs } from './es/ecrans';
 import { etapeVoie } from './voie';
+import { saisonDu } from './monde/lumiere';
 import { Horizon } from './ui/scene';
 import { Raccourcis } from './ui/raccourcis';
 
@@ -84,7 +85,19 @@ export function App() {
   useEffect(() => {
     const id = setInterval(() => setMaintenant(new Date()), 60_000);
     charger().then(setDonnees, () =>
-      setDonnees({ phrases: [], cartes: {}, journal: {}, ecrites: [], fautes: [], riho: [], saga: [], kumite: [], cours: [], redites: [], gacha: [] }),
+      setDonnees({
+        phrases: [],
+        cartes: {},
+        journal: {},
+        ecrites: [],
+        fautes: [],
+        riho: [],
+        saga: [],
+        kumite: [],
+        cours: [],
+        redites: [],
+        gacha: [],
+      }),
     );
     return () => clearInterval(id);
   }, []);
@@ -92,6 +105,7 @@ export function App() {
   const ambiance = ambianceForcee() ?? (preference === 'auto' ? ambianceA(maintenant) : preference);
   useEffect(() => {
     document.documentElement.dataset.ambiance = ambiance;
+    document.documentElement.dataset.saison = saisonDu(maintenant);
     const fond = getComputedStyle(document.documentElement).getPropertyValue('--fond').trim();
     document.documentElement.style.backgroundColor = ''; // la feuille de style prend le relais de index.html
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', fond);

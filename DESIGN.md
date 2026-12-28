@@ -497,3 +497,16 @@ Arsène, « ultra fan » du gacha, voulait remplacer la voix robotique par une v
 - **Les anciens 極** : 昇龍 perce les nuages, 九尾 rassemble neuf feux avant l'explosion, 月影 tranche la lune.
 - **`sommet.ts`** : après l'ombre, un fond propre au genre du lot, puis son nom frappé caractère par caractère quand l'annonceur le crie (`NOM_KIWAMI`).
 - **Ajouter un lot** : en plus du dessin, son enregistrement dans `public/voix/<genre>-<id>.mp3` ; `annonceur.test.ts` le réclame.
+
+## 36. L'interface dans le paysage (28/12, nuit)
+
+Arsène trouvait l'interface bien, mais faite « de gros blocs posés ». De trois pistes, il a choisi « tout dans le paysage », à une condition : que ça reste clair, « où juste on appuie sur un bouton ». Le contenu et la formule des leçons n'ont pas changé, seulement leur habit.
+
+- **Le principe.** Le paysage de la voie remplit l'écran derrière toutes les pages. Ce qui était un bloc devient un objet posé dedans : la semaine est une guirlande de sept lanternes, la leçon un rang de plaquettes pendues à une poutre, Anki et Saga deux lanternes de pierre, un kata un ema, le micro une lanterne de papier, un bouton une planche, une carte un papier suspendu entre deux baguettes, la barre du bas le plancher de la véranda (un pilier sur ordinateur).
+- **La clarté passe avant l'effet.** Un seul bouton rouge par écran. Un texte se lit sur du papier, sur du bois clair, ou sur le ciel voilé (`--voile`), jamais directement sur le décor. Le soleil et la lune se tiennent hors du texte (`astre`, `monde.ts`).
+- **Les objets** sont des images en pixels, dessinées par `node scripts/objets.mjs` dans `src/objets/` (environ 80 Ko, gardées hors ligne), au même grain que le décor : jour, soir, et neige l'hiver (`data-saison` sur `<html>`). Rien n'est à dessiner pendant l'affichage.
+- **`src/village.css`**, importé en dernier : variables des images, matières, puis chaque écran. `src/ui/plaques.tsx` : les plaquettes ; en toucher une la balance et dit ce que c'est.
+- **Le renard** se pose sur la poutre (`data-perchoir`) mais n'y reste pas s'il cache le titre. Le titre laisse passer le doigt jusqu'au paysage : `obstacles` le compte quand même.
+- **Fluidité**, processeur bridé quatre fois : accueil 47 images par seconde contre 34 avant, leçon 60 contre 45. Pas mesuré sur son téléphone.
+- **Ajouter un objet** : une fonction dans `scripts/objets.mjs`, la variable jour et soir en tête de `village.css`, puis `border-image` si sa taille varie. **Ajouter une carte** : sa classe dans la liste « Un papier suspendu ».
+- Les pages de nuit (rang, 狐の間, gacha, 組手) gardent leur fond à elles.

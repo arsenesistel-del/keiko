@@ -4,6 +4,7 @@ import { anneau, OBJECTIF_SEMAINE, semaine, type Journee } from '../journal';
 import { signaler } from '../familier/familier';
 import { ouvrirPenderie } from '../familier/habits';
 import { bourse, neufs } from '../gacha/tirage';
+import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { videosSuivies } from '../video';
 import { defiDeLaSemaine, defiReleve, lundiDe } from '../bilan';
@@ -14,7 +15,7 @@ import { iaActive } from '../ia';
 import { webgl } from '../hakoniwa/webgl';
 import { aller } from '../route';
 import type { Donnees } from '../stockage';
-import { cleJour, dateAffichee } from '../temps';
+import { cleJour } from '../temps';
 import { Sceau } from '../ui/ornements';
 import { etapeForcee } from '../familier/formes';
 import { etapeDe, force as calculerForce, rangDe } from '../rang';
@@ -23,7 +24,7 @@ import { articleCourant } from '../riho';
 import { articleLu, dossierDuMoment, joursAvant, prochaineEtape, suiviDuDossier } from '../dossier';
 import { preparations } from '../kumite';
 import { quand } from './dossier';
-import { leconFaite, leconJa, leconsFaites, numeroLecon } from '../lecon';
+import { leconFaite, leconsFaites, numeroLecon } from '../lecon';
 import { BasculeLangue } from '../ui/langue';
 import { hache } from '../srs';
 import { capsuleDue } from '../capsule';
@@ -34,6 +35,7 @@ import { CartePreuve, LigneCritere } from './voie';
 import { CarteRetour } from './retour';
 import { COURS_REGLE } from '../regles';
 import { LigneFiches } from './fiches';
+import { Plaques, type Plaquette } from '../ui/plaques';
 
 /** Où il en est sur la voie : ce qui reste avant la prochaine étape, et une preuve par jour. */
 function CarteVoie({ donnees, maintenant }: { donnees: Donnees; maintenant: Date }) {
@@ -84,6 +86,14 @@ function CarteVoie({ donnees, maintenant }: { donnees: Donnees; maintenant: Date
 
 /** La semaine du cours : l'article arrive le lundi, le cours a lieu le samedi (et on garde le dimanche). */
 const JOURS_COURS = 7;
+
+/** Un cours est-il en vue ? L'accueil le dit avant même de défiler. */
+function coursEnVue(donnees: Donnees, maintenant: Date): boolean {
+  const dossier = dossierDuMoment(maintenant);
+  if (dossier && suiviDuDossier(donnees.riho, dossier)) return true;
+  const a = articleCourant(donnees.riho);
+  return !!a && maintenant.getTime() - new Date(a.ajoute).getTime() <= JOURS_COURS * 86400_000;
+}
 
 /** Le cours de Riho : l'article de la semaine et la répétition, sur l'accueil toute la semaine du cours. */
 function CoursRiho({ donnees, maintenant }: { donnees: Donnees; maintenant: Date }) {
@@ -200,7 +210,6 @@ function Arc({ i, part, classe }: { i: number; part: number; classe: string }) {
 }
 
 export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
-  const date = dateAffichee(maintenant);
   const jour = cleJour(maintenant);
   const j = donnees.journal[jour];
   const a = anneau(j);
@@ -288,86 +297,139 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
   // Une règle à apprendre prend cinq minutes, les phrases de Riho deux : bien plus qu'un exercice.
   const minutes = Math.max(3, Math.round(etapes * 0.8 + (regle ? (regle.id ? 4.2 : 0.7) : 0) + (redites ? 1.4 : 0)));
 
+  // Ce que la leçon contient, en plaquettes : le neuf d'abord, puis ce qu'on revoit, puis le reste.
+  const plaques: Plaquette[] = [
+    ...(regle
+      ? [
+          regle.id
+            ? { cle: 'regle', ja: '決まり', nom: `Règle du jour : ${COURS_REGLE.get(regle.id)!.nom}`, mot: 'règle', neuf: true }
+            : { cle: 'regle', ja: '決まり', nom: 'Les règles d’avant, à redire', mot: 'règles' },
+        ]
+      : []),
+    ...[...katas]
+      .sort((x, y) => Number(presentes.some((p) => p.id === y.id)) - Number(presentes.some((p) => p.id === x.id)))
+      .slice(0, 4)
+      .map((k) => {
+        const neuf = presentes.some((p) => p.id === k.id);
+        return {
+          cle: k.id + (k.etiquette ?? ''),
+          ja: k.etiquette ?? k.ja,
+          nom: `${k.etiquette ?? k.ja} : ${k.sens}`,
+          mot: neuf ? 'neuf' : undefined,
+          neuf,
+        };
+      }),
+    ...(redites ? [{ cle: 'redites', ja: '先生の言葉', nom: 'Les phrases de Riho', mot: 'Riho' }] : []),
+    ...(fiches ? [{ cle: 'fiches', ja: '覚え書き', nom: 'Tes fiches mémo', mot: 'fiches' }] : []),
+    ...(jardin ? [{ cle: 'jardin', ja: '箱庭', nom: 'Le jardin', mot: 'jardin' }] : []),
+    ...(passageVideo ? [{ cle: 'video', ja: '動画', nom: 'Ta vidéo', mot: 'vidéo' }] : []),
+  ];
+  const cours = coursEnVue(donnees, maintenant);
+  // Le bouton entre deux lanternes de pierre : Anki et la Saga s'allument d'une touche.
+  const pierres = (bouton: ComponentChildren) => (
+    <div class="allee">
+      <button class={`coche pierre${a.anki ? ' faite' : ''}`} aria-pressed={a.anki} onClick={() => changerJournee((x) => ({ ...x, anki: !x.anki }))}>
+        Anki
+      </button>
+      {bouton}
+      <button class={`coche pierre${a.saga ? ' faite' : ''}`} aria-pressed={a.saga} onClick={() => changerJournee((x) => ({ ...x, saga: !x.saga }))}>
+        Saga
+      </button>
+    </div>
+  );
+
   return (
     <main class="page aujourdhui">
       <div class="vue" data-monde>
         <Paysage etape={etape} maintenant={maintenant} vif fete={faite} forme={etapeForcee() ?? etapeDe(rangDe(force))} />
       </div>
-      <button class="vue-lieu" onClick={() => aller({ nom: 'voie' })} aria-label={`Ta voie : ${ETAPES_VOIE[etape - 1].nom}`}>
-        <span class="vue-cartouche" lang="ja">
-          {ETAPES_VOIE[etape - 1].ja}
-        </span>
-        <span class="vue-nom">
-          <b>{ETAPES_VOIE[etape - 1].nom}</b>
-          <small>
-            Ta voie, étape {etape} sur {ETAPES_VOIE.length}
-          </small>
-        </span>
-      </button>
-      <div class="vue-gestes">
-        <button onClick={() => ouvrirPenderie()} aria-label="Habiller le renard">
-          <span lang="ja">着</span>
-          {aEssayer > 0 && <i>{aEssayer}</i>}
-        </button>
-        <button class="vue-gacha" onClick={() => aller({ nom: 'gacha' })} aria-label={`La machine à capsules, ${jetons} jetons`}>
-          <span class="jeton" />
-          {jetons > 0 && <i>{jetons}</i>}
-        </button>
-      </div>
       {passage && <PassageVoie etape={passage} maintenant={maintenant} onFin={() => setPassage(null)} />}
-      <header class="entete-app">
-        <div>
-          <p class="entete-sur">
-            {jourLong(maintenant)} <span lang="ja">· {date.ja}</span>
-          </p>
-          <h1 class="grand-titre">Aujourd'hui</h1>
-        </div>
-        <div class="entete-droite">
-          <BasculeLangue />
-          <PastilleRang force={force} />
-        </div>
-      </header>
+      <div class="scene-accueil">
+        <h1 class="lu">Aujourd’hui</h1>
+        <header class="entete-scene">
+          <button class="vue-lieu" onClick={() => aller({ nom: 'voie' })} aria-label={`Ta voie : ${ETAPES_VOIE[etape - 1].nom}`}>
+            <span class="vue-cartouche" lang="ja">
+              {ETAPES_VOIE[etape - 1].ja}
+            </span>
+            <span class="vue-nom">
+              <b>{ETAPES_VOIE[etape - 1].nom}</b>
+              <small>{jourLong(maintenant)}</small>
+            </span>
+          </button>
+          <div class="vue-gestes">
+            <button onClick={() => ouvrirPenderie()} aria-label="Habiller le renard">
+              <span lang="ja">着</span>
+              {aEssayer > 0 && <i>{aEssayer}</i>}
+            </button>
+            <button class="vue-gacha" onClick={() => aller({ nom: 'gacha' })} aria-label={`La machine à capsules, ${jetons} jetons`}>
+              <span class="jeton" />
+              {jetons > 0 && <i>{jetons}</i>}
+            </button>
+            <PastilleRang force={force} />
+          </div>
+        </header>
+        <BasculeLangue />
+        <button
+          class={`lanternes${faits >= OBJECTIF_SEMAINE ? ' bouclee' : ''}`}
+          onClick={() => aller({ nom: 'semaine' })}
+          aria-label={`${faits} jours sur ${OBJECTIF_SEMAINE} cette semaine. Voir ta semaine`}
+        >
+          {sem.map((s, i) => (
+            <span
+              key={s.cle}
+              class={`lanterne${s.pratique ? ' allumee' : ''}${s.aujourdhui ? ' ce-jour' : ''}${s.futur ? ' futur' : ''}`}
+              style={{ '--i': i }}
+              lang="ja"
+            >
+              {s.lettre}
+            </span>
+          ))}
+        </button>
 
-      <div class="colonne-gauche">
-        <section class={`heros${faite ? ' fait' : ''}`} data-sol>
-          <p class="surtitre" lang="ja">
-            今日の稽古 · {leconJa(numero)}
-          </p>
+        <section class={`heros${faite ? ' fait' : ''}`}>
           {faite ? (
             <>
-              <div class="heros-fait">
-                <Sceau texte="完" taille={64} pose />
-                <div>
-                  <h2 class="heros-titre">Leçon {numero} faite</h2>
-                  <p class="heros-duree">
-                    {leconExos} exercice{leconExos > 1 ? 's' : ''}
-                    {j?.cartes ? ` · ${taux} % justes` : ''}
-                    {j?.kumite && !j.cartes ? ' · un round d’oral libre' : ''}
-                  </p>
+              <div class="poutre" data-perchoir aria-hidden="true" />
+              <div class="panneau">
+                <div class="heros-fait">
+                  <Sceau texte="完" taille={64} pose />
+                  <div>
+                    <h2 class="heros-titre">Leçon {numero} faite</h2>
+                    <p class="heros-duree">
+                      {leconExos} exercice{leconExos > 1 ? 's' : ''}
+                      {j?.cartes ? ` · ${taux} % justes` : ''}
+                      {j?.kumite && !j.cartes ? ' · un round d’oral libre' : ''}
+                    </p>
+                  </div>
                 </div>
+                {bonusFait > 0 && (
+                  <p class="heros-bonus">
+                    <span lang="ja">ボーナス</span> +{bonusFait} exercice{bonusFait > 1 ? 's' : ''} en plus aujourd’hui
+                  </p>
+                )}
+                {demain && (
+                  <p class="heros-demain">
+                    <b>Demain</b>
+                    {demain.revoir > 0 ? ` ${demain.revoir} à revoir` : ''}
+                    {demain.revoir > 0 && demain.nouveau ? ' et' : ''}
+                    {demain.nouveau ? (
+                      <>
+                        {' '}
+                        une nouvelle structure, <span lang="ja">{demain.nouveau.ja}</span>
+                      </>
+                    ) : null}
+                  </p>
+                )}
+                {/* Avant la leçon, elles sont dedans ; après, celles qui restent. */}
+                <LigneFiches donnees={donnees} maintenant={maintenant} />
               </div>
-              {bonusFait > 0 && (
-                <p class="heros-bonus">
-                  <span lang="ja">ボーナス</span> +{bonusFait} exercice{bonusFait > 1 ? 's' : ''} en plus aujourd’hui
-                </p>
+              <div class="heros-air" />
+              {pierres(
+                <button class="lancer secondaire-lancer" onClick={() => aller({ nom: 'keiko', encore: true })}>
+                  <span lang="ja">ボーナス</span>
+                  <small>{bonusEnPause ? 'Reprendre' : 'Bonus'}</small>
+                </button>,
               )}
-              {demain && (
-                <p class="heros-demain">
-                  <b>Demain</b>
-                  {demain.revoir > 0 ? ` ${demain.revoir} à revoir` : ''}
-                  {demain.revoir > 0 && demain.nouveau ? ' et' : ''}
-                  {demain.nouveau ? (
-                    <>
-                      {' '}
-                      une nouvelle structure, <span lang="ja">{demain.nouveau.ja}</span>
-                    </>
-                  ) : null}
-                </p>
-              )}
-              <button class="lancer secondaire-lancer" onClick={() => aller({ nom: 'keiko', encore: true })}>
-                <span lang="ja">ボーナス</span>
-                <small>{bonusEnPause ? 'Reprendre le bonus' : 'Bonus, sans limite'}</small>
-              </button>
             </>
           ) : etapes ? (
             <>
@@ -383,48 +445,17 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
                   </>
                 )}
               </p>
-              <ul class="menu-lecon">
-                {regle && (
-                  <li class={regle.id ? 'neuf' : ''}>
-                    <span>{regle.id ? COURS_REGLE.get(regle.id)?.nom : 'Les règles d’avant'}</span>
-                    {regle.id && <small>règle du jour</small>}
-                  </li>
-                )}
-                {redites && (
-                  <li>
-                    <span>Les phrases de Riho</span>
-                  </li>
-                )}
-                {[...katas]
-                  .sort((x, y) => Number(presentes.some((p) => p.id === y.id)) - Number(presentes.some((p) => p.id === x.id)))
-                  .slice(0, regle ? 4 : 5)
-                  .map((k) => (
-                    <li key={k.id + (k.etiquette ?? '')} data-famille={k.famille} class={presentes.some((p) => p.id === k.id) ? 'neuf' : ''}>
-                      <span lang="ja">{k.etiquette ?? k.ja}</span>
-                      {presentes.some((p) => p.id === k.id) && <small>nouveau</small>}
-                    </li>
-                  ))}
-                {katas.length > (regle ? 4 : 5) && <li class="reste">+{katas.length - (regle ? 4 : 5)}</li>}
-                {fiches && (
-                  <li>
-                    <span>Tes fiches mémo</span>
-                  </li>
-                )}
-                {jardin && (
-                  <li>
-                    <span>Le jardin</span>
-                  </li>
-                )}
-                {passageVideo && (
-                  <li>
-                    <span>Ta vidéo</span>
-                  </li>
-                )}
-              </ul>
-              <button class="lancer" onClick={() => aller({ nom: 'keiko' })}>
-                <span lang="ja">{enCours ? '続ける' : '始める'}</span>
-                <small>{enCours ? 'Reprendre' : 'Commencer'}</small>
-              </button>
+              <Plaques
+                plaques={plaques}
+                legende={regle?.id ? `Règle du jour : ${COURS_REGLE.get(regle.id)?.nom}` : 'Touche une plaquette pour savoir ce que c’est'}
+              />
+              <div class="heros-air" />
+              {pierres(
+                <button class="lancer" onClick={() => aller({ nom: 'keiko' })}>
+                  <span lang="ja">{enCours ? '続ける' : '始める'}</span>
+                  <small>{enCours ? 'Reprendre' : 'Commencer'}</small>
+                </button>,
+              )}
             </>
           ) : (
             <>
@@ -432,88 +463,86 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
                 お疲れさま
               </h2>
               <p class="heros-duree">Le 稽古 du jour est fait. Tu peux continuer sans limite.</p>
-              <button class="lancer secondaire-lancer" onClick={() => aller({ nom: 'keiko', encore: true })}>
-                <span lang="ja">もう一度</span>
-                <small>Encore</small>
-              </button>
+              <div class="heros-air" />
+              {pierres(
+                <button class="lancer secondaire-lancer" onClick={() => aller({ nom: 'keiko', encore: true })}>
+                  <span lang="ja">もう一度</span>
+                  <small>Encore</small>
+                </button>,
+              )}
             </>
           )}
-          {/* Avant la leçon, elles sont dedans ; après, celles qui restent. */}
-          {faite && <LigneFiches donnees={donnees} maintenant={maintenant} />}
+          <button class="vers-suite" onClick={() => document.querySelector('.suite')?.scrollIntoView({ behavior: 'smooth' })}>
+            {cours ? 'Le cours de Riho, ta voie' : 'Ta voie, ta journée'}
+            <i aria-hidden="true" />
+          </button>
         </section>
-
-        <CoursRiho donnees={donnees} maintenant={maintenant} />
-
-        <CarteRetour donnees={donnees} maintenant={maintenant} />
-
-        <h2 class="titre-section titre-chemin">Ta voie</h2>
-        <CarteVoie donnees={donnees} maintenant={maintenant} />
       </div>
 
-      <h2 class="titre-section">Ta journée</h2>
-      <section class="journee" data-perchoir>
-        <div class={`anneau${a.complet ? ' complet' : ''}`} aria-label="Anneau du jour">
-          <svg viewBox="0 0 120 120" aria-hidden="true">
-            {[0, 1, 2].map((i) => (
-              <Arc key={`f${i}`} i={i} part={1} classe="arc-vide" />
-            ))}
-            <Arc i={0} part={a.anki ? 1 : 0} classe="arc-plein" />
-            <Arc i={1} part={a.saga ? 1 : 0} classe="arc-plein" />
-            <Arc i={2} part={a.keiko} classe="arc-plein" />
-          </svg>
-          <div class="anneau-texte">{a.complet ? <Sceau texte="完" taille={40} pose /> : <small>{Math.min(j?.cartes ?? 0, 10)}/10</small>}</div>
+      <div class="suite">
+        <div class="colonne-gauche">
+          <CoursRiho donnees={donnees} maintenant={maintenant} />
+
+          <CarteRetour donnees={donnees} maintenant={maintenant} />
+
+          <h2 class="titre-section titre-chemin">Ta voie</h2>
+          <CarteVoie donnees={donnees} maintenant={maintenant} />
         </div>
-        <div class="journee-droite">
-          <div class="coches">
-            <button class={`coche${a.anki ? ' faite' : ''}`} aria-pressed={a.anki} onClick={() => changerJournee((x) => ({ ...x, anki: !x.anki }))}>
-              Anki
+
+        <div class="colonne-droite">
+          <h2 class="titre-section">Ta journée</h2>
+          <section class="journee" data-perchoir>
+            <div class={`anneau${a.complet ? ' complet' : ''}`} aria-label="Anneau du jour">
+              <svg viewBox="0 0 120 120" aria-hidden="true">
+                {[0, 1, 2].map((i) => (
+                  <Arc key={`f${i}`} i={i} part={1} classe="arc-vide" />
+                ))}
+                <Arc i={0} part={a.anki ? 1 : 0} classe="arc-plein" />
+                <Arc i={1} part={a.saga ? 1 : 0} classe="arc-plein" />
+                <Arc i={2} part={a.keiko} classe="arc-plein" />
+              </svg>
+              <div class="anneau-texte">{a.complet ? <Sceau texte="完" taille={40} pose /> : <small>{Math.min(j?.cartes ?? 0, 10)}/10</small>}</div>
+            </div>
+            <div class="journee-droite">
+              <div class="coches">
+                <button
+                  class={`coche en-plus${j?.video ? ' faite' : ''}`}
+                  aria-pressed={!!j?.video}
+                  onClick={() => changerJournee((x) => ({ ...x, video: !x.video }))}
+                >
+                  Vidéo
+                </button>
+                <button
+                  class={`coche en-plus${j?.texte ? ' faite' : ''}`}
+                  aria-pressed={!!j?.texte}
+                  onClick={() => changerJournee((x) => ({ ...x, texte: !x.texte }))}
+                >
+                  Texte
+                </button>
+              </div>
+              <p class="journee-legende">{a.complet ? 'Anneau bouclé, bravo.' : 'Anki, Saga et ta séance bouclent l’anneau.'}</p>
+            </div>
+          </section>
+          <section class="semaine-carte">
+            <button class={`defi-mini${defiReleve(defi) ? ' releve' : ''}`} onClick={() => aller({ nom: 'semaine' })}>
+              <span lang="ja">{defi.ja}</span> {defi.titre}
+              <small>{defi.id === 'reflexe' ? (defi.fait ? `${defi.fait} s` : '…') : `${defi.fait}/${defi.but}`}</small>
+              <i aria-hidden="true">›</i>
             </button>
-            <button class={`coche${a.saga ? ' faite' : ''}`} aria-pressed={a.saga} onClick={() => changerJournee((x) => ({ ...x, saga: !x.saga }))}>
-              Saga
+          </section>
+          {suggestion && (
+            <button class={`suggestion entree ${suggestion.couleur} entree-large`} onClick={() => aller(suggestion.route)}>
+              <span lang="ja" class="entree-kanji">
+                {suggestion.ja}
+              </span>
+              <span class="entree-texte">
+                <strong>{suggestion.nom}</strong>
+                <small>{suggestion.dit}</small>
+              </span>
             </button>
-            <button
-              class={`coche en-plus${j?.video ? ' faite' : ''}`}
-              aria-pressed={!!j?.video}
-              onClick={() => changerJournee((x) => ({ ...x, video: !x.video }))}
-            >
-              Vidéo
-            </button>
-            <button
-              class={`coche en-plus${j?.texte ? ' faite' : ''}`}
-              aria-pressed={!!j?.texte}
-              onClick={() => changerJournee((x) => ({ ...x, texte: !x.texte }))}
-            >
-              Texte
-            </button>
-          </div>
-          <p class="journee-legende">{a.complet ? 'Anneau bouclé, bravo.' : 'Anki, Saga et ta séance bouclent l’anneau.'}</p>
+          )}
         </div>
-      </section>
-      <section class="semaine-carte">
-        <ol class="jours" lang="ja" aria-label={`${faits} jours sur ${OBJECTIF_SEMAINE} cette semaine`}>
-          {sem.map((s) => (
-            <li key={s.cle} class={[s.pratique && 'pratique', s.aujourdhui && 'ce-jour', s.futur && 'futur'].filter(Boolean).join(' ')}>
-              {s.lettre}
-            </li>
-          ))}
-        </ol>
-        <button class={`defi-mini${defiReleve(defi) ? ' releve' : ''}`} onClick={() => aller({ nom: 'semaine' })}>
-          <span lang="ja">{defi.ja}</span> {defi.titre}
-          <small>{defi.id === 'reflexe' ? (defi.fait ? `${defi.fait} s` : '…') : `${defi.fait}/${defi.but}`}</small>
-          <i aria-hidden="true">›</i>
-        </button>
-      </section>
-      {suggestion && (
-        <button class={`suggestion entree ${suggestion.couleur} entree-large`} onClick={() => aller(suggestion.route)}>
-          <span lang="ja" class="entree-kanji">
-            {suggestion.ja}
-          </span>
-          <span class="entree-texte">
-            <strong>{suggestion.nom}</strong>
-            <small>{suggestion.dit}</small>
-          </span>
-        </button>
-      )}
+      </div>
     </main>
   );
 }

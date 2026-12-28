@@ -203,8 +203,12 @@ export class Monde {
   devant?: (c: Ctx) => void;
 
   private astre(c: Ctx, heure: number) {
-    const { w, horizon: H, u } = this.k;
+    const { w, h, horizon: H, u } = this.k;
     const { l } = this.a;
+    // En plein écran sur un téléphone, le haut du ciel porte du texte : l'astre se tient plus bas.
+    const haut = h > w * 1.4;
+    // En plein écran sur un ordinateur, le texte est au milieu : l'astre passe à droite.
+    const large = w > 560 && h > 320;
     const disque = (x: number, y: number, r: number, peau: (dx: number, dy: number) => Rvb | null) => {
       for (let j = -Math.ceil(r); j <= r; j++)
         for (let i = -Math.ceil(r); i <= r; i++) {
@@ -218,7 +222,7 @@ export class Monde {
     if (l.nuit) {
       const p = phaseLune(this.date);
       const R = 14 * u;
-      const [x, y] = [w * 0.68, H * 0.46];
+      const [x, y] = haut ? [w * 0.8, H * 0.7] : large ? [w * 0.88, H * 0.42] : [w * 0.68, H * 0.46];
       halo(c, x, y, R * 3, [255, 224, 170], 0.26);
       const k = Math.cos(p * Math.PI * 2);
       disque(x, y, R, (dx, dy) => {
@@ -232,7 +236,7 @@ export class Monde {
     // Le soleil d'estampe, un disque plein : il se lève à gauche, se couche à droite.
     const k = Math.max(0, Math.min(1, (heure - 7) / 12));
     const R = 19 * u;
-    const [x, y] = [w * (0.6 + k * 0.22), H * (0.68 - Math.sin(k * Math.PI) * 0.18)];
+    const [x, y] = [w * (large ? 0.86 + k * 0.06 : 0.6 + k * 0.22), H * ((haut ? 0.8 : 0.68) - Math.sin(k * Math.PI) * (haut ? 0.1 : 0.18))];
     halo(c, x, y, R * 2.4, mix(l.astre, [255, 220, 160], 0.5), 0.35);
     disque(x, y, R, (_dx, dy) => (dy > 0.35 && Math.floor(dy * R) % 4 === 0 ? null : mix(l.astre, l.ciel[3], Math.max(0, dy) * 0.3)));
   }
