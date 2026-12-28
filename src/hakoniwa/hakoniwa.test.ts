@@ -13,6 +13,8 @@ import {
   MONDE_LIBRE,
   motsUtiles,
   noterJardin,
+  quiParle,
+  rate,
   regleDuSouci,
   rever,
   serieJardin,
@@ -381,5 +383,22 @@ describe('la série', () => {
     );
     const fautes = fautesJardin([{ id: 'nuit.1', juste: false, essais: 3, dit: '食べなくて', modele: '猫、魚を食べないで', regle: 'nai' }], t0);
     expect(serieJardin({ cartes: tout, fautes }, t0)[0].id).toBe('libre.nai');
+  });
+});
+
+describe('ce qu’il ne peut pas faire se voit', () => {
+  it('l’ordre est essayé, et celui qui échoue garde la parole', () => {
+    const h = HISTOIRES[0];
+    const c = comprendre('猫、降りて');
+    if (!c.ok) throw new Error(c.souci.fr);
+    const r = jouer(h.monde, c.phrase);
+    expect(r.souci?.ja).toBe('犬がいるから、降りられない！');
+    expect(r.evs.at(-1)).toMatchObject({ t: 'essai', qui: 'neko', v: 'oriru', ok: false });
+    expect(quiParle(rate(r), r.souci!.ja)).toBe('neko');
+  });
+  it('la pluie chasse la neige', () => {
+    const c = comprendre('雨が降る');
+    if (!c.ok) throw new Error(c.souci.fr);
+    expect(jouer({ ...MONDE_LIBRE, neige: true }, c.phrase).monde).toMatchObject({ pluie: true, neige: false });
   });
 });

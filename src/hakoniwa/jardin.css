@@ -21,7 +21,7 @@
 /* La nuit tombe aussi derrière le plateau, sur toute la largeur du téléphone, et se perd dans la page. */
 .jardin-ciel {
   position: absolute;
-  inset: -3.5rem -0.45rem -2.5rem;
+  inset: -3.5rem -0.45rem -1.6rem;
   pointer-events: none;
   opacity: max(var(--nuit, 0), calc(var(--gris, 0) * 0.3));
   background: linear-gradient(
@@ -29,7 +29,7 @@
     color-mix(in srgb, #1d2348 calc(var(--nuit, 0) * 100%), #b4bcc2) 78%,
     color-mix(in srgb, #3a3560 calc(var(--nuit, 0) * 100%), #c8ccca)
   );
-  mask: linear-gradient(transparent, #000 22%, #000 74%, transparent);
+  mask: linear-gradient(transparent, #000 14%, #000 82%, transparent);
 }
 [data-ambiance='soir'] .jardin-ciel {
   opacity: calc(var(--nuit, 0) * 0.8);
@@ -187,6 +187,7 @@
 }
 
 .jardin-bas {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 0.65rem;
@@ -456,7 +457,7 @@
 /* La page seule : le jardin prend plus de place que dans une leçon. */
 .jardin-libre .jardin-cadre,
 .jardin-histoire .jardin-cadre {
-  height: min(48svh, 86vw, 560px);
+  height: min(48svh, 90vw, 560px);
 }
 .jardin-portes {
   display: grid;
@@ -612,13 +613,11 @@
   .jardin-histoire .jardin-cadre {
     height: min(66svh, 640px);
   }
-  /* Sur PC la scène n'occupe pas toute la page : le ciel se perd aussi sur les côtés. */
+  /* Sur PC la scène n'occupe pas toute la page : la nuit s'ouvre comme une fenêtre. */
   .jardin-ciel {
-    inset: -3rem -3rem -2rem;
-    mask:
-      linear-gradient(transparent, #000 20%, #000 76%, transparent),
-      linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
-    mask-composite: intersect;
+    inset: -1.5rem 0 -0.5rem;
+    border-radius: 28px;
+    mask: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {

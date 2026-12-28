@@ -310,6 +310,12 @@ for (const [nom, viewport, amb] of vues) {
   attendu((await page.textContent('.jardin-bulle')) === '誰に？', `${nom} : le monde demande 誰に？`);
   await page.waitForTimeout(400);
   await cap('10-dareni');
+  // Ce qu'il dit possible est essayé pour de vrai, puis le jardin revient et l'écoute de nouveau.
+  await dire('猫は飛べる');
+  await page.click('.jardin-boutons .principal');
+  await avancer('.jardin-signe.fort');
+  attendu((await page.textContent('.jardin-signe.fort')).includes('飛べない'), `${nom} : le chat essaie de voler`);
+  await avancer('.est-dis');
   await dire('猫に来てほしい');
   await page.waitForSelector('.est-gagne');
   await page.click('.jardin-gagne .principal');

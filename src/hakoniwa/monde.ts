@@ -283,6 +283,8 @@ class Jeu {
   geste(qui: Id, g: Geste, sur?: Id) {
     this.evs.push({ t: 'geste', qui, g, ...(sur ? { sur } : {}) });
   }
+  /** Ce qu'il est en train de faire. */
+  acte: Acte | null = null;
   ciel(quoi: Meteo, oui: boolean) {
     if (this.m[quoi] === oui) return;
     // Il pleut ou il neige, jamais les deux.
@@ -344,6 +346,7 @@ class Jeu {
   /** Une action, geste après geste ; puis les règles qu'elle réveille. */
   faire(a: Acte) {
     const { m } = this;
+    this.acte = a;
     const qui = a.qui ?? 'kitsune';
     if (a.pot) {
       this.present(qui);
@@ -705,8 +708,11 @@ export function jouer(depart: Monde, p: Phrase): Suite {
     for (const a of p.actes) j.faire(a);
     return { monde: m, evs: j.evs };
   } catch (e) {
-    if (e instanceof Arret) return { monde: m, evs: j.evs, souci: e.souci };
-    throw e;
+    if (!(e instanceof Arret)) throw e;
+    // Même sans potentiel, 猫、降りて : il essaie, et on le voit ne pas y arriver.
+    if (e.peut && e.essai && j.acte && !j.evs.some((x) => x.t === 'essai'))
+      j.evs.push({ t: 'essai', v: j.acte.v, ok: false, dit: e.souci.ja, ...e.essai });
+    return { monde: m, evs: j.evs, souci: e.souci };
   }
 }
 

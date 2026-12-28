@@ -116,6 +116,7 @@ export class Jardin {
   private viseTour = 0;
   /** Pour regarder le ciel, la caméra descend toute seule. */
   private plonge = 0;
+  private paire = false;
   private visePlonge = 0;
   private leve = 0;
   private viseLeve = 0;
@@ -183,6 +184,8 @@ export class Jardin {
     this.rendu.setPixelRatio(net);
     this.rendu.setSize(l, h, false);
     this.camera.aspect = l / h;
+    // Le plateau un peu bas dans l'image : le ciel, les bulles et les nuages ont besoin de place.
+    this.camera.setViewOffset(l, h, 0, -h * 0.055, l, h);
     // Tout le plateau tient dans l'image, en large comme en haut.
     const demi = Math.tan((this.camera.fov * Math.PI) / 360);
     this.distance = Math.max(5.6 / (demi * this.camera.aspect) + 3.2, 4.35 / demi);
@@ -198,8 +201,11 @@ export class Jardin {
     this.avant = performance.now();
     const tic = (t: number) => {
       this.boucle = this.visible ? requestAnimationFrame(tic) : 0;
-      const dt = Math.min(60, t - this.avant);
-      this.mesurer(t - this.avant);
+      const ecart = t - this.avant;
+      // Au dernier cran, trente images régulières valent mieux que quarante qui sautent.
+      if (this.lent.cran >= 2 && ecart < 24) return;
+      const dt = Math.min(60, ecart);
+      this.mesurer(ecart);
       this.avant = t;
       this.dessiner(dt);
     };
@@ -214,6 +220,7 @@ export class Jardin {
     this.lent.somme = this.lent.n = 0;
     if (moyenne < 24) return;
     this.lent.cran++;
+    this.rendu.shadowMap.autoUpdate = false;
     if (this.lent.cran === 2) {
       this.soleil.shadow.mapSize.set(1024, 1024);
       this.soleil.shadow.map?.dispose();
@@ -250,6 +257,8 @@ export class Jardin {
     if (bruit) this.o.onBruit?.(bruit === 'monte' ? 'fusee' : 'bouquet');
     this.habiter(t, s);
     this.filmer(t, dt);
+    // Dès que le téléphone peine, l'ombre ne se redessine qu'une image sur deux.
+    if (this.lent.cran > 0) this.rendu.shadowMap.needsUpdate = this.paire = !this.paire;
     this.rendu.render(this.scene, this.camera);
     this.o.onImage?.();
   }
@@ -286,14 +295,14 @@ export class Jardin {
       .lerp(c.gris, gris * 0.8)
       .lerp(c.lune, nuit)
       .lerp(teinteFlash, Math.min(0.8, flash));
-    this.soleil.intensity = mix(mix(2.7, 1.5, gris), 0.75 + 0.35 * this.forces.lune, nuit) + flash * 1.6;
+    this.soleil.intensity = mix(mix(2.7, 1.5, gris), 0.95 + 0.4 * this.forces.lune, nuit) + flash * 1.6;
     this.dome.color
       .copy(c.haut)
       .lerp(c.hautNuit, nuit)
       .lerp(teinteFlash, Math.min(0.5, flash * 0.6));
     this.dome.groundColor.copy(c.bas).lerp(c.basNuit, nuit);
-    this.dome.intensity = mix(1.45, 0.95, nuit) + flash * 0.7;
-    this.ambiante.intensity = mix(0.35, 0.22, nuit);
+    this.dome.intensity = mix(1.45, 1.2, nuit) + flash * 0.7;
+    this.ambiante.intensity = mix(0.35, 0.3, nuit);
     AIR.uTemps.value = this.o.calme ? 0 : t;
     AIR.uVent.value = this.o.calme ? 0 : 0.12 + 0.88 * vent;
     AIR.uNeige.value = this.blanc;
