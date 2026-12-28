@@ -4,7 +4,7 @@ import { anneau, OBJECTIF_SEMAINE, semaine, type Journee } from '../journal';
 import { signaler } from '../familier/familier';
 import { ouvrirPenderie } from '../familier/habits';
 import { bourse, neufs } from '../gacha/tirage';
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import { videosSuivies } from '../video';
 import { defiDeLaSemaine, defiReleve, lundiDe } from '../bilan';
 import { composerSeance, rattraperJardin, suggestionDuJour } from '../seance';
@@ -14,7 +14,7 @@ import { iaActive } from '../ia';
 import { webgl } from '../hakoniwa/webgl';
 import { aller, type Route } from '../route';
 import { sonMonde } from '../sons';
-import { direTouche, entrer, paysageVif } from '../monde/vif';
+import { entrer } from '../monde/vif';
 import type { Donnees } from '../stockage';
 import { cleJour } from '../temps';
 import { Sceau } from '../ui/ornements';
@@ -326,22 +326,17 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
     ...(passageVideo ? [{ cle: 'video', ja: '動画', nom: 'Ta vidéo', mot: 'vidéo' }] : []),
   ];
   const cours = coursEnVue(donnees, maintenant);
-  // Anki et la Saga : deux lanternes de rue dans le paysage. Une touche les allume, et le renard vient voir.
-  const boutons = { anki: useRef<HTMLButtonElement>(null), saga: useRef<HTMLButtonElement>(null) };
-  const lampion = (id: 'anki' | 'saga', nom: string) => (
+  /** Anki, la Saga : une case, une touche. */
+  const case_ = (id: 'anki' | 'saga', nom: string) => (
     <button
-      ref={boutons[id]}
-      class={`coche lampion${a[id] ? ' faite' : ''}`}
+      class={`coche case-jour${a[id] ? ' faite' : ''}`}
       aria-pressed={a[id]}
-      onClick={(e) => {
-        // En lisant plus bas, le village est derrière la page : on n'y touche pas.
-        if (e.detail && scrollY > 160) return;
-        sonMonde(a[id] ? 'bois' : 'flamme');
-        const o = paysageVif()?.vie.m.objet(id);
-        if (o && !a[id]) direTouche({ genre: 'objet', id, X: o.X * 0.72, f: o.f + 0.06 });
+      onClick={() => {
+        sonMonde('bois');
         changerJournee((x) => ({ ...x, [id]: !x[id] }));
       }}
     >
+      <i aria-hidden="true" />
       <span>{nom}</span>
     </button>
   );
@@ -351,17 +346,7 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
   return (
     <main class="page aujourdhui">
       <div class="vue" data-monde>
-        <Paysage
-          etape={etape}
-          maintenant={maintenant}
-          vif
-          fete={faite}
-          forme={etapeForcee() ?? etapeDe(rangDe(force))}
-          lampions={{ anki: a.anki, saga: a.saga }}
-          boutons={boutons}
-        />
-        {lampion('anki', 'Anki')}
-        {lampion('saga', 'Saga')}
+        <Paysage etape={etape} maintenant={maintenant} vif fete={faite} forme={etapeForcee() ?? etapeDe(rangDe(force))} />
       </div>
       {passage && <PassageVoie etape={passage} maintenant={maintenant} onFin={() => setPassage(null)} />}
       <div class="scene-accueil">
@@ -405,6 +390,11 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
             </span>
           ))}
         </button>
+
+        <div class="cadre-jour">
+          {case_('anki', 'Anki')}
+          {case_('saga', 'Saga')}
+        </div>
 
         <section class={`heros${faite ? ' fait' : ''}`}>
           {faite ? (

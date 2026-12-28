@@ -1,7 +1,7 @@
 // Les bêtes et les gens du paysage : de petits volumes animés, dans la même matière que le renard.
 // `p` est la phase du mouvement (0 à 1) ; chaque image est gardée, elle resservira.
 
-import { lueur, matiere, vers, type Repere, type Tampon, type V3 } from '../familier/rendu';
+import { agrandi, lueur, matiere, vers, type Repere, type Tampon, type V3 } from '../familier/rendu';
 import { modeler, type Ambiance3d, type Modele } from './moteur';
 
 export type Geste = 'marche' | 'court' | 'pose' | 'broute' | 'dort' | 'vole' | 'alerte';
@@ -443,6 +443,18 @@ export const ESPECES: Record<string, Espece> = {
     h: 104,
     n: 8,
     peint: (t, r, g, p, a) => passant(t, r, g, p, a, '#c4607e', '#5f7fb0'),
+  },
+  marchand: {
+    l: 36,
+    h: 104,
+    n: 8,
+    peint: (t, r, g, p, a) => passant(t, r, g, p, a, '#4f7a58', '#e5b24a'),
+  },
+  enfant: {
+    l: 26,
+    h: 74,
+    n: 8,
+    peint: (t, r, g, p, a) => passant(t, agrandi(r, 0.68), g, p, a, '#d98a35', '#6f9a5a'),
   },
 };
 

@@ -2,11 +2,12 @@
 // fond vers l'avant et se met à vivre. Sur l'accueil (`vif`), on le fait glisser du doigt et on
 // touche ce qu'il y a dedans ; ailleurs, il est là en fond, ou fixe (les vignettes de la voie).
 
-import type { RefObject } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
+import { Accueil } from '../monde/accueil';
 import { Ancien } from '../monde/ancien';
-import { Monde, type Lampions } from '../monde/monde';
-import { direTouche, DUREE_ENTREE, garderSeuil, poserVif, prendreSeuil, type PaysageVif } from '../monde/vif';
+import { Monde, OEIL_DEDANS } from '../monde/monde';
+import { toile as nouvelleToile } from '../monde/moteur';
+import { direTouche, DUREE_ACCUEIL, DUREE_ENTREE, garderDedans, poserVif, prendreDedans, type Dedans, type PaysageVif } from '../monde/vif';
 import { Vie } from '../monde/vie';
 import { ambianceA, cleJour, type Ambiance } from '../temps';
 
@@ -27,9 +28,6 @@ export interface PropsPaysage {
   forme?: number;
   /** Vu de l'autre côté du portail : là où se passe la leçon. */
   dedans?: boolean;
-  /** Anki et la Saga, deux lanternes de rue : allumées ou non, et le bouton posé sur chacune. */
-  lampions?: Lampions;
-  boutons?: Record<keyof Lampions, RefObject<HTMLElement | null>>;
   class?: string;
 }
 
@@ -51,23 +49,7 @@ const grain = () => {
   return Math.max(1, Math.round(1.5 * d)) / d;
 };
 
-export function Paysage({
-  etape,
-  maintenant = new Date(),
-  ambiance,
-  fixe,
-  lent,
-  vif,
-  fete,
-  forme,
-  dedans,
-  lampions,
-  boutons,
-  class: classe = '',
-}: PropsPaysage) {
-  const ici = useRef<{ monde: Monde; vie: Vie | null; montrer(): void } | null>(null);
-  const allumes = useRef(lampions);
-  allumes.current = lampions;
+export function Paysage({ etape, maintenant = new Date(), ambiance, fixe, lent, vif, fete, forme, dedans, class: classe = '' }: PropsPaysage) {
   const boite = useRef<HTMLDivElement>(null);
   const toile = useRef<HTMLCanvasElement>(null);
   const m = momentForce(maintenant);
@@ -87,9 +69,9 @@ export function Paysage({
     let vivant: PaysageVif | null = null;
     // Pendant l'entrée : le temps déjà passé, et d'où on est parti.
     let marche: { fait: number; cam: number; fini: () => void } | null = null;
-    const seuil = dedans ? prendreSeuil() : null;
-    let fondu = 1;
-    let pied: number | undefined;
+    /** L'autre côté du portail, peint d'avance, et le renard qui y attend. */
+    let rue: (Dedans & { accueil: Accueil; toile: HTMLCanvasElement; feter: boolean; net: number }) | null = null;
+    let calmeDepuis = 0;
     let E = 1;
     let finesse = 1;
     let id = 0;
@@ -114,18 +96,27 @@ export function Paysage({
       cv.style.width = `${W * E}px`;
       cv.style.height = `${H * E}px`;
       c.imageSmoothingEnabled = false;
-      const b = boutons && document.querySelector('.scene-accueil .lancer')?.getBoundingClientRect();
-      pied = b ? (b.top + scrollY - cadre.getBoundingClientRect().top - 2) / E : undefined;
-      monde = new Monde(etape, m, amb, W, H, { fixe: calme, meteo, dedans, lampions: allumes.current, pied });
-      ici.current = { monde, vie: null, montrer: () => (monde!.peindre(c), placer()) };
+      rue?.monde.oublier();
+      rue = null;
+      const cle = `${etape}|${amb}|${heure}|${W}x${H}`;
+      // On arrive de l'accueil : la rue est déjà peinte, on y est.
+      const deja = dedans && !calme ? prendreDedans(cle) : null;
+      if (deja) {
+        ({ monde, vie } = deja);
+        monde.regard = null;
+        monde.cam = 0;
+        vie.hotes = [];
+        monde.acteurs = vie.acteurs();
+        monde.peindre(c);
+        return;
+      }
+      monde = new Monde(etape, m, amb, W, H, { fixe: calme, meteo, dedans });
       if (calme) {
         monde.peindre(c);
-        placer();
         return;
       }
       if (!vif) monde.k.course = 40;
       vie = new Vie(monde, lent || !vif);
-      ici.current.vie = vie;
       if (vif) {
         vie.fete = !!fete;
         ancien = new Ancien(vie, forme ?? 0);
@@ -134,22 +125,81 @@ export function Paysage({
           cadre,
           E,
           suivre: null,
-          entrer: () => new Promise((fini) => (marche = { fait: 0, cam: monde!.cam, fini })),
+          entrer: () =>
+            new Promise((fini) => {
+              preparerRue(false);
+              addEventListener('pointerdown', abreger);
+              marche = { fait: 0, cam: monde!.cam, fini };
+            }),
         };
         poserVif(vivant);
       }
     };
 
-    /** Les boutons d'Anki et de la Saga suivent leur lanterne ; sur un petit écran, l'enseigne reste au-dessus de « Commencer ». */
-    const placer = () => {
-      if (!boutons || !monde) return;
-      for (const id of ['anki', 'saga'] as const) {
-        const [o, b] = [monde.objet(id), boutons[id].current];
-        if (!o || !b) continue;
-        const p = monde.projette(o.X, o.f);
-        const place = `translate(${Math.round(p.x * E)}px, ${Math.round(Math.min(p.y, pied ?? p.y) * E)}px)`;
-        if (b.dataset.place !== place) b.style.transform = b.dataset.place = place;
+    /** Peint d'avance ce qu'il y a derrière le portail. */
+    const preparerRue = (doux: boolean) => {
+      if (rue || !monde) return;
+      const { w, h } = monde.k;
+      const m2 = new Monde(etape, m, amb, w, h, { meteo, dedans: true, doux });
+      const v2 = new Vie(m2, true);
+      rue = {
+        cle: `${etape}|${amb}|${heure}|${w}x${h}`,
+        monde: m2,
+        vie: v2,
+        accueil: new Accueil(v2, forme ?? 0),
+        toile: nouvelleToile(w, h),
+        feter: false,
+        net: 0,
+      };
+    };
+    const abreger = () => marche && (marche.fait = Math.max(marche.fait, DUREE_ENTREE + DUREE_ACCUEIL - 60));
+    /** Un pas de plus vers la rue. Vrai quand on y est et que le renard a salué. */
+    const avancer = (dt: number) => {
+      if (!marche || !monde || !vie || !rue) return true;
+      // Une image en retard ne fait pas sauter le portail : on avance d'un pas mesuré.
+      marche.fait += Math.min(60, dt);
+      const q = Math.min(1, marche.fait / DUREE_ENTREE);
+      const doux = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
+      const { X, d } = monde.lieu.entree;
+      const [k, k2] = [monde.k, rue.monde.k];
+      const avance = d * doux(q);
+      // On baisse la tête en approchant : on passe sous le linteau, pas par-dessus.
+      const bas = doux(q * 1.55);
+      const horizon = k.horizon + (k2.horizon - k.horizon) * bas;
+      const haut = (k.sol - k.horizon) / k.u;
+      const oeil = haut + (OEIL_DEDANS - haut) * bas;
+      monde.cam = marche.cam + (X - marche.cam) * doux(q * 1.6);
+      monde.regard = { avance, horizon, oeil };
+      vie.vivre(dt);
+      monde.acteurs = vie.acteurs();
+      const r = rue.monde;
+      // On a appuyé avant que la rue soit prête : elle finit de se peindre en chemin.
+      if (r.pret < 1) r.achever(q > 0.6 ? Infinity : 10);
+      if (r.pret === 1) rue.net = q >= 0.95 ? 1 : Math.min(1, rue.net + dt / 260);
+      r.cam = monde.cam - X;
+      r.regard = q < 1 ? { avance: avance - d, horizon, oeil } : null;
+      if (q > 0.8 && !rue.feter) {
+        rue.feter = true;
+        rue.accueil.feter();
       }
+      rue.vie.vivre(dt);
+      rue.accueil.vivre(dt);
+      r.acteurs = [...rue.vie.acteurs(), ...rue.vie.hotes];
+      // La rue peinte de près prend la place de la rue vue de loin ; le portail reste devant.
+      const net = doux(rue.net);
+      if (net < 1) monde.peindre(c);
+      if (!net) return false;
+      const c2 = rue.toile.getContext('2d')!;
+      c2.clearRect(0, 0, k.w, k.h);
+      r.peindre(c2);
+      if (net < 1 || q < 1) {
+        if (net >= 1) monde.peindreSolSeul(c);
+        c.globalAlpha = net;
+        c.drawImage(rue.toile, 0, 0);
+        c.globalAlpha = 1;
+        monde.peindreChoses(c, 1 / (d + 0.45));
+      } else c.drawImage(rue.toile, 0, 0);
+      return marche.fait >= DUREE_ENTREE + DUREE_ACCUEIL;
     };
 
     // ——— Le regard : glissé du doigt, avec de l'élan ; sinon il se balance à peine ———
@@ -166,8 +216,8 @@ export function Paysage({
         elan *= Math.pow(0.9955, dt);
         if (Math.abs(elan) < 0.002) elan = 0;
         if (vif && t - laisse > 3500) {
-          // Il suit le renard du regard ; avec Anki et la Saga, jamais au point de les perdre de vue.
-          const vers = lampionsLa ? Math.max(-34, Math.min(34, vivant?.suivre ?? 0)) : vivant?.suivre;
+          // Il suit le renard du regard.
+          const vers = vivant?.suivre;
           if (vers != null) monde.cam += (vers - monde.cam) * (1 - Math.exp(-dt / 1500));
         }
       }
@@ -226,7 +276,6 @@ export function Paysage({
       addEventListener('deviceorientation', incline);
     }
 
-    const lampionsLa = !!boutons;
     const rythme = lent ? 90 : vif ? 30 : 48;
     const boucle = (t: number) => {
       id = vu && !document.hidden ? requestAnimationFrame(boucle) : 0;
@@ -234,36 +283,25 @@ export function Paysage({
       const dt = Math.min(80, t - avant);
       avant = t;
       if (marche) {
-        // Une image en retard ne fait pas sauter le portail : on avance d'un pas mesuré.
-        marche.fait += Math.min(60, dt);
-        const q = Math.min(1, marche.fait / DUREE_ENTREE);
-        const { X, d } = monde.lieu.entree;
-        monde.avance = d * (q < 0.5 ? 2 * q * q : 1 - 2 * (1 - q) * (1 - q));
-        monde.cam = marche.cam + (X - marche.cam) * Math.min(1, q * 1.7) ** 0.8;
-        if (q >= 1) {
-          monde.peindre(c);
-          garderSeuil(cv);
+        if (avancer(dt)) {
+          // La rue passe à la leçon ; cette image reste jusqu'à ce qu'elle soit là.
+          if (rue) garderDedans(rue);
+          rue = null;
           marche.fini();
-          // On garde cette image jusqu'à ce que la leçon soit là.
+          marche = null;
           cancelAnimationFrame(id);
           id = 0;
-          monde.avance = 0;
-          marche = null;
-          return;
+          vu = false;
         }
-      } else regarder(dt, t);
+        return;
+      }
+      regarder(dt, t);
       vie.vivre(dt);
       ancien?.vivre(dt);
       monde.acteurs = [...vie.acteurs(), ...vie.hotes];
       monde.peindre(c);
-      placer();
-      if (seuil && fondu > 0) {
-        // Le paysage de la leçon se peint sous la dernière image de l'entrée, puis elle s'efface.
-        if (monde.pret === 1) fondu -= dt / 500;
-        c.globalAlpha = Math.max(0, fondu);
-        c.drawImage(seuil, 0, 0, monde.k.w, monde.k.h);
-        c.globalAlpha = 1;
-      }
+      // L'accueil est posé : on prépare tranquillement ce qu'il y a derrière le portail.
+      if (vif && !rue && monde.pret === 1 && (calmeDepuis += dt) > 500) preparerRue(true);
     };
     const relancer = () => {
       if (!calme && !id && vu && !document.hidden) id = requestAnimationFrame(boucle);
@@ -285,9 +323,10 @@ export function Paysage({
       clearTimeout(depart);
       cancelAnimationFrame(id);
       monde?.oublier();
+      rue?.monde.oublier();
+      removeEventListener('pointerdown', abreger);
       if (vivant) poserVif(null, vivant);
       marche?.fini();
-      ici.current = null;
       ro.disconnect();
       io.disconnect();
       document.removeEventListener('visibilitychange', relancer);
@@ -298,17 +337,6 @@ export function Paysage({
       removeEventListener('deviceorientation', incline);
     };
   }, [etape, amb, heure, fixe, vif, fete, forme, dedans]);
-
-  // Une lanterne s'allume ou s'éteint : elle seule est repeinte.
-  useEffect(() => {
-    const p = ici.current;
-    if (!p || !lampions) return;
-    for (const id of ['anki', 'saga'] as const) {
-      const o = p.monde.allumer(id, lampions[id]);
-      if (o && lampions[id]) p.vie?.etincelles(o.X, o.f, 66, ['#ffe2a0', '#ffb347', '#ff8a3c'], 22);
-      if (o && !p.vie) p.montrer();
-    }
-  }, [lampions?.anki, lampions?.saga]);
 
   return (
     <div ref={boite} class={`paysage ${classe}`} aria-hidden="true">

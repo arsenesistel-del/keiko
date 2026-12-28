@@ -4,8 +4,20 @@ import { hache } from '../srs';
 import { cleJour, type Ambiance } from '../temps';
 import { LIEUX, type Lieu, type Place } from './lieux';
 import { css, graine, hex, lumiere, meteoDu, mix, phaseLune, saisonDu, type Rvb } from './lumiere';
-import { andon } from './objets';
-import { halo, peindreCiel, peindreSol, Pose, poserImage, poserSol, type Ambiance3d, type Cadre, type Ctx, type Lointain, type Sol } from './moteur';
+import {
+  halo,
+  peindreCiel,
+  peindreSol,
+  Pose,
+  poserImage,
+  poserSol,
+  type Ambiance3d,
+  type Cadre,
+  type Ctx,
+  type Lointain,
+  type Regard,
+  type Sol,
+} from './moteur';
 
 /** Quelque chose qui se dessine à sa profondeur, entre les objets. */
 export interface Acteur {
@@ -18,40 +30,30 @@ export interface Objet extends Place {
   /** Le vent qu'il a reçu en plus (on l'a secoué), en unités. */
   secoue: number;
   cache?: boolean;
-  /** Anki ou la Saga : une lanterne de rue, qui brille même en plein jour. */
-  lampion?: boolean;
   /** Une flamme de renard y brûle : depuis quand. */
   feu?: number;
 }
 
-export interface Lampions {
-  anki: boolean;
-  saga: boolean;
-}
-const lampion = (id: 'anki' | 'saga', X: number, f: number, allume: boolean): Place & { id: string; lampion: boolean } => ({
-  id,
-  lampion: true,
-  m: andon(id === 'anki' ? '#b8342a' : '#34558a', allume),
-  X,
-  f,
-  // La même taille à l'écran, plus près ou plus loin.
-  t: 0.6 / f,
-  cap: X < 0 ? 0.3 : -0.3,
-  ombre: 20,
-  ...(allume ? { foyer: [0, (66 * 0.6) / f, (52 * 0.6) / f] as [number, number, number], lampe: [0, '#ffa040'] as [number, string] } : {}),
-});
+/** La hauteur des yeux une fois dedans (unités) : sous le linteau du portail, parmi les gens. */
+export const OEIL_DEDANS = 74;
+/** Où tombe l'horizon une fois dedans : on lève un peu la tête, les maisons montent. */
+export const HORIZON_DEDANS = 0.64;
 
 /** Les travaux de peinture, faits par petites tranches pour ne jamais figer l'écran. */
-const file: { f: () => void; qui: object }[] = [];
+const file: { f: () => void; qui: object; des: number }[] = [];
 let veille = 0;
 function travailler() {
   veille = 0;
   const t = performance.now();
-  while (file.length && performance.now() - t < 7) file.shift()!.f();
+  while (performance.now() - t < 7) {
+    const i = file.findIndex((x) => x.des <= t);
+    if (i < 0) break;
+    file.splice(i, 1)[0].f();
+  }
   if (file.length) veille = requestAnimationFrame(travailler);
 }
-const plusTard = (qui: object, f: () => void) => {
-  file.push({ qui, f });
+const plusTard = (qui: object, f: () => void, dans = 0) => {
+  file.push({ qui, f, des: performance.now() + dans });
   if (!veille) veille = requestAnimationFrame(travailler);
 };
 
@@ -66,8 +68,8 @@ export class Monde {
   cam = 0;
   /** Vent du moment, de -1 à 1 environ. */
   vent = 0;
-  /** On entre dans le lieu : de combien on a avancé, en profondeur (1/f). 0 : on est devant. */
-  avance = 0;
+  /** Pendant qu'on entre : d'où l'on regarde. */
+  regard: Regard | null = null;
   t = 0;
   /** Combien du lieu est déjà peint (0 à 1), pour qu'il se lève comme un livre animé. */
   pret = 0;
@@ -78,19 +80,24 @@ export class Monde {
   private rive?: number;
   private naissance = new WeakMap<Objet, number>();
 
-  /** `pied` : à quelle hauteur de la toile se posent les deux lanternes, juste au-dessus du bouton. */
+  /** De l'autre côté du portail. */
+  readonly dedans: boolean;
+
+  /** `doux` : peint à l'avance, une chose de temps en temps, pour que l'écran d'où l'on vient reste fluide. */
   constructor(
     readonly etape: number,
     date: Date,
     ambiance: Ambiance,
     w: number,
     h: number,
-    o: { fixe?: boolean; meteo?: string | null; dedans?: boolean; lampions?: Lampions; pied?: number } = {},
+    o: { fixe?: boolean; meteo?: string | null; dedans?: boolean; doux?: boolean } = {},
   ) {
     this.lieu = LIEUX[etape - 1];
     this.date = date;
     const u = Math.max(0.34, Math.min(1.15, h / 285));
-    this.k = { w, h, u, horizon: h * 0.575, sol: h * 0.93, course: o.fixe ? 0 : 210 };
+    this.dedans = !!o.dedans;
+    const horizon = h * (o.dedans ? HORIZON_DEDANS : 0.575);
+    this.k = { w, h, u, horizon, sol: o.dedans ? horizon + OEIL_DEDANS * u : h * 0.93, course: o.fixe ? 0 : o.dedans ? 40 : 210 };
     const heure = date.getHours() + date.getMinutes() / 60;
     const s = saisonDu(date);
     const l = lumiere(ambiance, heure);
@@ -98,22 +105,20 @@ export class Monde {
     const r = graine(etape * 7919 + 11);
     const large = w / 2 / u + this.k.course;
     // Dedans : le même lieu, vu de l'autre côté du portail. Tout est plus près, le reste est derrière nous.
-    const { X: X0, d } = o.dedans ? this.lieu.entree : { X: 0, d: 0 };
-    const places = this.lieu
-      .places(this.a, r, large)
-      .filter((p) => !d || 1 / p.f - d > 0.95)
-      .map((p) => (d ? { ...p, X: p.X - X0, f: 1 / (1 / p.f - d) } : p));
+    const { X: X0, d } = this.lieu.entree;
+    const rue = this.lieu.rue(this.a, graine(etape * 977 + 3));
+    const places = o.dedans
+      ? [
+          ...this.lieu
+            .places(this.a, r, large)
+            .filter((p) => 1 / p.f - d > 0.7)
+            .map((p) => ({ ...p, X: p.X - X0, f: 1 / (1 / p.f - d) })),
+          ...rue.map(({ z, ...p }) => ({ ...p, f: 1 / z })),
+        ]
+      : [...this.lieu.places(this.a, r, large), ...rue.map(({ z, ...p }) => ({ ...p, id: undefined, X: p.X + X0, f: 1 / (z + d) }))];
     const terrain = this.lieu.terrain(this.a);
-    this.rive = this.lieu.rive && d ? (1 / this.lieu.rive > d ? 1 / (1 / this.lieu.rive - d) : 9) : this.lieu.rive;
-    if (o.lampions) {
-      // Assez écartées pour encadrer le chemin, toujours dans l'écran.
-      const f = Math.max(0.42, Math.min(0.66, this.versF(o.pied ?? h * 0.788)));
-      const ecart = Math.min(150, (w * 0.335) / (f * u));
-      const gene = (p: Place) =>
-        !p.id?.startsWith('torii') && p.f > f - 0.08 && p.f < 0.95 && Math.abs(Math.abs(p.X) - ecart) < 26 + p.m.l * (p.t ?? 1) * 0.5;
-      for (const p of places) if (gene(p)) p.X = Math.sign(p.X) * (ecart + 40 + p.m.l * (p.t ?? 1));
-      places.push(lampion('anki', -ecart, f, o.lampions.anki), lampion('saga', ecart, f, o.lampions.saga));
-    }
+    // Dedans, l'eau reste derrière nous ou sur les côtés : elle ne bouge plus.
+    this.rive = o.dedans ? undefined : this.lieu.rive;
     this.objets = places
       .sort((x, y) => x.f - y.f)
       .map((p, i) => ({ ...p, pose: new Pose(p.m, p.X, p.f, i * 31 + etape, p.alt ?? 0, p.cap ?? p.m.cap ?? 0, p.t ?? 1), secoue: 0 }));
@@ -127,7 +132,7 @@ export class Monde {
       (this.sol = peindreSol(
         this.k,
         this.a,
-        d ? (X, _f, prof) => terrain(X + X0, 1 / (prof + d), prof + d) : terrain,
+        o.dedans ? (X, _f, prof) => terrain(X + X0, 1 / (prof + d), prof + d) : terrain,
         this.objets.filter((x) => x.ombre !== 0).map((x) => ({ X: x.X, f: x.f, l: (x.ombre ?? x.m.l * 0.5) * (x.t ?? 1), h: x.m.h })),
         this.a.nuit ? this.objets.filter((x) => x.lampe).map((x) => ({ X: x.X, f: x.f * 1.06, r: x.lampe![0], c: hex(x.lampe![1]) })) : [],
       ));
@@ -140,16 +145,31 @@ export class Monde {
       for (const x of visibles) x.pose.preparer(0, u, this.a);
       this.pret = 1;
     } else {
+      const pas = o.doux ? 110 : 0;
       plusTard(this, lointains);
-      plusTard(this, sol);
+      plusTard(this, sol, pas);
       visibles.forEach((x, i) =>
-        plusTard(this, () => {
-          x.pose.preparer(this.cam, u, this.a);
-          this.naissance.set(x, this.t);
-          this.pret = (i + 1) / visibles.length;
-        }),
+        plusTard(
+          this,
+          () => {
+            x.pose.preparer(this.cam, u, this.a);
+            this.naissance.set(x, this.t);
+            this.pret = (i + 1) / visibles.length;
+          },
+          (i + 2) * pas,
+        ),
       );
     }
+  }
+  /** On n'attend plus : ce qui restait à peindre l'est maintenant, dans la limite de ce temps (ms). */
+  achever(ms = Infinity) {
+    const t = performance.now();
+    for (let i = 0; i < file.length && performance.now() - t < ms; i++)
+      if (file[i].qui === this) {
+        const [x] = file.splice(i--, 1);
+        x.f();
+      }
+    this.naissance = new WeakMap();
   }
   /** Plus personne ne le regarde : ce qui restait à peindre est oublié. */
   oublier() {
@@ -171,12 +191,6 @@ export class Monde {
   objet(id: string) {
     return this.objets.find((o) => o.id === id);
   }
-  /** Allume ou éteint Anki ou la Saga. */
-  allumer(id: 'anki' | 'saga', oui: boolean) {
-    const o = this.objet(id);
-    if (o && !!o.foyer !== oui) return this.poser(lampion(id, o.X, o.f, oui));
-    return null;
-  }
   /** Pose une chose de plus (le bonhomme de neige), ou la remplace. */
   poser(p: Place & { id: string }) {
     const o: Objet = { ...p, pose: new Pose(p.m, p.X, p.f, 7, p.alt ?? 0, p.cap ?? p.m.cap ?? 0, p.t ?? 1), secoue: 0 };
@@ -186,52 +200,56 @@ export class Monde {
   }
 
   peindre(c: Ctx) {
-    const { k, a, cam } = this;
-    c.drawImage(this.ciel, 0, 0);
+    const { k, a, cam, regard } = this;
+    // En levant la tête, tout le ciel descend d'un bloc.
+    const H = regard?.horizon ?? k.horizon;
+    if (H === k.horizon) c.drawImage(this.ciel, 0, 0);
+    else c.drawImage(this.ciel, 0, 0, k.w, H + 12);
     this.derriere?.(c);
-    for (const l of this.lointains) c.drawImage(l.c, Math.round(k.w / 2 - l.c.width / 2 - cam * l.f * k.u), Math.round(l.y));
+    for (const l of this.lointains) c.drawImage(l.c, Math.round(k.w / 2 - l.c.width / 2 - cam * l.f * k.u), Math.round(l.y + H - k.horizon));
     c.fillStyle = css(a.l.brume);
-    if (!this.sol) c.fillRect(0, k.horizon, k.w, k.h - k.horizon);
+    if (!this.sol) c.fillRect(0, H, k.w, k.h - H);
     else
-      poserSol(
-        c,
-        k,
-        this.sol,
-        cam,
-        this.rive ? (f) => (f < this.rive! ? Math.sin(this.t / 420 + f * 90) * (0.4 + f * 3.4) : 0) : undefined,
-        this.avance,
-      );
-    if (!this.avance) this.surLeSol?.(c);
-    // Du plus loin au plus près, choses et bêtes mêlées.
-    const vifs = this.acteurs.slice().sort((x, y) => x.f - y.f);
+      poserSol(c, k, this.sol, cam, this.rive ? (f) => (f < this.rive! ? Math.sin(this.t / 420 + f * 90) * (0.4 + f * 3.4) : 0) : undefined, regard);
+    if (!regard) this.surLeSol?.(c);
+    this.peindreChoses(c);
+    this.devant?.(c);
+  }
+  /** Le sol seul : ce qu'on a sous les pieds en passant le portail. */
+  peindreSolSeul(c: Ctx) {
+    if (this.sol) poserSol(c, this.k, this.sol, this.cam, undefined, this.regard);
+  }
+  /** Du plus loin au plus près, choses et bêtes mêlées ; `depuis` : seulement ce qui est au moins aussi près. */
+  peindreChoses(c: Ctx, depuis = 0) {
+    const vifs = this.acteurs.filter((v) => v.f >= depuis).sort((x, y) => x.f - y.f);
     let j = 0;
     const jusqua = (f: number) => {
       for (; j < vifs.length && vifs[j].f <= f; j++) this.approcher(c, vifs[j].f, () => vifs[j].peint(c, this));
     };
-    this.aPreparer = this.pret === 1 && !this.avance ? 2 : 0;
+    this.aPreparer = this.pret === 1 && !this.regard ? 2 : 0;
     for (const o of this.objets) {
+      if (o.f < depuis) continue;
       jusqua(o.f);
       if (!o.cache) this.approcher(c, o.f, () => this.peindreObjet(c, o));
     }
-    jusqua(9);
-    this.devant?.(c);
+    jusqua(99);
   }
   private aPreparer = 0;
   /**
-   * En entrant, tout ce qui est à cette profondeur grandit d'un bloc autour du point de fuite ;
+   * En entrant, tout ce qui est à cette profondeur grandit d'un bloc et suit la hauteur des yeux ;
    * ce qui arrive sur nous s'efface, puis passe derrière.
    */
   private approcher(c: Ctx, f: number, peindre: () => void) {
-    if (!this.avance) return peindre();
-    const reste = 1 / f - this.avance;
-    if (reste < 0.16) return;
-    const { w, horizon } = this.k;
+    const { regard, k } = this;
+    if (!regard) return peindre();
+    const reste = 1 / f - regard.avance;
+    if (reste < 0.2) return;
     const e = 1 / f / reste;
     c.save();
-    c.globalAlpha = Math.min(1, (reste - 0.16) / 0.2);
-    c.translate(w / 2, horizon);
+    c.globalAlpha *= Math.min(1, (reste - 0.2) / 0.16);
+    c.translate(k.w / 2, regard.horizon + (regard.oeil * k.u) / reste);
     c.scale(e, e);
-    c.translate(-w / 2, -horizon);
+    c.translate(-k.w / 2, -(k.horizon + (k.sol - k.horizon) * f));
     peindre();
     c.restore();
   }
@@ -257,26 +275,11 @@ export class Monde {
       return;
     }
     const lueur = o.foyer && hex(o.lampe?.[1] ?? '#ffb050');
-    if (o.lampion && lueur) {
-      // Sa lumière au sol, un rond couché.
-      c.save();
-      c.translate(p.x, p.y);
-      c.scale(1, 0.3);
-      halo(c, 0, 0, 62 * p.e * (o.t ?? 1), lueur, a.nuit ? 1.1 : 0.4);
-      c.restore();
-    }
     const plie = o.m.souple ? o.m.souple * p.e * (this.vent * 9 + Math.sin(this.t / 620 + o.X) * 2.2 * (0.4 + a.meteo.vent)) : 0;
     poserImage(c, i, p.x, y, plie + (o.secoue ? Math.sin(this.t / 38) * o.secoue * p.e : 0));
     if (o.feu) this.flamme?.(c, o, p.x + (o.foyer?.[0] ?? 0) * p.e, p.y - (o.foyer?.[1] ?? o.m.h * 0.6) * p.e, p.e);
-    else if (o.foyer && lueur && (a.nuit || o.lampion))
-      halo(
-        c,
-        p.x + o.foyer[0] * p.e,
-        p.y - o.foyer[1] * p.e,
-        o.foyer[2] * p.e * (1 + Math.sin(this.t / 170 + o.X) * 0.05),
-        lueur,
-        a.nuit ? 0.75 : 0.45,
-      );
+    else if (o.foyer && lueur && a.nuit)
+      halo(c, p.x + o.foyer[0] * p.e, p.y - o.foyer[1] * p.e, o.foyer[2] * p.e * (1 + Math.sin(this.t / 170 + o.X) * 0.05), lueur, 0.75);
   }
   flamme?: (c: Ctx, o: Objet, x: number, y: number, e: number) => void;
   /** Les couches vivantes : dans le ciel, au ras du sol, devant tout. */
