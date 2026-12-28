@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { ancienneDuJour } from './ancien';
 import { LIEUX } from './lieux';
 import { lumiere, meteoDu, saisonDu } from './lumiere';
+import { OEIL_DEDANS } from './monde';
 import { Promeneur } from './promeneur';
+import { HABITANTS } from './rues';
 import type { Vie } from './vie';
 
 describe('Le ciel', () => {
@@ -44,14 +46,24 @@ describe('L’ancienne forme au loin', () => {
 });
 
 describe('L’entrée du lieu', () => {
-  it('passe le portail quand il y en a un, droit au milieu', () => {
-    const a = { s: 'hiver', hiver: true, nuit: false } as never;
+  const a = { s: 'hiver', hiver: true, nuit: false } as never;
+  it('passe sous le portail, droit au milieu, dans les cinq lieux', () => {
     for (const lieu of LIEUX) {
-      const portail = lieu.places(a, () => 0.5, 300).find((p) => p.m.id.startsWith('torii'));
-      if (!portail) continue;
+      const portail = lieu.places(a, () => 0.5, 300).find((p) => /^(torii|porte)/.test(p.m.id))!;
+      expect(portail, lieu.ja).toBeTruthy();
       expect(lieu.entree.d, lieu.ja).toBeGreaterThan(1 / portail.f);
       expect(lieu.entree.X, lieu.ja).toBe(portail.X);
+      // Les yeux passent sous le linteau, corde et papiers compris.
+      expect(OEIL_DEDANS, lieu.ja).toBeLessThan(portail.m.h * 0.47);
     }
+  });
+  it('arrive dans une rue habitée, le passage libre', () => {
+    LIEUX.forEach((lieu, i) => {
+      const rue = lieu.rue(a, () => 0.5);
+      expect(rue.filter((p) => p.m.id.startsWith('maison') && p.z < 3.5).length, lieu.ja).toBeGreaterThanOrEqual(4);
+      expect(HABITANTS[i].length, lieu.ja).toBeGreaterThanOrEqual(3);
+      for (const p of rue) if (p.z < 2.5 && !p.m.id.startsWith('guirlande')) expect(Math.abs(p.X), `${lieu.ja} ${p.m.id}`).toBeGreaterThan(48);
+    });
   });
 });
 

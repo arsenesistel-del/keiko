@@ -1,5 +1,6 @@
 // Le paysage vivant à l'écran en ce moment (celui de l'accueil) : le renard y entre par ici.
 
+import type { Monde } from './monde';
 import type { Touche, Vie } from './vie';
 
 export interface PaysageVif {
@@ -18,20 +19,22 @@ export const poserVif = (p: PaysageVif | null, si?: PaysageVif) => {
   if (!si || vif === si) vif = p;
 };
 
-/** Combien de temps pour entrer : on le voit tous les jours, il doit rester court. */
-export const DUREE_ENTREE = 900;
-/** La dernière image de l'entrée : la leçon s'ouvre dessus, le temps que son paysage soit peint. */
-let seuil: { c: HTMLCanvasElement; t: number } | null = null;
-export const garderSeuil = (cv: HTMLCanvasElement) => {
-  const c = document.createElement('canvas');
-  [c.width, c.height] = [cv.width, cv.height];
-  c.getContext('2d')!.drawImage(cv, 0, 0);
-  seuil = { c, t: performance.now() };
-};
-export const prendreSeuil = () => {
-  const s = seuil;
-  seuil = null;
-  return s && performance.now() - s.t < 2000 ? s.c : null;
+/** Combien de temps pour passer le portail, puis pour être accueilli. On le voit tous les jours : ça reste court, et une touche suffit pour abréger. */
+export const DUREE_ENTREE = 1150;
+export const DUREE_ACCUEIL = 650;
+
+/** L'autre côté du portail, déjà peint sur l'accueil : la leçon le reprend tel quel, sans rien refaire. */
+export interface Dedans {
+  cle: string;
+  monde: Monde;
+  vie: Vie;
+}
+let garde: Dedans | null = null;
+export const garderDedans = (d: Dedans) => (garde = d);
+export const prendreDedans = (cle: string) => {
+  const d = garde;
+  garde = null;
+  return d?.cle === cle ? d : null;
 };
 
 let enRoute = false;
@@ -44,7 +47,7 @@ export async function entrer(ouvrir: () => void) {
   racine.dataset.entree = '';
   try {
     // Si l'image ne vient pas (onglet caché, appareil à la peine), la leçon s'ouvre quand même.
-    await Promise.race([vif.entrer(), new Promise((ok) => setTimeout(ok, DUREE_ENTREE * 2))]);
+    await Promise.race([vif.entrer(), new Promise((ok) => setTimeout(ok, (DUREE_ENTREE + DUREE_ACCUEIL) * 2))]);
   } finally {
     ouvrir();
     enRoute = false;

@@ -8,6 +8,7 @@ import { ESPECES, imageDe, type Geste } from './betes';
 import { css, graine, hex, mix, type Rvb } from './lumiere';
 import { bruit, halo, poserImage, toile, trame, type Ctx } from './moteur';
 import { bonhomme } from './objets';
+import { HABITANTS } from './rues';
 import type { Promeneur } from './promeneur';
 import type { Acteur, Monde, Objet } from './monde';
 
@@ -106,8 +107,9 @@ export class Vie {
     for (let i = 0; i < nb; i++)
       this.nuages.push({ c: this.nuage(r), x: r() * k.w * 1.4 - k.w * 0.2, y: k.horizon * (0.08 + r() * 0.42), v: 0.0011 + r() * 0.0016 });
     if (a.nuit) for (let i = 0; i < 16; i++) this.etoiles.push({ x: r() * k.w, y: r() * k.horizon * 0.6, p: r() * 6.3 });
-    if (!lent) this.peupler(r);
-    if (a.hiver && !lent) {
+    if (!lent && !m.dedans) this.peupler(r);
+    this.habiter();
+    if (a.hiver && !lent && !m.dedans) {
       const b = bonhommeEnCours();
       if (b.n) this.dresser(b.n);
     }
@@ -130,8 +132,8 @@ export class Vie {
       this.betes.push(passant(r() < 0.5 ? 'passant' : 'passante', 0.42, -1));
       if (r() < 0.5) this.betes.push(lapin(190, f(0.2)));
     } else if (etape === 2) {
-      this.betes.push(cerf(62, 0.33), hibou(-148, 0.561, 118));
-      if (r() < 0.6) this.betes.push(cerf(-36, 0.29));
+      this.betes.push(cerf(118, 0.4), hibou(-148, 0.561, 118));
+      if (r() < 0.6) this.betes.push(cerf(-104, 0.36));
       this.betes.push(lapin(-120, f(0.5)));
       if (jour) for (let i = 0; i < 3; i++) this.betes.push(oiseau(30 + i * 16, f(0.7), 0));
     } else if (etape === 3) {
@@ -151,6 +153,15 @@ export class Vie {
       this.betes.push(chat(290, f(0.3)));
       if (jour) for (let i = 0; i < 6; i++) this.betes.push(oiseau(-10 + i * 15, f(0.5) + (i % 3) * 0.02, 0));
     }
+  }
+
+  /** Ceux de la rue, derrière le portail : on les aperçoit de l'accueil, on les retrouve dedans. */
+  private habiter() {
+    const { m } = this;
+    const { X, d } = m.lieu.entree;
+    if (this.lent && !m.dedans) return;
+    for (const [espece, x, z, dir] of HABITANTS[m.etape - 1])
+      this.betes.push(flaneur(espece, m.dedans ? x : x + X, m.dedans ? 1 / z : 1 / (z + d), dir, m.dedans ? 0 : X));
   }
 
   // ——— Le temps qui passe ———
@@ -178,7 +189,7 @@ export class Vie {
       n.x += (n.v + m.vent * 0.004) * dt;
       if (n.x > k.w + 30) n.x = -n.c.width - 20;
     }
-    if (!this.lent) {
+    if (!this.lent || m.dedans) {
       this.cendre += dt;
       if (this.cendre > 130) {
         this.cendre = 0;
@@ -682,7 +693,7 @@ export class Vie {
             c.fillRect(Math.round(p.x - w), Math.round(p.y) - 1, Math.round(w * 2), Math.max(1, Math.round(2.4 * e)));
           }
           poserImage(c, imageDe(b.espece, b.geste, b.phase, b.dir, e, b.f, m.a, `${m.a.l.nuit}${m.a.s}${m.a.l.brume.join()}`), p.x, p.y);
-          if (b.espece.startsWith('passant') && m.a.nuit) halo(c, p.x + b.dir * 20 * e, p.y - 28 * e, 26 * e, [255, 170, 90], 0.8);
+          if (/^(passant|marchand)/.test(b.espece) && m.a.nuit) halo(c, p.x + b.dir * 20 * e, p.y - 28 * e, 26 * e, [255, 170, 90], 0.8);
         },
       }));
     const feu = m.objet('feu');
@@ -1015,6 +1026,35 @@ function passant(espece: string, f: number, dir: 1 | -1): Bete {
     surprise(b, v) {
       if (b.geste === 'pose') return;
       ((b.geste = 'pose'), (b.k = 2400));
+      v.etincelles(b.X, b.f, 84, ['#ffd36a', '#ffffff'], 7);
+    },
+  };
+}
+/** Un habitant de la rue : il la traverse, s'arrête, repart ; ou il reste devant sa boutique. */
+function flaneur(espece: string, X: number, f: number, dir: -1 | 0 | 1, milieu: number): Bete {
+  return {
+    espece,
+    X,
+    f,
+    alt: 0,
+    dir: dir || (X > milieu ? -1 : 1),
+    geste: dir ? 'marche' : 'pose',
+    phase: 0,
+    k: 1500 + Math.random() * 4000,
+    n: 0,
+    vit(b, dt) {
+      if (!dir) return;
+      b.k -= dt;
+      if (b.geste === 'marche') avance(b, dt, VX.marche * 0.7, 26);
+      if (b.k <= 0) {
+        b.geste = b.geste === 'marche' ? 'pose' : 'marche';
+        b.k = b.geste === 'pose' ? 2200 + Math.random() * 4200 : 2600 + Math.random() * 4000;
+      }
+      if (Math.abs(b.X - milieu) > 46 && Math.sign(b.X - milieu) === b.dir) b.dir = -b.dir as 1 | -1;
+    },
+    surprise(b, v) {
+      if (b.n > v.m.t) return;
+      b.n = v.m.t + 6000;
       v.etincelles(b.X, b.f, 84, ['#ffd36a', '#ffffff'], 7);
     },
   };

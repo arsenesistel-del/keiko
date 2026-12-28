@@ -654,6 +654,78 @@ export const pont = (): Modele => ({
   },
 });
 
+/** Une corde de lanternes tendue au-dessus de la rue, entre deux mâts. `l` : la demi-largeur. */
+export const guirlande = (l: number): Modele => ({
+  id: `guirlande${l}`,
+  l: l + 14,
+  h: 150,
+  tourne: true,
+  peint(t, r, a) {
+    const b = matiere('#5d3f2e');
+    for (const s of [-1, 1]) {
+      barre(t, r, [s * l, 0, 0], [s * l, 146, 0], 2.8, b, 2);
+      if (a.hiver) t.boule(vers(r, s * l, 147, 0), 3.4 * taille(r), matiere('#f2f6fd', '#a9b6d8'));
+    }
+    const y = (u: number) => 140 - (1 - u * u) * 17;
+    piece(t);
+    t.tube(
+      Array.from({ length: 11 }, (_, i) => vers(r, (i / 5 - 1) * l, y(i / 5 - 1), 0)),
+      () => Math.max(0.5, 1.1 * taille(r)),
+      b,
+      0.8,
+    );
+    for (let i = 0; i < 6; i++) {
+      const u = (i - 2.5) / 3.1;
+      papier(t, r, [u * l, y(u) - 14, 0], 0.72, a, true, i % 2 === 0);
+    }
+  },
+});
+
+/** Une bannière de tissu, haute et étroite, devant une boutique. */
+export const nobori = (c: string): Modele => ({
+  id: `nobori${c}`,
+  l: 22,
+  h: 112,
+  tourne: true,
+  souple: 0.5,
+  peint(t, r) {
+    const b = matiere('#7a5338');
+    barre(t, r, [0, 0, 0], [0, 106, 0], 1.8, b);
+    barre(t, r, [-1, 103, 0], [21, 103, 0], 1.2, b);
+    piece(t);
+    const [m, clair] = [matiere(c), matiere('#fbf1dc')];
+    t.nappe(
+      r,
+      20,
+      76,
+      (u, v) => [1.5 + u * 18.5, 102 - v * 74, Math.sin(v * 5 + u * 2) * 2.4],
+      (u, v) => (v < 0.07 || v > 0.93 || (Math.abs(u - 0.5) < 0.24 && (v * 5) % 1 > 0.24 && (v * 5) % 1 < 0.76 && v > 0.14 && v < 0.86) ? clair : m),
+    );
+  },
+});
+
+/** 門 La porte de la ville : quatre piliers rouges, un toit de tuiles, une grande lanterne. */
+export const porte = (h = 190): Modele => ({
+  id: `porte${h}`,
+  l: h * 0.66,
+  h: h * 1.1,
+  tourne: true,
+  peint(t, r, a) {
+    const m = matiere('#c9402c');
+    const n = matiere('#33262e');
+    for (const z of [-16, 16])
+      for (const s of [-1, 1]) {
+        boite(t, r, [s * h * 0.36, 0, z], [h * 0.12, h * 0.05, h * 0.12], matiere('#8b8b94'));
+        barre(t, r, [s * h * 0.36, h * 0.04, z], [s * h * 0.36, h * 0.72, z], h * 0.04, m);
+      }
+    boite(t, r, [0, h * 0.6, 0], [h * 0.92, h * 0.05, 40], m);
+    boite(t, r, [0, h * 0.65, 0], [h * 0.8, h * 0.09, 34], (u) => ((u * 9) % 1 < 0.18 ? m : matiere('#f1e4c8')), m);
+    boite(t, r, [0, h * 0.74, 0], [h * 0.96, h * 0.035, 44], n);
+    toit(t, r, [0, h * 0.77, 0], h * 1.12, h * 0.25, h * 0.52, a);
+    papier(t, r, [0, h * 0.545, 14], h * 0.0048, a, true);
+  },
+});
+
 /** Une palissade de bois, trois pans. */
 export const palissade = (): Modele => ({
   id: 'palissade',

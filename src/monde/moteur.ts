@@ -324,24 +324,42 @@ export function peindreSol(
   return { c, marge };
 }
 
-/** `avance` : de combien on est entré dans le lieu (en profondeur) ; le sol vient à nous. */
-export function poserSol(x: Ctx, k: Cadre, s: Sol, cam: number, onde?: (f: number) => number, avance = 0) {
-  const y0 = Math.floor(k.horizon);
+/** D'où l'on regarde pendant qu'on avance : de combien on est entré (en profondeur), la ligne d'horizon, la hauteur des yeux (unités). */
+export interface Regard {
+  avance: number;
+  horizon: number;
+  oeil: number;
+}
+
+export function poserSol(x: Ctx, k: Cadre, s: Sol, cam: number, onde?: (f: number) => number, regard?: Regard | null) {
+  const y0 = Math.floor(regard?.horizon ?? k.horizon);
   const l = s.c.width;
-  for (let y = 0; y < s.c.height; y++) {
-    const f = (y0 + y + 0.5 - k.horizon) / (k.sol - k.horizon);
-    if (avance) {
-      const g = f / (1 + avance * f);
-      const e = f / g;
-      const L = k.w / e;
-      const X = l / 2 + cam * g * k.u + (onde ? onde(g) : 0) - L / 2;
-      const Y = Math.min(s.c.height - 1, Math.max(0, Math.floor((k.sol - k.horizon) * g)));
-      x.drawImage(s.c, Math.max(0, Math.min(l - L, X)), Y, L, 1, 0, y0 + y, k.w, 1);
-      continue;
+  if (!regard) {
+    for (let y = 0; y < s.c.height; y++) {
+      const f = (y0 + y + 0.5 - k.horizon) / (k.sol - k.horizon);
+      const d = Math.round(cam * f * k.u + (onde ? onde(f) : 0));
+      x.drawImage(s.c, Math.max(0, Math.min(l - k.w, s.marge + d)), y, k.w, 1, 0, y0 + y, k.w, 1);
     }
-    const d = Math.round(cam * f * k.u + (onde ? onde(f) : 0));
-    x.drawImage(s.c, Math.max(0, Math.min(l - k.w, s.marge + d)), y, k.w, 1, 0, y0 + y, k.w, 1);
+    return;
   }
+  // En marchant, chaque ligne de l'écran va chercher la ligne peinte à la même distance.
+  const h = s.c.height;
+  const pres = (k.sol - k.horizon) / (k.h - k.horizon);
+  for (let y = 0; y < k.h - y0; y++) {
+    const f = Math.max(0.004, (y + 0.5) / (regard.oeil * k.u));
+    const prof = 1 / f + regard.avance;
+    // Plus près que ce qui est peint : rien (l'autre côté du portail le montre).
+    const la = (prof - pres) / 0.3;
+    if (regard.avance < 0 && la <= 0) continue;
+    const g = 1 / Math.max(pres, prof);
+    const L = (k.w * g) / f;
+    const X = l / 2 + cam * g * k.u + (onde ? onde(g) : 0) - L / 2;
+    const Y = Math.min(h - 1, Math.max(0, Math.floor((k.sol - k.horizon) * g)));
+    x.globalAlpha = regard.avance < 0 ? Math.min(1, la) : 1;
+    if (L <= l) x.drawImage(s.c, Math.max(0, Math.min(l - L, X)), Y, L, 1, 0, y0 + y, k.w, 1);
+    else x.drawImage(s.c, 0, Y, l, 1, (-X * k.w) / L, y0 + y, (l * k.w) / L, 1);
+  }
+  x.globalAlpha = 1;
 }
 
 /** Un halo en trois ronds, additionné : la lumière d'une lampe dans l'air. */
