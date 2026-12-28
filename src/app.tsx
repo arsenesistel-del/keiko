@@ -210,7 +210,7 @@ export function App() {
   const horizon = !espaceDe(route) && !['familier', 'gacha', 'rang', 'voie', 'retour', 'capsule', 'kumite', 'jardin'].includes(route.nom);
   return (
     <>
-      {horizon && <Horizon etape={etape} />}
+      {horizon && <Horizon etape={etape} dedans={route.nom === 'keiko'} />}
       {ecran(donnees)}
       <Penderie donnees={donnees} />
       {route.nom !== 'familier' && route.nom !== 'gacha' && route.nom !== 'rang' && (

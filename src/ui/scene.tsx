@@ -12,11 +12,11 @@ export function Bande({ etape }: { etape: number }) {
   );
 }
 
-/** Au fond d'une leçon : le même lieu, très pâle, posé au bas de l'écran. */
-export function Horizon({ etape }: { etape: number }) {
+/** Au fond d'un écran de travail : le même lieu, voilé. Pendant la leçon, on est `dedans`. */
+export function Horizon({ etape, dedans }: { etape: number; dedans?: boolean }) {
   return (
     <div class="horizon" aria-hidden="true">
-      <Paysage etape={etape} lent />
+      <Paysage etape={etape} lent dedans={dedans} />
     </div>
   );
 }

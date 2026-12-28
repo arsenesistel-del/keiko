@@ -173,7 +173,16 @@ function morphe(avant: Route, apres: Route): string {
 function transition(avant: Route, apres: Route, recule: boolean, changer: () => void) {
   const doc = document as Document & { startViewTransition?: (f: () => Promise<void>) => unknown };
   if (!doc.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return changer();
-  const sens = plein(apres) && !plein(avant) ? 'monte' : plein(avant) && !plein(apres) ? 'descend' : recule ? 'arriere' : 'avant';
+  const sens =
+    'entree' in document.documentElement.dataset
+      ? 'entre'
+      : plein(apres) && !plein(avant)
+        ? 'monte'
+        : plein(avant) && !plein(apres)
+          ? 'descend'
+          : recule
+            ? 'arriere'
+            : 'avant';
   document.documentElement.dataset.passage = sens;
   document.documentElement.dataset.morph = morphe(avant, apres);
   try {

@@ -210,6 +210,28 @@ export const potence = (allumee = true): Modele => ({
     papier(t, r, [10, 60, 0], 1, a, allumee);
   },
 });
+/** 行灯 Une lanterne de rue : un pied de bois, une boîte de papier, un petit toit. Allumée, on la voit de loin. */
+export const andon = (laque: string, allumee: boolean): Modele => ({
+  id: `andon${laque}${allumee}`,
+  l: 25,
+  h: 104,
+  tourne: true,
+  peint(t, r, a) {
+    const b = matiere(laque);
+    const n = matiere('#3a2620');
+    const papier1 = allumee ? lueur(a.nuit ? '#ffcf72' : '#ffd982') : matiere('#efe6d2', '#a99c92');
+    const papier2 = allumee ? lueur(a.nuit ? '#ff9f45' : '#ffb650') : matiere('#dccfb8', '#94877f');
+    boite(t, r, [0, 0, 0], [30, 6, 30], n);
+    barre(t, r, [0, 5, 0], [0, 46, 0], 4.6, b);
+    boite(t, r, [0, 45, 0], [32, 5, 32], n, b);
+    // Le papier, tenu par ses montants ; le bas, plus près de la flamme, est plus chaud.
+    const cote = (u: number, v: number) =>
+      u < 0.09 || u > 0.91 || v < 0.06 || v > 0.94 || Math.abs(u - 0.5) < 0.035 || Math.abs(v - 0.62) < 0.03 ? b : v < 0.4 ? papier2 : papier1;
+    boite(t, r, [0, 50, 0], [28, 32, 28], cote, b);
+    toit4(t, r, [0, 82, 0], 7, 46, 14, a, '#4a4048');
+    t.boule(vers(r, 0, 98, 0), 3.4 * taille(r), a.hiver ? matiere('#f2f6fd') : n);
+  },
+});
 /** Le corps d'une lanterne de papier, côtelé. */
 export function papier(t: T, r: Repere, [x, y, z]: V3, e: number, a: Ambiance3d, allumee: boolean, rouge = true) {
   const c = rouge

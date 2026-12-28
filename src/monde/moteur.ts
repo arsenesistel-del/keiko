@@ -324,11 +324,21 @@ export function peindreSol(
   return { c, marge };
 }
 
-export function poserSol(x: Ctx, k: Cadre, s: Sol, cam: number, onde?: (f: number) => number) {
+/** `avance` : de combien on est entré dans le lieu (en profondeur) ; le sol vient à nous. */
+export function poserSol(x: Ctx, k: Cadre, s: Sol, cam: number, onde?: (f: number) => number, avance = 0) {
   const y0 = Math.floor(k.horizon);
   const l = s.c.width;
   for (let y = 0; y < s.c.height; y++) {
     const f = (y0 + y + 0.5 - k.horizon) / (k.sol - k.horizon);
+    if (avance) {
+      const g = f / (1 + avance * f);
+      const e = f / g;
+      const L = k.w / e;
+      const X = l / 2 + cam * g * k.u + (onde ? onde(g) : 0) - L / 2;
+      const Y = Math.min(s.c.height - 1, Math.max(0, Math.floor((k.sol - k.horizon) * g)));
+      x.drawImage(s.c, Math.max(0, Math.min(l - L, X)), Y, L, 1, 0, y0 + y, k.w, 1);
+      continue;
+    }
     const d = Math.round(cam * f * k.u + (onde ? onde(f) : 0));
     x.drawImage(s.c, Math.max(0, Math.min(l - k.w, s.marge + d)), y, k.w, 1, 0, y0 + y, k.w, 1);
   }

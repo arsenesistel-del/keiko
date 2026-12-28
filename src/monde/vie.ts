@@ -126,7 +126,7 @@ export class Vie {
     const f = (k: number) => tot[0] + (tot[1] - tot[0]) * k;
     if (etape === 1) {
       this.betes.push(chat(-262 + r() * 60, f(0.35)));
-      if (jour) for (let i = 0; i < 5; i++) this.betes.push(oiseau(78 + (i - 2) * 19, 0.541, 152 + Math.abs(i - 2) * 2));
+      if (jour) for (let i = 0; i < 5; i++) this.betes.push(oiseau(16 + (i - 2) * 16, 0.541, 129 + Math.abs(i - 2) * 2));
       this.betes.push(passant(r() < 0.5 ? 'passant' : 'passante', 0.42, -1));
       if (r() < 0.5) this.betes.push(lapin(190, f(0.2)));
     } else if (etape === 2) {

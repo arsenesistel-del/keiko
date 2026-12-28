@@ -226,53 +226,6 @@ function lanterne(w, h, allumee) {
   for (let y = h - 2; y < h; y++) for (const x of [-1, 0, 1]) pose(im, Math.round(cx) + x, y, [190, 50, 34]);
   return im;
 }
-/** Une lanterne de pierre 石灯籠, éteinte ou allumée, sous la neige ou non. */
-function pierre(allumee, sousNeige) {
-  const [w, h] = [38, 60];
-  const im = image(w, h);
-  const T = [70, 68, 80];
-  const pal = [
-    [104, 102, 116],
-    [128, 127, 140],
-    [152, 152, 162],
-    [176, 177, 184],
-    [200, 201, 206],
-  ];
-  const n = bruit(w, h, 3, 3);
-  const bord = (y) => {
-    if (y >= 1 && y <= 6) return [16 + (y === 1 || y === 6 ? 1 : 0), 21 - (y === 1 || y === 6 ? 1 : 0)];
-    if (y >= 7 && y <= 16) {
-      const t = (y - 7) / 9;
-      return [Math.round(14 - 12 * t ** 1.7), Math.round(23 + 12 * t ** 1.7)];
-    }
-    if (y >= 17 && y <= 29) return [11, 26];
-    if (y >= 30 && y <= 33) return [8, 29];
-    if (y >= 34 && y <= 52) return [14, 23];
-    return y >= 53 ? [8 - (y > 55 ? 2 : 0), 29 + (y > 55 ? 2 : 0)] : null;
-  };
-  const plein = (x, y) => {
-    const b = y >= 0 && y < h && bord(y);
-    return !!b && x >= b[0] && x <= b[1];
-  };
-  for (let y = 0; y < h; y++)
-    for (let x = 0; x < w; x++) {
-      if (!plein(x, y)) continue;
-      const arete = !plein(x - 1, y) || !plein(x + 1, y) || !plein(x, y - 1) || !plein(x, y + 1) || [30, 34, 53].includes(y);
-      pose(im, x, y, arete ? T : ton(pal, 0.82 - (x / w) * 0.65 + 0.4 * (n(x, y) - 0.5), x, y));
-    }
-  for (let y = 19; y < 28; y++)
-    for (let x = 14; x < 24; x++) pose(im, x, y, allumee ? (y > 21 && x > 15 && x < 22 ? [255, 246, 206] : [255, 206, 110]) : [58, 54, 66]);
-  for (let y = 19; y < 28; y++) pose(im, 19, y, T);
-  for (let x = 14; x < 24; x++) pose(im, x, 23, T);
-  for (let x = 2; sousNeige && x < 36; x++)
-    for (let y = 0; y < 18; y++)
-      if (lit(im, x, y)[3]) {
-        const e = 2 + (x % 5 === 0 ? 1 : 0);
-        for (let k = 0; k < e; k++) pose(im, x, y + k, k === e - 1 ? [206, 214, 232] : [245, 248, 253]);
-        break;
-      }
-  return im;
-}
 /** Le papier washi : des fibres et un grain très légers, qui se répètent sans couture. */
 function washi(base, fibre, force) {
   const c = 192;
@@ -339,14 +292,6 @@ for (const [nom, l, h] of [
 ]) {
   await ecrire(`${nom}-allumee`, lanterne(l, h, true));
   if (nom === 'lanterne') await deux('lanterne-eteinte', lanterne(l, h, false), 0.06);
-}
-const flamme = (x, y) => y > 18 && y < 28 && x > 13 && x < 24;
-for (const [suite, n] of [
-  ['', false],
-  ['-neige', true],
-]) {
-  await deux(`pierre-eteinte${suite}`, pierre(false, n), 0.05);
-  await deux(`pierre-allumee${suite}`, pierre(true, n), 0.05, flamme);
 }
 await ecrire('washi-jour', washi([253, 249, 239], [214, 196, 160], 7));
 await ecrire('washi-soir', washi([33, 26, 27], [84, 64, 56], 5));
