@@ -1,0 +1,1151 @@
+/* ═════════════════ Tout dans le paysage (28/12) ═════════════════
+   Importé en dernier. Le village remplit l'écran ; ce qui était un bloc devient un objet posé
+   dedans : lanternes, plaquettes, planches, ema, papier suspendu. Les images viennent de
+   scripts/objets.mjs, au grain du décor. Une règle passe avant l'effet : ça se lit d'un coup d'œil. */
+
+:root {
+  /** Un pixel du décor. */
+  --grain: 1.5px;
+  --rouge: url('./objets/planche-rouge-jour.png');
+  --claire: url('./objets/planche-claire-jour.png');
+  --sombre: url('./objets/planche-sombre-jour.png');
+  --plaque: url('./objets/plaque-claire-jour.png');
+  --plaque-rouge: url('./objets/plaque-rouge-jour.png');
+  --poutre: url('./objets/poutre-jour.png');
+  --plancher: url('./objets/plancher-jour.png');
+  --pilier: url('./objets/pilier-jour.png');
+  --baguette: url('./objets/baguette-jour.png');
+  --ema: url('./objets/ema-jour.png');
+  --ema-vide: url('./objets/ema-vide-jour.png');
+  --lanterne: url('./objets/lanterne-eteinte-jour.png');
+  --lanterne-allumee: url('./objets/lanterne-allumee.png');
+  --lanterne-micro: url('./objets/micro-allumee.png');
+  --pierre: url('./objets/pierre-eteinte-jour.png');
+  --pierre-allumee: url('./objets/pierre-allumee-jour.png');
+  --washi: url('./objets/washi-jour.png');
+  --bois-encre: #2b1710;
+  --corde: #a3392c;
+  --lueur: rgba(255, 160, 70, 0.4);
+  --halo: 0 0 3px var(--fond), 0 0 9px var(--fond), 0 0 16px var(--fond);
+  --papier: #fdf9ef;
+  /** Ce qui voile le village sous un texte : du papier le jour, de la nuit le soir. */
+  --voile: var(--fond);
+}
+:root[data-ambiance='soir'] {
+  --rouge: url('./objets/planche-rouge-soir.png');
+  --claire: url('./objets/planche-claire-soir.png');
+  --sombre: url('./objets/planche-sombre-soir.png');
+  --plaque: url('./objets/plaque-claire-soir.png');
+  --plaque-rouge: url('./objets/plaque-rouge-soir.png');
+  --poutre: url('./objets/poutre-soir.png');
+  --plancher: url('./objets/plancher-soir.png');
+  --pilier: url('./objets/pilier-soir.png');
+  --baguette: url('./objets/baguette-soir.png');
+  --ema: url('./objets/ema-soir.png');
+  --ema-vide: url('./objets/ema-vide-soir.png');
+  --lanterne: url('./objets/lanterne-eteinte-soir.png');
+  --pierre: url('./objets/pierre-eteinte-soir.png');
+  --pierre-allumee: url('./objets/pierre-allumee-soir.png');
+  --washi: url('./objets/washi-soir.png');
+  --bois-encre: #230f08;
+  --corde: #7c2a24;
+  --lueur: rgba(255, 150, 60, 0.75);
+  --papier: #211a1b;
+  --voile: #0c0b18;
+}
+:root[data-saison='hiver'] {
+  --poutre: url('./objets/poutre-neige-jour.png');
+  --pierre: url('./objets/pierre-eteinte-neige-jour.png');
+  --pierre-allumee: url('./objets/pierre-allumee-neige-jour.png');
+}
+:root[data-saison='hiver'][data-ambiance='soir'] {
+  --poutre: url('./objets/poutre-neige-soir.png');
+  --pierre: url('./objets/pierre-eteinte-neige-soir.png');
+  --pierre-allumee: url('./objets/pierre-allumee-neige-soir.png');
+}
+
+/** Lu par les lecteurs d'écran, sans rien montrer. */
+.lu {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ——— Le village derrière tout ——— */
+.aujourdhui > .vue,
+.bande-paysage,
+.horizon {
+  position: fixed;
+  inset: 0;
+  height: 100lvh;
+  opacity: 1;
+  animation: none !important;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+.bande-paysage,
+.horizon {
+  z-index: -1;
+}
+.bande-paysage .paysage {
+  width: 100%;
+}
+/* Là où on lit, un voile de papier : le ciel s'éclaircit (ou s'assombrit) sous le texte. */
+.bande-paysage::after,
+.horizon::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--voile) 46%, transparent);
+}
+.horizon::after {
+  background: linear-gradient(
+    color-mix(in srgb, var(--voile) 74%, transparent) 48%,
+    color-mix(in srgb, var(--voile) 34%, transparent) 74%,
+    color-mix(in srgb, var(--voile) 20%, transparent)
+  );
+}
+
+:root[data-ambiance='soir'] .horizon::after {
+  background: linear-gradient(
+    color-mix(in srgb, var(--voile) 56%, transparent) 48%,
+    color-mix(in srgb, var(--voile) 26%, transparent) 74%,
+    color-mix(in srgb, var(--voile) 14%, transparent)
+  );
+}
+:root[data-ambiance='soir'] .bande-paysage::after {
+  background: color-mix(in srgb, var(--voile) 34%, transparent);
+}
+
+/* ——— Les matières ——— */
+/* Une planche : le fil du bois se répète, les bords et les coins restent entiers. */
+.lancer,
+.principal:not(.parler),
+.actions button.principal,
+.secondaire,
+.lancer.secondaire-lancer,
+.lancer.bonus {
+  position: relative;
+  border: 9px solid transparent !important;
+  border-image: var(--rouge) 6 fill / 9px / 0 repeat stretch !important;
+  border-radius: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  image-rendering: pixelated;
+  padding: 0.2rem 0.9rem;
+  color: #fff6e6;
+  text-shadow: 0 1px 0 rgba(74, 14, 8, 0.85);
+  transition:
+    translate 0.12s,
+    filter 0.2s;
+}
+.lancer {
+  min-height: 3.9rem;
+}
+.lancer small,
+.lancer span[lang='ja'] {
+  color: inherit;
+}
+.lancer:active,
+.principal:not(.parler):active,
+.secondaire:active {
+  translate: 0 3px;
+  filter: brightness(0.93);
+}
+.secondaire,
+.lancer.secondaire-lancer {
+  border-image-source: var(--claire) !important;
+  color: var(--bois-encre) !important;
+  text-shadow: none;
+}
+.lancer.bonus {
+  border-image-source: var(--claire) !important;
+  color: var(--bois-encre) !important;
+  text-shadow: none;
+}
+.principal:disabled,
+.lancer:disabled {
+  opacity: 1;
+  border-image-source: var(--claire) !important;
+  color: color-mix(in srgb, var(--bois-encre) 62%, transparent) !important;
+  text-shadow: none;
+  filter: saturate(0.35);
+}
+@media (hover: hover) {
+  .lancer:hover,
+  .principal:not(.parler, :disabled):hover,
+  .secondaire:hover {
+    filter: brightness(1.06);
+  }
+}
+
+/* Un papier suspendu : du washi entre deux baguettes. Il remplace les cartes arrondies. */
+.carte:not(.exercice),
+.reglages > .bloc,
+.suite .journee,
+.suite .semaine-carte,
+.suite .suggestion,
+.suite .carte-retour,
+.tuiles,
+.jours-encre,
+.defi-mini.carnet-semaine,
+.reglages-liste,
+.bande-rang,
+.fiche,
+.regle-page,
+.gain-force,
+.fin-gacha,
+.pour-finir,
+.detail-entete,
+.bequilles-aide,
+.case-kit,
+.entree,
+.fautes > li {
+  border: none !important;
+  border-radius: 2px !important;
+  background:
+    var(--baguette) 0 0 / 300px 10.5px repeat-x,
+    var(--baguette) 0 100% / 300px 10.5px repeat-x,
+    var(--washi) 0 0 / 288px !important;
+  image-rendering: pixelated;
+  box-shadow: 0 14px 22px -14px rgba(40, 20, 16, 0.6) !important;
+  backdrop-filter: none;
+}
+.suite .journee,
+.suite .semaine-carte,
+.suite .suggestion,
+.defi-mini.carnet-semaine,
+.bande-rang,
+.gain-force,
+.fin-gacha,
+.pour-finir,
+.bequilles-aide,
+.case-kit,
+.entree {
+  padding-block: 1.45rem;
+}
+.reglages-liste {
+  padding-block: 10px;
+}
+
+/* ——— Le plancher de la véranda : la barre du bas ——— */
+@media (max-width: 899px) {
+  :root {
+    --nav-h: 68px;
+  }
+  .navigation {
+    left: 0;
+    width: 100%;
+    translate: none;
+    bottom: 0;
+    height: calc(var(--nav-h) + env(safe-area-inset-bottom));
+    padding: 6px 0 env(safe-area-inset-bottom);
+    border-radius: 0;
+    background: var(--plancher) 50% 0 / 384px 96px repeat-x #4a2f24;
+    image-rendering: pixelated;
+    backdrop-filter: none;
+    box-shadow: 0 -10px 22px -10px rgba(30, 14, 20, 0.45);
+  }
+  :root[data-ambiance='soir'] .navigation {
+    background: var(--plancher) 50% 0 / 384px 96px repeat-x #20120f;
+    box-shadow: 0 -10px 22px -10px #000;
+  }
+  /* Une lueur de lampe se pose sous l'espace où l'on est. */
+  .navigation::before {
+    top: 0;
+    bottom: env(safe-area-inset-bottom);
+    left: 0;
+    width: calc(100% / 3);
+    border-radius: 0;
+    background: radial-gradient(ellipse 52% 62% at 50% 46%, rgba(255, 176, 92, 0.5), transparent);
+  }
+  .navigation .onglet-ja,
+  .navigation .onglet-fr {
+    color: #fbe9cd;
+    text-shadow:
+      0 1px 2px #1c0d06,
+      0 0 5px #1c0d06;
+  }
+  .navigation .onglet:not(.actif) {
+    opacity: 0.86;
+  }
+  .navigation .onglet.actif .onglet-ja {
+    color: #ffc27c;
+    text-shadow:
+      0 1px 2px #1c0d06,
+      0 0 12px #ff8a35;
+  }
+  .navigation .onglet .onglet-fr {
+    font-weight: 650;
+    color: #fbe9cd;
+  }
+  .coquille::after {
+    display: none;
+  }
+  .contenu {
+    padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 1.6rem);
+  }
+  .contenu .pied-action {
+    bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 0.8rem);
+  }
+}
+
+/* ——— L'accueil ——— */
+.contenu .page.aujourdhui:not(.hoy) {
+  display: block !important;
+  padding-top: 0;
+}
+.scene-accueil {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100svh - var(--nav-h) - env(safe-area-inset-bottom));
+  padding-top: max(0.9rem, env(safe-area-inset-top));
+  pointer-events: none;
+}
+.scene-accueil button,
+.scene-accueil a {
+  pointer-events: auto;
+}
+.entete-scene {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.entete-scene .vue-lieu,
+.entete-scene .vue-gestes {
+  position: static;
+}
+.entete-scene .vue-lieu {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--encre);
+  text-align: left;
+  cursor: pointer;
+}
+.entete-scene .vue-nom {
+  text-shadow: var(--halo);
+}
+.entete-scene .vue-nom b {
+  font-size: 1.12rem;
+}
+.entete-scene .vue-nom small {
+  font-size: 0.78rem;
+  font-weight: 550;
+  color: var(--encre);
+}
+.entete-scene .vue-gestes {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+}
+.entete-scene .vue-gestes > button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  color: var(--encre);
+  text-shadow: var(--halo);
+}
+.entete-scene .vue-gestes > button > [lang='ja'] {
+  font-size: 1.35rem;
+}
+.entete-scene .vue-gestes .pastille-rang {
+  overflow: visible;
+  background: none !important;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  width: auto;
+  margin: 0;
+}
+.entete-scene .vue-gestes .pastille-rang > .pastille-rang-anneau {
+  display: none;
+}
+.entete-scene .pastille-rang-texte b,
+.entete-scene .pastille-rang-texte small,
+.entete-scene .pastille-rang-texte small [lang='ja'] {
+  font-size: 0.82rem;
+  line-height: 1.2;
+}
+.entete-scene .vue-nom small {
+  white-space: nowrap;
+}
+
+/* La semaine : sept lanternes sur une corde. Un jour pratiqué, une lanterne allumée. */
+.lanternes {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  justify-items: center;
+  width: calc(100% + 2.5rem);
+  margin: 0.7rem -1.25rem 0;
+  padding: 0.5rem 0.9rem 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+.lanternes::before {
+  content: '';
+  position: absolute;
+  inset: 0 -2% auto;
+  height: 1.05rem;
+  border-bottom: 2.5px solid #5b4238;
+  border-radius: 0 0 50% 50% / 0 0 100% 100%;
+}
+:root[data-ambiance='soir'] .lanternes::before {
+  border-color: #2a1c26;
+}
+.lanterne {
+  --creux: calc((var(--i) - 3) * (var(--i) - 3) * -1.1px);
+  display: grid;
+  place-items: center;
+  width: 40.5px;
+  height: 51px;
+  padding-top: 1px;
+  translate: 0 calc(10px + var(--creux));
+  background: var(--lanterne) 50% 0 / 40.5px 51px no-repeat;
+  image-rendering: pixelated;
+  font: 700 1.02rem var(--serif);
+  color: #4d443f;
+  transform-origin: 50% -4px;
+  animation: balance 5.5s ease-in-out calc(var(--i) * -0.83s) infinite;
+}
+:root[data-ambiance='soir'] .lanterne {
+  color: #d9cfe0;
+}
+.lanterne.futur {
+  opacity: 0.86;
+}
+.lanterne.allumee {
+  background-image: var(--lanterne-allumee);
+  color: #5a1c0c !important;
+}
+/* La lueur, sous le papier : un dégradé, moins cher qu'un flou. */
+.lanterne.allumee::before,
+.pierre.faite::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -16px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--lueur), transparent);
+  pointer-events: none;
+}
+.lanterne.ce-jour::after {
+  content: '';
+  position: absolute;
+  bottom: -9px;
+  width: 6px;
+  height: 6px;
+  background: var(--sceau);
+  box-shadow: 0 0 0 1.5px var(--fond);
+}
+@keyframes balance {
+  0%,
+  100% {
+    rotate: -1.8deg;
+  }
+  50% {
+    rotate: 1.8deg;
+  }
+}
+
+.aujourdhui:not(.hoy) .scene-accueil .heros {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  margin: 0;
+  padding: 1.15rem 0 0;
+  border: none;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  overflow: visible;
+  text-align: center;
+}
+.scene-accueil .heros > .heros-titre {
+  margin: 0;
+  font: 780 1.85rem/1.15 var(--sans);
+  letter-spacing: -0.025em;
+  text-shadow: var(--halo);
+}
+.scene-accueil .heros > .heros-duree {
+  margin: 0.2rem 0 0;
+  font-size: 0.95rem;
+  font-weight: 550;
+  color: var(--encre);
+  text-shadow: var(--halo);
+}
+.heros-dit {
+  display: grid;
+  align-items: center;
+  min-height: 2.5rem;
+  margin: 0;
+  font: 550 0.88rem/1.35 var(--sans);
+  color: var(--encre);
+  text-shadow: var(--halo);
+  text-wrap: balance;
+}
+.poutre {
+  height: 25.5px;
+  margin-inline: -0.35rem;
+  background: var(--poutre) 50% 0 / 384px 25.5px repeat-x;
+  image-rendering: pixelated;
+}
+.scene-accueil .menu-lecon {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: center;
+  gap: clamp(3px, 1.6vw, 10px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.scene-accueil .menu-lecon li,
+.scene-accueil .menu-lecon li.neuf {
+  position: relative;
+  flex: 0 1 3.9rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0;
+  background: none;
+}
+.scene-accueil .menu-lecon li::before {
+  display: none;
+}
+.menu-lecon li button {
+  position: relative;
+  width: 100%;
+  margin-top: -3px;
+  padding: 9px 0 0;
+  border: none;
+  cursor: pointer;
+  /* Les deux cordelettes. */
+  background:
+    linear-gradient(var(--corde), var(--corde)) 24% 0 / 3px 12px no-repeat,
+    linear-gradient(var(--corde), var(--corde)) 76% 0 / 3px 12px no-repeat;
+  transform-origin: 50% 0;
+  animation: balance 6.5s ease-in-out calc(var(--i) * -1.3s) infinite;
+}
+.menu-lecon li.touchee button {
+  animation: pousse 1.5s cubic-bezier(0.3, 0.6, 0.4, 1);
+}
+@keyframes pousse {
+  0% {
+    rotate: 0deg;
+  }
+  15% {
+    rotate: 9deg;
+  }
+  38% {
+    rotate: -6.5deg;
+  }
+  60% {
+    rotate: 4deg;
+  }
+  80% {
+    rotate: -2deg;
+  }
+  100% {
+    rotate: 0deg;
+  }
+}
+.plaquette {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: clamp(118px, 19.5svh, 172px);
+  border: 7.5px solid transparent;
+  border-image: var(--plaque) 5 fill / 7.5px / 0 stretch;
+  image-rendering: pixelated;
+  writing-mode: vertical-rl;
+  white-space: nowrap;
+  font: 700 min(1.42rem, calc((clamp(118px, 19.5svh, 172px) - 20px) / var(--long)), calc((100vw - 3.4rem) / var(--n) * 0.56)) / 1 var(--serif);
+  color: var(--bois-encre);
+}
+.menu-lecon li.neuf .plaquette {
+  border-image-source: var(--plaque-rouge);
+  color: #fff3e0;
+  text-shadow: 0 1px 1px rgba(80, 14, 8, 0.8);
+}
+.scene-accueil .menu-lecon li small,
+.scene-accueil .menu-lecon li.neuf small {
+  padding: 0;
+  background: none;
+  font: 650 0.75rem/1.2 var(--sans);
+  color: var(--encre);
+  opacity: 1;
+  text-shadow: var(--halo);
+  white-space: nowrap;
+}
+/* Le paysage respire ici : on le voit, on le fait glisser, on joue avec. */
+.heros-air {
+  flex: 1;
+  min-height: 1.5rem;
+}
+.allee {
+  display: grid;
+  grid-template-columns: 3.6rem 1fr 3.6rem;
+  align-items: end;
+  gap: 0.6rem;
+}
+.allee .lancer > * {
+  white-space: nowrap;
+  opacity: 1;
+}
+.allee .lancer {
+  width: 100%;
+  margin: 0 0 1rem;
+  font-size: 1.12rem;
+}
+.scene-accueil .pierre {
+  position: relative;
+  width: 57px;
+  min-height: 0;
+  height: 108px;
+  padding: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  border: none !important;
+  border-radius: 0;
+  background: var(--pierre) 50% 0 / 57px 90px no-repeat !important;
+  image-rendering: pixelated;
+  box-shadow: none !important;
+  font: 700 0.86rem var(--sans);
+  color: var(--encre) !important;
+  text-shadow: var(--halo);
+  cursor: pointer;
+}
+.scene-accueil .pierre.faite {
+  background-image: var(--pierre-allumee) !important;
+}
+.scene-accueil .pierre::before {
+  display: none;
+}
+.scene-accueil .pierre.faite::after {
+  inset: 6px -12px auto;
+  height: 60px;
+  animation: vacille 3.1s ease-in-out infinite;
+}
+@keyframes vacille {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  35% {
+    opacity: 0.78;
+  }
+  60% {
+    opacity: 0.95;
+  }
+  72% {
+    opacity: 0.72;
+  }
+}
+.vers-suite {
+  /* À gauche : la droite est la place du renard. */
+  align-self: flex-start;
+  margin-left: 3.4rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.9rem;
+  padding: 0 0.8rem 0.5rem;
+  border: none;
+  background: none;
+  font: 600 0.82rem var(--sans);
+  color: var(--encre);
+  text-shadow: var(--halo);
+  cursor: pointer;
+}
+.vers-suite i {
+  width: 7px;
+  height: 7px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+  translate: 0 -2px;
+}
+/* Leçon faite : un papier suspendu sous la poutre, avec le sceau. */
+.panneau {
+  position: relative;
+  margin: 0 0.5rem;
+  padding: 1.1rem 1.1rem 1.4rem;
+  text-align: left;
+  background:
+    var(--baguette) 0 100% / 300px 10.5px repeat-x,
+    var(--washi) 0 0 / 288px;
+  image-rendering: pixelated;
+  box-shadow: 0 14px 22px -14px rgba(40, 20, 16, 0.6);
+  pointer-events: auto;
+}
+.panneau .heros-demain:last-child,
+.panneau .heros-bonus:last-child {
+  margin-bottom: 0;
+}
+.panneau .ligne-fiches {
+  margin: 0.6rem 0 0;
+  box-shadow: none;
+  background: none;
+  border-top: 1px solid var(--trait);
+  border-radius: 0;
+  padding-inline: 0;
+}
+
+/* La suite de l'accueil, en défilant : des papiers suspendus devant le village voilé. */
+.suite {
+  position: relative;
+  display: grid;
+  gap: 1.1rem;
+  padding-top: 1.4rem;
+}
+/* En défilant, le village se voile : on lit, on ne joue plus avec. */
+.aujourdhui > .vue::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: color-mix(in srgb, var(--voile) 58%, transparent);
+  pointer-events: none;
+}
+@supports (animation-timeline: scroll()) {
+  .aujourdhui > .vue::after {
+    animation: voiler linear both;
+    animation-timeline: scroll(root);
+    animation-range: 60px 420px;
+  }
+}
+@keyframes voiler {
+  to {
+    opacity: 1;
+  }
+}
+.suite .colonne-gauche,
+.suite .colonne-droite {
+  display: grid;
+  gap: 1.1rem;
+  align-content: start;
+  min-width: 0;
+}
+.suite .titre-section {
+  margin: 0.4rem 0.2rem -0.4rem;
+}
+.suite .carte {
+  margin: 0;
+  padding: 1.6rem 1.15rem 1.7rem;
+}
+.titre-section,
+.section-titre {
+  text-shadow: var(--halo);
+}
+.suite .semaine-carte .defi-mini {
+  border: none;
+  padding: 0;
+  margin: 0;
+}
+
+/* ——— Kata : chaque structure est un ema pendu à sa poutre ——— */
+.contenu > .page:not(.aujourdhui) .entete-espace {
+  min-height: 0;
+  padding-bottom: 0.4rem;
+}
+.entete-espace h1 {
+  border-radius: 3px;
+}
+.espace-titre,
+.entete-espace .doux,
+.famille > .doux {
+  text-shadow: var(--halo);
+}
+.entete-espace .doux {
+  color: var(--encre);
+}
+.cherche-kata,
+.filtre-famille {
+  border-radius: 3px !important;
+  backdrop-filter: none;
+  background: var(--papier);
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--encre) 24%, transparent);
+}
+.filtres-kata {
+  background: linear-gradient(color-mix(in srgb, var(--voile) 78%, transparent) 80%, transparent) !important;
+}
+.filtre-famille.actif {
+  background: var(--sceau);
+  color: #fff6e6;
+  box-shadow: 0 0 0 1.5px #7a2018;
+}
+.grille-kata {
+  --haut: 165px;
+  --pas: 40px;
+  gap: var(--pas) 0.7rem;
+  margin-inline: -1.25rem;
+  padding: 34px 1.1rem 6px;
+  background: none;
+  overflow: clip;
+  overflow-clip-margin: 4px;
+}
+/* Chaque rangée a sa poutre : la dernière case de la rangée la peint d'un bord à l'autre. */
+.grille-kata > li::after {
+  content: '';
+  position: absolute;
+  inset: -34px -100vw auto;
+  height: 25.5px;
+  background: var(--poutre) 50% 0 / 384px 25.5px repeat-x;
+  image-rendering: pixelated;
+}
+.grille-kata > li {
+  position: relative;
+  height: var(--haut);
+}
+/* La cordelette, de la poutre à l'ema. */
+.grille-kata > li::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  left: calc(50% - 1.5px);
+  top: -16px;
+  width: 3px;
+  height: 22px;
+  background: var(--corde);
+}
+.grille-kata .case-kata,
+.grille-kata .case-kata.commence {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 100%;
+  min-height: 0;
+  padding: 32px 0.8rem 17px;
+  gap: 0.15rem;
+  text-align: center;
+  border: none !important;
+  border-radius: 0;
+  background: var(--ema-vide) 50% 0 / 100% 100% no-repeat !important;
+  image-rendering: pixelated;
+  box-shadow: none !important;
+  color: var(--bois-encre);
+  transform-origin: 50% -14px;
+  transition: rotate 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.grille-kata .case-kata.commence {
+  background-image: var(--ema) !important;
+}
+.grille-kata > li:nth-child(4n + 1) .case-kata {
+  rotate: -0.8deg;
+}
+.grille-kata > li:nth-child(4n + 2) .case-kata {
+  rotate: 0.7deg;
+}
+.grille-kata > li:nth-child(4n + 3) .case-kata {
+  rotate: 0.5deg;
+}
+.grille-kata > li:nth-child(4n) .case-kata {
+  rotate: -0.6deg;
+}
+.grille-kata .case-kata:active {
+  rotate: 3deg;
+}
+.grille-kata .case-ja {
+  color: var(--bois-encre);
+  font-size: 1.14rem;
+  font-weight: 700;
+  line-height: 1.25;
+  padding: 0;
+}
+.grille-kata .case-sens {
+  color: color-mix(in srgb, var(--bois-encre) 88%, transparent);
+  font-size: 0.8rem;
+  font-weight: 500;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  flex: none;
+  max-height: 2.6em;
+  overflow: hidden;
+}
+.grille-kata .traits {
+  justify-content: center;
+}
+.grille-kata .case-kata .trait {
+  width: 9px;
+  height: 9px;
+  border-radius: 0;
+  background: rgba(43, 23, 16, 0.2);
+}
+.grille-kata .case-kata .trait.plein {
+  background: #b8291d;
+  box-shadow: inset -1.5px -1.5px 0 #8c1d14;
+}
+:root[data-ambiance='soir'] .grille-kata .case-kata:not(.commence) :is(.case-ja, .case-sens) {
+  color: #f3e6ee;
+}
+:root[data-ambiance='soir'] .grille-kata .case-kata:not(.commence) .trait {
+  background: rgba(255, 240, 250, 0.22);
+}
+.grille-kata .case-sceau,
+.grille-kata .case-ji,
+.grille-kata .case-niveau {
+  top: auto;
+  bottom: 12px;
+}
+.voir-plus {
+  border-radius: 3px;
+  background: var(--papier);
+}
+
+/* ——— La leçon ——— */
+.keiko > .barre {
+  text-shadow: var(--halo);
+}
+@media (max-width: 899px) {
+  .page.keiko > .barre {
+    background: linear-gradient(color-mix(in srgb, var(--voile) 88%, transparent) 60%, transparent);
+  }
+  .page.keiko > .saisie:not(.tranche):has(> .parler.principal)::before {
+    background: linear-gradient(transparent, color-mix(in srgb, var(--voile) 70%, transparent) 2.4rem);
+    backdrop-filter: none;
+    mask-image: none;
+  }
+}
+.fermer,
+.bascule-mode {
+  border-radius: 3px;
+  backdrop-filter: none;
+  background: var(--papier);
+}
+/* L'avancée : une petite lanterne remonte la corde. */
+.keiko .pinceau {
+  height: 5px;
+  border: none;
+  border-radius: 0;
+  background: color-mix(in srgb, var(--encre) 26%, transparent);
+  box-shadow: none;
+}
+.keiko .pinceau div {
+  position: relative;
+  overflow: visible;
+  border-radius: 0;
+}
+.keiko .pinceau div::after {
+  left: auto;
+  right: -11px;
+  top: -4px;
+  width: 21.6px;
+  height: 27.2px;
+  border-radius: 0;
+  background: var(--lanterne-allumee) 0 0 / 100% 100% no-repeat;
+  image-rendering: pixelated;
+}
+.keiko .carte.exercice .phrase {
+  text-shadow: var(--halo);
+}
+.keiko .carte.exercice :is(.fr, .kana, .consigne, .explication, .note) {
+  color: var(--encre);
+  text-shadow: var(--halo);
+}
+.kata-nom,
+.palier-pastille,
+.puce-lecon {
+  border-radius: 3px !important;
+}
+.bequilles-aide {
+  padding: 1.35rem 1.1rem 1.5rem;
+}
+/* Ce qu'on écrit va sur une planche claire. */
+.saisie .champ,
+textarea.champ {
+  border: 9px solid transparent !important;
+  border-image: var(--claire) 6 fill / 9px / 0 repeat stretch !important;
+  border-radius: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  image-rendering: pixelated;
+  color: var(--bois-encre) !important;
+  caret-color: #a8231a;
+}
+.saisie .champ::placeholder {
+  color: color-mix(in srgb, var(--bois-encre) 62%, transparent);
+}
+.saisie .champ:focus {
+  outline: 2px solid color-mix(in srgb, var(--sceau) 70%, transparent);
+  outline-offset: 1px;
+}
+/* Le micro : une grande lanterne de papier. */
+.parler.principal {
+  width: 99px !important;
+  height: 105px;
+  min-height: 105px !important;
+  padding: 2px 0 0;
+  border: none !important;
+  border-radius: 0;
+  background: var(--lanterne-micro) 50% 50% / 99px 105px no-repeat !important;
+  image-rendering: pixelated;
+  box-shadow: none !important;
+  color: #6b210d !important;
+  font-weight: 750;
+  text-shadow: none;
+}
+.parler.principal::after {
+  z-index: -1;
+  inset: -26px;
+  border: none;
+  background: radial-gradient(closest-side, var(--lueur), transparent);
+}
+.parler.principal:active {
+  scale: 0.96;
+}
+.petites-actions button {
+  border-radius: 3px;
+  backdrop-filter: none;
+  background: var(--papier);
+}
+/* Le verdict : un papier qui monte, tenu par sa baguette. */
+.keiko .saisie.tranche {
+  border-radius: 0;
+  background:
+    var(--baguette) 0 0 / 300px 10.5px repeat-x,
+    var(--washi) 0 0 / 288px;
+  image-rendering: pixelated;
+  padding-top: 1.5rem;
+}
+.jointures li,
+.diagnostic,
+.regle-choix button,
+.tuile {
+  border-radius: 3px;
+}
+
+@media (max-width: 899px) and (max-height: 760px) {
+  .parler.principal {
+    width: 82.5px !important;
+    height: 87.5px;
+    min-height: 87.5px !important;
+    background-size: 82.5px 87.5px !important;
+  }
+  .scene-accueil .heros {
+    padding-top: 0.6rem !important;
+  }
+  .heros-dit {
+    min-height: 2.2rem;
+  }
+}
+
+/* ——— Sur PC : un pilier à gauche, la véranda au milieu ——— */
+@media (min-width: 900px) {
+  :root {
+    --nav-h: 0px;
+  }
+  .navigation {
+    border-right: none;
+    background: var(--pilier) 0 0 / 100% 384px repeat-y !important;
+    image-rendering: pixelated;
+    box-shadow: 8px 0 26px -8px rgba(30, 14, 20, 0.55);
+  }
+  .navigation :is(.marque, .onglet-ja, .onglet-fr, .astuce-clavier) {
+    color: #fbe9cd;
+    opacity: 1;
+    text-shadow:
+      0 1px 2px #1c0d06,
+      0 0 5px #1c0d06;
+  }
+  .navigation .onglet.actif .onglet-ja {
+    color: #ffc27c;
+  }
+  .contenu {
+    overflow-x: clip;
+  }
+  .onglet {
+    border-radius: 0;
+  }
+  .onglet:hover {
+    background: rgba(255, 190, 110, 0.14);
+  }
+  .onglet.actif {
+    background: radial-gradient(ellipse at 30% 50%, rgba(255, 176, 92, 0.42), transparent 75%);
+    box-shadow: none;
+  }
+  .contenu .page.aujourdhui:not(.hoy) {
+    max-width: 960px !important;
+    padding-top: 0;
+  }
+  .scene-accueil {
+    padding-top: 1.4rem;
+    min-height: 100svh;
+  }
+  .scene-accueil .heros > * {
+    width: 100%;
+    max-width: 620px;
+    align-self: center;
+  }
+  .scene-accueil .heros > .vers-suite {
+    align-self: center;
+    margin-left: 0;
+    width: auto;
+  }
+  .lanternes {
+    width: 620px;
+    align-self: center;
+    margin-inline: 0;
+  }
+  .scene-accueil .menu-lecon li,
+  .scene-accueil .menu-lecon li.neuf {
+    flex-basis: 4.4rem;
+  }
+  .plaquette {
+    font-size: min(1.5rem, calc((clamp(118px, 19.5svh, 172px) - 20px) / var(--long)));
+  }
+  .suite {
+    grid-template-columns: 1.15fr 1fr;
+    gap: 1.6rem;
+  }
+  .aujourdhui .suite .colonne-gauche {
+    display: grid;
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .aujourdhui .suite .colonne-droite {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .aujourdhui .suite :is(.colonne-gauche, .colonne-droite) > * {
+    grid-area: auto;
+  }
+  .grille-kata {
+    margin-inline: 0;
+    padding-inline: 0.6rem;
+    grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)) !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lanterne,
+  .menu-lecon li button,
+  .scene-accueil .pierre.faite::after {
+    animation: none !important;
+  }
+}
