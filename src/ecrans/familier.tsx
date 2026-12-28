@@ -36,7 +36,7 @@ import {
   sortiesActives,
 } from '../familier/formes';
 import { avec, estPorte, mettre, portee, RAYONS, rayonDe, type Habit, type Rayon } from '../familier/habits';
-import { Decor, DecorDevant } from '../familier/decor';
+import { Decor, DecorDevant, rapprocherDecors } from '../familier/decor';
 import { Vignette } from '../familier/vignette';
 import { estSoir, Vitrine } from '../familier/vitrine';
 import { Gei, Kizuna } from '../familier/lien';
@@ -81,6 +81,10 @@ export function FamilierEcran({ donnees }: { donnees: Donnees }) {
     const b = barre.current?.querySelector<HTMLElement>('[aria-selected="true"]');
     if (b) barre.current!.scrollTo({ left: b.offsetLeft - barre.current!.clientWidth / 2 + b.offsetWidth / 2, behavior: 'smooth' });
   }, [onglet, coin]);
+  // Au rayon des décors, les siens se rapprochent : il n'y aura rien à attendre.
+  useEffect(() => {
+    if (onglet === 'd') void rapprocherDecors(DECORS.filter((o) => estDebloque(o, s)).map((o) => o.id));
+  }, [onglet]);
   // La penderie rapide a pu le changer.
   useEffect(() => {
     const f = () => setC(choix());

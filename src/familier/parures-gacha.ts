@@ -1248,20 +1248,71 @@ export const PARURES_GACHA: Record<string, Dessin> = {
     }
   },
   hououyoku(g, c, os) {
-    const cs = ['#a8142a', '#e03a24', '#ff8a2a', '#ffd23e', '#fffbd0'].map((h) => lueur(h));
-    ailes(g, c, os, {
-      L: 29,
-      H: 21,
-      ouvre: 0.8,
-      bat: 0.26,
-      vit: 380,
-      haut: -1,
-      forme: (u) => [-2 + u * 2 - sin(u * PI) * 3, 17 * (1 - u * 0.4) + sin(u * 26 + c.s / 90) * 1.8 - ((u * 8) % 1) * 3],
-      m: (u, v) => {
-        const q = 0.95 - v * 0.85 + sin(u * 12 - c.s / 150) * 0.12;
-        return (u * 8) % 1 < 0.12 && v > 0.4 ? cs[0] : cs[max(0, min(4, floor(q * 5)))];
-      },
-    });
+    // Des plumes de braise, une à une : pourpres à la racine, d'or sur la tranche, et le bout qui brûle.
+    const braise = [matiere('#8a1230', '#4a0a2a'), matiere('#c8201e', '#7a1230'), matiere('#f0561c', '#a8241e'), matiere('#ffa02a', '#d8501a')];
+    const [or, vif, blanc] = [lueur('#ffc83a'), lueur('#ff8a1e'), lueur('#fff6c8')];
+    const v = elan(c);
+    const bat = sin(c.s / (v ? 110 : 560)) * (v ? 0.42 : 0.13);
+    const e = os.local[6];
+    for (const s of [-1, 1]) {
+      const base = enfant(os.tronc, [e[0] - 1 + (s < 0 ? 4 : 0), e[1] + 3.6, e[2] + s * 2.6], tangage(-os.tronc.m[3] * 0.4));
+      const P = (x: number, y: number, q: number): V3 => {
+        const t = bat + (s < 0 ? -0.12 : 0) + v * 0.35;
+        return vers(base, x * cos(t) - y * sin(t), y * cos(t) + x * sin(t), s * q * (4 + 9 * abs(bat)));
+      };
+      g.assombrit = s < 0 ? 1 : 0;
+      for (let rang = 0; rang < 3; rang++) {
+        const n = [12, 10, 7][rang];
+        for (let i = 0; i < n; i++) {
+          const k = i / (n - 1);
+          const [ax, ay] = [-9 * k - 2 * sin(k * PI), 18 * k ** 0.8 + rang * 0.7];
+          const an = 3.95 - k ** 1.25 * 2.1 + sin(c.s / 430 - k * 2.6) * 0.07;
+          // Une longue, une courte : la silhouette est découpée comme une flamme.
+          const L = (12 + 13 * sin(min(1, k * 1.15) * PI * 0.62)) * [i % 2 ? 0.86 : 1.06, 0.62, 0.36][rang];
+          const [dx, dy] = [cos(an) * L, sin(an) * L];
+          // Le bout se relève et tremble.
+          const f = 0.16 + 0.07 * sin(c.s / 130 + i * 1.9 + rang);
+          const feu = 0.8 + 0.07 * sin(c.s / 170 + i * 2.3);
+          g.p = (s < 0 ? 9 : 16) + ((rang * 2 + (i % 2)) % 6);
+          g.tube(
+            [
+              P(ax, ay, 0.2 + k * 0.5),
+              P(ax + dx * 0.5 + dy * 0.1, ay + dy * 0.5 - dx * 0.1, 0.5 + k * 0.7 + rang * 0.1),
+              P(ax + dx * 0.85, ay + dy * 0.85, 0.7 + k + rang * 0.1),
+              P(ax + dx * 1.05 - dy * f, ay + dy * 1.05 + dx * f + 1, 0.8 + k),
+            ],
+            // Large au milieu, effilée au bout comme une flamme.
+            (u) => (0.3 + 2.15 * sin(min(1, 0.24 + u * 0.76) * PI) ** 0.8) * os.k,
+            (u) => {
+              const bord = i % 2;
+              // Les rémiges : pourpre, écarlate, orange, puis l'or qui brûle. Les couvertures restent unies, elles les font ressortir.
+              if (rang === 0) return u > 0.93 ? blanc : u > feu ? or : u > feu - 0.13 ? vif : u > 0.52 ? braise[1 + bord] : braise[bord];
+              if (rang === 1) return u > 0.88 ? vif : u < 0.35 ? braise[1] : braise[2];
+              return u > 0.8 ? or : bord ? braise[3] : braise[2];
+            },
+            0.6,
+          );
+        }
+      }
+      // Le duvet, or et feu, le long de l'os.
+      for (let i = 0; i < 12; i++) {
+        const k = i / 11;
+        g.p = (s < 0 ? 9 : 16) + 6;
+        g.boule(P(-9 * k - 2 * sin(k * PI) + 0.4, 18 * k ** 0.8 + 2, 0.4 + k * 0.8), (2.4 - k + (i % 2) * 0.3) * os.k, i % 3 ? braise[3] : braise[2]);
+      }
+      g.assombrit = 0;
+    }
+    // Des braises s'en échappent.
+    for (let i = 0; i < 7; i++) {
+      const v = (c.s / 1900 + i * 0.618) % 1;
+      const p = os.echine[2 + (i % 4)];
+      g.p = 20;
+      g.boule(
+        [p[0] + ((i % 3) * 9 - 24 + sin(v * 8 + i) * 2.5) * os.k, p[1] + (4 + v * 26) * os.k, 9],
+        (1.1 - v) * os.k,
+        v < 0.35 ? blanc : v < 0.7 ? or : vif,
+      );
+    }
   },
 
   // ——— Pattes ———

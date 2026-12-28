@@ -103,16 +103,92 @@ const cadre = (zoom: number, pied: number): Style => ({
 const PLEIN: Style = { position: 'absolute', inset: 0, width: '100%', height: '100%', maxWidth: 'none' };
 const immobile = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** Derrière le renard : le lointain, la scène, et ce qui y vit. À poser avant lui dans une boîte positionnée. */
-export function Decor({ id, zoom = 0.75, pied, class: classe }: Props): JSX.Element | null {
+// ——— Tout arriver d'un coup : le téléphone télécharge et décode les couches avant qu'on en montre une seule ———
+const prets = new Set<string>();
+const enRoute = new Map<string, Promise<boolean>>();
+const toutesLes = (id: string): Couche[] => ['fond', 'scene', ...(SCENE[id].avant ? (['avant'] as const) : [])];
+/** Charge et décode tout le décor : ensuite, il s'affiche entier, sans à-coup. */
+export function preparerDecor(id: string): Promise<boolean> {
+  if (!aDecor(id)) return Promise.resolve(false);
+  let p = enRoute.get(id);
+  if (!p) {
+    p = Promise.all(
+      toutesLes(id).map(async (c) => {
+        const i = await charger(adresseDecor(id, c));
+        await i?.decode().catch(() => {});
+        return !!i;
+      }),
+    ).then((r) => {
+      const ok = r.every(Boolean);
+      if (ok) prets.add(id);
+      else enRoute.delete(id);
+      return ok;
+    });
+    enRoute.set(id, p);
+  }
+  return p;
+}
+/** Ses autres décors, un par un, sans les décoder : le premier choix sera déjà là. */
+export async function rapprocherDecors(ids: string[]) {
+  if ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return;
+  for (const id of ids)
+    if (aDecor(id) && !prets.has(id))
+      for (const c of toutesLes(id))
+        await fetch(adresseDecor(id, c))
+          .then((r) => r.blob())
+          .catch(() => null);
+}
+
+/** Toutes les images de tous les décors, pour la réserve hors ligne. */
+export const adressesDecors = () => Object.keys(SCENE).flatMap((id) => (['mini', ...toutesLes(id)] as Couche[]).map((c) => adresseDecor(id, c)));
+
+interface Vue {
+  id: string;
+  /** Faux : seulement la réduction, en attendant. */
+  entier: boolean;
+  /** Ce qui était là juste avant, dessous, le temps du fondu. */
+  avant: string | null;
+  /** La réduction a servi : elle reste dessous, le temps du fondu. */
+  mini: boolean;
+}
+const FONDU = 420;
+/** Ce qu'il faut montrer : l'ancien décor tant que le nouveau n'est pas entier, la réduction si ça tarde. */
+function useVue(id: string): Vue {
+  const [vue, setVue] = useState<Vue>(() => ({ id, entier: prets.has(id), avant: null, mini: !prets.has(id) }));
+  useEffect(() => {
+    if (!aDecor(id)) return setVue({ id, entier: false, avant: null, mini: false });
+    let la = true;
+    const montrer = (entier: boolean) =>
+      la &&
+      setVue((v) => {
+        if (v.id === id) return v.entier || v.entier === entier ? v : { ...v, entier };
+        return { id, entier, avant: entier && v.entier && aDecor(v.id) ? v.id : null, mini: !entier };
+      });
+    if (prets.has(id)) montrer(true);
+    const attente = setTimeout(() => montrer(false), 450);
+    void preparerDecor(id).then((ok) => ok && montrer(true));
+    return () => {
+      la = false;
+      clearTimeout(attente);
+    };
+  }, [id]);
+  // Le fondu fini, l'ancien s'en va.
+  useEffect(() => {
+    if (!vue.avant || !vue.entier) return;
+    const d = setTimeout(() => setVue((v) => ({ ...v, avant: null })), FONDU + 80);
+    return () => clearTimeout(d);
+  }, [vue.id, vue.entier, vue.avant]);
+  return vue;
+}
+
+/** Une scène entière : le lointain, la scène, ce qui y vit. */
+function Couches({ id, fige }: { id: string; fige?: boolean }): JSX.Element {
   const boite = useRef<HTMLDivElement>(null);
   const fond = useRef<HTMLImageElement>(null);
   const scene = useRef<HTMLDivElement>(null);
   const toile = useRef<HTMLCanvasElement>(null);
-  const [pret, setPret] = useState('');
-  const connu = aDecor(id);
   useEffect(() => {
-    if (!connu) return;
+    if (fige) return;
     const points = SCENE[id].points;
     const g = toile.current!.getContext('2d')!;
     const peindre = (t: number) => {
@@ -123,32 +199,41 @@ export function Decor({ id, zoom = 0.75, pied, class: classe }: Props): JSX.Elem
     let visible = true;
     const obs = new IntersectionObserver(([e]) => (visible = e.isIntersecting));
     obs.observe(boite.current!);
+    let debut = 0;
     const fin = suivre((t) => {
       if (!visible) return;
+      debut ||= t;
       glisser(fond.current, t, 13, 1.04);
       glisser(scene.current, t, 5, 1.015);
-      peindre(t);
+      // Ce qui vit attend que le fondu soit fini : le téléphone ne fait qu'une chose à la fois.
+      if (t - debut > FONDU) peindre(t);
     });
     return () => {
       fin();
       obs.disconnect();
     };
-  }, [id]);
-  if (!connu) return null;
+  }, [fige]);
   return (
-    <div
-      ref={boite}
-      class={`decor decor-${id}${pret === id ? ' pret' : ''}${classe ? ` ${classe}` : ''}`}
-      style={cadre(zoom, pied)}
-      aria-hidden="true"
-    >
-      {/* En attendant la grande image, la petite, déjà là. */}
-      <img key={`m-${id}`} class="decor-mini" src={adresseDecor(id, 'mini')} alt="" style={PLEIN} />
-      <img key={`f-${id}`} ref={fond} src={adresseDecor(id, 'fond')} alt="" decoding="async" class="decor-couche" style={PLEIN} />
-      <div ref={scene} style={{ ...PLEIN, transformOrigin: '50% 79%' }}>
-        <img key={`s-${id}`} src={adresseDecor(id, 'scene')} alt="" decoding="async" class="decor-couche" style={PLEIN} onLoad={() => setPret(id)} />
+    <div ref={boite} class={`decor-couches${fige ? '' : ' entre'}`} style={PLEIN}>
+      <img ref={fond} src={adresseDecor(id, 'fond')} alt="" decoding="sync" class="decor-couche" style={{ ...PLEIN, transform: 'scale(1.04)' }} />
+      <div ref={scene} class="decor-couche" style={{ ...PLEIN, transformOrigin: '50% 79%', transform: 'scale(1.015)' }}>
+        <img src={adresseDecor(id, 'scene')} alt="" decoding="sync" style={PLEIN} />
         <canvas ref={toile} width={VIE_L} height={VIE_H} style={{ ...PLEIN, imageRendering: 'pixelated' }} />
       </div>
+    </div>
+  );
+}
+
+/** Derrière le renard : le lointain, la scène, et ce qui y vit. À poser avant lui dans une boîte positionnée. */
+export function Decor({ id, zoom = 0.75, pied, class: classe }: Props): JSX.Element | null {
+  const vue = useVue(id);
+  if (!aDecor(id) || !aDecor(vue.id)) return null;
+  return (
+    <div class={`decor decor-${vue.id}${vue.entier ? ' pret' : ''}${classe ? ` ${classe}` : ''}`} style={cadre(zoom, pied)} aria-hidden="true">
+      {vue.avant && <Couches key={`c-${vue.avant}`} id={vue.avant} fige />}
+      {/* En attendant la grande image, la petite. */}
+      {vue.mini && <img key={`m-${vue.id}`} class="decor-mini" src={adresseDecor(vue.id, 'mini')} alt="" style={PLEIN} />}
+      {vue.entier && <Couches key={`c-${vue.id}`} id={vue.id} />}
       <i class="decor-ombre" style={{ left: '50%', top: `${(DECOR_SOL / DECOR_H) * 100}%` }} />
     </div>
   );
@@ -156,12 +241,16 @@ export function Decor({ id, zoom = 0.75, pied, class: classe }: Props): JSX.Elem
 
 /** Devant le renard : une branche, un nuage, quelques flocons tout près. À poser après lui, dans la même boîte. */
 export function DecorDevant({ id, zoom = 0.75, pied, class: classe }: Props): JSX.Element | null {
+  const vue = useVue(id);
+  if (!aDecor(id) || !vue.entier || !aDecor(vue.id) || !(SCENE[vue.id].avant || vitDevant(vue.id))) return null;
+  return <Devant key={vue.id} id={vue.id} zoom={zoom} pied={pied} class={classe} />;
+}
+function Devant({ id, zoom = 0.75, pied, class: classe }: Props): JSX.Element {
   const branche = useRef<HTMLImageElement>(null);
   const toile = useRef<HTMLCanvasElement>(null);
   const s = SCENE[id];
-  const utile = !!s && (s.avant || vitDevant(id));
   useEffect(() => {
-    if (!utile || immobile()) return;
+    if (immobile()) return;
     const g = toile.current?.getContext('2d');
     return suivre((t) => {
       glisser(branche.current, t, -26, 1.06);
@@ -169,11 +258,10 @@ export function DecorDevant({ id, zoom = 0.75, pied, class: classe }: Props): JS
       g.clearRect(0, 0, VIE_L, VIE_H);
       animerDevant(g, id, t, s.points);
     });
-  }, [id]);
-  if (!utile) return null;
+  }, []);
   return (
-    <div class={`decor-devant${classe ? ` ${classe}` : ''}`} style={cadre(zoom, pied)} aria-hidden="true">
-      {s.avant && <img ref={branche} src={adresseDecor(id, 'avant')} alt="" decoding="async" style={PLEIN} />}
+    <div class={`decor-devant entre${classe ? ` ${classe}` : ''}`} style={cadre(zoom, pied)} aria-hidden="true">
+      {s.avant && <img ref={branche} src={adresseDecor(id, 'avant')} alt="" decoding="sync" class="decor-couche" style={PLEIN} />}
       {vitDevant(id) && <canvas ref={toile} width={VIE_L} height={VIE_H} style={{ ...PLEIN, imageRendering: 'pixelated' }} />}
     </div>
   );
