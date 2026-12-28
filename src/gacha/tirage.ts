@@ -203,7 +203,11 @@ export function tirer(deja: Tirage[], n: number, maintenant = new Date(), hasard
     };
     let l = choisir();
     // Déjà à lui : la machine fouille une seconde fois. Les doubles restent rares.
-    if (possedes.has(l.lot)) l = auSort(LOTS.filter((x) => x.r === r), hasard);
+    if (possedes.has(l.lot))
+      l = auSort(
+        LOTS.filter((x) => x.r === r),
+        hasard,
+      );
     const t: Tirage = {
       id: `${(base + i).toString(36)}${Math.floor(hasard() * 1e9).toString(36)}`,
       le: new Date(base + i).toISOString(),

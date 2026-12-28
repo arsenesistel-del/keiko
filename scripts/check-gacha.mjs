@@ -40,7 +40,11 @@ const preparer = (page, eclats) =>
       tx.objectStore('journal').put({ cartes: 14, justes: 11, nouvelles: 2, caracteres: 90, lecon: true }, cle(d));
     }
     // Cinq fois le même : quatre doubles, donc des éclats.
-    if (eclats) tx.objectStore('reglages').put(Array.from({ length: 7 }, (_, i) => ({ id: `t${i}`, le: `2026-12-28T10:00:0${i}.000Z`, lot: 'p:goma', r: 1 })), 'gacha');
+    if (eclats)
+      tx.objectStore('reglages').put(
+        Array.from({ length: 7 }, (_, i) => ({ id: `t${i}`, le: `2026-12-28T10:00:0${i}.000Z`, lot: 'p:goma', r: 1 })),
+        'gacha',
+      );
     await new Promise((ok) => (tx.oncomplete = ok));
     db.close();
     localStorage.setItem('keiko.familier.etapeVue', '2');
@@ -133,14 +137,15 @@ await Promise.all(
     const eclats = Number(await page.textContent('.gacha-eclats b'));
     await page.click('.gacha-genres button:nth-child(2)');
     await page.locator('.gacha-lot.manque').last().click();
-    await page.waitForSelector('.gacha-voile.fiche');
-    const bouton = page.locator('.fiche .gacha-bouton').first();
+    await page.waitForSelector('.gacha-voile.fiche-lot');
+    const bouton = page.locator('.fiche-lot .gacha-bouton').first();
     dit(await bouton.isEnabled(), `on peut échanger (${eclats} éclats)`);
     await bouton.click();
-    await page.waitForFunction(() => document.querySelector('.fiche .gacha-bouton')?.textContent === 'Le porter');
+    await page.waitForFunction(() => document.querySelector('.fiche-lot .gacha-bouton')?.textContent === 'Le porter');
     dit(Number(await page.textContent('.gacha-eclats b')) < eclats, 'les éclats sont dépensés, l’objet est à lui');
+    await page.waitForTimeout(400);
     await cap('6-fiche');
-    await page.locator('.fiche .gacha-bouton').last().click();
+    await page.locator('.fiche-lot .gacha-bouton').last().click();
 
     // Tout reste après un rechargement.
     const avant = await jetons();

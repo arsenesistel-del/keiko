@@ -97,7 +97,8 @@ export function GachaEcran({
       ts.map((t) => t.r),
       tourne,
     );
-    if (monte.current) setSortis(xs);
+    // La plus belle en dernier.
+    if (monte.current) setSortis([...xs].sort((x, y) => x.t.r - y.t.r));
   };
   // « Encore dix » repart du rendu suivant : la bourse et les objets y sont à jour.
   const lancerRef = useRef(lancer);
@@ -260,7 +261,8 @@ export function GachaEcran({
             ))}
           </ul>
           <p class="doux petit">
-            Au moins un 特上 toutes les {GARANTIE_3} capsules, un 極 toutes les {GARANTIE_4}. Un objet déjà à lui laisse des éclats, qui s’échangent dans l’album contre celui que tu veux.
+            Au moins un 特上 toutes les {GARANTIE_3} capsules, un 極 toutes les {GARANTIE_4}. Un objet déjà à lui laisse des éclats, qui s’échangent
+            dans l’album contre celui que tu veux.
           </p>
         </details>
       </section>
@@ -360,7 +362,21 @@ function Album({ b, c, etape, onFiche }: { b: ReturnType<typeof bourse>; c: Retu
 }
 
 /** Un objet de près : on l'essaie, on l'écoute, on le porte ou on l'échange. */
-function Fiche({ l, a, eclats, etape, onEchange, onFin }: { l: Lot; a: boolean; eclats: number; etape: number; onEchange: () => void; onFin: () => void }) {
+function Fiche({
+  l,
+  a,
+  eclats,
+  etape,
+  onEchange,
+  onFin,
+}: {
+  l: Lot;
+  a: boolean;
+  eclats: number;
+  etape: number;
+  onEchange: () => void;
+  onFin: () => void;
+}) {
   const [c, setC] = useState(choix);
   const [essai, setEssai] = useState(1);
   const vu = avec(c, l.genre, l.id);
@@ -373,7 +389,7 @@ function Fiche({ l, a, eclats, etape, onEchange, onFin }: { l: Lot; a: boolean; 
   }, []);
   return (
     <div
-      class="gacha-voile montre fiche"
+      class="gacha-voile montre fiche-lot"
       data-r={l.r}
       style={{ '--rar': RARETES[l.r].couleur, '--rar-c': RARETES[l.r].clair }}
       role="dialog"
@@ -387,7 +403,17 @@ function Fiche({ l, a, eclats, etape, onEchange, onFin }: { l: Lot; a: boolean; 
         </p>
         <div class="gacha-portrait">
           {(l.genre === 'd' || l.genre === 't') && <Decor id={vu.decor} echelle={6} class="gacha-decor" />}
-          <Vitrine pelage={vu.pelage} tenue={tenueDe(vu)} particule={particuleDe(vu)} etape={Math.max(1, etape)} echelle={6} largeur={60} hauteur={42} soir essai={essai} />
+          <Vitrine
+            pelage={vu.pelage}
+            tenue={tenueDe(vu)}
+            particule={particuleDe(vu)}
+            etape={Math.max(1, etape)}
+            echelle={6}
+            largeur={60}
+            hauteur={42}
+            soir
+            essai={essai}
+          />
         </div>
         <button class="gacha-nom" onClick={() => void dire(l.lu, 0.85)} aria-label={`Écouter ${l.nom}`}>
           {l.lu !== l.ja && <small lang="ja">{l.lu}</small>}

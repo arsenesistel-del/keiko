@@ -752,7 +752,8 @@
   z-index: 60;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  place-items: center;
+  align-items: safe center;
+  justify-items: center;
   padding: 1rem;
   overflow: hidden auto;
   background: radial-gradient(ellipse 80% 60% at 50% 42%, color-mix(in srgb, var(--rar, #6f8fb0) 0%, #1c1428), #0a0710 80%);
@@ -839,7 +840,12 @@
   opacity: 0.3;
 }
 .gacha-voile[data-r='4'] .gacha-rayons {
-  background: repeating-conic-gradient(rgba(255, 210, 74, 0.42) 0 7deg, transparent 7deg 15deg, rgba(255, 120, 80, 0.34) 15deg 22deg, transparent 22deg 30deg);
+  background: repeating-conic-gradient(
+    rgba(255, 210, 74, 0.42) 0 7deg,
+    transparent 7deg 15deg,
+    rgba(255, 120, 80, 0.34) 15deg 22deg,
+    transparent 22deg 30deg
+  );
   animation-duration: 20s;
 }
 .gacha-rarete {
@@ -951,7 +957,7 @@
   color: #f6ead2;
 }
 .gacha-voile.bilan {
-  align-content: center;
+  align-content: safe center;
   justify-items: center;
   gap: 1rem;
 }

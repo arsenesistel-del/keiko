@@ -35,7 +35,14 @@ export function capsule(r: number, angle: number, couleur: string, clair: string
         // La lumière vient d'en haut à gauche.
         const l = (-dx * 0.5 - dy * 0.62 + Math.sqrt(max(0, r * r - d * d)) * 0.6) / r;
         const base = bas ? couleur : clair;
-        const c = l > 0.93 ? melange(base, '#ffffff', 0.55) : l > 0.7 ? melange(base, '#ffffff', 0.2) : l > 0.26 ? base : melange(base, '#1a0c18', l > -0.05 ? 0.16 : 0.32);
+        const c =
+          l > 0.93
+            ? melange(base, '#ffffff', 0.55)
+            : l > 0.7
+              ? melange(base, '#ffffff', 0.2)
+              : l > 0.26
+                ? base
+                : melange(base, '#1a0c18', l > -0.05 ? 0.16 : 0.32);
         px(i, j, c, bas ? 1 : r > 12 ? 0.86 : 0.94);
       }
     }

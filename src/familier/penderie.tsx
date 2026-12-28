@@ -67,7 +67,9 @@ function Feuille({ donnees, depart }: { donnees: Donnees; depart: string }) {
   /** Ce qu'il n'avait pas encore regardé en ouvrant : le premier rayon, avec une pastille. */
   const [recents] = useState(() => {
     const n = neufs();
-    return RAYONS.flatMap((r) => r.liste.filter((o) => o.lot && n.includes(o.lot)).map((o) => ({ r, o }))).sort((a, b) => (b.o.rarete ?? 0) - (a.o.rarete ?? 0));
+    return RAYONS.flatMap((r) => r.liste.filter((o) => o.lot && n.includes(o.lot)).map((o) => ({ r, o }))).sort(
+      (a, b) => (b.o.rarete ?? 0) - (a.o.rarete ?? 0),
+    );
   });
   const [rayon, setRayon] = useState(depart || (recents.length ? NOUVEAU : 'p'));
   const soir = estSoir();
@@ -198,7 +200,11 @@ function Feuille({ donnees, depart }: { donnees: Donnees; depart: string }) {
               <ul class="habits">
                 {tenues.map((t: Coordonne) => (
                   <li key={t.id} class="tenue-gardee">
-                    <button class={`habit${memeTenue(t.c, c) ? ' mis' : ''}`} onClick={() => poser({ ...c, ...t.c })} aria-label="Remettre cette tenue">
+                    <button
+                      class={`habit${memeTenue(t.c, c) ? ' mis' : ''}`}
+                      onClick={() => poser({ ...c, ...t.c })}
+                      aria-label="Remettre cette tenue"
+                    >
                       <Vignette genre="d" id={decorDe(t.c.decor).id} c={{ ...c, ...t.c }} etape={etape} soir={soir} />
                     </button>
                     <button class="tenue-oublier" onClick={() => setTenues(oublierTenue(t.id))} aria-label="Oublier cette tenue">
@@ -216,7 +222,9 @@ function Feuille({ donnees, depart }: { donnees: Donnees; depart: string }) {
             actuel && (
               <>
                 {possedes.get(actuel.id)!.length === 0 && (
-                  <p class="penderie-vide">Rien dans ce rayon pour l’instant. La machine en a {actuel.liste.filter((o) => o.lot).length} à faire tomber.</p>
+                  <p class="penderie-vide">
+                    Rien dans ce rayon pour l’instant. La machine en a {actuel.liste.filter((o) => o.lot).length} à faire tomber.
+                  </p>
                 )}
                 <ul class="habits">
                   {actuel.rien && possedes.get(actuel.id)!.length > 0 && tuile(actuel, null)}

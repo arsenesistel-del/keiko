@@ -120,9 +120,11 @@ export async function charger(): Promise<Donnees> {
 
 /** Remplace les phrases (un nouvel import). L'état FSRS des cartes est gardé. */
 export const sauverPhrases = (ps: Phrase[]) =>
-  ecrire('phrases', ps.map((p) => [p.id, p]), true).then(() =>
-    ecrire('reglages', [['dernierImport', new Date().toISOString()]]),
-  );
+  ecrire(
+    'phrases',
+    ps.map((p) => [p.id, p]),
+    true,
+  ).then(() => ecrire('reglages', [['dernierImport', new Date().toISOString()]]));
 
 export const sauverCarte = (cle: string, e: EtatCarte) => ecrire('cartes', [[cle, e]]);
 export const sauverJournee = (jour: string, j: Journee) => ecrire('journal', [[jour, j]]);
@@ -135,7 +137,14 @@ export const sauverCours = (c: CoursEnregistre[]) => ecrire('reglages', [['cours
 export const sauverRedites = (r: Redite[]) => ecrire('reglages', [['redites', r]]);
 export const sauverGacha = (g: Tirage[]) => ecrire('reglages', [['gacha', g]]);
 /** Après une synchro : cartes, journées, fautes et articles fusionnés. */
-export const sauverTout = async (d: Pick<Donnees, 'cartes' | 'journal' | 'fautes' | 'riho' | 'saga'> & { kumite?: RoundKumite[]; cours?: CoursEnregistre[]; redites?: Redite[]; gacha?: Tirage[] }) => {
+export const sauverTout = async (
+  d: Pick<Donnees, 'cartes' | 'journal' | 'fautes' | 'riho' | 'saga'> & {
+    kumite?: RoundKumite[];
+    cours?: CoursEnregistre[];
+    redites?: Redite[];
+    gacha?: Tirage[];
+  },
+) => {
   // Toutes les écritures sont demandées d'un coup : une carte notée juste après passe forcément derrière.
   await Promise.all([
     ecrire('cartes', Object.entries(d.cartes)),

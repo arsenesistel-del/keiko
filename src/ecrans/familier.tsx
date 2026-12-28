@@ -160,7 +160,11 @@ export function FamilierEcran({ donnees }: { donnees: Donnees }) {
   };
   const actuel = RAYONS.find((r) => r.id === onglet);
   const nomDe = (id: string) =>
-    id.startsWith('s:') ? SILHOUETTES_LOTS.find((x) => `s:${x.id}` === id) : id.startsWith('o:') ? AURAS.find((x) => `o:${x.id}` === id) : ACCESSOIRES.find((x) => x.id === id);
+    id.startsWith('s:')
+      ? SILHOUETTES_LOTS.find((x) => `s:${x.id}` === id)
+      : id.startsWith('o:')
+        ? AURAS.find((x) => `o:${x.id}` === id)
+        : ACCESSOIRES.find((x) => x.id === id);
 
   return (
     <main class="page plein rang-page garde-robe">
@@ -223,11 +227,13 @@ export function FamilierEcran({ donnees }: { donnees: Donnees }) {
               <span lang="ja">{pVu.ja}</span> {pVu.nom}
               {tenueVue.map((id) => {
                 const a = nomDe(id);
-                return a && (
-                  <span key={id}>
-                    {' '}
-                    · <span lang="ja">{a.ja}</span>
-                  </span>
+                return (
+                  a && (
+                    <span key={id}>
+                      {' '}
+                      · <span lang="ja">{a.ja}</span>
+                    </span>
+                  )
                 );
               })}
             </p>
@@ -258,7 +264,13 @@ export function FamilierEcran({ donnees }: { donnees: Donnees }) {
         <>
           <div class="onglets-garde" role="tablist" ref={barre}>
             {RAYONS.map((r) => (
-              <button key={r.id} data-rayon={r.id} role="tab" aria-selected={onglet === r.id} onClick={() => (setOnglet(r.id), setApercu(null), setFormeEssai(null))}>
+              <button
+                key={r.id}
+                data-rayon={r.id}
+                role="tab"
+                aria-selected={onglet === r.id}
+                onClick={() => (setOnglet(r.id), setApercu(null), setFormeEssai(null))}
+              >
                 <span lang="ja">{r.ja}</span>
                 <span class="onglet-garde-nom">{r.nom}</span>
                 <small>
@@ -282,7 +294,13 @@ export function FamilierEcran({ donnees }: { donnees: Donnees }) {
                   [true, 'Tout'],
                 ] as const
               ).map(([v, l]) => (
-                <button key={l} role="radio" aria-checked={tout === v} class={tout === v ? 'actif' : ''} onClick={() => (setTout(v), setApercu(null))}>
+                <button
+                  key={l}
+                  role="radio"
+                  aria-checked={tout === v}
+                  class={tout === v ? 'actif' : ''}
+                  onClick={() => (setTout(v), setApercu(null))}
+                >
                   {l}
                 </button>
               ))}
@@ -371,7 +389,10 @@ export function FamilierEcran({ donnees }: { donnees: Donnees }) {
           <Gei donnees={donnees} etape={etape} />
           <Kizuna donnees={donnees} />
           {deSaison && (
-            <button class="prochain saison-en-cours" onClick={() => ouvrir(rayonDe(ACCESSOIRES.some((a) => a.id === deSaison.id) ? 'a' : 'd', deSaison.id), deSaison)}>
+            <button
+              class="prochain saison-en-cours"
+              onClick={() => ouvrir(rayonDe(ACCESSOIRES.some((a) => a.id === deSaison.id) ? 'a' : 'd', deSaison.id), deSaison)}
+            >
               <span class="prochain-ja" lang="ja">
                 {deSaison.saison!.fete.slice(0, 2)}
               </span>
@@ -446,13 +467,18 @@ export function FamilierEcran({ donnees }: { donnees: Donnees }) {
                   <span>Il part se promener dans le paysage de l’accueil</span>
                 </label>
                 <label class="case-reglage">
-                  <input type="checkbox" checked={ancien} onChange={(e) => (reglerAncien(e.currentTarget.checked), setAncien(e.currentTarget.checked))} />
+                  <input
+                    type="checkbox"
+                    checked={ancien}
+                    onChange={(e) => (reglerAncien(e.currentTarget.checked), setAncien(e.currentTarget.checked))}
+                  />
                   <span>Une de ses anciennes formes vit au loin</span>
                 </label>
               </div>
             )}
             <p class="doux petit">
-              Touche-le pour qu’il réagise, glisse le doigt dessus pour le caresser, garde le doigt appuyé pour l’habiller sur place. Sa forme suit ton rang :{' '}
+              Touche-le pour qu’il réagise, glisse le doigt dessus pour le caresser, garde le doigt appuyé pour l’habiller sur place. Sa forme suit
+              ton rang :{' '}
               <a href="#/rang" onClick={(e) => (e.preventDefault(), aller({ nom: 'rang' }))}>
                 voir le 段位
               </a>

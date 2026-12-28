@@ -74,7 +74,14 @@ export function dessinerVignette(toile: HTMLCanvasElement, genre: Genre, id: str
   if (!ombre) dessinerOmbre(ctx, X, Y, 0, soir);
   dessinerRenard(ctx, corps, X, Y, o);
   if (ombre && genre !== 't') return;
-  const particule = genre === 't' ? (id === null || id === 'auto' ? particuleDe({ trainee: 'auto', pelage: c.pelage }) : traineeDe(id).particule) : genre === 'p' ? pelage.particule : null;
+  const particule =
+    genre === 't'
+      ? id === null || id === 'auto'
+        ? particuleDe({ trainee: 'auto', pelage: c.pelage })
+        : traineeDe(id).particule
+      : genre === 'p'
+        ? pelage.particule
+        : null;
   if (particule && particule !== 'auto')
     semer(() => {
       for (let i = 0; i < (genre === 't' ? 13 : 5); i++) {

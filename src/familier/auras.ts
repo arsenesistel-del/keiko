@@ -118,13 +118,17 @@ export const AURAS_DESSINS: Record<string, Dessin> = {
   nichirin(p, devant) {
     if (devant) return;
     const [Y, R] = [p.y - 8 * p.k, 21 * p.k];
-    const grand = R + 17 * p.k;
+    const grand = R + 15 * p.k;
     disque(p, p.x, Y, grand, (x, y, d) => {
-      if (d < R) return d > R - 2 ? '#ff7a5a' : '#e0302a';
-      if (d < R + 3) return null;
-      const q = ((((atan2(y, x) + p.t / 6000) / TOUR) * 16 + 64) % 1) - 0.5;
-      const bout = grand - 3 - abs(sin(p.t / 700)) * 2;
-      return abs(q) < 0.24 && d < bout ? (d > bout - 5 ? '#ffc08a' : '#ff8a5a') : null;
+      if (d < R) return d > R - 2 ? '#ff7a5a' : d > R - 7 ? '#e63a30' : '#d62a2a';
+      if (d < R + 1.4) return null;
+      // Des flammes pointues, une longue, une courte, qui respirent.
+      const a = ((atan2(y, x) + p.t / 6000) / TOUR) * 12 + 48;
+      const q = (a % 1) - 0.5;
+      const n = floor(a) % 2;
+      const long = (n ? 13 : 8.5) * p.k + sin(p.t / 500 + n * 2) * 1.6;
+      const u = (d - R - 1.4) / long;
+      return u < 1 && abs(q) < 0.4 * (1 - u) ? (u < 0.4 ? '#ff7a3a' : u < 0.75 ? '#ffae4a' : '#ffe08a') : null;
     });
   },
   mizunowa(p, devant) {
@@ -134,7 +138,9 @@ export const AURAS_DESSINS: Record<string, Dessin> = {
         const h = sin(a * 3 - p.t / 260) * 3.4 + f * 1.5 - 2;
         px(p, p.x + x, p.y + 4 + y + h, ['#e8fbff', '#8fdcff', '#3fa4ec', '#1f6ac0'][f], 2, 2);
       });
-    ronde(9, 34 * p.k, 9 * p.k, -p.t / 900, devant, (x, y, _a, i) => px(p, p.x + x, p.y - 3 + y - abs(sin(p.t / 300 + i)) * 7, '#c8f2ff', i % 3 ? 1 : 2, 2));
+    ronde(9, 34 * p.k, 9 * p.k, -p.t / 900, devant, (x, y, _a, i) =>
+      px(p, p.x + x, p.y - 3 + y - abs(sin(p.t / 300 + i)) * 7, '#c8f2ff', i % 3 ? 1 : 2, 2),
+    );
   },
   seiza(p, devant) {
     if (devant) return;
@@ -200,7 +206,7 @@ export const AURAS_DESSINS: Record<string, Dessin> = {
         if (d > 5) return '#8a1f1a';
         if (d > 4) return '#ffd34a';
         // 巴 : trois virgules qui tournent.
-        const q = ((((atan2(v, u) + d * 0.5 + p.t / 700) / TOUR) * 3 + 30) % 1);
+        const q = (((atan2(v, u) + d * 0.5 + p.t / 700) / TOUR) * 3 + 30) % 1;
         return d > 1 && q < 0.42 ? '#c4281f' : joue ? '#ffffff' : '#fff3d6';
       });
       if (joue) {

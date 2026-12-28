@@ -51,17 +51,15 @@ const COURT: Record<Place, string> = { tete: 'Tête', visage: 'Visage', cou: 'Co
 export const RAYONS: Rayon[] = [
   { id: 'p', genre: 'p', ja: '毛並', nom: 'Pelage', liste: PELAGES },
   { id: 's', genre: 's', ja: '姿', nom: 'Silhouette', rien: 'Renard', liste: SILHOUETTES_LOTS },
-  ...(['tete', 'visage', 'cou', 'dos', 'objet', 'pattes', 'queue'] as Place[]).map(
-    (pl): Rayon => ({
-      id: pl,
-      genre: 'a',
-      place: pl,
-      ja: PLACES.find((x) => x.id === pl)!.ja,
-      nom: COURT[pl],
-      rien: 'Rien',
-      liste: ACCESSOIRES.filter((a) => a.place === pl),
-    }),
-  ),
+  ...(['tete', 'visage', 'cou', 'dos', 'objet', 'pattes', 'queue'] as Place[]).map((pl): Rayon => ({
+    id: pl,
+    genre: 'a',
+    place: pl,
+    ja: PLACES.find((x) => x.id === pl)!.ja,
+    nom: COURT[pl],
+    rien: 'Rien',
+    liste: ACCESSOIRES.filter((a) => a.place === pl),
+  })),
   { id: 'o', genre: 'o', ja: '後光', nom: 'Aura', rien: 'Aucune', liste: AURAS },
   { id: 't', genre: 't', ja: '気', nom: 'Traînée', liste: TRAINEES },
   { id: 'd', genre: 'd', ja: '景', nom: 'Décor', liste: DECORS },

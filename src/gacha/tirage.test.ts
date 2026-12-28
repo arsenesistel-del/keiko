@@ -1,5 +1,18 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { ACCESSOIRES, AURAS, avancee, choix, debloques, DECORS, estDebloque, PELAGES, SILHOUETTES_LOTS, stats, tenueDe, TRAINEES } from '../familier/garde-robe';
+import {
+  ACCESSOIRES,
+  AURAS,
+  avancee,
+  choix,
+  debloques,
+  DECORS,
+  estDebloque,
+  PELAGES,
+  SILHOUETTES_LOTS,
+  stats,
+  tenueDe,
+  TRAINEES,
+} from '../familier/garde-robe';
 import { AURAS_DESSINS } from '../familier/auras';
 import { SCENES, VIE } from '../familier/decor-gacha';
 import { auHasard, avec, estPorte, portee, RAYONS } from '../familier/habits';
@@ -47,8 +60,7 @@ describe('Le catalogue de la machine', () => {
     }
   });
   it('aucun identifiant ne se répète dans une même liste', () => {
-    for (const xs of [PELAGES, ACCESSOIRES, TRAINEES, DECORS, SILHOUETTES_LOTS, AURAS])
-      expect(new Set(xs.map((x) => x.id)).size).toBe(xs.length);
+    for (const xs of [PELAGES, ACCESSOIRES, TRAINEES, DECORS, SILHOUETTES_LOTS, AURAS]) expect(new Set(xs.map((x) => x.id)).size).toBe(xs.length);
   });
   it('chaque rareté a de quoi tirer, et les chances font un', () => {
     for (const r of [1, 2, 3, 4] as const) expect(LOTS.filter((l) => l.r === r).length).toBeGreaterThan(12);
@@ -127,7 +139,8 @@ describe('Le tirage', () => {
 });
 
 describe('Le comptoir et les deux appareils', () => {
-  const doubles = (n: number): Tirage[] => Array.from({ length: n + 1 }, (_, i) => ({ id: `d${i}`, le: `2026-12-29T10:${10 + i}:00Z`, lot: 'a:ribon', r: 1 }));
+  const doubles = (n: number): Tirage[] =>
+    Array.from({ length: n + 1 }, (_, i) => ({ id: `d${i}`, le: `2026-12-29T10:${10 + i}:00Z`, lot: 'a:ribon', r: 1 }));
   it('échange des éclats contre un lot qui manque, pas deux fois', () => {
     const d = { journal: {}, cartes: {}, gacha: doubles(6) };
     expect(bourse(d, LE).eclats).toBe(12);
@@ -168,7 +181,12 @@ describe('La machine et la garde-robe', () => {
     for (const id of ['kabuto', 'katana', 'noel']) expect(lotDe(`a:${id}`)).toBeUndefined();
   });
   it('silhouette et aura voyagent dans la tenue', () => {
-    expect(tenueDe({ tenue: { tete: 'ribon', dos: 'manto' }, silhouette: 'neko', aura: 'nichirin' })).toEqual(['s:neko', 'o:nichirin', 'manto', 'ribon']);
+    expect(tenueDe({ tenue: { tete: 'ribon', dos: 'manto' }, silhouette: 'neko', aura: 'nichirin' })).toEqual([
+      's:neko',
+      'o:nichirin',
+      'manto',
+      'ribon',
+    ]);
     expect(tenueDe({ tenue: {}, silhouette: 'inconnue', aura: null })).toEqual([]);
   });
 });
@@ -179,7 +197,8 @@ describe('Chaque lot a son dessin', () => {
       if (l.genre === 'd') {
         expect(SCENES[l.id]?.().length, l.id).toBeGreaterThan(10);
         // Ce qui bouge reste dans des nombres, à tout moment.
-        for (const t of [0, 1234, 9999, 123456]) for (const [x, y, w, h] of VIE[l.id]?.(t) ?? []) expect([x, y, w, h].every(Number.isFinite), l.id).toBe(true);
+        for (const t of [0, 1234, 9999, 123456])
+          for (const [x, y, w, h] of VIE[l.id]?.(t) ?? []) expect([x, y, w, h].every(Number.isFinite), l.id).toBe(true);
       }
       if (l.genre === 'o') expect(AURAS_DESSINS[l.id], l.id).toBeTypeOf('function');
       if (l.genre === 'a') expect(PARURES_GACHA[l.id], l.id).toBeTypeOf('function');

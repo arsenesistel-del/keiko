@@ -41,7 +41,16 @@ function ailes(
   g: Tampon,
   c: Corps,
   os: Os,
-  o: { L: number; H: number; ouvre: number; bat: number; vit: number; forme: (u: number) => [number, number]; m: (u: number, v: number) => number; haut?: number },
+  o: {
+    L: number;
+    H: number;
+    ouvre: number;
+    bat: number;
+    vit: number;
+    forme: (u: number) => [number, number];
+    m: (u: number, v: number) => number;
+    haut?: number;
+  },
 ) {
   const vite = elan(c);
   const b = sin(c.s / (o.vit * (1 - vite * 0.55))) * o.bat * (1 + vite * 1.4);
@@ -71,11 +80,7 @@ function chausser(g: Tampon, os: Os, h: number, ep: number, m: (u: number) => nu
   os.pattes.forEach((p, i) => {
     g.p = 13 + i;
     g.assombrit = p.piece <= 4 ? 1 : 0;
-    const a: V3 = [
-      p.bout[0] + (p.genou[0] - p.bout[0]) * h,
-      p.bout[1] + (p.genou[1] - p.bout[1]) * h,
-      p.bout[2] + (p.genou[2] - p.bout[2]) * h,
-    ];
+    const a: V3 = [p.bout[0] + (p.genou[0] - p.bout[0]) * h, p.bout[1] + (p.genou[1] - p.bout[1]) * h, p.bout[2] + (p.genou[2] - p.bout[2]) * h];
     g.tube([a, p.bout], () => (2.5 + ep) * os.k, m, 0.7);
     g.oeuf(p.rep, [1.1, 0, 0], [(3 + ep) * k2, 2 + ep * 0.4, 2.5 + ep], pied);
     g.assombrit = 0;
@@ -110,6 +115,15 @@ function autourQueue(g: Tampon, c: Corps, os: Os, q: number, n: number, ray: num
 }
 const grosseurQueue = (c: Corps) => (c.queues.length === 1 ? 5.6 : c.queues.length <= 3 ? 4.8 : 4) * c.silhouette.queue.gros;
 
+/** Un dessin plat tourné vers nous, centré en `o` ; la couleur se lit en (x, y) de -1 à 1, -1 : rien. */
+function deFace(g: Tampon, o: V3, l: number, h: number, angle: number, m: (x: number, y: number) => number) {
+  const [u, v]: V3[] = [
+    [cos(angle) * l, sin(angle) * l, 0],
+    [-sin(angle) * h, cos(angle) * h, 0],
+  ];
+  g.plan([o[0] - (u[0] + v[0]) / 2, o[1] - (u[1] + v[1]) / 2, o[2]], u, v, (x, y) => m(x * 2 - 1, y * 2 - 1));
+}
+
 export const PARURES_GACHA: Record<string, Dessin> = {
   // ——— Tête ———
   ribon(g, _c, os) {
@@ -117,7 +131,9 @@ export const PARURES_GACHA: Record<string, Dessin> = {
     const f = matiere('#a81e34');
     const t = enfant(os.tete, [-0.6, 8.2, 0], tangage(0.2));
     for (const s of [1, -1]) {
-      g.oeuf(enfant(t, [0, 1.6, s * 3.7], roulis(s * 0.42)), [0, 0, 0], [1.7, 2.5, 3.6], (x, y, z) => (x > 0.6 && abs(y) < 0.5 && z * s < 0.4 ? f : r));
+      g.oeuf(enfant(t, [0, 1.6, s * 3.7], roulis(s * 0.42)), [0, 0, 0], [1.7, 2.5, 3.6], (x, y, z) =>
+        x > 0.6 && abs(y) < 0.5 && z * s < 0.4 ? f : r,
+      );
       g.tube([vers(t, 0, 0.6, s * 0.8), vers(t, -2.4, -1.2, s * 4.6)], (u) => (1.1 + u * 0.5) * os.k, f, 0.8);
     }
     g.oeuf(t, [0.7, 1.5, 0], [1.6, 1.7, 1.5], matiere('#f0607a'));
@@ -131,14 +147,14 @@ export const PARURES_GACHA: Record<string, Dessin> = {
     g.tube([vers(t, 0, 4.8, 0.6), vers(t, 0.3, 6.8, 0.6)], () => 0.65 * os.k, m, 0.7);
   },
   onigiri(g, c, os) {
-    const t = enfant(os.tete, [-0.2, 8, 0], roulis(sin(c.s / 600) * 0.06));
-    const riz = matiere('#fffdf6');
-    const nori = matiere('#23302a');
-    // Un triangle arrondi : trois boules aux coins, une au centre.
-    g.oeuf(t, [0, 4.6, 0], [4.4, 5.8, 6.6], (x, y, z) => {
-      const large = 6.4 - max(0, y) * 0.62;
-      if (abs(z) > large) return -1;
-      return y < 3.2 && abs(z) < 2.4 ? nori : sin(x * 3 + y * 2.3) * sin(z * 2.9) > 0.72 ? matiere('#e6e0d2') : riz;
+    // De face, pour qu'on reconnaisse le triangle et son algue.
+    const [riz, ombre, nori] = [matiere('#fffdf6'), matiere('#e4dccc'), matiere('#23302a')];
+    const o = vers(os.tete, -0.6, 13.6, 0);
+    deFace(g, [o[0], o[1], o[2] + 2], 17 * os.k, 14.5 * os.k, sin(c.s / 600) * 0.05 - os.tete.m[1] * 0.25, (x, y) => {
+      const bord = 1 - abs(x) * 1.06 - y * 0.5 - 0.44;
+      if (bord < 0 || (y < -0.92 && abs(x) > 0.8) || y > 0.94) return -1;
+      if (y < 0.06 && abs(x) < 0.34) return nori;
+      return y < -0.7 || sin(x * 17 + y * 5) * sin(y * 13) > 0.86 ? ombre : riz;
     });
   },
   gakuseibou(g, _c, os) {
@@ -150,22 +166,17 @@ export const PARURES_GACHA: Record<string, Dessin> = {
     g.oeuf(t, [6.8, 2, 0], [0.8, 1.4, 1.4], lueur('#ffd76a'));
   },
   happa(g, c, os) {
-    const t = enfant(os.tete, [0.4, 8.8, 0], tangage(0.3 + sin(c.s / 480) * 0.1), roulis(0.45));
-    const v = matiere('#7ec850');
-    const n = matiere('#4a8f36');
-    g.nappe(
-      t,
-      15,
-      11,
-      (u, w) => {
-        const x = (u - 0.5) * 15;
-        const l = 5.6 * sin(PI * min(1, u * 1.06)) ** 0.8;
-        const z = (w - 0.5) * 2 * l;
-        return [x, 1.2 + (x * x) / 26 - abs(z) * 0.14, z];
-      },
-      (u, w) => (abs(w - 0.5) < 0.07 || (abs(((u * 6 + abs(w - 0.5) * 3) % 1) - 0.5) < 0.1 && abs(w - 0.5) < 0.42) ? n : v),
-    );
-    g.tube([vers(t, -7, 3, 0), vers(t, -10, 5.4, 0)], () => 0.6 * os.k, n, 0.7);
+    // La feuille des métamorphoses, posée à plat sur le front dans les contes ; ici, bien visible.
+    const [v, clair, n] = [matiere('#6fbf46'), matiere('#a4e06a'), matiere('#3f8432')];
+    const o = vers(os.tete, 1.2, 12, 0);
+    const a = 0.5 + sin(c.s / 480) * 0.12;
+    deFace(g, [o[0], o[1], o[2] + 2.4], 19 * os.k, 10.5 * os.k, a, (x, y) => {
+      if (x < -0.72) return abs(y) < 0.16 ? n : -1;
+      const u = (x + 0.72) / 1.72;
+      if (abs(y) > sin(PI * u ** 0.8) ** 0.75) return -1;
+      if (abs(y) < 0.12) return n;
+      return abs(((((u * 5 + abs(y) * 1.4) % 1) + 1) % 1) - 0.5) < 0.1 ? n : y > 0 ? clair : v;
+    });
   },
   purin(g, c, os) {
     const b = sin(c.s / (elan(c) ? 90 : 420)) * (0.05 + elan(c) * 0.12);
@@ -227,7 +238,9 @@ export const PARURES_GACHA: Record<string, Dessin> = {
       [-5.6, 5.6, -3],
       [1.4, 5.4, -7.4],
     ];
-    g.oeuf(t, [0, 0, 0], [10.4, 8.4, 10.8], (x, y, z) => (y < 0.4 ? -1 : y < 1.3 ? b : pois.some((p) => hypot(x - p[0], y - p[1], z - p[2]) < 2) ? b : r));
+    g.oeuf(t, [0, 0, 0], [10.4, 8.4, 10.8], (x, y, z) =>
+      y < 0.4 ? -1 : y < 1.3 ? b : pois.some((p) => hypot(x - p[0], y - p[1], z - p[2]) < 2) ? b : r,
+    );
   },
   kappa(g, c, os) {
     const v = matiere('#4f9a4a');
@@ -235,7 +248,12 @@ export const PARURES_GACHA: Record<string, Dessin> = {
     // La frange de cheveux verts, la coupelle, l'eau qui tremble.
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * TOUR;
-      g.tube([vers(t, cos(a) * 4.6, 0.8, sin(a) * 4.8), vers(t, cos(a) * 7.9, -1.6 - (i % 2) * 0.8, sin(a) * 8.2)], (u) => (1.5 - u * 0.8) * os.k, v, 0.8);
+      g.tube(
+        [vers(t, cos(a) * 4.6, 0.8, sin(a) * 4.8), vers(t, cos(a) * 7.9, -1.6 - (i % 2) * 0.8, sin(a) * 8.2)],
+        (u) => (1.5 - u * 0.8) * os.k,
+        v,
+        0.8,
+      );
     }
     g.oeuf(t, [0, 0.9, 0], [5.6, 1.7, 5.8], matiere('#fff3dc'));
     g.oeuf(t, [0, 1.9, 0], [4.6, 1.1, 4.8], (x, _y, z) => (sin(hypot(x, z) * 2 - c.s / 200) > 0.6 ? lueur('#e8fbff') : lueur('#7fc8f0')));
@@ -340,7 +358,12 @@ export const PARURES_GACHA: Record<string, Dessin> = {
     // Le soleil au front, ses rayons.
     for (let i = 0; i < 9; i++) {
       const a = PI * (i / 8);
-      g.tube([vers(t, 1, 3.4 + sin(a) * 2, cos(a) * 2), vers(t, 0.2, 3.4 + sin(a) * (i % 2 ? 6 : 8.4), cos(a) * (i % 2 ? 6 : 8))], (u) => (1 - u * 0.6) * os.k, i % 2 ? or : l, 0.7);
+      g.tube(
+        [vers(t, 1, 3.4 + sin(a) * 2, cos(a) * 2), vers(t, 0.2, 3.4 + sin(a) * (i % 2 ? 6 : 8.4), cos(a) * (i % 2 ? 6 : 8))],
+        (u) => (1 - u * 0.6) * os.k,
+        i % 2 ? or : l,
+        0.7,
+      );
     }
     g.oeuf(t, [1.2, 3.4, 0], [1.6, 2.7, 2.7], (_x, y, z) => (hypot(y - 3.4, z) < 1.4 ? lueur('#ff5a4a') : or));
     for (const s of [1, -1])
@@ -412,7 +435,9 @@ export const PARURES_GACHA: Record<string, Dessin> = {
     anneau(g, enfant(t, [-0.2, 5, 0], tangage(0.16)), [0, 0, 0], 7.9, 8.5, 1.1 * os.k, cu);
     for (const s of [1, -1]) {
       const l = enfant(t, [6.8, 5.9, s * 3.1], lacet(s * 0.36), tangage(0.5));
-      g.oeuf(l, [0.6, 0, 0], [1.8, 3, 3.1], (_x, y, z) => (hypot(y, z) > 2.2 ? matiere('#c08a3a') : y - z * 0.5 > 0.7 ? lueur('#e8fbff') : lueur('#5ac0e8')));
+      g.oeuf(l, [0.6, 0, 0], [1.8, 3, 3.1], (_x, y, z) =>
+        hypot(y, z) > 2.2 ? matiere('#c08a3a') : y - z * 0.5 > 0.7 ? lueur('#e8fbff') : lueur('#5ac0e8'),
+      );
     }
     g.oeuf(t, [8.2, 6.2, 0], [0.8, 0.8, 1], cu);
   },
@@ -451,7 +476,7 @@ export const PARURES_GACHA: Record<string, Dessin> = {
   kumadori(g, _c, os) {
     const r = lueur('#d8202a');
     const t = os.tete;
-    const trait = (pts: V3[], e: number) => g.tube(pts, (u) => (e * (1 - u * 0.55)) * os.k, r, 0.5);
+    const trait = (pts: V3[], e: number) => g.tube(pts, (u) => e * (1 - u * 0.55) * os.k, r, 0.5);
     for (const s of [1, -1]) {
       trait([vers(t, 8.6, 3.2, s * 2), vers(t, 6.8, 5, s * 5.6), vers(t, 3, 7, s * 7.4)], 0.9);
       trait([vers(t, 7.6, -1.9, s * 5.4), vers(t, 4.6, -1.6, s * 8.6), vers(t, 1.4, 0.6, s * 9.6)], 0.9);
@@ -472,7 +497,8 @@ export const PARURES_GACHA: Record<string, Dessin> = {
       return y > 3.4 && az < 2.6 ? matiere('#3a2620') : p;
     });
     g.oeuf(f, [3.2, -0.2, 0], [1.2, 1.4, 1.2], p);
-    for (const s of [1, -1]) g.tube([vers(f, 1.6, 4.2, s * 2.4), vers(f, 1.8, 7.4, s * 4), vers(f, 1.4, 10.2, s * 3.4)], (u) => (1.3 - u) * os.k, matiere('#d8a840'), 0.7);
+    for (const s of [1, -1])
+      g.tube([vers(f, 1.6, 4.2, s * 2.4), vers(f, 1.8, 7.4, s * 4), vers(f, 1.4, 10.2, s * 3.4)], (u) => (1.3 - u) * os.k, matiere('#d8a840'), 0.7);
     g.tube([vers(f, 0, 1, -4.6), vers(os.tete, -6.5, 5.5, 1), vers(os.tete, -8.4, 2, -3)], () => 0.5 * os.k, lueur('#8a3ac0'), 0.8);
   },
 
@@ -550,13 +576,15 @@ export const PARURES_GACHA: Record<string, Dessin> = {
   },
   rei(g, _c, os) {
     const f = cou(os);
-    ['#ff5a8a', '#ffb03a', '#ffffff', '#ff5a8a', '#b45af0', '#ffb03a', '#ff5a8a', '#ffffff', '#ff7a5a', '#b45af0', '#ffb03a', '#ff5a8a'].forEach((h, i) => {
-      const an = (i / 12) * TOUR;
-      g.p = 12 + (i % 3);
-      const o: V3 = [cos(an) * 6.6, cos(an) * -2.4 - 0.2, sin(an) * 6.5];
-      g.oeuf(f, o, [2, 2.1, 2], matiere(h));
-      g.boule(vers(f, o[0] * 1.24, o[1] + 0.2, o[2] * 1.24), 0.7 * os.k, lueur('#ffe27a'));
-    });
+    ['#ff5a8a', '#ffb03a', '#ffffff', '#ff5a8a', '#b45af0', '#ffb03a', '#ff5a8a', '#ffffff', '#ff7a5a', '#b45af0', '#ffb03a', '#ff5a8a'].forEach(
+      (h, i) => {
+        const an = (i / 12) * TOUR;
+        g.p = 12 + (i % 3);
+        const o: V3 = [cos(an) * 6.6, cos(an) * -2.4 - 0.2, sin(an) * 6.5];
+        g.oeuf(f, o, [2, 2.1, 2], matiere(h));
+        g.boule(vers(f, o[0] * 1.24, o[1] + 0.2, o[2] * 1.24), 0.7 * os.k, lueur('#ffe27a'));
+      },
+    );
   },
   magatama(g, c, os) {
     collier(g, os, matiere('#f0e2c8'), 0.6);
@@ -614,7 +642,7 @@ export const PARURES_GACHA: Record<string, Dessin> = {
       (u, v) => [(u - 0.5) * 17, (v - 0.5) * 17, 0],
       (u, v) => {
         const d = hypot(u - 0.5, v - 0.5) * 2;
-        const q = ((((atan2(v - 0.5, u - 0.5) + a) / TOUR) * 4 + 40) % 4);
+        const q = (((atan2(v - 0.5, u - 0.5) + a) / TOUR) * 4 + 40) % 4;
         const w = q % 1;
         if (d < 0.14) return lueur('#ffffff');
         return d > 1 - w * 0.62 ? -1 : (w > 0.34 ? cs : cl)[floor(q)];
@@ -626,7 +654,9 @@ export const PARURES_GACHA: Record<string, Dessin> = {
     const p = os.echine[2];
     const f = enfant({ o: [p[0], p[1] + 4 * os.k, p[2]], m: os.sol.m }, [0, 0, 0], tangage(0.16));
     g.tube([vers(f, 0, -1, 0), vers(f, 0, 20, 0)], () => 0.6 * os.k, matiere('#e8cf9a'), 0.7);
-    g.oeuf(f, [0, 23, 0], [5.6, 5.4, 5.6], (x, y, z) => (y > 22.6 && y < 26.4 && hypot(x - 1, z - 3.6) < 1.7 ? lueur('#ffd0c8') : matiere('#d0142a')));
+    g.oeuf(f, [0, 23, 0], [5.6, 5.4, 5.6], (x, y, z) =>
+      y > 22.6 && y < 26.4 && hypot(x - 1, z - 3.6) < 1.7 ? lueur('#ffd0c8') : matiere('#d0142a'),
+    );
     g.oeuf(f, [0, 18.4, 0], [3, 0.9, 3], matiere('#f0a040'));
   },
   wataame(g, c, os) {
@@ -674,7 +704,11 @@ export const PARURES_GACHA: Record<string, Dessin> = {
     const p = os.echine[2];
     const k = os.k;
     const b = sin(c.s / (260 - elan(c) * 120)) * 0.2;
-    const f = enfant({ o: [p[0], p[1] + 4 * k, p[2] + 1], m: [k, 0, 0, 0, k, 0, 0, 0, k] }, [0, 0, 0], [cos(b), -sin(b), 0, sin(b), cos(b), 0, 0, 0, 1]);
+    const f = enfant(
+      { o: [p[0], p[1] + 4 * k, p[2] + 1], m: [k, 0, 0, 0, k, 0, 0, 0, k] },
+      [0, 0, 0],
+      [cos(b), -sin(b), 0, sin(b), cos(b), 0, 0, 0, 1],
+    );
     g.tube([vers(f, 0, -1, 0), vers(f, 0, 17, 0)], () => 0.9 * k, matiere('#d8b06a'), 0.7);
     const [bl, r, w] = [matiere('#bfe4f6'), matiere('#f0503a'), matiere('#ffffff')];
     g.nappe(
@@ -743,15 +777,55 @@ export const PARURES_GACHA: Record<string, Dessin> = {
       },
     );
   },
-  shamisen(g, _c, os) {
-    const [A, B] = dos(os);
+  shamisen(g, c, os) {
+    // En bandoulière, la caisse tournée vers nous et le manche qui dépasse du dos.
+    const [bois, clair, peau, corde] = [matiere('#6a2f1a'), matiere('#a8582e'), matiere('#fff6e6'), matiere('#c8b088')];
     const k = os.k;
-    const f = (u: number): V3 => [A[0] + (B[0] - A[0]) * u, A[1] + (B[1] - A[1]) * u + 5 * k, A[2] + (B[2] - A[2]) * u];
-    const [bo, pe] = [matiere('#6a2f1a'), matiere('#fff6e6')];
-    const h: V3 = [f(1)[0] + (B[0] - A[0]) * 0.36, f(1)[1] + 7 * k, f(1)[2]];
-    g.tube([f(0.2), f(1), h], () => 0.95 * k, bo, 0.8);
-    g.oeuf({ o: f(0.12), m: os.bassin.m }, [0, 0, 0.6], [5.4, 5.2, 1.9], (x, y) => (max(abs(x), abs(y)) > 3.9 ? bo : pe));
-    for (let i = 0; i < 3; i++) g.tube([[h[0] - 1.6 + i, h[1] + (1 + i) * k, h[2] + 1], [h[0] + 1.6 + i, h[1] + (1 + i) * k, h[2] - 1]], () => 0.45, matiere(CREME), 0.6);
+    const [A, B] = dos(os);
+    const s = cote(c) || 1;
+    // Le manche part vers l'arrière : devant, sa tête le cacherait.
+    const a = 1.12;
+    const [ux, uy] = [-s * cos(a), sin(a)];
+    const o: V3 = [A[0] + (B[0] - A[0]) * 0.5, A[1] + (B[1] - A[1]) * 0.5 + 1 * k, max(A[2], B[2]) + 3.5];
+    const L = 29 * k;
+    g.tube(
+      [
+        [o[0], o[1], o[2]],
+        [o[0] + ux * L, o[1] + uy * L, o[2]],
+      ],
+      () => 1.05 * k,
+      bois,
+      0.6,
+    );
+    g.tube(
+      [
+        [o[0] + ux * L * 0.4, o[1] + uy * L * 0.4, o[2] + 1.4],
+        [o[0] + ux * L * 0.94, o[1] + uy * L * 0.94, o[2] + 1.4],
+      ],
+      () => 0.4 * k,
+      corde,
+      0.6,
+    );
+    deFace(g, [o[0], o[1], o[2] + 1.6], 12.5 * k, 11.5 * k, -s * a, (x, y) => {
+      if (abs(x) > 0.86 && abs(y) > 0.8) return -1;
+      if (max(abs(x), abs(y)) > 0.74) return y > 0.74 ? clair : bois;
+      return abs(y) < 0.1 ? corde : peau;
+    });
+    // Les trois chevilles de la tête.
+    for (let i = 0; i < 3; i++) {
+      const q = L * (0.86 + i * 0.07);
+      const [X, Y] = [o[0] + ux * q, o[1] + uy * q];
+      const e = (i % 2 ? -1 : 1) * 2.4 * k;
+      g.tube(
+        [
+          [X, Y, o[2] + 0.6],
+          [X - uy * e, Y + abs(ux) * e, o[2] + 0.6],
+        ],
+        () => 0.6 * k,
+        matiere(CREME),
+        0.6,
+      );
+    }
   },
   nobori(g, c, os) {
     const p = os.echine[1];
@@ -759,8 +833,24 @@ export const PARURES_GACHA: Record<string, Dessin> = {
     const s = -cote(c);
     const h = 40 * k;
     const [x, y, z] = [p[0], p[1] + 3 * k, p[2] - 2];
-    g.tube([[x, y, z], [x, y + h, z]], () => 0.6 * k, matiere('#3a2a1a'), 0.8);
-    g.tube([[x, y + h - 1, z], [x + s * 10 * k, y + h - 1, z]], () => 0.55 * k, matiere('#3a2a1a'), 0.8);
+    g.tube(
+      [
+        [x, y, z],
+        [x, y + h, z],
+      ],
+      () => 0.6 * k,
+      matiere('#3a2a1a'),
+      0.8,
+    );
+    g.tube(
+      [
+        [x, y + h - 1, z],
+        [x + s * 10 * k, y + h - 1, z],
+      ],
+      () => 0.55 * k,
+      matiere('#3a2a1a'),
+      0.8,
+    );
     const [r, b] = [matiere('#c4281f'), matiere('#fffaf0')];
     g.nappe(
       { o: [x, y + h - 1.6, z], m: [k, 0, 0, 0, k, 0, 0, 0, k] },
@@ -771,7 +861,8 @@ export const PARURES_GACHA: Record<string, Dessin> = {
         // 狐 stylisé : un masque blanc dans un cercle.
         const [X, Y] = [(u - 0.5) * 9.6, v * 28 - 8];
         const d = hypot(X, Y);
-        if (d < 4.2) return d > 3.4 ? b : (Y < 0 && Y > -2.6 && abs(abs(X) - 1.5) < 0.2 - Y * 0.34) || (Y >= 0 && Y < 2.8 && abs(X) < 2.3 - Y * 0.72) ? b : r;
+        if (d < 4.2)
+          return d > 3.4 ? b : (Y < 0 && Y > -2.6 && abs(abs(X) - 1.5) < 0.2 - Y * 0.34) || (Y >= 0 && Y < 2.8 && abs(X) < 2.3 - Y * 0.72) ? b : r;
         return v > 0.94 || (v > 0.58 && v < 0.62) || (v > 0.66 && v < 0.7) ? b : r;
       },
     );
@@ -796,7 +887,12 @@ export const PARURES_GACHA: Record<string, Dessin> = {
     const b: V3 = [p[0] + s * 7 * k, p[1] + 2 * k, p[2] + 6];
     const h: V3 = [p[0] - s * 13 * k, p[1] + 25 * k, p[2] + 3];
     const v = (u: number): V3 => [b[0] + (h[0] - b[0]) * u, b[1] + (h[1] - b[1]) * u, b[2] + (h[2] - b[2]) * u];
-    g.tube([b, v(0.72)], () => 1.3 * k, (u) => (u > 0.9 || u < 0.06 ? lueur(OR) : floor(u * 20) % 7 === 0 ? matiere('#7a1a14') : matiere('#b8322a')), 0.8);
+    g.tube(
+      [b, v(0.72)],
+      () => 1.3 * k,
+      (u) => (u > 0.9 || u < 0.06 ? lueur(OR) : floor(u * 20) % 7 === 0 ? matiere('#7a1a14') : matiere('#b8322a')),
+      0.8,
+    );
     const n = matiere(a.soir ? '#4a4458' : '#1c1a22');
     g.tube(
       [v(0.72), v(1), [v(1.14)[0] + sin(c.s / 300) * 1.4, v(1.14)[1] - 0.6, v(1.14)[2]]],
@@ -820,7 +916,12 @@ export const PARURES_GACHA: Record<string, Dessin> = {
         const r = (4 - j) * k;
         g.boule([o[0], o[1] - j * 0.5, o[2] + j * 1.5], r * 0.82, cs[j]);
         if (j < 3)
-          for (let q = 1; q <= 4; q++) g.boule([o[0] + sin(c.s / 110 + i + q) * q * 0.5, o[1] + q * (2.1 - j * 0.45) * k, o[2] + j * 1.5], max(0.4, r * 0.82 - q * 0.78 * k), cs[j]);
+          for (let q = 1; q <= 4; q++)
+            g.boule(
+              [o[0] + sin(c.s / 110 + i + q) * q * 0.5, o[1] + q * (2.1 - j * 0.45) * k, o[2] + j * 1.5],
+              max(0.4, r * 0.82 - q * 0.78 * k),
+              cs[j],
+            );
       }
     }
   },
@@ -841,7 +942,15 @@ export const PARURES_GACHA: Record<string, Dessin> = {
       const an = PI * (0.1 + i * 0.133);
       const v = (((c.s / 620 + i * 0.41) % 1) + 1) % 1;
       g.p = 15;
-      g.tube([[o[0] + cos(an) * 5 * k, o[1] + sin(an) * 5 * k, o[2] - 2], [o[0] + cos(an) * 6.4 * k + sin(c.s / 130 + i), o[1] + (sin(an) * 7 + 2 + v * 4) * k, o[2] - 2]], (u) => (1.9 - u * 1.6) * k, f[i % 2], 0.7);
+      g.tube(
+        [
+          [o[0] + cos(an) * 5 * k, o[1] + sin(an) * 5 * k, o[2] - 2],
+          [o[0] + cos(an) * 6.4 * k + sin(c.s / 130 + i), o[1] + (sin(an) * 7 + 2 + v * 4) * k, o[2] - 2],
+        ],
+        (u) => (1.9 - u * 1.6) * k,
+        f[i % 2],
+        0.7,
+      );
     }
   },
   maiken(g, c, os) {
@@ -855,7 +964,12 @@ export const PARURES_GACHA: Record<string, Dessin> = {
       const o: V3 = [p[0] + cos(a) * 27 * k, p[1] + (8 + sin(c.s / 500 + i * 1.3) * 1.6) * k, p[2] + z * 18];
       const pen = cos(a) * 0.32;
       const q = (d: number, x = 0): V3 => [o[0] + sin(pen) * d * k + x, o[1] + cos(pen) * d * k, o[2]];
-      g.tube([q(-3), q(12)], (u) => (u > 0.86 ? 1.3 - (u - 0.86) * 7 : 1.3) * k, (u) => (abs(((u * 2 - c.s / 900 + i) % 2) - 0.2) < 0.12 ? cl : ac), 0.7);
+      g.tube(
+        [q(-3), q(12)],
+        (u) => (u > 0.86 ? 1.3 - (u - 0.86) * 7 : 1.3) * k,
+        (u) => (abs(((u * 2 - c.s / 900 + i) % 2) - 0.2) < 0.12 ? cl : ac),
+        0.7,
+      );
       g.tube([q(-3.6, -2.2 * k), q(-3.6, 2.2 * k)], () => 0.8 * k, or, 0.7);
       g.tube([q(-4), q(-8)], () => 0.85 * k, matiere('#8a1f28'), 0.7);
       g.pixel(round(g.cx + q(13.6)[0]), round(g.cy - q(13.6)[1]), o[2] + 1, l, 2);
@@ -874,7 +988,8 @@ export const PARURES_GACHA: Record<string, Dessin> = {
     g.oeuf(b, [-4.4, 4.2, 0], [1, 1, 1.4], or);
     // Les bretelles, devant les épaules.
     const p = surDos(os, 6);
-    for (const s of [1, -1]) g.tube([vers(b, 4.4, 1, s * 3.6), vers(p, 4.2, 3.4, s * 5), vers(p, 4.6, -3.4, s * 5.2), vers(b, 0, -5.6, s * 5.4)], () => 0.85 * os.k, f, 0.8);
+    for (const s of [1, -1])
+      g.tube([vers(b, 4.4, 1, s * 3.6), vers(p, 4.2, 3.4, s * 5), vers(p, 4.6, -3.4, s * 5.2), vers(b, 0, -5.6, s * 5.4)], () => 0.85 * os.k, f, 0.8);
   },
   koura(g, _c, os) {
     const [v, l, b] = [matiere('#4a8a4a'), matiere('#2a5a30'), matiere('#e8d49a')];
@@ -893,7 +1008,8 @@ export const PARURES_GACHA: Record<string, Dessin> = {
     const [v, w] = [matiere('#7a4aa8'), matiere('#e8d8ff')];
     const r = surDos(os, 2, 9);
     g.oeuf(r, [0, 0.8, 0], [6.6, 5.4, 6.4], (x, y, z) => (hypot(((x + 30) % 5) - 2.5, ((z + y + 30) % 5) - 2.5) < 1.1 ? w : v));
-    for (const s of [1, -1]) g.tube([vers(r, 0, 5.6, 0), vers(r, s * 2.4, 8.6, s * 1.4), vers(r, s * 5, 7, s * 2)], (u) => (1.5 - u * 0.7) * os.k, v, 0.7);
+    for (const s of [1, -1])
+      g.tube([vers(r, 0, 5.6, 0), vers(r, s * 2.4, 8.6, s * 1.4), vers(r, s * 5, 7, s * 2)], (u) => (1.5 - u * 0.7) * os.k, v, 0.7);
     const p = surDos(os, 6);
     g.tube([vers(r, 3, 0, 4.4), vers(p, 3.6, 2, 6), vers(p, 6, -3.6, 1), vers(p, 3.6, 2, -6)], () => 1 * os.k, v, 0.8);
   },
@@ -942,7 +1058,14 @@ export const PARURES_GACHA: Record<string, Dessin> = {
         vit: 46,
         haut: 2 - e * 11,
         forme: (u) => [e * 3, e * 3 + 6 * sin(PI * min(1, 0.12 + u * 0.88)) ** 0.7],
-        m: (u, v) => (v < 0.1 || (u > 0.84 && u < 0.92 && v < 0.5) ? n : (floor(u * 11) + floor(v * 3)) % 3 === 0 ? a : (floor(u * 24) + floor(v * 6)) % 2 ? -1 : b),
+        m: (u, v) =>
+          v < 0.1 || (u > 0.84 && u < 0.92 && v < 0.5)
+            ? n
+            : (floor(u * 11) + floor(v * 3)) % 3 === 0
+              ? a
+              : (floor(u * 24) + floor(v * 6)) % 2
+                ? -1
+                : b,
       });
   },
   chou(g, c, os) {
@@ -952,8 +1075,26 @@ export const PARURES_GACHA: Record<string, Dessin> = {
       if (bord) return (floor(u * 14) + floor(v * 9)) % 3 === 0 && u > 0.8 ? w : n;
       return abs(((v * 4 + u * 0.7) % 1) - 0.5) < 0.09 ? n : hypot(u - 0.66, v - 0.5) < 0.12 ? w : u < 0.5 ? cl : b;
     };
-    ailes(g, c, os, { L: 27, H: 19, ouvre: 0.72, bat: 0.42, vit: 520, haut: 4, forme: (u) => [-3 + u * 2, 6 + sin(min(1, u * 1.15) * PI * 0.62) * 12 - (u > 0.88 ? (u - 0.88) * 60 : 0)], m: peint });
-    ailes(g, c, os, { L: 17, H: 15, ouvre: 0.12, bat: 0.36, vit: 520, haut: -6, forme: (u) => [2, 4 + sin(min(1, 0.2 + u) * PI * 0.8) * 11], m: peint });
+    ailes(g, c, os, {
+      L: 27,
+      H: 19,
+      ouvre: 0.72,
+      bat: 0.42,
+      vit: 520,
+      haut: 4,
+      forme: (u) => [-3 + u * 2, 6 + sin(min(1, u * 1.15) * PI * 0.62) * 12 - (u > 0.88 ? (u - 0.88) * 60 : 0)],
+      m: peint,
+    });
+    ailes(g, c, os, {
+      L: 17,
+      H: 15,
+      ouvre: 0.12,
+      bat: 0.36,
+      vit: 520,
+      haut: -6,
+      forme: (u) => [2, 4 + sin(min(1, 0.2 + u) * PI * 0.8) * 11],
+      m: peint,
+    });
   },
   jettopakku(g, c, os) {
     const [a, r, n] = [matiere('#c8d0dc'), matiere('#e0482a'), matiere('#3a4252')];
@@ -962,10 +1103,21 @@ export const PARURES_GACHA: Record<string, Dessin> = {
     const cs = ['#fff6c8', '#ffd23e', '#ff8a2a', '#e0402a'].map((h) => lueur(h));
     for (const s of [1, -1]) {
       g.p = s > 0 ? 16 : 13;
-      g.tube([vers(b, 4.6, 0.6, s * 3.2), vers(b, -5.4, 0.6, s * 3.2)], (u) => (u < 0.16 ? 1.4 + u * 11 : 3) * os.k, (u) => (u < 0.2 ? r : abs(u - 0.6) < 0.06 ? n : a), 0.8);
+      g.tube(
+        [vers(b, 4.6, 0.6, s * 3.2), vers(b, -5.4, 0.6, s * 3.2)],
+        (u) => (u < 0.16 ? 1.4 + u * 11 : 3) * os.k,
+        (u) => (u < 0.2 ? r : abs(u - 0.6) < 0.06 ? n : a),
+        0.8,
+      );
       g.tube([vers(b, -5.4, 0.6, s * 3.2), vers(b, -7.4, 0.6, s * 3.2)], (u) => (1.8 + u * 1) * os.k, n, 0.8);
       const L = 5 + v * 11 + sin(c.s / 50 + s) * 1.6;
-      for (let i = 0; i < 4; i++) g.tube([vers(b, -7.6, 0.6, s * 3.2), vers(b, -7.6 - L * (1 - i * 0.06) * (0.42 + i * 0.2), 0.6, s * 3.2)], (u) => (2.6 - i * 0.3) * (1 - u * 0.85) * os.k * (i === 0 ? 0.6 : 1), cs[i], 0.8);
+      for (let i = 0; i < 4; i++)
+        g.tube(
+          [vers(b, -7.6, 0.6, s * 3.2), vers(b, -7.6 - L * (1 - i * 0.06) * (0.42 + i * 0.2), 0.6, s * 3.2)],
+          (u) => (2.6 - i * 0.3) * (1 - u * 0.85) * os.k * (i === 0 ? 0.6 : 1),
+          cs[i],
+          0.8,
+        );
     }
     g.oeuf(b, [0, -0.6, 0], [3.6, 2, 3], n);
   },
@@ -986,7 +1138,9 @@ export const PARURES_GACHA: Record<string, Dessin> = {
     for (const s of [1, -1])
       for (let j = 0; j < 4; j++) {
         g.p = 14 + (j % 2);
-        g.oeuf(enfant(e, [0, 3 - j * 2.1, s * (6.8 + j * 0.35)], roulis(-s * 0.16)), [0, 0, 0], [4.4, 1.5, 1.2], (x) => (j === 0 ? or : abs(((x * 0.6 + 20) % 1) - 0.5) < 0.18 ? r : l));
+        g.oeuf(enfant(e, [0, 3 - j * 2.1, s * (6.8 + j * 0.35)], roulis(-s * 0.16)), [0, 0, 0], [4.4, 1.5, 1.2], (x) =>
+          j === 0 ? or : abs(((x * 0.6 + 20) % 1) - 0.5) < 0.18 ? r : l,
+        );
       }
   },
   hagoromo(g, c, os) {
@@ -1001,10 +1155,19 @@ export const PARURES_GACHA: Record<string, Dessin> = {
       const a = PI * (1.12 - u * 1.24);
       const o = sin(c.s / 340 - i * 0.55) * 1.7;
       const bord = abs(u - 0.5) * 2;
-      pts.push([p[0] + s * (cos(a) * (17 + bord * 5) - v * bord * 6) * k + o * bord, p[1] + max(-9 + bord * 2, sin(a) * 24 + 3) * k + o, p[2] - 9 + bord * 21]);
+      pts.push([
+        p[0] + s * (cos(a) * (17 + bord * 5) - v * bord * 6) * k + o * bord,
+        p[1] + max(-9 + bord * 2, sin(a) * 24 + 3) * k + o,
+        p[2] - 9 + bord * 21,
+      ]);
     }
     const cs = ['#ffd8ec', '#e8d0ff', '#c8e8ff', '#e8fff4'].map((h) => lueur(h));
-    g.tube(pts, (u) => (1.2 + sin(u * PI * 5 + c.s / 400) * 0.6) * k, (u) => cs[floor((u * 6 + c.s / 1600) % 4)], 0.7);
+    g.tube(
+      pts,
+      (u) => (1.2 + sin(u * PI * 5 + c.s / 400) * 0.6) * k,
+      (u) => cs[floor((u * 6 + c.s / 1600) % 4)],
+      0.7,
+    );
     for (const i of [0, 22]) g.boule(pts[i], 1.7 * k, lueur('#fff6c8'));
   },
   tenshi(g, c, os) {
@@ -1084,7 +1247,11 @@ export const PARURES_GACHA: Record<string, Dessin> = {
         const v = (((c.s / 520 + j / 7 + i * 0.23) % 1) + 1) % 1;
         const an = j * 2.4;
         g.boule(
-          [p.bout[0] + (cos(an) * 2.6 * (1 - v * 0.5) + sin(c.s / 100 + j) * 0.6) * os.k, p.bout[1] + (v * 8.4 - 0.4) * os.k, p.bout[2] + sin(an) * 2.6 + 1],
+          [
+            p.bout[0] + (cos(an) * 2.6 * (1 - v * 0.5) + sin(c.s / 100 + j) * 0.6) * os.k,
+            p.bout[1] + (v * 8.4 - 0.4) * os.k,
+            p.bout[2] + sin(an) * 2.6 + 1,
+          ],
           (2.5 - v * 2.2) * os.k,
           cs[v < 0.18 ? 3 : v < 0.42 ? 2 : v < 0.72 ? 1 : 0],
         );
@@ -1130,14 +1297,19 @@ export const PARURES_GACHA: Record<string, Dessin> = {
       g.p = 12 + (q % 6);
       const { o } = autourQueue(g, c, os, q, 4, grosseurQueue(c), 0.8, matiere(ROUGE));
       const b = droit([o[0] + sin(c.s / 190 + q) * 0.8, o[1] - (grosseurQueue(c) + 0.6) * os.k, o[2] + 3], os.k);
-      g.oeuf(b, [0, 0, 0], [2.1, 2.1, 2.1], (x, y) => (y < -0.4 && abs(x) < 0.5 ? matiere('#5a3a08') : abs(y + 0.1) < 0.35 ? matiere('#a87418') : or));
+      g.oeuf(b, [0, 0, 0], [2.1, 2.1, 2.1], (x, y) =>
+        y < -0.4 && abs(x) < 0.5 ? matiere('#5a3a08') : abs(y + 0.1) < 0.35 ? matiere('#a87418') : or,
+      );
     });
   },
   kinnowa(g, c, os) {
     const [or, l] = [matiere('#f2c14a'), lueur('#fff2b0')];
     c.queues.forEach((_, q) => {
       g.p = 12 + (q % 6);
-      for (const n of [1, 3]) autourQueue(g, c, os, q, n, grosseurQueue(c) * (n === 1 ? 0.7 : 1), 1.1, (u) => (abs(((u + c.s / 2600 + q * 0.2) % 1) - 0.5) < 0.05 ? l : or));
+      for (const n of [1, 3])
+        autourQueue(g, c, os, q, n, grosseurQueue(c) * (n === 1 ? 0.7 : 1), 1.1, (u) =>
+          abs(((u + c.s / 2600 + q * 0.2) % 1) - 0.5) < 0.05 ? l : or,
+        );
     });
   },
   shippuhoshi(g, c, os) {

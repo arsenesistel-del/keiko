@@ -111,12 +111,24 @@ export function fusionnerFautes(a: Faute[], b: Faute[]): Faute[] {
   return [...vues.values()].sort((x, y) => x.le.localeCompare(y.le)).slice(-FAUTES_MAX);
 }
 
-type Partage = Pick<Donnees, 'cartes' | 'journal' | 'fautes' | 'riho' | 'saga'> & { kumite?: RoundKumite[]; cours?: CoursEnregistre[]; redites?: Redite[]; gacha?: Tirage[] };
+type Partage = Pick<Donnees, 'cartes' | 'journal' | 'fautes' | 'riho' | 'saga'> & {
+  kumite?: RoundKumite[];
+  cours?: CoursEnregistre[];
+  redites?: Redite[];
+  gacha?: Tirage[];
+};
 
 export function fusionner(
   local: Partage,
   distant:
-    | (Omit<Partage, 'riho' | 'saga'> & { riho?: SuiviArticle[]; saga?: EpisodeSaga[]; kumite?: RoundKumite[]; cours?: CoursEnregistre[]; redites?: Redite[]; gacha?: Tirage[] })
+    | (Omit<Partage, 'riho' | 'saga'> & {
+        riho?: SuiviArticle[];
+        saga?: EpisodeSaga[];
+        kumite?: RoundKumite[];
+        cours?: CoursEnregistre[];
+        redites?: Redite[];
+        gacha?: Tirage[];
+      })
     | null,
 ): Partage {
   if (!distant) return local;

@@ -72,7 +72,13 @@ function fondDe(soir: boolean): HTMLCanvasElement {
   }
   // Le grand torii.
   const [ro, rf, rc] = soir ? ['#c43a24', '#7f1f1c', '#e8603c'] : ['#e04a2a', '#9a2a1e', '#ff8258'];
-  for (const px of [16, 160]) peindre(x, [[px, 34, 11, SOL - 32, ro], [px, 34, 2, SOL - 32, rc], [px + 8, 34, 3, SOL - 32, rf], [px - 2, SOL - 8, 15, 9, '#1d1418']]);
+  for (const px of [16, 160])
+    peindre(x, [
+      [px, 34, 11, SOL - 32, ro],
+      [px, 34, 2, SOL - 32, rc],
+      [px + 8, 34, 3, SOL - 32, rf],
+      [px - 2, SOL - 8, 15, 9, '#1d1418'],
+    ]);
   peindre(x, [
     [6, 46, SCENE_L - 12, 7, ro],
     [6, 46, SCENE_L - 12, 1, rc],
@@ -86,9 +92,15 @@ function fondDe(soir: boolean): HTMLCanvasElement {
   ]);
   // Le sol : dalles, herbe au pied des arbres.
   peindre(x, [[0, SOL - 6, SCENE_L, 6, soir ? '#1a2434' : '#5a5270']]);
-  for (let y = SOL; y < SCENE_H; y++) peindre(x, [[0, y, SCENE_L, 1, soir ? melange('#4a4258', '#2c2538', (y - SOL) / 22) : melange('#a8889a', '#7a5f7c', (y - SOL) / 22)]]);
+  for (let y = SOL; y < SCENE_H; y++)
+    peindre(x, [[0, y, SCENE_L, 1, soir ? melange('#4a4258', '#2c2538', (y - SOL) / 22) : melange('#a8889a', '#7a5f7c', (y - SOL) / 22)]]);
   peindre(x, [[0, SOL, SCENE_L, 1, soir ? '#6e6480' : '#d8b4b8']]);
-  for (let r = 0; r < 3; r++) for (let i = -1; i < 9; i++) peindre(x, [[i * 26 + (r % 2) * 13, SOL + 2 + r * 7, 1, 6, soir ? '#241d30' : '#6a5068'], [0, SOL + 8 + r * 7, SCENE_L, 1, soir ? '#241d30' : '#6a5068', 0.7]]);
+  for (let r = 0; r < 3; r++)
+    for (let i = -1; i < 9; i++)
+      peindre(x, [
+        [i * 26 + (r % 2) * 13, SOL + 2 + r * 7, 1, 6, soir ? '#241d30' : '#6a5068'],
+        [0, SOL + 8 + r * 7, SCENE_L, 1, soir ? '#241d30' : '#6a5068', 0.7],
+      ]);
   return e;
 }
 
@@ -104,7 +116,12 @@ function machineDe(): [HTMLCanvasElement, HTMLCanvasElement] {
   const [a, v] = [arriere.getContext('2d')!, avant.getContext('2d')!];
   const { x0, x1, y0, y1 } = BULLE;
   // Le fond de la bulle.
-  peindre(a, [[x0 - 2, y0 - 1, x1 - x0 + 4, y1 - y0 + 2, '#1c1230'], [x0, y0, x1 - x0, y1 - y0, '#4a4478'], [x0, y0, x1 - x0, 14, '#5f5a92'], [x0, y1 - 10, x1 - x0, 10, '#38325e']]);
+  peindre(a, [
+    [x0 - 2, y0 - 1, x1 - x0 + 4, y1 - y0 + 2, '#1c1230'],
+    [x0, y0, x1 - x0, y1 - y0, '#4a4478'],
+    [x0, y0, x1 - x0, 14, '#5f5a92'],
+    [x0, y1 - 10, x1 - x0, 10, '#38325e'],
+  ]);
   // La vitre : un voile, deux reflets, les montants.
   peindre(v, [
     [x0 + 4, y0 + 3, 3, 34, '#ffffff', 0.34],
@@ -125,7 +142,10 @@ function machineDe(): [HTMLCanvasElement, HTMLCanvasElement] {
   for (const s of [-1, 1])
     for (let j = 0; j < 9; j++) {
       const c = 128 + s * 20;
-      peindre(v, [[c - (j * 0.62 + 1), 5 + j, j * 1.24 + 2, 1, '#7a1420'], [c - j * 0.5, 6 + j, max(1, j), 1, j > 3 ? '#fff4dc' : '#e8742e']]);
+      peindre(v, [
+        [c - (j * 0.62 + 1), 5 + j, j * 1.24 + 2, 1, '#7a1420'],
+        [c - j * 0.5, 6 + j, max(1, j), 1, j > 3 ? '#fff4dc' : '#e8742e'],
+      ]);
       if (j > 4) peindre(v, [[c - (j - 4) * 0.4, 6 + j, (j - 4) * 0.8, 1, '#f0a48a']]);
     }
   ecrire(v, 'ガチャ', 103, 16, 15, '#c4281f', 17);
@@ -292,7 +312,16 @@ export function Machine({ c, etape, soir, pilote }: { c: Choix; etape: number; s
       sonGacha('cran');
     };
     const tomber = (r: Rarete, k: number) => {
-      s.tombees.push({ x: 128 + (random() - 0.5) * 6, y: 140, vx: (k % 2 ? 1 : -1) * (0.3 + random() * 0.9) + 0.1, vy: 0.4, a: random() * 6, r, repos: false, ne: s.t });
+      s.tombees.push({
+        x: 128 + (random() - 0.5) * 6,
+        y: 140,
+        vx: (k % 2 ? 1 : -1) * (0.3 + random() * 0.9) + 0.1,
+        vy: 0.4,
+        a: random() * 6,
+        r,
+        repos: false,
+        ne: s.t,
+      });
       sonGacha('tombe');
     };
 
@@ -310,7 +339,9 @@ export function Machine({ c, etape, soir, pilote }: { c: Choix; etape: number; s
             const a = (i / 13) * PI * 2 + (i > 12 ? 0.24 : 0);
             const v = (u - 0.2) / 0.8;
             const q = Math.sqrt(v) * (i > 12 ? 13 : 24);
-            peindre(ctx, [[f.x + cos(a) * q, f.y + sin(a) * q + v * v * 9, v < 0.5 ? 2 : 1, v < 0.5 ? 2 : 1, i > 12 ? '#fff6d8' : f.c, max(0, 1 - v * v)]]);
+            peindre(ctx, [
+              [f.x + cos(a) * q, f.y + sin(a) * q + v * v * 9, v < 0.5 ? 2 : 1, v < 0.5 ? 2 : 1, i > 12 ? '#fff6d8' : f.c, max(0, 1 - v * v)],
+            ]);
           }
       }
       // Les lanternes, sur leur fil ; elles s'affolent quand une belle capsule arrive.
@@ -321,11 +352,25 @@ export function Machine({ c, etape, soir, pilote }: { c: Choix; etape: number; s
         const l = vif ? 0.5 : 0.16 + 0.05 * sin(t / 420 + i * 2);
         const [c1, c2] = vif ? ['#ffd23e', '#fff8d0'] : i % 2 ? ['#e8452c', '#ffb45a'] : ['#fff0d0', '#ffd488'];
         if (x > 86 && x < 170) continue;
-        peindre(ctx, [[x - 5, y - 4, 17, 19, '#ffb45a', l], [x - 3, y - 2, 13, 15, '#ffb45a', l], [x + 3, 53, 1, y - 53, '#1d1418'], [x, y, 7, 10, c1], [x + 1, y + 2, 5, 6, c2], [x + 1, y - 1, 5, 1, '#1d1418'], [x + 1, y + 10, 5, 1, '#1d1418'], [x, y + 3, 7, 1, '#00000022'], [x, y + 6, 7, 1, '#00000022']]);
+        peindre(ctx, [
+          [x - 5, y - 4, 17, 19, '#ffb45a', l],
+          [x - 3, y - 2, 13, 15, '#ffb45a', l],
+          [x + 3, 53, 1, y - 53, '#1d1418'],
+          [x, y, 7, 10, c1],
+          [x + 1, y + 2, 5, 6, c2],
+          [x + 1, y - 1, 5, 1, '#1d1418'],
+          [x + 1, y + 10, 5, 1, '#1d1418'],
+          [x, y + 3, 7, 1, '#00000022'],
+          [x, y + 6, 7, 1, '#00000022'],
+        ]);
       }
       // La lumière de la machine au sol.
-      peindre(ctx, [[82, SOL + 1, 92, 6, '#ffd9a0', 0.16], [90, SOL + 7, 76, 5, '#ffd9a0', 0.1]]);
-      if (s.signe > 0) for (let i = 0; i < 4; i++) peindre(ctx, [[84 - i * 5, 4 - i * 4, 88 + i * 10, SOL + i * 4, '#ffd24a', 0.07 * (0.6 + 0.4 * sin(t / 70))]]);
+      peindre(ctx, [
+        [82, SOL + 1, 92, 6, '#ffd9a0', 0.16],
+        [90, SOL + 7, 76, 5, '#ffd9a0', 0.1],
+      ]);
+      if (s.signe > 0)
+        for (let i = 0; i < 4; i++) peindre(ctx, [[84 - i * 5, 4 - i * 4, 88 + i * 10, SOL + i * 4, '#ffd24a', 0.07 * (0.6 + 0.4 * sin(t / 70))]]);
       const tremble = s.agite > 0.4 ? round(sin(t / 22) * 1.1) : 0;
       ctx.save();
       ctx.translate(tremble, 0);
@@ -346,7 +391,11 @@ export function Machine({ c, etape, soir, pilote }: { c: Choix; etape: number; s
       for (const b of s.tombees) {
         const { couleur, clair } = RARETES[b.r];
         dessinerOmbre(ctx, b.x, max(b.y + 7, SOL + 6), 0, soir, 0.32);
-        if (b.r >= 3) peindre(ctx, [[b.x - 11, b.y - 11, 22, 22, clair, 0.12 + 0.1 * sin(t / 120)], [b.x - 9, b.y - 9, 18, 18, clair, 0.16]]);
+        if (b.r >= 3)
+          peindre(ctx, [
+            [b.x - 11, b.y - 11, 22, 22, clair, 0.12 + 0.1 * sin(t / 120)],
+            [b.x - 9, b.y - 9, 18, 18, clair, 0.16],
+          ]);
         ctx.drawImage(capsule(8, b.a, couleur, clair), round(b.x - 9), round(b.y - 9));
       }
       // Lui.
@@ -354,19 +403,32 @@ export function Machine({ c, etape, soir, pilote }: { c: Choix; etape: number; s
       dessinerOmbre(ctx, s.x, SOL + 9, saut, soir);
       const b = dessinerRenard(ctx, corps, s.x, SOL + 9 - saut, { pelage: pelageDe(c.pelage), tenue: tenueDe(c), soir });
       for (const q of s.grains) dessinerGrain(ctx, q);
-      if (s.emote && t < s.emote.fin) dessinerEmote(ctx, b.tete.x + 6, max(12, b.tete.y - 26), s.emote.e, t, soir, t - s.emote.debut, s.emote.fin - t);
+      if (s.emote && t < s.emote.fin)
+        dessinerEmote(ctx, b.tete.x + 6, max(12, b.tete.y - 26), s.emote.e, t, soir, t - s.emote.debut, s.emote.fin - t);
     };
     const manivelle = () => {
       const { x, y } = MANIVELLE;
       for (let j = -11; j <= 11; j++) {
         const l = floor(Math.sqrt(max(0, 121 - j * j)));
-        peindre(ctx, [[x - l, y + j, l * 2 + 1, 1, '#7a6a62'], [x - l + 1, y + j, max(1, l * 2 - 1), 1, j < -4 ? '#fbf6ee' : j > 5 ? '#b4a498' : '#dcd0c4']]);
+        peindre(ctx, [
+          [x - l, y + j, l * 2 + 1, 1, '#7a6a62'],
+          [x - l + 1, y + j, max(1, l * 2 - 1), 1, j < -4 ? '#fbf6ee' : j > 5 ? '#b4a498' : '#dcd0c4'],
+        ]);
       }
       // La poignée : une barre qui tourne, avec ses deux bouts ronds.
       const [ux, uy] = [cos(s.angle), sin(s.angle)];
-      for (let k = -9; k <= 9; k += 0.5) for (let w = -2; w <= 2; w += 0.5) peindre(ctx, [[x + ux * k - uy * w, y + uy * k + ux * w, 1, 1, w < -1 ? '#ff9a7a' : w > 1.4 ? '#8a1822' : '#d8322e']]);
-      for (const k of [-1, 1]) peindre(ctx, [[x + ux * 9 * k - 2, y + uy * 9 * k - 2, 5, 5, '#8a1822'], [x + ux * 9 * k - 1, y + uy * 9 * k - 2, 3, 3, '#ff7a5c']]);
-      peindre(ctx, [[x - 1, y - 1, 3, 3, '#ffd23e'], [x - 1, y - 1, 1, 1, '#ffffff']]);
+      for (let k = -9; k <= 9; k += 0.5)
+        for (let w = -2; w <= 2; w += 0.5)
+          peindre(ctx, [[x + ux * k - uy * w, y + uy * k + ux * w, 1, 1, w < -1 ? '#ff9a7a' : w > 1.4 ? '#8a1822' : '#d8322e']]);
+      for (const k of [-1, 1])
+        peindre(ctx, [
+          [x + ux * 9 * k - 2, y + uy * 9 * k - 2, 5, 5, '#8a1822'],
+          [x + ux * 9 * k - 1, y + uy * 9 * k - 2, 3, 3, '#ff7a5c'],
+        ]);
+      peindre(ctx, [
+        [x - 1, y - 1, 3, 3, '#ffd23e'],
+        [x - 1, y - 1, 1, 1, '#ffffff'],
+      ]);
     };
 
     let prochaine = 2600;
@@ -408,7 +470,8 @@ export function Machine({ c, etape, soir, pilote }: { c: Choix; etape: number; s
         b.x = max(92, min(182, b.x));
       }
       s.feux = s.feux.filter((f) => s.t - f.ne < 1500);
-      if (s.signe > 0 && random() < dt / 260) s.feux.push({ x: 24 + random() * 140, y: 26 + random() * 26, ne: s.t, c: ['#ffd23e', '#ff7a9a', '#8fe0ff', '#c88aff'][floor(random() * 4)] });
+      if (s.signe > 0 && random() < dt / 260)
+        s.feux.push({ x: 24 + random() * 140, y: 26 + random() * 26, ne: s.t, c: ['#ffd23e', '#ff7a9a', '#8fe0ff', '#c88aff'][floor(random() * 4)] });
 
       // Il marche jusqu'où il doit être, puis fait ce qu'il a à faire.
       const dx = s.cible - s.x;

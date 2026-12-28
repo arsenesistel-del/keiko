@@ -58,7 +58,17 @@ function Capsule({ t, onOuverte }: { t: Tirage; onOuverte: () => void }) {
       for (let i = 0; i < n; i++) {
         const a = Math.random() * Math.PI * 2;
         const v = (0.3 + Math.random()) * f;
-        eclats.push({ x: C / 2, y: C / 2, vx: Math.cos(a) * v, vy: Math.sin(a) * v - f * 0.25, c: cs[i % cs.length], vie: 0, max: 420 + Math.random() * 700, g: 0.0011, t: Math.random() < 0.3 ? 3 : 2 });
+        eclats.push({
+          x: C / 2,
+          y: C / 2,
+          vx: Math.cos(a) * v,
+          vy: Math.sin(a) * v - f * 0.25,
+          c: cs[i % cs.length],
+          vie: 0,
+          max: 420 + Math.random() * 700,
+          g: 0.0011,
+          t: Math.random() < 0.3 ? 3 : 2,
+        });
       }
     };
     geste.current = () => {
@@ -227,7 +237,11 @@ export function Ouverture({
           {meilleurs.map((x, k) => {
             const o = lotDe(x.t.lot)!;
             return (
-              <li key={x.t.id} style={{ '--rar': RARETES[x.t.r].couleur, '--rar-c': RARETES[x.t.r].clair, animationDelay: `${k * 45}ms` }} data-r={x.t.r}>
+              <li
+                key={x.t.id}
+                style={{ '--rar': RARETES[x.t.r].couleur, '--rar-c': RARETES[x.t.r].clair, animationDelay: `${k * 45}ms` }}
+                data-r={x.t.r}
+              >
                 <button onClick={() => mettreLe(x)} aria-label={`Porter ${o.nom}`}>
                   <Vignette genre={o.genre} id={o.id} c={c} etape={etape} soir />
                   <b lang="ja">{RARETES[x.t.r].ja}</b>
@@ -292,7 +306,17 @@ export function Ouverture({
           </p>
           <div class="gacha-portrait">
             {(l.genre === 'd' || l.genre === 't') && <Decor id={vu.decor} echelle={6} class="gacha-decor" />}
-            <Vitrine pelage={vu.pelage} tenue={tenueDe(vu)} particule={particuleDe(vu)} etape={Math.max(1, etape)} echelle={6} largeur={60} hauteur={42} soir essai={1} />
+            <Vitrine
+              pelage={vu.pelage}
+              tenue={tenueDe(vu)}
+              particule={particuleDe(vu)}
+              etape={Math.max(1, etape)}
+              echelle={6}
+              largeur={60}
+              hauteur={42}
+              soir
+              essai={1}
+            />
           </div>
           <button class="gacha-nom" onClick={() => void dire(l.lu, 0.85)} aria-label={`Écouter ${l.nom}`}>
             {l.lu !== l.ja && <small lang="ja">{l.lu}</small>}
