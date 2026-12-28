@@ -13,6 +13,7 @@ import { pelageDe, PELAGES, type Particule } from './garde-robe';
 import { dessinerEntree, DUREE_ENTREE, extraire, poseEntree, type Entree } from './entrees';
 import { jouerTechnique, secousse } from './jouer-technique';
 import { DUREES, FOULEE, type Mouvement } from './squelette';
+import { fondreBords } from './pinceaux';
 import { TECHNIQUES } from './techniques';
 
 /** Les couleurs du renard suivent l'ambiance de l'appli, même sur les pages sombres. */
@@ -368,6 +369,7 @@ export function Vitrine({
           { pelage: p, tenue, soir: !!soir, fin: true },
         );
         ctx.restore();
+        if (b) fondreBords(ctx, L, H, SOL);
         sonner(tech, t - dt, t);
         if (b) {
           s.tete = b.tete;

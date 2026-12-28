@@ -37,6 +37,15 @@ export const PLANCHES = {
   /** L'anneau de feu, en boucle. */
   karin: { l: 200, h: 200, cols: 4, n: 16, ox: 100, oy: 100 },
   colonne: { l: 150, h: 250, cols: 8, n: 16, ox: 75, oy: 246 },
+  /** L'air et le feu, calculés : une bouffée, une explosion, une tornade (12 derrière, 12 devant), un souffle, une comète. */
+  fumee: { l: 130, h: 130, cols: 6, n: 12, ox: 65, oy: 74 },
+  explo: { l: 130, h: 130, cols: 6, n: 12, ox: 65, oy: 112 },
+  tornade: { l: 180, h: 210, cols: 8, n: 24, ox: 90, oy: 204 },
+  jet: { l: 170, h: 120, cols: 4, n: 12, ox: 2, oy: 70 },
+  comete: { l: 130, h: 52, cols: 3, n: 6, ox: 20, oy: 26 },
+  /** L'horloge gravée, et ses deux rouages. */
+  cadran: { l: 200, h: 200, cols: 1, n: 1, ox: 100, oy: 100 },
+  rouage: { l: 110, h: 110, cols: 2, n: 2, ox: 55, oy: 55 },
 } satisfies Record<string, Planche>;
 export type NomPlanche = keyof typeof PLANCHES;
 export const adressePlanche = (n: NomPlanche) => `${import.meta.env.BASE_URL}planches/${n}.webp`;
@@ -50,7 +59,16 @@ export const PLANCHES_DE: Record<string, NomPlanche[]> = {
   'w:getsuei': ['tsuki', 'kumo'],
   'w:mankai': ['mankai', 'tsuki'],
   'w:oonami': ['oonami', 'fuji'],
-  'w:katon': ['colonne'],
+  'w:katon': ['jet'],
+  'w:kemuri': ['fumee'],
+  'w:bunshin': ['fumee'],
+  'w:kyodaika': ['fumee', 'explo'],
+  'w:naminori': ['oonami'],
+  'w:rakurai': ['kumo', 'explo'],
+  'w:iai': ['tsuki'],
+  'w:tatsumaki': ['tornade', 'fumee'],
+  'w:ryuusei': ['comete', 'explo'],
+  'w:jikan': ['cadran', 'rouage'],
   'o:ryuujin': ['ryuujin'],
   'o:karin': ['karin'],
 };

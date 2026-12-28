@@ -239,7 +239,7 @@ export const AURAS_DESSINS: Record<string, Dessin> = {
   ryuujin(p, devant) {
     // Le dragon d'or, qui tourne autour de lui sans jamais le quitter : la moitié du fond, puis celle de devant.
     if (!devant) lueur(p.ctx, p.x, p.y, 58 * p.k, '#ffb03a', 0.42 + 0.06 * sin(p.t / 400));
-    poser(p.ctx, 'ryuujin', (floor(p.t / 100) % 24) + (devant ? 24 : 0), p.x, p.y - 2 * p.k + sin(p.t / 700) * 1.2, { gros: p.k * 0.94 });
+    poser(p.ctx, 'ryuujin', (floor(p.t / 100) % 24) + (devant ? 24 : 0), p.x, p.y - 6 * p.k + sin(p.t / 700) * 1.2, { gros: p.k * 0.94 });
     for (let i = 0; i < 14; i++) {
       const v = (p.t / 2600 + i * 0.618) % 1;
       if ((i % 2 === 0) === devant) continue;

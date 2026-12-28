@@ -290,34 +290,26 @@ export const KIWAMI: Record<string, Technique> = {
         voile(l, max(cloche(t, 100, 800, 4600, 5200) * 0.7, k * 1.5), '#120c30');
         const [cx, cy] = [x, y - 38];
         const c = k * 0.95;
-        // L'horloge immense : le cadran aux douze signes, deux couronnes dentées, les aiguilles.
-        anneau(ctx, cx, cy, 46, 3, '#b49af0', c);
-        anneau(ctx, cx, cy, 41.5, 1, '#efe6ff', c);
-        lueur(ctx, cx, cy, 62, '#5a3ae0', c * 0.8);
-        for (let i = 0; i < 60; i++) {
-          const b = (i / 60) * TOUR;
-          px(ctx, cx + cos(b) * 38 - 0.5, cy + sin(b) * 38 - 0.5, i % 5 ? 0.5 : 1.5, i % 5 ? 0.5 : 1.5, '#efe6ff', c);
-        }
+        // L'horloge immense, gravée dans l'or : le cadran aux douze signes, ses rouages, ses aiguilles.
+        lueur(ctx, cx, cy, 84, '#6a4af0', c * (0.65 + 0.06 * sin(t / 240)));
+        const e = 0.6 + 0.4 * monte(t, 860, 1150);
+        poser(ctx, 'rouage', 0, cx - 44, cy + 27, { a: c, gros: 0.8 * e, tourne: T / 520 });
+        poser(ctx, 'rouage', 1, cx + 49, cy - 20, { a: c, gros: 0.95 * e, tourne: -T / 380 });
+        poser(ctx, 'cadran', 0, cx, cy, { a: c, gros: e });
+        poser(ctx, 'rouage', 1, cx, cy, { a: c * 0.9, gros: 0.62 * e, tourne: T / 300 });
         [...'子丑寅卯辰巳午未申酉戌亥'].forEach((ch, i) => {
           const b = (i / 12) * TOUR - PI / 2;
-          caractere(ctx, ch, 12, cx + cos(b) * 31, cy + sin(b) * 31, 0.62, i % 3 ? '#cdb8ff' : '#ffe08a', c);
+          caractere(ctx, ch, 12, cx + cos(b) * 32.5 * e, cy + sin(b) * 32.5 * e, 0.62, i % 3 ? '#ffe9b0' : '#ffffff', c);
         });
-        for (const [R, n, v] of [
-          [17, 16, 1],
-          [9, 9, -1.8],
-        ]) {
-          anneau(ctx, cx, cy, R, 1.5, '#8a6ae0', c * 0.8);
-          for (let i = 0; i < n; i++) {
-            const b = (i / n) * TOUR + (v * T) / 260;
-            px(ctx, cx + cos(b) * (R + 1) - 1, cy + sin(b) * (R + 1) - 1, 2, 2, '#8a6ae0', c * 0.8);
-          }
-        }
         const A = T / 90 + (fige ? sin(t / 55) * 0.02 : 0);
         for (const [L, e, b, col] of [
           [20, 3, A / 12 - 0.9, '#ffe08a'],
           [33, 2, A - PI / 2, '#ffffff'],
-        ] as const)
+        ] as const) {
+          lueur(ctx, cx + cos(b) * L * 0.6, cy + sin(b) * L * 0.6, 14, col, c * 0.5);
+          trait(ctx, cx - cos(b) * 5, cy - sin(b) * 5 + 1.5, cx + cos(b) * L, cy + sin(b) * L + 1.5, e, 0.8, '#1a0e30', c * 0.7);
           trait(ctx, cx - cos(b) * 5, cy - sin(b) * 5, cx + cos(b) * L, cy + sin(b) * L, e, 0.8, col, c);
+        }
         disque(ctx, cx, cy, 2.4, '#ffe08a', c);
       }
       // L'onde qui fige le monde, puis celle qui le rend.

@@ -170,23 +170,21 @@ const karakuri: Dessin = (g, c, os) => {
   g.boule(vers(os.tete, 6.6, 6, 0), 1.7 * k, braise);
   g.boule(vers(os.tete, 7.4, 6.4, 0), 0.8 * k, coeur);
 
-  // Au bout de chaque queue, un éventail de lames de laiton.
+  // Au bout de chaque queue, un rouage qui tourne.
   c.queues.forEach((_, q) => {
     const { b, ux, uy } = boutDe(c, q);
-    const ouvre = 0.3 + 0.07 * sin(c.s / 420 + q);
-    for (let i = -2; i <= 2; i++) {
-      const w = i * ouvre;
-      const L = (13 - abs(i) * 2) * k;
-      const [vx, vy] = [ux * cos(w) - uy * sin(w), ux * sin(w) + uy * cos(w)];
-      g.p = 20 + (q % 4) * 2 + (i % 2 ? 1 : 0);
-      g.tube(
-        [b, [b[0] + vx * L, b[1] + vy * L, b[2] + 1]],
-        (u) => (0.4 + sin(min(1, u * 1.1) * PI * 0.86) * 0.95) * k,
-        (u) => (u > 0.8 ? clair : u < 0.2 ? ombre : or),
-        0.6,
-      );
-    }
-    g.boule([b[0], b[1], b[2] + 2], 1.8 * k, fer);
+    g.p = 20 + (q % 4) * 2;
+    rouage(
+      g,
+      [b[0] + ux * 3.4 * k, b[1] + uy * 3.4 * k, b[2] + 1],
+      5.4 * k,
+      8,
+      (q % 2 ? -1 : 1) * c.s * 0.0016 + q,
+      1.15 * k,
+      q % 2 ? fer : or,
+      q % 2 ? cuir : ombre,
+      clair,
+    );
   });
 };
 

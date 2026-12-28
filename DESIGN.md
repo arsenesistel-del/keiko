@@ -510,3 +510,15 @@ Arsène trouvait l'interface bien, mais faite « de gros blocs posés ». De tro
 - **Fluidité**, processeur bridé quatre fois : accueil 47 images par seconde contre 34 avant, leçon 60 contre 45. Pas mesuré sur son téléphone.
 - **Ajouter un objet** : une fonction dans `scripts/objets.mjs`, la variable jour et soir en tête de `village.css`, puis `border-image` si sa taille varie. **Ajouter une carte** : sa classe dans la liste « Un papier suspendu ».
 - Les pages de nuit (rang, 狐の間, gacha, 組手) gardent leur fond à elles.
+
+## 37. Le gacha en volumes (28/12, nuit)
+
+Avis d'Arsène, une fois tous ses tirages finis : la voix est « franchement très stylée », les pelages, les accessoires et tout ce qui est un peu 3D sont « exceptionnels ». Mais les décors 2D sont « à chier, même les ultimes », plusieurs techniques, auras et formes font « trop vectoriel », et les bruitages sont vite limités. Style laissé au choix de Claude : **des volumes éclairés, ramenés aux pixels fins du renard**. Rien n'est plus dessiné à plat.
+
+- **Décors 景 (23)** : scènes modelées et éclairées dans Blender, rendues en trois plans (`public/decors`, `src/familier/decor.tsx`) qui glissent l'un sur l'autre au doigt et à l'inclinaison du téléphone, avec une couche vivante par-dessus (`decor-vie.ts` : pluie, pétales, bulles, feux d'artifice, lumières). Son ombre se pose au sol.
+- **Planches** (`public/planches`, `planches.ts`) : tout ce qui a un corps est sculpté puis rendu image par image (dragon, phénix, dieu du tonnerre, cent démons, cerisier, lune) ; la grande vague, le Fuji, la fumée, la tornade, le feu et l'horloge sont calculés. Le code ne garde que la mise en scène, la lumière (`lueur`, `eclat`, `voile`, sans bord) et l'air.
+- **Auras** : 龍神 ne tourne plus devant son visage, il veille au-dessus de lui ; 火輪 est un anneau d'or en feu.
+- **Silhouettes 極** (`silhouettes-kiwami.ts`) : からくり, 麒麟 et 龍の子 refaits ; 鬼, 海龍 et 氷狼 poussés. Ailes d'ange plume par plume, nuage 筋斗雲 en bouillons.
+- **Bruitages 音** (`public/bruits`, `bruits.ts`) : quarante sons enregistrés une fois (ElevenLabs), une **partition** par technique (instant, son, force, hauteur). Aucun crédit pendant le jeu ; hors ligne ou avant chargement, les anciens sons calculés prennent la place.
+- **Gardés tels quels** : pelages, voix, accessoires de haut niveau, leçons.
+- **Refaire ou ajouter** : l'atelier est dans `scripts/decors` (voir son LISEZMOI). Un décor : sa scène, son rendu, `webp.py`, sa vie. Une planche : sa taille dans `PLANCHES`, son usage dans `PLANCHES_DE`.

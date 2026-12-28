@@ -1,12 +1,13 @@
 // Ce qui sert à peindre les techniques (techniques.ts, techniques-kiwami.ts) : la pose et le lieu, le
 // temps, et des formes au demi-pixel (disque, anneau, trait, éclair, flamme, pétale, fumée).
 
+import { poser } from './planches';
 import type { Yeux } from './corps';
 import { glyphe } from './effets';
 import type { Mouvement } from './squelette';
 
 export type Ctx = CanvasRenderingContext2D;
-const { sin, cos, PI, abs, floor, max, min, hypot, sqrt, pow } = Math;
+const { sin, PI, abs, floor, max, min, hypot, sqrt } = Math;
 export const TOUR = PI * 2;
 
 export interface Pose {
@@ -205,22 +206,37 @@ export const caractere = (
   });
   c.globalAlpha = 1;
 };
-/** Une bouffée de fumée, en boules qui gonflent et s'effacent. */
-export const bouffee = (c: Ctx, x: number, y: number, u: number, R: number, soir: boolean, g = 0) => {
+/** Une bouffée de fumée, qui gonfle, roule et se troue (planche). */
+export const bouffee = (c: Ctx, x: number, y: number, u: number, R: number, _soir: boolean, g = 0) => {
   if (u <= 0 || u >= 1) return;
-  const cs = soir ? ['#5a5270', '#8d84a8', '#c8c0dc'] : ['#b8b0c4', '#dcd6e4', '#ffffff'];
-  for (let k = 0; k < 3; k++)
-    for (let i = 0; i < 9; i++) {
-      const a = h(i, g) * TOUR;
-      const q = R * pow(u, 0.5) * (0.35 + h(i, g + 1) * 0.65);
-      const r = R * 0.42 * (0.6 + h(i, g + 2) * 0.6) * (1 - u * u) - k * 1.6;
-      disque(c, x + cos(a) * q - k * 0.7, y + sin(a) * q * 0.8 - u * 8 - k * 1.1, r, cs[k], 1 - u * u * 0.6);
-    }
+  poser(c, 'fumee', u * 12, x, y, { gros: R / 26, miroir: g % 2 > 0, a: 1 - max(0, u - 0.7) * 2 });
 };
-
 export const heureux = (m: Mouvement): Pose => ({ m, yeux: 'heureux' });
 /** Un saut entre a et b, de hauteur H. */
 export const saut = (t: number, a: number, b: number, H: number) => {
   const k = borne((t - a) / (b - a));
   return { alt: 4 * k * (1 - k) * H, elan: 1 - 2 * k };
 };
+
+/** L'image se fond dans le décor : sans cela, le noir et les lueurs d'une technique dessineraient un rectangle. */
+export function fondreBords(c: Ctx, L: number, H: number, sol: number) {
+  c.save();
+  c.globalCompositeOperation = 'destination-out';
+  const bande = (x0: number, y0: number, x1: number, y1: number) => {
+    const g = c.createLinearGradient(x0, y0, x1, y1);
+    for (const [u, a] of [
+      [0, 1],
+      [0.35, 0.65],
+      [0.7, 0.18],
+      [1, 0],
+    ])
+      g.addColorStop(u, `rgba(0,0,0,${a})`);
+    c.fillStyle = g;
+    c.fillRect(min(x0, x1), min(y0, y1), abs(x1 - x0) || L, abs(y1 - y0) || H);
+  };
+  bande(0, 0, L * 0.13, 0);
+  bande(L, 0, L * 0.87, 0);
+  bande(0, 0, 0, H * 0.16);
+  bande(0, H, 0, min(H - 1, sol + 2));
+  c.restore();
+}

@@ -201,14 +201,29 @@ export const TECHNIQUES: Record<string, Technique> = {
         const v = (t - t0 - 520) / 1250;
         if (v <= 0 || v >= 1) return;
         const R = (n === 3 ? 46 : 32) * (1 - (1 - v) ** 3);
-        if (v < 0.1) disque(ctx, x + dx, y + dy, 16 * (1 - v * 6), '#ffffff', 0.8);
-        for (let i = 0; i < 54; i++) {
-          const a = (i / 18) * TOUR + floor(i / 18) * 0.17;
-          const r = R * (1 - floor(i / 18) * 0.3);
-          const X = x + dx + cos(a) * r;
-          const Y = y + dy + sin(a) * r + v * v * 20;
-          const s = v > 0.55 ? (h(i, floor(t / 60)) > 0.4 ? 1 : 0.2) : 1;
-          trait(ctx, X - cos(a) * 5 * (1 - v), Y - sin(a) * 5 * (1 - v), X, Y, 0.5, v < 0.5 ? 2 : 1, i % 3 ? c1 : c2, (1 - v * v) * s);
+        lueur(ctx, x + dx, y + dy + v * 8, R * 2.1, c1, (1 - v) ** 1.4 * 0.8);
+        if (v < 0.25) lueur(ctx, x + dx, y + dy, 40, '#ffffff', 1 - v * 4);
+        lueur(ctx, x + dx * 0.6, y + 2, 70, c1, (1 - v) ** 2 * 0.45, 9);
+        // Une boule d'étoiles, pas un cercle : chacune part dans l'espace, traîne sa braise, retombe et crépite.
+        for (let i = 0; i < 96; i++) {
+          const z = 1 - (2 * (i + 0.5)) / 96;
+          const a = i * 2.39996;
+          const e = sqrt(1 - z * z);
+          const [vx, vy] = [cos(a) * e, sin(a) * e];
+          const s = v > 0.5 ? (h(i, floor(t / 55)) > 0.45 ? 1 : 0.15) : 1;
+          for (let j = 0; j < 5; j++) {
+            const w = max(0, v - j * 0.035);
+            const r = (n === 3 ? 50 : 36) * (1 - (1 - w) ** 3);
+            px(
+              ctx,
+              x + dx + vx * r,
+              y + dy + vy * r + w * w * 26,
+              j ? 0.5 : 1 + (z > 0.3 ? 0.5 : 0),
+              j ? 0.5 : 1 + (z > 0.3 ? 0.5 : 0),
+              j === 0 ? (v < 0.35 || i % 4 === 0 ? c2 : c1) : c1,
+              (1 - v * v) * s * (1 - j * 0.18) * (0.55 + 0.45 * (z > -0.2 ? 1 : 0)),
+            );
+          }
         }
       });
     },
@@ -230,25 +245,23 @@ export const TECHNIQUES: Record<string, Technique> = {
         }
         return;
       }
-      const f = cloche(t, 740, 900, 1800, 2100);
-      for (let i = 0; i < 64; i++) {
-        const u = mod(t / 560 + i / 64, 1);
-        const vivant = t - u * 560 > 740 && t - u * 560 < 1880;
-        if (!vivant) continue;
-        const large = 3 + u * 17;
-        const X = gx + dir * u * 62;
-        const Y = gy + (h(i, 1) - 0.5) * large * 1.7 - u * u * 13 + sin(t / 60 + i) * 1.4;
-        flammeche(
-          ctx,
-          X,
-          Y,
-          (1.8 + sin(u * PI * 0.8) * 7) * (0.6 + h(i, 6) * 0.6),
-          min(0.99, u * 0.8 + abs(h(i, 1) - 0.5) * 0.4),
-          FEU,
-          1 - max(0, u - 0.75) * 3.4,
-        );
+      // Le souffle jaillit, gronde, puis se détache et s'éteint au loin.
+      const f = cloche(t, 740, 940, 1900, 2150);
+      const part = monte(t, 1880, 2200);
+      lueur(ctx, gx + dir * 36, gy - 4, 66, '#ff7a2a', 0.85 * f, 44);
+      lueur(ctx, gx + dir * 40, y + 2, 60, '#ff6a1a', 0.6 * f, 9);
+      if (f > 0.02)
+        poser(ctx, 'jet', mod(t / 42, 12), gx + dir * part * 30, gy, {
+          gros: (0.25 + 0.75 * monte(t, 740, 980)) * (1.02 + 0.05 * sin(t / 37)),
+          miroir: dir < 0,
+          a: 1 - part,
+        });
+      for (let i = 0; i < 40; i++) {
+        const u = mod(t / 620 + h(i), 1);
+        const X = gx + dir * (10 + u * 84);
+        const Y = gy + (h(i, 1) - 0.5) * (6 + u * 46) - u * u * 20 + sin(t / 70 + i) * 1.4;
+        flammeche(ctx, X, Y, (0.7 + h(i, 6) * 1.4) * (1 - u * 0.6), u * 0.8, FEU, monte(t, 800, 1100) * (1 - monte(t, 2100, 2500)) * (1 - u * u));
       }
-      lueur(ctx, gx + dir * 30, gy - 4, 50, '#ff7a2a', 0.6 * f, 34);
       // Un petit rond de fumée, content de lui.
       const v = (t - 2050) / 700;
       if (v > 0 && v < 1) anneau(ctx, gx + dir * (4 + v * 14), gy - 6 - v * 16, 2 + v * 5, 1.6, '#c8c0dc', 1 - v);
@@ -262,41 +275,34 @@ export const TECHNIQUES: Record<string, Technique> = {
       return {
         m: k > 0.05 ? 'guette' : t < 400 ? 'joue' : 'ebroue',
         yeux: 'heureux',
-        alt: k * 27 + sin(t / 210) * 2 * k,
+        alt: k * 43 + sin(t / 210) * 2 * k,
         dx: sin((t - 300) / 520) * 10 * k,
       };
     },
     peint: ({ ctx, x, y, t, dir }, devant) => {
       const k = cloche(t, 250, 900, 2500, 3100);
       if (k <= 0) return;
-      // La vague d'Hokusai : un ventre bleu à rayures, une crête d'écume en griffes.
-      const [b, m2, c2, e] = ['#1f4a86', '#3a74b8', '#7fb0dc', '#fff8ea'];
-      for (let i = -62; i <= 62; i++) {
-        const u = i / 62;
-        const H = (28 * pow(cos(u * PI * 0.5), 0.7) + sin(i * 0.16 - t / 150) * 2.4) * k;
-        if (H < 1) continue;
-        const X = x + i * dir;
-        if (!devant) {
-          px(ctx, X, y + 4 - H - 3, 1, H + 3, m2);
-          continue;
-        }
-        const h0 = H - 5;
-        if (h0 < 1) continue;
-        px(ctx, X, y + 4 - h0, 1, h0, b);
-        for (let j = 0; j < 4; j++) {
-          const Y = h0 * (0.22 + j * 0.2) + sin(i * 0.13 - t / 170 + j) * 1.8;
-          if (Y < h0 - 1) px(ctx, X, y + 4 - Y, 1, 1.5, j % 2 ? c2 : m2);
-        }
-        px(ctx, X, y + 4 - h0, 1, 2 + (mod(i + t / 90, 7) < 3 ? 2 : 0), e);
+      // La grande vague des estampes, à sa taille à lui : elle file, il tient sur son dos.
+      const dx = sin((t - 300) / 520) * 10 * k;
+      const i = k < 0.96 ? k * 8.9 : 9 + mod(t / 110, 5);
+      const o = { gros: 0.5, miroir: dir > 0 };
+      if (!devant) lueur(ctx, x, y - 14, 70, '#4aa8ff', k * 0.35, 40);
+      if (devant) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(x - 120, y - 100, 240, 104);
+        ctx.clip();
+        poser(ctx, 'oonami', i, x + dir * (dx + 11), y + 5 + (1 - k) * 16, o);
+        ctx.restore();
       }
       if (devant) {
         for (let i = 0; i < 26; i++) {
           const u = mod(t / 700 + h(i), 1);
-          const X = x + dir * (20 + h(i, 1) * 44 - u * 10);
+          const X = x + dir * (26 + h(i, 1) * 30 - u * 14);
           px(
             ctx,
             X,
-            y - 14 * k - sin(u * PI) * (12 + h(i, 2) * 14),
+            y - 30 * k - sin(u * PI) * (12 + h(i, 2) * 14) + u * 22,
             1 + h(i, 3) * 1.5,
             1 + h(i, 3) * 1.5,
             i % 3 ? '#fff8ea' : '#9fd0f0',
@@ -351,25 +357,37 @@ export const TECHNIQUES: Record<string, Technique> = {
       const k = cloche(t, 100, 700, 2700, 3300);
       if (!devant) {
         voile(l, k * 1.2);
-        // Les nuages noirs s'amassent au-dessus.
-        for (let i = 0; i < 13; i++) {
-          const X = x + (i - 6) * 11 * (0.6 + 0.4 * k) + sin(t / 700 + i) * 2;
-          const Y = y - 84 + h(i) * 9;
-          disque(ctx, X, Y, 9 + h(i, 2) * 6, '#2a2444', k);
-          disque(ctx, X - 1, Y - 3, 7 + h(i, 2) * 4, '#4a4270', k);
-          if (t < 1100 && h(i, floor(t / 110)) > 0.86) disque(ctx, X, Y, 6, '#fff2a0', 0.7 * k);
-        }
+        // Les nuages noirs s'amassent au-dessus, éclairés de l'intérieur.
+        const g = floor(t / 110);
+        for (const [i, sens] of [
+          [0, 1],
+          [1, -1],
+        ])
+          poser(ctx, 'kumo', 0, x + sens * (12 - k * 6) + sin(t / 900 + i) * 5, y - 88 + i * 11, {
+            a: k,
+            gros: 0.62 - i * 0.14,
+            miroir: i > 0,
+            teinte: ['#1a1430', 0.5],
+          });
+        if (t < 1100 && h(g) > 0.6) lueur(ctx, x + (h(g, 1) - 0.5) * 90, y - 84, 34, '#ffe89a', 0.8 * k, 18);
+        lueur(ctx, x, y - 86, 80, '#8a7aff', k * 0.4 + max(0, 1 - abs(t - 1100) / 260), 30);
         return;
       }
-      if (t > 1030 && t < 1420) {
-        const a = 1 - (t - 1030) / 390;
-        const g = floor(t / 70);
-        eclair(ctx, x + (h(g) - 0.5) * 26, y - 84, x, y - 4, g, '#ffd23e', '#ffffff', a + 0.2);
-        eclair(ctx, x + (h(g, 4) - 0.5) * 60, y - 80, x + 4, y - 20, g + 31, '#c8a8ff', '#ffffff', a);
-        disque(ctx, x, y - 2, 34 * (1.3 - a), '#fff6b0', a * 0.6, 7);
+      if (t > 1030 && t < 1650) {
+        const a = 1 - ((t - 1030) / 620) ** 2;
+        const g = floor(t / 90);
+        // Un tronc épais (trois traits serrés), et deux branches qui cherchent le sol.
+        for (let q = 0; q < 3; q++)
+          eclair(ctx, x + (h(g) - 0.5) * 22 + (q - 1) * 3, y - 92, x, y + 1, g * 5 + q, q === 1 ? '#ffd23e' : '#c8a8ff', '#ffffff', a);
+        eclair(ctx, x - 20, y - 84, x - 34 - h(g, 4) * 14, y + 2, g + 31, '#c8a8ff', '#ffffff', a * 0.8);
+        eclair(ctx, x + 18, y - 78, x + 30 + h(g, 5) * 16, y + 3, g + 57, '#ffd23e', '#ffffff', a * 0.8);
+        lueur(ctx, x, y - 40, 44, '#ffe27a', a, 90);
+        lueur(ctx, x, y, 80, '#ffd23e', a * 0.9, 16);
+        eclat(l, (t - 1030) / 260, '#fff0b0', 0.8);
       }
       const u = (t - 1040) / 520;
       if (u > 0 && u < 1) anneau(ctx, x, y + 1, 10 + u * 62, 3 * (1 - u) + 0.5, '#fff2a0', 1 - u, 3 + u * 13);
+      if (u > 0 && u < 1) poser(ctx, 'explo', u * 12, x, y + 4, { gros: 0.62, a: 0.9 });
       // Il reste chargé : des étincelles courent sur lui.
       if (t > 1300 && t < 2700)
         for (let i = 0; i < 4; i++) {
@@ -396,8 +414,8 @@ export const TECHNIQUES: Record<string, Technique> = {
         voile(l, cloche(t, 300, 1000, 2000, 2300) * 1.1);
         // La lune, et les trois bambous qu'il va couper.
         const k = cloche(t, 300, 1000, 2000, 2400);
-        disque(ctx, x, y - 48, 22, '#f8efc8', k * 0.9);
-        disque(ctx, x + 5, y - 52, 5, '#e0d29a', k * 0.6);
+        lueur(ctx, x, y - 50, 62, '#ffe8b0', k * 0.55);
+        poser(ctx, 'tsuki', 0, x, y - 50, { a: k, gros: 0.52, teinte: ['#ffe6a0', 0.28] });
         return;
       }
       for (let i = 0; i < 3; i++) {
@@ -413,8 +431,12 @@ export const TECHNIQUES: Record<string, Technique> = {
           const Y2 = y + 2 - (haut ? biais + cos(a) * (j - biais) - coupe * 26 : j);
           if (Y2 > y + 3) continue;
           const nd = mod(j, 13) < 1;
-          px(ctx, X2 - 2, Y2, 4, 0.5, nd ? '#2f5f2a' : '#5f9a40');
-          px(ctx, X2 - 1.5, Y2, 1, 0.5, nd ? '#4f8a3a' : '#a8d47a');
+          // Rond : un bord clair, un ventre, deux ombres ; un anneau pâle au-dessus de chaque nœud.
+          const pale = mod(j, 13) >= 1 && mod(j, 13) < 1.6;
+          px(ctx, X2 - 2.5, Y2, 5, 0.5, nd ? '#1c3f22' : '#2f6a34');
+          px(ctx, X2 - 2, Y2, 3, 0.5, nd ? '#2f5f2a' : pale ? '#cfe8b0' : '#5f9a40');
+          px(ctx, X2 - 1.5, Y2, 1.5, 0.5, nd ? '#4f8a3a' : pale ? '#f4ffe0' : '#8fc45a');
+          px(ctx, X2 - 1.5, Y2, 0.5, 0.5, nd ? '#7ab05a' : '#e0f8a8');
         }
       }
       // L'éclat du sabre : un trait blanc qui traverse tout, puis rien ; et tout tombe.
@@ -449,21 +471,20 @@ export const TECHNIQUES: Record<string, Technique> = {
           ? { m: 'queue' }
           : { m: 'vertige', yeux: 'spirale' };
     },
-    peint: ({ ctx, x, y, t, soir }, devant) => {
+    peint: ({ ctx, x, y, t }, devant) => {
       const k = cloche(t, 150, 900, 2200, 3000);
       if (k <= 0) return;
-      const cs = soir ? ['#e4ecff', '#a8b8e4', '#7284bc'] : ['#ffffff', '#b8c8e8', '#8898c4'];
-      for (let i = 0; i < 26; i++) {
-        const v = i / 25;
-        const r = (5 + v * v * 30 + v * 8) * (0.4 + 0.6 * k);
-        const X = x + sin(t / 260 + v * 4) * 6 * v;
-        const Y = y + 2 - v * 84 * k;
-        for (let j = 0; j < 22; j++) {
-          const a = t / (70 + v * 60) + j * 0.12 + i * 1.9;
-          if (sin(a) > 0 !== devant) continue;
-          px(ctx, X + cos(a) * r, Y + sin(a) * r * 0.24, 2, 1, cs[(i + floor(j / 8)) % 3], k * (j / 22) * (devant ? 0.75 : 0.9));
+      if (!devant) lueur(ctx, x, y - 44, 62, '#7a94e0', k * 0.4, 66);
+      // La poussière tourne à son pied ; la colonne a un dos et une face, il vole entre les deux.
+      if (devant)
+        for (let i = 0; i < 3; i++) {
+          const u = mod(t / 760 + i / 3, 1);
+          poser(ctx, 'fumee', 2 + u * 9.9, x + sin(i * 2.4 + t / 200) * 14 * u * 2, y + 1, { gros: 0.34 + u * 0.24, a: k * 0.75, miroir: i % 2 > 0 });
         }
-      }
+      poser(ctx, 'tornade', mod(floor(t / 48), 12) + (devant ? 12 : 0), x + sin(t / 230) * 5 * k, y + 3, {
+        gros: 0.95 * (0.35 + 0.65 * k),
+        a: min(1, k * 1.6) * (devant ? 0.8 : 1),
+      });
       // Ce qu'elle emporte : des feuilles et des bouts de papier.
       ['#d86a2a', '#7fc84a', '#c8301e', '#5a9ae0', '#e8b840', '#7fc84a'].forEach((c, i) => {
         const v = mod(t / 1700 + i / 6, 1);
@@ -495,14 +516,16 @@ export const TECHNIQUES: Record<string, Technique> = {
         const Y1 = y + (derriere ? -4 : 4);
         if (u > 0 && u < 1) {
           const [X, Y] = [X1 + (1 - u) * 60, Y1 - (1 - u) * 104];
-          for (let j = 22; j >= 0; j--)
-            disque(ctx, X + j * 1.05, Y - j * 1.82, 3.8 - j * 0.15, j ? FEU[min(5, 1 + floor(j / 4.5))] : '#ffffff', 1 - j * 0.032);
-          disque(ctx, X, Y, 2.4, '#ffffff');
+          const g = derriere ? 0.72 : 1.05;
+          lueur(ctx, X + 8, Y - 14, 34 * g, '#ff8a2a', 0.75);
+          lueur(ctx, X1, Y1, 34 * u, '#ff7a2a', u * 0.6, 7 * u);
+          poser(ctx, 'comete', mod(t / 50 + i, 6), X, Y, { gros: g, tourne: -1.047 });
         }
         const v = (u - 1) * 0.9;
         if (v > 0 && v < 1) {
-          disque(ctx, X1, Y1, 13 * (1 - v), '#fff2c0', (1 - v) * 0.8, 5 * (1 - v));
-          anneau(ctx, X1, Y1, 4 + v * 20, 1.5, '#ffb03a', 1 - v, 2 + v * 5);
+          const g = derriere ? 0.5 : 0.78;
+          lueur(ctx, X1, Y1 - 6, 52 * g, '#ffa03a', (1 - v) ** 2, 40 * g);
+          poser(ctx, 'explo', v * 12, X1, Y1 + 2, { gros: g, miroir: i % 2 > 0 });
           for (let j = 0; j < 8; j++)
             px(ctx, X1 + cos(j * 0.8 + PI) * v * 20, Y1 - sin((j / 7) * PI) * sin(v * PI) * 16, 1.5, 1.5, FEU[1 + (j % 4)], 1 - v);
         }
@@ -529,6 +552,7 @@ export const TECHNIQUES: Record<string, Technique> = {
       for (const d of [1610, 2030]) {
         const u = (t - d) / 460;
         if (u < 0 || u > 1) continue;
+        if (devant) for (const s of [-1, 1]) poser(ctx, 'fumee', u * 12, x + s * (22 + u * 26), y - 1, { gros: 0.42, miroir: s > 0, a: 0.85 });
         if (!devant) anneau(ctx, x, y + 2, 18 + u * 56, 3 * (1 - u) + 0.5, soir ? '#c8b898' : '#a08a68', 1 - u, 4 + u * 11);
         else
           for (let i = 0; i < 10; i++)
