@@ -4,8 +4,7 @@ import { anneau, OBJECTIF_SEMAINE, semaine, type Journee } from '../journal';
 import { signaler } from '../familier/familier';
 import { ouvrirPenderie } from '../familier/habits';
 import { bourse, neufs } from '../gacha/tirage';
-import type { ComponentChildren } from 'preact';
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { videosSuivies } from '../video';
 import { defiDeLaSemaine, defiReleve, lundiDe } from '../bilan';
 import { composerSeance, rattraperJardin, suggestionDuJour } from '../seance';
@@ -13,7 +12,9 @@ import { avancee, compte, etapesFinies, lireSeance } from '../seance-sauvee';
 import { modePrefere } from '../mode';
 import { iaActive } from '../ia';
 import { webgl } from '../hakoniwa/webgl';
-import { aller } from '../route';
+import { aller, type Route } from '../route';
+import { sonMonde } from '../sons';
+import { direTouche, entrer, paysageVif } from '../monde/vif';
 import type { Donnees } from '../stockage';
 import { cleJour } from '../temps';
 import { Sceau } from '../ui/ornements';
@@ -325,23 +326,42 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
     ...(passageVideo ? [{ cle: 'video', ja: '動画', nom: 'Ta vidéo', mot: 'vidéo' }] : []),
   ];
   const cours = coursEnVue(donnees, maintenant);
-  // Le bouton entre deux lanternes de pierre : Anki et la Saga s'allument d'une touche.
-  const pierres = (bouton: ComponentChildren) => (
-    <div class="allee">
-      <button class={`coche pierre${a.anki ? ' faite' : ''}`} aria-pressed={a.anki} onClick={() => changerJournee((x) => ({ ...x, anki: !x.anki }))}>
-        Anki
-      </button>
-      {bouton}
-      <button class={`coche pierre${a.saga ? ' faite' : ''}`} aria-pressed={a.saga} onClick={() => changerJournee((x) => ({ ...x, saga: !x.saga }))}>
-        Saga
-      </button>
-    </div>
+  // Anki et la Saga : deux lanternes de rue dans le paysage. Une touche les allume, et le renard vient voir.
+  const boutons = { anki: useRef<HTMLButtonElement>(null), saga: useRef<HTMLButtonElement>(null) };
+  const lampion = (id: 'anki' | 'saga', nom: string) => (
+    <button
+      ref={boutons[id]}
+      class={`coche lampion${a[id] ? ' faite' : ''}`}
+      aria-pressed={a[id]}
+      onClick={(e) => {
+        // En lisant plus bas, le village est derrière la page : on n'y touche pas.
+        if (e.detail && scrollY > 160) return;
+        sonMonde(a[id] ? 'bois' : 'flamme');
+        const o = paysageVif()?.vie.m.objet(id);
+        if (o && !a[id]) direTouche({ genre: 'objet', id, X: o.X * 0.72, f: o.f + 0.06 });
+        changerJournee((x) => ({ ...x, [id]: !x[id] }));
+      }}
+    >
+      <span>{nom}</span>
+    </button>
   );
+  /** On entre dans le village, et la leçon commence. */
+  const partir = (r: Route) => void entrer(() => aller(r));
 
   return (
     <main class="page aujourdhui">
       <div class="vue" data-monde>
-        <Paysage etape={etape} maintenant={maintenant} vif fete={faite} forme={etapeForcee() ?? etapeDe(rangDe(force))} />
+        <Paysage
+          etape={etape}
+          maintenant={maintenant}
+          vif
+          fete={faite}
+          forme={etapeForcee() ?? etapeDe(rangDe(force))}
+          lampions={{ anki: a.anki, saga: a.saga }}
+          boutons={boutons}
+        />
+        {lampion('anki', 'Anki')}
+        {lampion('saga', 'Saga')}
       </div>
       {passage && <PassageVoie etape={passage} maintenant={maintenant} onFin={() => setPassage(null)} />}
       <div class="scene-accueil">
@@ -424,12 +444,12 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
                 <LigneFiches donnees={donnees} maintenant={maintenant} />
               </div>
               <div class="heros-air" />
-              {pierres(
-                <button class="lancer secondaire-lancer" onClick={() => aller({ nom: 'keiko', encore: true })}>
+              <div class="allee">
+                <button class="lancer secondaire-lancer" onClick={() => partir({ nom: 'keiko', encore: true })}>
                   <span lang="ja">ボーナス</span>
                   <small>{bonusEnPause ? 'Reprendre' : 'Bonus'}</small>
-                </button>,
-              )}
+                </button>
+              </div>
             </>
           ) : etapes ? (
             <>
@@ -450,12 +470,12 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
                 legende={regle?.id ? `Règle du jour : ${COURS_REGLE.get(regle.id)?.nom}` : 'Touche une plaquette pour savoir ce que c’est'}
               />
               <div class="heros-air" />
-              {pierres(
-                <button class="lancer" onClick={() => aller({ nom: 'keiko' })}>
+              <div class="allee">
+                <button class="lancer" onClick={() => partir({ nom: 'keiko' })}>
                   <span lang="ja">{enCours ? '続ける' : '始める'}</span>
                   <small>{enCours ? 'Reprendre' : 'Commencer'}</small>
-                </button>,
-              )}
+                </button>
+              </div>
             </>
           ) : (
             <>
@@ -464,12 +484,12 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
               </h2>
               <p class="heros-duree">Le 稽古 du jour est fait. Tu peux continuer sans limite.</p>
               <div class="heros-air" />
-              {pierres(
-                <button class="lancer secondaire-lancer" onClick={() => aller({ nom: 'keiko', encore: true })}>
+              <div class="allee">
+                <button class="lancer secondaire-lancer" onClick={() => partir({ nom: 'keiko', encore: true })}>
                   <span lang="ja">もう一度</span>
                   <small>Encore</small>
-                </button>,
-              )}
+                </button>
+              </div>
             </>
           )}
           <button class="vers-suite" onClick={() => document.querySelector('.suite')?.scrollIntoView({ behavior: 'smooth' })}>

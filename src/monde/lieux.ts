@@ -51,6 +51,8 @@ export interface Lieu {
   terrain(a: Ambiance3d): Terrain;
   /** Où l'eau commence (f), s'il y en a. */
   rive?: number;
+  /** Ce qu'on franchit pour entrer : le portail quand il y en a un. Où viser, et jusqu'où avancer (en profondeur, 1/f). */
+  entree: { X: number; d: number };
   /** Où le renard et l'ancienne forme peuvent se promener : entre deux profondeurs. */
   promenade: [number, number];
 }
@@ -121,12 +123,13 @@ export const LIEUX: Lieu[] = [
   {
     ja: '里',
     lointains: (k, a, r) => collines(k, a, r),
+    entree: { X: 16, d: 2 },
     promenade: [0.5, 0.86],
     places: (a, r, large) => [
       ...lisiere(r, large, 40, 0.17, 62, () => cedre(150 + r() * 60)),
       ...lisiere(r, large, 330, 0.3, 90, () => cedre(170 + r() * 60)),
       { m: maison({ chaume: true, l: 120 }), X: -330, f: 0.34, cap: 0.3, lampe: [120, '#ff9a4a'], ombre: 80 },
-      { m: maison({ l: 116, h: 48 }), X: 70, f: 0.29, cap: -0.25, lampe: [120, '#ff9a4a'], ombre: 80 },
+      { m: maison({ l: 116, h: 48 }), X: 176, f: 0.29, cap: -0.25, lampe: [120, '#ff9a4a'], ombre: 80 },
       {
         m: maison({ chaume: true, l: 140, h: 54 }),
         X: 330,
@@ -138,9 +141,9 @@ export const LIEUX: Lieu[] = [
         ombre: 95,
       },
       { m: maison({ l: 138, h: 56, n: 5 }), X: -150, f: 0.5, cap: 0.32, id: 'maison', perchoir: [106, 62], lampe: [150, '#ff9a4a'], ombre: 95 },
-      { m: torii(158), X: 78, f: 0.54, cap: -0.12, id: 'torii', perchoir: [154, 58], ombre: 40 },
-      { foyer: [0, 34, 46], m: autel(), X: 128, f: 0.36, cap: -0.2, id: 'autel', lampe: [80, '#ffb050'], ombre: 48 },
-      { foyer: [10, 60, 44], m: potence(), X: -46, f: 0.62, id: 'lanterne', lampe: [110, '#ff8a4a'], ombre: 14 },
+      { m: torii(134), X: 16, f: 0.54, cap: -0.06, id: 'torii', perchoir: [130, 49], ombre: 40 },
+      { foyer: [0, 34, 46], m: autel(), X: 74, f: 0.36, cap: -0.2, id: 'autel', lampe: [80, '#ffb050'], ombre: 48 },
+      { foyer: [10, 60, 44], m: potence(), X: -232, f: 0.6, id: 'lanterne', lampe: [110, '#ff8a4a'], ombre: 14 },
       { m: arbre(176), X: 262, f: 0.66, id: 'arbre', ombre: 34 },
       { m: palissade(), X: -270, f: 0.66, cap: 0.2, ombre: 50 },
       { m: tas(), X: 178, f: 0.76, id: 'tas', ombre: 34 },
@@ -149,7 +152,7 @@ export const LIEUX: Lieu[] = [
     ],
     terrain: (a) => {
       const p = pre(a);
-      const c = chemin(a, (z) => 78 - 60 * Math.sin((z - 1.85) * 0.9) * (z < 4 ? 1 : 0.6), 30);
+      const c = chemin(a, (z) => 16 - 40 * Math.sin((z - 1.85) * 0.9) * (z < 4 ? 1 : 0.6), 30);
       return (X, _f, z) => ({ c: c(X, z) ?? p(X, z) });
     },
   },
@@ -160,6 +163,7 @@ export const LIEUX: Lieu[] = [
       montagnes(k, a, r, { f: 0.03, haut: 84, rudesse: 0.5, couleur: BLEU, neige: a.hiver ? 0.7 : 0.1 }),
       montagnes(k, a, r, { f: 0.08, haut: 58, rudesse: 0.62, couleur: hex('#6f8f86'), neige: a.hiver ? 0.35 : 0 }),
     ],
+    entree: { X: 0, d: 4.3 },
     promenade: [0.46, 0.86],
     places: (_a, r, large) => [
       ...lisiere(r, large, 60, 0.15, 44, () => cedre(200 + r() * 90)),
@@ -203,6 +207,7 @@ export const LIEUX: Lieu[] = [
       montagnes(k, a, r, { f: 0.07, haut: 30, rudesse: 0.6, couleur: hex('#7f98a6'), neige: a.hiver ? 0.3 : 0 }),
       montagnes(k, a, r, { f: 0.12, haut: 20, rudesse: 0.66, couleur: hex('#66877e'), neige: a.hiver ? 0.25 : 0 }),
     ],
+    entree: { X: -60, d: 3.15 },
     promenade: [0.52, 0.88],
     places: (_a, r, large) => [
       ...lisiere(r, large, 260, 0.2, 60, () => cedre(130 + r() * 50)),
@@ -256,6 +261,7 @@ export const LIEUX: Lieu[] = [
         profil: (x) => Math.max(0, bruit(x / 40, 1, 7) * 1.7 - 0.75),
       }),
     ],
+    entree: { X: 96, d: 2.8 },
     promenade: [0.64, 0.88],
     places: (_a, r, large) => [
       { m: barque(), X: -230, f: 0.17, id: 'voile1', ombre: 0 },
@@ -308,6 +314,7 @@ export const LIEUX: Lieu[] = [
       );
       return l;
     },
+    entree: { X: -36, d: 1.9 },
     promenade: [0.52, 0.88],
     places: (_a, r, large) => [
       ...[-460, -340, -220, 210, 330, 450].map((X) => ({

@@ -43,6 +43,18 @@ describe('L’ancienne forme au loin', () => {
   });
 });
 
+describe('L’entrée du lieu', () => {
+  it('passe le portail quand il y en a un, droit au milieu', () => {
+    const a = { s: 'hiver', hiver: true, nuit: false } as never;
+    for (const lieu of LIEUX) {
+      const portail = lieu.places(a, () => 0.5, 300).find((p) => p.m.id.startsWith('torii'));
+      if (!portail) continue;
+      expect(lieu.entree.d, lieu.ja).toBeGreaterThan(1 / portail.f);
+      expect(lieu.entree.X, lieu.ja).toBe(portail.X);
+    }
+  });
+});
+
 describe('Le promeneur', () => {
   /** Un lieu sans image : ce qu'il faut pour marcher et sauter. */
   const vie = (n: number) => {

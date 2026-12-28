@@ -4,6 +4,7 @@ import { hache } from '../srs';
 import { cleJour, type Ambiance } from '../temps';
 import { LIEUX, type Lieu, type Place } from './lieux';
 import { css, graine, hex, lumiere, meteoDu, mix, phaseLune, saisonDu, type Rvb } from './lumiere';
+import { andon } from './objets';
 import { halo, peindreCiel, peindreSol, Pose, poserImage, poserSol, type Ambiance3d, type Cadre, type Ctx, type Lointain, type Sol } from './moteur';
 
 /** Quelque chose qui se dessine à sa profondeur, entre les objets. */
@@ -17,9 +18,28 @@ export interface Objet extends Place {
   /** Le vent qu'il a reçu en plus (on l'a secoué), en unités. */
   secoue: number;
   cache?: boolean;
+  /** Anki ou la Saga : une lanterne de rue, qui brille même en plein jour. */
+  lampion?: boolean;
   /** Une flamme de renard y brûle : depuis quand. */
   feu?: number;
 }
+
+export interface Lampions {
+  anki: boolean;
+  saga: boolean;
+}
+const lampion = (id: 'anki' | 'saga', X: number, f: number, allume: boolean): Place & { id: string; lampion: boolean } => ({
+  id,
+  lampion: true,
+  m: andon(id === 'anki' ? '#b8342a' : '#34558a', allume),
+  X,
+  f,
+  // La même taille à l'écran, plus près ou plus loin.
+  t: 0.6 / f,
+  cap: X < 0 ? 0.3 : -0.3,
+  ombre: 20,
+  ...(allume ? { foyer: [0, (66 * 0.6) / f, (52 * 0.6) / f] as [number, number, number], lampe: [0, '#ffa040'] as [number, string] } : {}),
+});
 
 /** Les travaux de peinture, faits par petites tranches pour ne jamais figer l'écran. */
 const file: { f: () => void; qui: object }[] = [];
@@ -46,21 +66,26 @@ export class Monde {
   cam = 0;
   /** Vent du moment, de -1 à 1 environ. */
   vent = 0;
+  /** On entre dans le lieu : de combien on a avancé, en profondeur (1/f). 0 : on est devant. */
+  avance = 0;
   t = 0;
   /** Combien du lieu est déjà peint (0 à 1), pour qu'il se lève comme un livre animé. */
   pret = 0;
   private ciel!: HTMLCanvasElement;
   private lointains: Lointain[] = [];
   private sol: Sol | null = null;
+  /** Où l'eau commence, vu d'ici. */
+  private rive?: number;
   private naissance = new WeakMap<Objet, number>();
 
+  /** `pied` : à quelle hauteur de la toile se posent les deux lanternes, juste au-dessus du bouton. */
   constructor(
     readonly etape: number,
     date: Date,
     ambiance: Ambiance,
     w: number,
     h: number,
-    o: { fixe?: boolean; meteo?: string | null } = {},
+    o: { fixe?: boolean; meteo?: string | null; dedans?: boolean; lampions?: Lampions; pied?: number } = {},
   ) {
     this.lieu = LIEUX[etape - 1];
     this.date = date;
@@ -72,8 +97,24 @@ export class Monde {
     this.a = { l, s, meteo: meteoDu(date, o.meteo), nuit: l.nuit, hiver: s === 'hiver' };
     const r = graine(etape * 7919 + 11);
     const large = w / 2 / u + this.k.course;
-    this.objets = this.lieu
+    // Dedans : le même lieu, vu de l'autre côté du portail. Tout est plus près, le reste est derrière nous.
+    const { X: X0, d } = o.dedans ? this.lieu.entree : { X: 0, d: 0 };
+    const places = this.lieu
       .places(this.a, r, large)
+      .filter((p) => !d || 1 / p.f - d > 0.95)
+      .map((p) => (d ? { ...p, X: p.X - X0, f: 1 / (1 / p.f - d) } : p));
+    const terrain = this.lieu.terrain(this.a);
+    this.rive = this.lieu.rive && d ? (1 / this.lieu.rive > d ? 1 / (1 / this.lieu.rive - d) : 9) : this.lieu.rive;
+    if (o.lampions) {
+      // Assez écartées pour encadrer le chemin, toujours dans l'écran.
+      const f = Math.max(0.42, Math.min(0.66, this.versF(o.pied ?? h * 0.788)));
+      const ecart = Math.min(150, (w * 0.335) / (f * u));
+      const gene = (p: Place) =>
+        !p.id?.startsWith('torii') && p.f > f - 0.08 && p.f < 0.95 && Math.abs(Math.abs(p.X) - ecart) < 26 + p.m.l * (p.t ?? 1) * 0.5;
+      for (const p of places) if (gene(p)) p.X = Math.sign(p.X) * (ecart + 40 + p.m.l * (p.t ?? 1));
+      places.push(lampion('anki', -ecart, f, o.lampions.anki), lampion('saga', ecart, f, o.lampions.saga));
+    }
+    this.objets = places
       .sort((x, y) => x.f - y.f)
       .map((p, i) => ({ ...p, pose: new Pose(p.m, p.X, p.f, i * 31 + etape, p.alt ?? 0, p.cap ?? p.m.cap ?? 0, p.t ?? 1), secoue: 0 }));
     const peindreFond = () => {
@@ -86,7 +127,7 @@ export class Monde {
       (this.sol = peindreSol(
         this.k,
         this.a,
-        this.lieu.terrain(this.a),
+        d ? (X, _f, prof) => terrain(X + X0, 1 / (prof + d), prof + d) : terrain,
         this.objets.filter((x) => x.ombre !== 0).map((x) => ({ X: x.X, f: x.f, l: (x.ombre ?? x.m.l * 0.5) * (x.t ?? 1), h: x.m.h })),
         this.a.nuit ? this.objets.filter((x) => x.lampe).map((x) => ({ X: x.X, f: x.f * 1.06, r: x.lampe![0], c: hex(x.lampe![1]) })) : [],
       ));
@@ -130,6 +171,12 @@ export class Monde {
   objet(id: string) {
     return this.objets.find((o) => o.id === id);
   }
+  /** Allume ou éteint Anki ou la Saga. */
+  allumer(id: 'anki' | 'saga', oui: boolean) {
+    const o = this.objet(id);
+    if (o && !!o.foyer !== oui) return this.poser(lampion(id, o.X, o.f, oui));
+    return null;
+  }
   /** Pose une chose de plus (le bonhomme de neige), ou la remplace. */
   poser(p: Place & { id: string }) {
     const o: Objet = { ...p, pose: new Pose(p.m, p.X, p.f, 7, p.alt ?? 0, p.cap ?? p.m.cap ?? 0, p.t ?? 1), secoue: 0 };
@@ -151,50 +198,85 @@ export class Monde {
         k,
         this.sol,
         cam,
-        this.lieu.rive ? (f) => (f < this.lieu.rive! ? Math.sin(this.t / 420 + f * 90) * (0.4 + f * 3.4) : 0) : undefined,
+        this.rive ? (f) => (f < this.rive! ? Math.sin(this.t / 420 + f * 90) * (0.4 + f * 3.4) : 0) : undefined,
+        this.avance,
       );
-    this.surLeSol?.(c);
+    if (!this.avance) this.surLeSol?.(c);
     // Du plus loin au plus près, choses et bêtes mêlées.
     const vifs = this.acteurs.slice().sort((x, y) => x.f - y.f);
     let j = 0;
-    let aPreparer = 2;
+    const jusqua = (f: number) => {
+      for (; j < vifs.length && vifs[j].f <= f; j++) this.approcher(c, vifs[j].f, () => vifs[j].peint(c, this));
+    };
+    this.aPreparer = this.pret === 1 && !this.avance ? 2 : 0;
     for (const o of this.objets) {
-      while (j < vifs.length && vifs[j].f <= o.f) vifs[j++].peint(c, this);
-      if (o.cache) continue;
-      const p = this.projette(o.X, o.f, o.alt ?? 0);
-      if (!o.pose.pret(cam) && this.pret === 1 && aPreparer-- > 0) o.pose.preparer(cam, k.u, a);
-      const i = o.pose.vue(cam);
-      if (!i) continue;
-      // Il se dresse, comme dans un livre animé.
-      const ne = this.naissance.get(o);
-      let y = p.y;
-      if (ne !== undefined) {
-        const q = Math.min(1, (this.t - ne) / 420);
-        if (q >= 1) this.naissance.delete(o);
-        y += (1 - (1 + 2.2 * (q - 1) ** 3 + 1.2 * (q - 1) ** 2)) * i.oy;
-        c.save();
-        c.beginPath();
-        c.rect(0, 0, k.w, p.y + 4);
-        c.clip();
-        poserImage(c, i, p.x, y);
-        c.restore();
-        continue;
-      }
-      const plie = o.m.souple ? o.m.souple * p.e * (this.vent * 9 + Math.sin(this.t / 620 + o.X) * 2.2 * (0.4 + a.meteo.vent)) : 0;
-      poserImage(c, i, p.x, y, plie + (o.secoue ? Math.sin(this.t / 38) * o.secoue * p.e : 0));
-      if (o.feu) this.flamme?.(c, o, p.x + (o.foyer?.[0] ?? 0) * p.e, p.y - (o.foyer?.[1] ?? o.m.h * 0.6) * p.e, p.e);
-      else if (o.foyer && a.nuit)
-        halo(
-          c,
-          p.x + o.foyer[0] * p.e,
-          p.y - o.foyer[1] * p.e,
-          o.foyer[2] * p.e * (1 + Math.sin(this.t / 170 + o.X) * 0.05),
-          hex(o.lampe?.[1] ?? '#ffb050'),
-          0.75,
-        );
+      jusqua(o.f);
+      if (!o.cache) this.approcher(c, o.f, () => this.peindreObjet(c, o));
     }
-    while (j < vifs.length) vifs[j++].peint(c, this);
+    jusqua(9);
     this.devant?.(c);
+  }
+  private aPreparer = 0;
+  /**
+   * En entrant, tout ce qui est à cette profondeur grandit d'un bloc autour du point de fuite ;
+   * ce qui arrive sur nous s'efface, puis passe derrière.
+   */
+  private approcher(c: Ctx, f: number, peindre: () => void) {
+    if (!this.avance) return peindre();
+    const reste = 1 / f - this.avance;
+    if (reste < 0.16) return;
+    const { w, horizon } = this.k;
+    const e = 1 / f / reste;
+    c.save();
+    c.globalAlpha = Math.min(1, (reste - 0.16) / 0.2);
+    c.translate(w / 2, horizon);
+    c.scale(e, e);
+    c.translate(-w / 2, -horizon);
+    peindre();
+    c.restore();
+  }
+  private peindreObjet(c: Ctx, o: Objet) {
+    const { k, a, cam } = this;
+    const p = this.projette(o.X, o.f, o.alt ?? 0);
+    if (!o.pose.pret(cam) && this.aPreparer-- > 0) o.pose.preparer(cam, k.u, a);
+    const i = o.pose.vue(cam);
+    if (!i) return;
+    // Il se dresse, comme dans un livre animé.
+    const ne = this.naissance.get(o);
+    let y = p.y;
+    if (ne !== undefined) {
+      const q = Math.min(1, (this.t - ne) / 420);
+      if (q >= 1) this.naissance.delete(o);
+      y += (1 - (1 + 2.2 * (q - 1) ** 3 + 1.2 * (q - 1) ** 2)) * i.oy;
+      c.save();
+      c.beginPath();
+      c.rect(0, 0, k.w, p.y + 4);
+      c.clip();
+      poserImage(c, i, p.x, y);
+      c.restore();
+      return;
+    }
+    const lueur = o.foyer && hex(o.lampe?.[1] ?? '#ffb050');
+    if (o.lampion && lueur) {
+      // Sa lumière au sol, un rond couché.
+      c.save();
+      c.translate(p.x, p.y);
+      c.scale(1, 0.3);
+      halo(c, 0, 0, 62 * p.e * (o.t ?? 1), lueur, a.nuit ? 1.1 : 0.4);
+      c.restore();
+    }
+    const plie = o.m.souple ? o.m.souple * p.e * (this.vent * 9 + Math.sin(this.t / 620 + o.X) * 2.2 * (0.4 + a.meteo.vent)) : 0;
+    poserImage(c, i, p.x, y, plie + (o.secoue ? Math.sin(this.t / 38) * o.secoue * p.e : 0));
+    if (o.feu) this.flamme?.(c, o, p.x + (o.foyer?.[0] ?? 0) * p.e, p.y - (o.foyer?.[1] ?? o.m.h * 0.6) * p.e, p.e);
+    else if (o.foyer && lueur && (a.nuit || o.lampion))
+      halo(
+        c,
+        p.x + o.foyer[0] * p.e,
+        p.y - o.foyer[1] * p.e,
+        o.foyer[2] * p.e * (1 + Math.sin(this.t / 170 + o.X) * 0.05),
+        lueur,
+        a.nuit ? 0.75 : 0.45,
+      );
   }
   flamme?: (c: Ctx, o: Objet, x: number, y: number, e: number) => void;
   /** Les couches vivantes : dans le ciel, au ras du sol, devant tout. */

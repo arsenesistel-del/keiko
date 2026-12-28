@@ -522,3 +522,13 @@ Avis d'Arsène, une fois tous ses tirages finis : la voix est « franchement tr�
 - **Bruitages 音** (`public/bruits`, `bruits.ts`) : quarante sons enregistrés une fois (ElevenLabs), une **partition** par technique (instant, son, force, hauteur). Aucun crédit pendant le jeu ; hors ligne ou avant chargement, les anciens sons calculés prennent la place.
 - **Gardés tels quels** : pelages, voix, accessoires de haut niveau, leçons.
 - **Refaire ou ajouter** : l'atelier est dans `scripts/decors` (voir son LISEZMOI). Un décor : sa scène, son rendu, `webp.py`, sa vie. Une planche : sa taille dans `PLANCHES`, son usage dans `PLANCHES_DE`.
+
+## 37. On entre dans le village (28/12, nuit)
+
+Idée d'Arsène, après la section 36 : Anki et la Saga dans le village plutôt que posées sur la page, et « Commencer » qui fait entrer dedans. Il n'utilise Keiko que sur son téléphone.
+
+- **Anki et la Saga** sont deux lanternes de rue 行灯 du décor (`andon`), une rouge et une bleue, de part et d'autre du chemin, avec leur enseigne. Une touche les allume (papier, halo, lumière au sol, étincelles), même en plein jour, et le renard vient voir. Le vrai bouton (`.coche.lampion`) recouvre la lanterne et suit son mouvement (`placer`, `paysage.tsx`). Leur place se calcule sur la position du bouton : jamais dessous. Le regard ne s'éloigne pas assez pour les perdre ; ce qui gênerait devant elles est poussé de côté.
+- **L'entrée** (`entrer`, `vif.ts`, 0,9 s) : ce qui est posé devant s'écarte, on avance vers le portail, on le franchit, et la leçon s'ouvre. `Monde.avance` est la distance parcourue, en profondeur (1/f). Tout ce qui est à une même profondeur grandit d'un bloc autour du point de fuite (`approcher`), rien n'est redessiné. Rien ne bouge si l'appareil demande moins d'animations.
+- **La leçon est dedans** : `Paysage dedans` peint le même lieu vu de l'autre côté du portail. La dernière image de l'entrée reste affichée le temps qu'il soit prêt (`garderSeuil`), puis s'efface.
+- **Chaque lieu a son `entree`** (où viser, jusqu'où avancer) : portail du village, des cèdres, du col, de la mer ; pont de la capitale. Un test vérifie que le portail est au milieu et vraiment franchi.
+- **Plus de village à l'écran** : plaquettes plus courtes, lanternes de pierre retirées. Le bouton garde sous lui la hauteur du renard debout, sinon il se cache derrière la barre.
