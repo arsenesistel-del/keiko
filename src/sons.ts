@@ -143,25 +143,43 @@ export function sonMonde(quoi: 'grelot' | 'cloche' | 'pouf' | 'plouf' | 'flamme'
 }
 
 /** La machine à capsules : la manivelle, la capsule qui tombe, l'ouverture (plus riche si c'est rare). */
-export function sonGacha(quoi: 'cran' | 'tombe' | 'secoue' | 'monte' | 'ouvre', rarete = 1) {
+export function sonGacha(quoi: 'cran' | 'tombe' | 'secoue' | 'monte' | 'ouvre' | 'course' | 'bond' | 'kiwami', rarete = 1) {
   const c = audio();
   if (quoi === 'cran') vibrer(8);
   else if (quoi === 'tombe') vibrer([20, 40, 12, 30, 8]);
   else if (quoi === 'secoue') vibrer(14);
   else if (quoi === 'monte') vibrer([30, 30, 60]);
+  else if (quoi === 'course') vibrer([10, 90, 10, 80, 10, 70, 10, 60, 12]);
+  else if (quoi === 'bond') vibrer(30);
+  else if (quoi === 'kiwami') vibrer([60, 340, 60, 340, 180]);
   else vibrer(rarete >= 4 ? [40, 50, 40, 50, 160] : rarete === 3 ? [30, 40, 90] : 24);
   if (!c) return;
   if (quoi === 'cran') (note(c, 420, 0, 0.04, 0.05, 'square'), note(c, 260, 0.02, 0.05, 0.05, 'triangle'));
-  else if (quoi === 'tombe') [300, 240, 330, 270, 300].forEach((f, i) => note(c, f, [0, 0.13, 0.22, 0.28, 0.32][i], 0.07, 0.09 - i * 0.015, 'triangle'));
+  else if (quoi === 'tombe')
+    [300, 240, 330, 270, 300].forEach((f, i) => note(c, f, [0, 0.13, 0.22, 0.28, 0.32][i], 0.07, 0.09 - i * 0.015, 'triangle'));
   else if (quoi === 'secoue') [520, 610].forEach((f, i) => note(c, f, i * 0.06, 0.06, 0.04, 'triangle'));
   else if (quoi === 'monte') [523, 659, 784, 1047, 1319].forEach((f, i) => note(c, f, i * 0.045, 0.4, 0.05, 'triangle'));
+  else if (quoi === 'course')
+    // Le galop, puis la gamme qui grimpe avec la couleur.
+    (Array.from({ length: 12 }, (_, i) => note(c, i % 3 === 2 ? 98 : 73, i * 0.105, 0.09, 0.09, 'triangle')),
+      [392, 440, 523, 587, 659, 784, 880].slice(0, 3 + rarete).forEach((f, i) => note(c, f, 0.2 + i * 0.16, 0.5, 0.03, 'triangle')));
+  else if (quoi === 'bond')
+    [523, 784, 1047, 1568].forEach((f, i) => (note(c, f, i * 0.04, 1.1, 0.04, 'triangle'), note(c, f / 2, i * 0.04, 1.1, 0.025)));
+  else if (quoi === 'kiwami')
+    ([0, 0.4, 0.8].forEach((d) => (note(c, 58, d, 0.6, 0.24, 'sine'), note(c, 116, d, 0.2, 0.09, 'triangle'))),
+      [220, 294, 330, 440].forEach((f) => note(c, f, 1, 1.4, 0.03, 'triangle')));
   else if (rarete === 1) [784, 1175].forEach((f, i) => note(c, f, i * 0.07, 0.3, 0.06, 'triangle'));
   else if (rarete === 2) [659, 880, 1319].forEach((f, i) => note(c, f, i * 0.07, 0.5, 0.06, 'triangle'));
-  else if (rarete === 3) [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => (note(c, f, i * 0.075, 0.8, 0.055, 'triangle'), note(c, f * 2, i * 0.075 + 0.02, 0.4, 0.018)));
+  else if (rarete === 3)
+    [523, 659, 784, 1047, 1319, 1568].forEach(
+      (f, i) => (note(c, f, i * 0.075, 0.8, 0.055, 'triangle'), note(c, f * 2, i * 0.075 + 0.02, 0.4, 0.018)),
+    );
   else {
     // 極 : le tambour, puis une montée qui n'en finit pas.
     [0, 0.16, 0.3].forEach((d) => (note(c, 82, d, 0.3, 0.2, 'sine'), note(c, 164, d, 0.12, 0.07, 'triangle')));
-    [392, 523, 659, 784, 1047, 1319, 1568, 2093, 2637].forEach((f, i) => (note(c, f, 0.42 + i * 0.075, 1.5 - i * 0.08, 0.055, 'triangle'), note(c, f * 1.5, 0.45 + i * 0.075, 0.6, 0.015)));
+    [392, 523, 659, 784, 1047, 1319, 1568, 2093, 2637].forEach(
+      (f, i) => (note(c, f, 0.42 + i * 0.075, 1.5 - i * 0.08, 0.055, 'triangle'), note(c, f * 1.5, 0.45 + i * 0.075, 0.6, 0.015)),
+    );
   }
 }
 
@@ -173,10 +191,12 @@ export function sonTechnique(id: string) {
   if (id === 'rakurai') [90, 61, 140].forEach((f, i) => note(c, f, i * 0.03, 0.5, 0.12, 'sawtooth'));
   else if (id === 'iai') (note(c, 3200, 0, 0.5, 0.035, 'triangle'), note(c, 4800, 0.01, 0.7, 0.02, 'sine'));
   else if (id === 'shunkan') (note(c, 1200, 0, 0.07, 0.04, 'triangle'), note(c, 1900, 0.04, 0.09, 0.035, 'triangle'));
-  else if (id === 'hanabi') (note(c, 70, 0, 0.5, 0.16, 'sine'), [1568, 2093, 2637, 3136].forEach((f, i) => note(c, f, 0.08 + i * 0.05, 0.4, 0.014, 'triangle')));
+  else if (id === 'hanabi')
+    (note(c, 70, 0, 0.5, 0.16, 'sine'), [1568, 2093, 2637, 3136].forEach((f, i) => note(c, f, 0.08 + i * 0.05, 0.4, 0.014, 'triangle')));
   else if (id === 'katon') [110, 147, 98].forEach((f, i) => note(c, f, i * 0.09, 0.6, 0.07, 'sawtooth'));
   else if (id === 'getsuei' || id === 'taisho') [523, 784, 1175].forEach((f, i) => note(c, f, i * 0.05, 0.9, 0.04, 'triangle'));
-  else if (id === 'shouryuu' || id === 'kyuubi') (note(c, 65, 0, 0.8, 0.18, 'sine'), [196, 294, 392, 587].forEach((f, i) => note(c, f, 0.05 + i * 0.07, 1, 0.04, 'triangle')));
+  else if (id === 'shouryuu' || id === 'kyuubi')
+    (note(c, 65, 0, 0.8, 0.18, 'sine'), [196, 294, 392, 587].forEach((f, i) => note(c, f, 0.05 + i * 0.07, 1, 0.04, 'triangle')));
   else if (id === 'bunshin' || id === 'kemuri') (note(c, 210, 0, 0.12, 0.08, 'triangle'), note(c, 140, 0.05, 0.16, 0.08, 'triangle'));
   else (note(c, 78, 0, 0.35, 0.18, 'sine'), note(c, 156, 0, 0.12, 0.06, 'triangle'));
 }

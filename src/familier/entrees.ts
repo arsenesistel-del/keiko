@@ -123,7 +123,8 @@ export function dessinerEntree(
       const u = (e - T) / 420;
       if (u > 0 && u < 1) {
         onde(ctx, x, y - 22, 12 + u * 34, 12 + u * 30, 1.5, c2, 1 - u);
-        for (let i = 0; i < 12; i++) etoile(ctx, x + cos(i * 0.52) * (14 + u * 30), y - 26 + sin(i * 0.52) * (14 + u * 26), 2.6 * (1 - u), i % 2 ? c1 : '#ffffff', 1 - u);
+        for (let i = 0; i < 12; i++)
+          etoile(ctx, x + cos(i * 0.52) * (14 + u * 30), y - 26 + sin(i * 0.52) * (14 + u * 26), 2.6 * (1 - u), i % 2 ? c1 : '#ffffff', 1 - u);
       }
       return b;
     }
@@ -136,7 +137,8 @@ export function dessinerEntree(
     ctx.translate(Math.round(x + dx) - objet.x, Math.round(y - chute) - objet.y);
     ctx.drawImage(objet.e, 0, 0, objet.w, objet.h);
     ctx.restore();
-    for (let i = 0; i < 9; i++) px(ctx, x + dx + (h(i) - 0.5) * 34, y - chute - 46 - h(i, 2) * 26, 1, 3 + h(i, 4) * 9, i % 2 ? c2 : '#ffffff', 0.55 * u);
+    for (let i = 0; i < 9; i++)
+      px(ctx, x + dx + (h(i) - 0.5) * 34, y - chute - 46 - h(i, 2) * 26, 1, 3 + h(i, 4) * 9, i % 2 ? c2 : '#ffffff', 0.55 * u);
     return b;
   }
   if (genre === 's') {
@@ -146,9 +148,18 @@ export function dessinerEntree(
     if (e < T + 60) b = dessinerRenard(ctx, corps, x, y, sans);
     // Dans la fumée, d'abord une ombre blanche, puis lui.
     else b = dessinerRenard(ctx, corps, x, y, e < T + 420 ? { ...o, ombre: Math.floor(e / 60) % 2 ? '#ffffff' : c2 } : o);
-    if (u > 0 && u < 1) for (const [dx, dy, g] of [[0, 0, 3], [-15, 5, 41], [15, 3, 77], [0, -15, 12]] as const) dessinerFumee(ctx, x + dx, y - 18 + dy, u, g, o.soir);
+    if (u > 0 && u < 1)
+      for (const [dx, dy, g] of [
+        [0, 0, 3],
+        [-15, 5, 41],
+        [15, 3, 77],
+        [0, -15, 12],
+      ] as const)
+        dessinerFumee(ctx, x + dx, y - 18 + dy, u, g, o.soir);
     const v = (e - T - 420) / 500;
-    if (v > 0 && v < 1) for (let i = 0; i < 14; i++) etoile(ctx, x + cos(i * 0.45) * v * 46, y - 22 + sin(i * 0.45) * v * 40, 3 * (1 - v), i % 2 ? c2 : '#ffffff', 1 - v);
+    if (v > 0 && v < 1)
+      for (let i = 0; i < 14; i++)
+        etoile(ctx, x + cos(i * 0.45) * v * 46, y - 22 + sin(i * 0.45) * v * 40, 3 * (1 - v), i % 2 ? c2 : '#ffffff', 1 - v);
     return b;
   }
   if (genre === 'o') {

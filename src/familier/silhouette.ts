@@ -57,7 +57,8 @@ export const RENARD: Silhouette = {
 export const forme = (s: Partial<Silhouette>): Silhouette => ({ ...RENARD, ...s });
 
 /** Une queue pleine jusqu'au bout, effilée à la base. */
-export const pleine = (u: number) => 0.35 + 0.65 * pow(sin(min(1, u * 1.25) * PI * 0.5), 0.9) * (u > 0.86 ? Math.sqrt(max(0, 1 - pow((u - 0.86) / 0.14, 2))) : 1);
+export const pleine = (u: number) =>
+  0.35 + 0.65 * pow(sin(min(1, u * 1.25) * PI * 0.5), 0.9) * (u > 0.86 ? Math.sqrt(max(0, 1 - pow((u - 0.86) / 0.14, 2))) : 1);
 /** Une queue fine, égale. */
 export const fine = (u: number) => (u > 0.94 ? 0.8 : 1);
 /** Un pompon. */
@@ -74,4 +75,3 @@ export const moustaches: Dessin = (g, c, os) => {
       g.tube([vers(os.tete, 7.4, -3 + i * 0.8, s * 3.4), vers(os.tete, 5.6, -3.2 + i * 2.2 + sin(c.s / 420) * 0.4, s * 14.5)], () => 0.3, m, 0.7);
   }
 };
-

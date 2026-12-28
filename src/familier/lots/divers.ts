@@ -4,7 +4,10 @@ import type { Aura, Decor, Particule, SilhouetteLot, Trainee } from '../garde-ro
 import { enMachine, type Rarete } from './type';
 
 const l = (rarete: Rarete, id: string, ja: string, lu: string, nom: string, dit: string) => ({ rarete, id, ja, lu, nom, dit });
-const t = (rarete: Rarete, id: NonNullable<Particule>, ja: string, lu: string, nom: string, dit: string) => ({ ...l(rarete, id, ja, lu, nom, dit), particule: id });
+const t = (rarete: Rarete, id: NonNullable<Particule>, ja: string, lu: string, nom: string, dit: string) => ({
+  ...l(rarete, id, ja, lu, nom, dit),
+  particule: id,
+});
 
 export const SILHOUETTES_GACHA: SilhouetteLot[] = enMachine('s', [
   l(2, 'shiba', '柴犬', 'しばいぬ', 'Shiba', 'La queue en escargot, les sourcils blancs, l’air très satisfait.'),
@@ -13,7 +16,14 @@ export const SILHOUETTES_GACHA: SilhouetteLot[] = enMachine('s', [
   l(2, 'tanuki', '狸', 'たぬき', 'Tanuki', 'L’éternel rival du renard : 狐七化け、狸八化け, sept métamorphoses contre huit.'),
   l(2, 'risu', '栗鼠', 'りす', 'Écureuil', 'Une queue plus grosse que lui, et les joues pleines de glands.'),
   l(2, 'panda', 'パンダ', 'パンダ', 'Panda', 'Deux taches d’encre autour des yeux, et une tige de bambou qu’il ne partage pas.'),
-  l(2, 'ressa', 'レッサーパンダ', 'レッサーパンダ', 'Petit panda', 'Le panda roux, celui qui portait le nom en premier. Il lève les bras pour faire peur.'),
+  l(
+    2,
+    'ressa',
+    'レッサーパンダ',
+    'レッサーパンダ',
+    'Petit panda',
+    'Le panda roux, celui qui portait le nom en premier. Il lève les bras pour faire peur.',
+  ),
   l(2, 'harinezumi', '針鼠', 'はりねずみ', 'Hérisson', 'Des piquants plein le dos. Ils se dressent quand tu rates une particule.'),
   l(2, 'ushi', '牛', 'うし', 'Vache', 'Une cloche au cou, un museau rose. 牛歩, le pas du bœuf : lentement, mais sûrement.'),
   l(3, 'tora', '虎', 'とら', 'Tigre', 'Le caractère 王, le roi, écrit au milieu du front.'),

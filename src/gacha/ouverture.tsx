@@ -1,16 +1,20 @@
 // La capsule dans les mains : on la touche, elle tremble, parfois elle change de couleur (昇格 !),
 // puis elle s'ouvre et le renard porte déjà ce qu'il y avait dedans.
 
-import { useEffect, useRef, useState } from 'preact/hooks';
-import { particuleDe, tenueDe, type Choix } from '../familier/garde-robe';
-import { avec, porter } from '../familier/habits';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { accessoireDe, particuleDe, tenueDe, type Choix } from '../familier/garde-robe';
+import { avec, porter, retirer } from '../familier/habits';
+import { glyphe } from '../familier/effets';
 import { Decor } from '../familier/decor';
 import { Vignette } from '../familier/vignette';
 import { Vitrine } from '../familier/vitrine';
 import { hache } from '../srs';
 import { dire, sonActif, sonGacha } from '../sons';
 import { capsule } from './capsule';
-import { ECLATS, lotDe, NOM_GENRE, RARETES, type Rarete, type Tirage } from './tirage';
+import { course, DUREE_COURSE } from './course';
+import { Plein } from './plein';
+import { DUREE_SOMMET, sommet } from './sommet';
+import { ECLATS, lotDe, NOM_GENRE, RARETES, type Lot, type Rarete, type Tirage } from './tirage';
 
 export interface Sorti {
   t: Tirage;
@@ -27,7 +31,10 @@ export function montee(t: Tirage): Rarete[] {
   return [1];
 }
 
-const C = 132;
+/** La toile de la capsule, et son rayon. */
+const C = 188;
+const RAYON = 33;
+const CY = 88;
 interface Eclat {
   x: number;
   y: number;
@@ -39,8 +46,25 @@ interface Eclat {
   g: number;
   t: number;
 }
+/** Un caractère tamponné, avec son ombre. */
+const tampon = (x: CanvasRenderingContext2D, texte: string, cx: number, cy: number, e: number, c: string, ombre: string, a: number) => {
+  x.globalAlpha = a;
+  [...texte].forEach((ch, k) =>
+    glyphe(ch, 16).forEach((l, j) => {
+      for (let i = 0; i < l.length; i++) {
+        if (l[i] !== 'X') continue;
+        const [X, Y] = [cx + (k - texte.length / 2) * 17 * e + i * e, cy + (j - 8) * e];
+        x.fillStyle = ombre;
+        x.fillRect(Math.round(X + 2), Math.round(Y + 2), Math.ceil(e), Math.ceil(e));
+        x.fillStyle = c;
+        x.fillRect(Math.round(X), Math.round(Y), Math.ceil(e), Math.ceil(e));
+      }
+    }),
+  );
+  x.globalAlpha = 1;
+};
 
-/** La capsule en grand. `etape` : la couleur en cours ; quand elle s'ouvre, `onOuverte`. */
+/** La capsule en grand : l'énergie y entre, elle se fend, parfois elle change de couleur ; ouverte, `onOuverte`. */
 function Capsule({ t, onOuverte }: { t: Tirage; onOuverte: () => void }) {
   const toile = useRef<HTMLCanvasElement>(null);
   const suite = useRef(montee(t));
@@ -51,21 +75,23 @@ function Capsule({ t, onOuverte }: { t: Tirage; onOuverte: () => void }) {
     const immobile = matchMedia('(prefers-reduced-motion: reduce)').matches;
     let id = 0;
     let avant = performance.now();
-    let [temps, k, choc, ouvre, elan] = [0, 0, 0, -1, 0];
+    let [temps, k, choc, ouvre, elan, promue] = [0, 0, 0, -1, 0, -1e9];
     let eclats: Eclat[] = [];
+    let ondes: { ne: number; c: string }[] = [];
     const attentes: ReturnType<typeof setTimeout>[] = [];
+    const [cx, cy] = [C / 2, CY];
     const gerbe = (n: number, cs: string[], f: number) => {
       for (let i = 0; i < n; i++) {
         const a = Math.random() * Math.PI * 2;
         const v = (0.3 + Math.random()) * f;
         eclats.push({
-          x: C / 2,
-          y: C / 2,
+          x: cx,
+          y: cy,
           vx: Math.cos(a) * v,
           vy: Math.sin(a) * v - f * 0.25,
           c: cs[i % cs.length],
           vie: 0,
-          max: 420 + Math.random() * 700,
+          max: 420 + Math.random() * 800,
           g: 0.0011,
           t: Math.random() < 0.3 ? 3 : 2,
         });
@@ -84,8 +110,10 @@ function Capsule({ t, onOuverte }: { t: Tirage; onOuverte: () => void }) {
         // 昇格 : elle vaut mieux que sa couleur.
         k++;
         elan = 1;
+        promue = temps;
         const r = RARETES[s[k]];
-        gerbe(46, [r.couleur, r.clair, '#ffffff'], 0.075);
+        ondes.push({ ne: temps, c: '#ffffff' }, { ne: temps + 90, c: r.clair }, { ne: temps + 200, c: r.couleur });
+        gerbe(80, [r.couleur, r.clair, '#ffffff'], 0.1);
         sonGacha('monte');
         return;
       }
@@ -93,8 +121,51 @@ function Capsule({ t, onOuverte }: { t: Tirage; onOuverte: () => void }) {
       fini.current = true;
       const r = RARETES[t.r];
       sonGacha('ouvre', t.r);
-      attentes.push(setTimeout(() => gerbe(40 + t.r * 38, [r.couleur, r.clair, '#ffffff', '#ffd23e'], 0.07 + t.r * 0.02), 190));
-      attentes.push(setTimeout(onOuverte, 560 + (t.r === 4 ? 260 : 0)));
+      attentes.push(
+        setTimeout(() => {
+          gerbe(50 + t.r * 44, [r.couleur, r.clair, '#ffffff', '#ffd23e'], 0.08 + t.r * 0.024);
+          ondes.push({ ne: temps, c: '#ffffff' }, { ne: temps + 80, c: r.clair });
+        }, 260),
+      );
+      attentes.push(setTimeout(onOuverte, 680 + (t.r === 4 ? 120 : 0)));
+    };
+    const rond = (r: number, y: number, c: string, a: number, ry = r) => {
+      if (a <= 0.01 || r < 1) return;
+      x.globalAlpha = Math.min(1, a);
+      x.fillStyle = c;
+      for (let j = -Math.floor(ry); j <= ry; j++) {
+        const l = Math.floor(r * Math.sqrt(Math.max(0, 1 - (j / ry) ** 2)));
+        x.fillRect(cx - l, Math.round(y + j), l * 2, 1);
+      }
+      x.globalAlpha = 1;
+    };
+    const cercle = (r: number, ry: number, y: number, c: string, a: number, e = 2, tirets = 0) => {
+      if (a <= 0.01) return;
+      x.globalAlpha = Math.min(1, a);
+      x.fillStyle = c;
+      const n = Math.ceil(r * 5);
+      for (let i = 0; i < n; i++) {
+        const b = (i / n) * Math.PI * 2;
+        if (tirets && Math.sin(b * tirets + temps / 500) < -0.2) continue;
+        x.fillRect(Math.round(cx + Math.cos(b) * r), Math.round(y + Math.sin(b) * ry), e, Math.max(1, e - 1));
+      }
+      x.globalAlpha = 1;
+    };
+    /** La lumière qui file par les fentes : une étoile à branches inégales. */
+    const rais = (n: number, L: number, c: string, a: number) => {
+      x.globalAlpha = a;
+      x.fillStyle = c;
+      for (let i = 0; i < n; i++) {
+        const b = (i / n) * Math.PI * 2 + temps / 2600 + Math.sin(i * 7) * 0.3;
+        const R = Math.min(87, L) * (0.6 + 0.4 * Math.sin(temps / 210 + i * 2.4));
+        const w = 0.045 + 0.03 * Math.sin(i * 3.1);
+        x.beginPath();
+        x.moveTo(cx, cy);
+        x.lineTo(cx + Math.cos(b - w) * R, cy + Math.sin(b - w) * R);
+        x.lineTo(cx + Math.cos(b + w) * R, cy + Math.sin(b + w) * R);
+        x.fill();
+      }
+      x.globalAlpha = 1;
     };
     const pas = (m: number) => {
       if (!immobile) id = requestAnimationFrame(pas);
@@ -102,57 +173,97 @@ function Capsule({ t, onOuverte }: { t: Tirage; onOuverte: () => void }) {
       avant = m;
       temps += dt;
       choc = Math.max(0, choc - dt / 380);
-      elan = Math.max(0, elan - dt / 500);
+      elan = Math.max(0, elan - dt / 620);
       x.clearRect(0, 0, C, C);
-      const r = RARETES[suite.current[k]];
-      const rare = suite.current[k] >= 3;
-      // Un halo en couronnes, plus fort pour les belles.
-      for (let i = 0; i < 4; i++) {
-        x.globalAlpha = (rare ? 0.11 : 0.05) * (0.7 + 0.3 * Math.sin(temps / 240 + i));
-        x.fillStyle = r.clair;
-        const q = 36 + i * 7 + elan * 14;
-        for (let j = -q; j <= q; j += 3) {
-          const l = Math.floor(Math.sqrt(q * q - j * j) / 3) * 3;
-          x.fillRect(C / 2 - l, C / 2 + j, l * 2, 3);
+      const rar = suite.current[k];
+      const r = RARETES[rar];
+      const rare = rar >= 3;
+      const force = rar / 4;
+      // Le cercle au sol, qui tourne sous elle.
+      const sol = cy + RAYON + 26;
+      rond(56, sol, r.couleur, 0.16 + elan * 0.3, 13);
+      cercle(58, 14, sol, r.clair, 0.75, 2);
+      cercle(47, 11, sol, r.couleur, 0.9, 2, 6 + rar * 2);
+      if (rare) cercle(70, 17, sol, r.clair, 0.4 + 0.3 * Math.sin(temps / 160), 2, 14);
+      // Derrière elle : les rais, puis le halo en couronnes.
+      if (ouvre < 0) rais(6 + rar * 3, 58 + rar * 8 + elan * 30, r.clair, 0.07 + force * 0.16 + elan * 0.25);
+      for (let i = 0; i < 4; i++)
+        rond(RAYON + 7 + i * 7 + elan * 16, cy, r.clair, (rare ? 0.12 : 0.06) * (0.7 + 0.3 * Math.sin(temps / 240 + i)) + elan * 0.06);
+      // L'énergie arrive de partout et y entre en spirale.
+      if (ouvre < 0 && !immobile)
+        for (let i = 0; i < 16 + rar * 9; i++) {
+          const v = (temps / (1500 - rar * 170) + Math.abs(Math.sin(i * 12.9898) * 43758.5)) % 1;
+          const a = i * 2.4 + v * 2.2;
+          const q = RAYON * 0.7 + (1 - v) * 62;
+          x.globalAlpha = Math.sin(v * Math.PI) * 0.9;
+          x.fillStyle = i % 3 ? r.clair : '#ffffff';
+          const e = 1 + Math.round(v * 1.4);
+          x.fillRect(Math.round(cx + Math.cos(a) * q), Math.round(cy + Math.sin(a) * q * 0.94), e, e);
         }
-      }
       x.globalAlpha = 1;
-      // Elle se balance, sursaute de temps en temps, et s'écarte en deux.
-      const battement = temps % 1500 < 320 ? Math.sin(temps / 24) * 0.16 : 0;
-      const angle = Math.sin(temps / 420) * 0.08 + battement + Math.sin(temps / 18) * choc * 0.5;
-      const saute = Math.abs(Math.sin(temps / 460)) * 3 + (battement ? 2 : 0);
+      // Elle flotte, sursaute de temps en temps, et s'écarte en deux.
+      const battement = temps % 1500 < 320 ? Math.sin(temps / 24) * 0.14 : 0;
+      const angle = Math.sin(temps / 420) * 0.08 + battement + Math.sin(temps / 18) * choc * 0.42;
+      const saute = Math.sin(temps / 460) * 3 + (battement ? 2 : 0);
       const im = (part: 'bas' | 'haut', dx: number, dy: number, a: number) => {
-        const c = capsule(27, 0, r.couleur, r.clair, part);
+        const c = capsule(RAYON, 0, r.couleur, r.clair, part);
         x.save();
-        x.translate(C / 2 + dx, C / 2 + dy - saute);
+        x.translate(cx + dx, cy + dy - saute);
         x.rotate(a);
-        x.scale(1 + elan * 0.12, 1 + elan * 0.12);
-        x.drawImage(c, -28, -28);
+        x.scale(1 + elan * 0.14, 1 + elan * 0.14);
+        x.drawImage(c, -RAYON - 1, -RAYON - 1);
+        x.restore();
+      };
+      /** Les fentes, de plus en plus longues ; la même à chaque image. */
+      const fentes = (n: number, a: number) => {
+        x.save();
+        x.translate(cx, cy - saute);
+        x.rotate(angle);
+        x.globalAlpha = a;
+        for (let i = 0; i < n; i++) {
+          let [px, py] = [(i - (n - 1) / 2) * 13, 0];
+          for (let j = 0; j < 9; j++) {
+            x.fillStyle = j % 3 ? '#ffffff' : r.clair;
+            x.fillRect(Math.round(px), Math.round(py), 2, 3);
+            px += Math.sin(i * 5.3 + j * 2.1) * 2.6;
+            py += i % 2 ? 2.4 : -2.4;
+            if (Math.hypot(px, py) > RAYON - 3) break;
+          }
+        }
         x.restore();
       };
       x.imageSmoothingEnabled = false;
       if (ouvre >= 0) {
         ouvre += dt;
-        const u = Math.max(0, (ouvre - 170) / 480);
-        const p = Math.min(1, ouvre / 170);
+        const u = Math.max(0, (ouvre - 240) / 480);
+        const p = Math.min(1, ouvre / 240);
         x.globalAlpha = Math.max(0, 1 - u * 0.9);
-        im('bas', Math.sin(ouvre / 14) * 2 * (1 - p) - u * 10, u * u * 60 + p * 2, angle - u * 0.7);
-        im('haut', Math.sin(ouvre / 14) * 2 * (1 - p) + u * 26, -u * 74 + u * u * 24 - p * 3, angle + u * 1.6);
-        x.globalAlpha = Math.min(1, Math.max(0, (ouvre - 130) / 160)) * Math.max(0, 1 - u * 0.5);
+        const vib = Math.sin(ouvre / 13) * 2.4 * (1 - p);
+        im('bas', vib - u * 14, u * u * 70 + p * 3, angle - u * 0.7);
+        im('haut', vib + u * 34, -u * 96 + u * u * 30 - p * 4, angle + u * 1.6);
+        if (u <= 0) fentes(5, p);
+        // La lumière jaillit de la fente : un trait, puis une colonne.
+        rais(12 + rar * 3, 40 + p * 70 + u * 60, '#ffffff', 0.5 * p * Math.max(0, 1 - u * 0.6));
+        x.globalAlpha = p * Math.max(0, 1 - u * 0.4);
         x.fillStyle = '#ffffff';
-        const q = Math.min(70, (ouvre - 130) * 0.16);
-        for (let j = -q; j <= q; j += 2) {
-          const l = Math.sqrt(Math.max(0, q * q - j * j));
-          x.fillRect(Math.round(C / 2 - l), Math.round(C / 2 + j), Math.round(l * 2), 2);
-        }
+        x.fillRect(cx - RAYON * p - u * 60, cy - 1 - u * 3, (RAYON * p + u * 60) * 2, 2 + u * 6);
         x.globalAlpha = 1;
+        rond(Math.min(96, Math.max(0, ouvre - 190) * 0.22), cy, '#ffffff', Math.min(1, (ouvre - 190) / 160) * Math.max(0, 1 - u * 0.5));
       } else {
         im('bas', 0, 0, angle);
         im('haut', 0, 0, angle);
+        // Une promotion à venir se trahit : elle se fend un peu.
+        if (k < suite.current.length - 1) fentes(2, 0.3 + 0.35 * Math.sin(temps / 150));
+        if (elan > 0) rond(RAYON * (1 + elan * 0.14), cy - saute, '#ffffff', elan * elan);
       }
-      if (rare && Math.random() < dt / 90) {
+      if (rare && Math.random() < dt / 70) {
         const a = Math.random() * 6.3;
-        eclats.push({ x: C / 2 + Math.cos(a) * 40, y: C / 2 + Math.sin(a) * 40, vx: 0, vy: -0.012, c: r.clair, vie: 0, max: 700, g: 0, t: 1 });
+        eclats.push({ x: cx + Math.cos(a) * 46, y: cy + Math.sin(a) * 46, vx: 0, vy: -0.014, c: r.clair, vie: 0, max: 800, g: 0, t: 1 });
+      }
+      ondes = ondes.filter((o) => temps - o.ne < 620);
+      for (const o of ondes) {
+        const u = (temps - o.ne) / 620;
+        if (u > 0) cercle(RAYON + u * 60, RAYON + u * 60, cy, o.c, 1 - u, u < 0.4 ? 3 : 2);
       }
       eclats = eclats.filter((e) => (e.vie += dt) < e.max);
       for (const e of eclats) {
@@ -164,6 +275,11 @@ function Capsule({ t, onOuverte }: { t: Tirage; onOuverte: () => void }) {
         x.fillRect(Math.round(e.x), Math.round(e.y), e.t, e.t);
       }
       x.globalAlpha = 1;
+      const q = (temps - promue) / 1150;
+      if (q < 1 && ouvre < 0) {
+        const e = 1.5 + Math.max(0, 1 - q * 9) * 2.4;
+        tampon(x, '昇格', cx, 22, e, '#ffffff', r.couleur, Math.min(1, q * 12) * Math.min(1, (1 - q) * 4));
+      }
     };
     if (immobile) pas(performance.now());
     else id = requestAnimationFrame(pas);
@@ -179,6 +295,47 @@ function Capsule({ t, onOuverte }: { t: Tirage; onOuverte: () => void }) {
     </button>
   );
 }
+
+/** Le portrait d'un lot sur lui, en grand, avec son entrée. */
+export function Portrait({ l, base, etape, essai }: { l: Lot; base: Choix; etape: number; essai: number }) {
+  const vu = avec(base, l.genre, l.id);
+  const sans = useMemo(
+    // Ce qu'il portait déjà de pareil s'efface, pour que l'objet se voie arriver.
+    () =>
+      l.genre === 'p'
+        ? { ...base, pelage: base.pelage === l.id ? (l.id === 'sumi' ? 'yuki' : 'sumi') : base.pelage }
+        : l.genre === 'w'
+          ? base
+          : l.genre === 'a'
+            ? avec(base, 'a', null, accessoireDe(l.id)?.place)
+            : retirer(base, l),
+    [l.lot],
+  );
+  // Une technique ou une traînée a besoin d'air : le cadre prend du champ.
+  const large = l.genre === 'w' || l.genre === 't';
+  return (
+    <div class={`gacha-portrait genre-${l.genre}`}>
+      {(l.genre === 'd' || l.genre === 't') && <Decor id={vu.decor} echelle={6} class="gacha-decor" key={essai} />}
+      <Vitrine
+        pelage={vu.pelage}
+        tenue={tenueDe(vu)}
+        particule={particuleDe(vu)}
+        etape={Math.max(1, etape)}
+        echelle={large && l.genre === 'w' ? 4 : 6}
+        largeur={large && l.genre === 'w' ? 90 : 60}
+        hauteur={large && l.genre === 'w' ? 63 : 42}
+        soir
+        essai={essai}
+        technique={l.genre === 'w' ? l.id : null}
+        entree={{ genre: l.genre, sans: { pelage: sans.pelage, tenue: tenueDe(sans) } }}
+        couleurs={[RARETES[l.r].couleur, RARETES[l.r].clair]}
+        tournable
+      />
+    </div>
+  );
+}
+
+const calme = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function Ouverture({
   sortis,
@@ -199,13 +356,19 @@ export function Ouverture({
   onFin: () => void;
 }) {
   const [i, setI] = useState(0);
-  const [phase, setPhase] = useState<'capsule' | 'montre' | 'bilan'>('capsule');
+  const [phase, setPhase] = useState<'course' | 'capsule' | 'sommet' | 'montre' | 'bilan'>(() => (calme() ? 'capsule' : 'course'));
   const [porte, setPorte] = useState<Set<string>>(new Set());
   const [base, setBase] = useState(c);
   const s = sortis[i];
   const l = lotDe(s.t.lot)!;
   const r = RARETES[s.t.r];
   const plusieurs = sortis.length > 1;
+  /** Une scène plein écran, montée une seule fois même si l'écran se redessine. */
+  const scenes = useRef(new Map<string, ReturnType<typeof course>>());
+  const scene = (cle: string, f: () => ReturnType<typeof course>) => {
+    if (!scenes.current.has(cle)) scenes.current.set(cle, f());
+    return scenes.current.get(cle)!;
+  };
   const suivante = () => {
     if (i + 1 < sortis.length) {
       setI(i + 1);
@@ -278,7 +441,32 @@ export function Ouverture({
     );
   }
 
-  const vu = avec(base, l.genre, l.id);
+  if (phase === 'course') {
+    // Les lanternes annoncent la première couleur de la plus belle : une promotion reste une surprise.
+    const annonce = Math.max(...sortis.map((x) => montee(x.t)[0])) as Rarete;
+    return (
+      <Plein
+        key="course"
+        duree={DUREE_COURSE}
+        dessin={scene('course', () => course(c, Math.max(1, etape), annonce))}
+        onFin={() => setPhase('capsule')}
+        dit="Passer la course"
+      />
+    );
+  }
+  if (phase === 'sommet') {
+    const rr = s.t.r as 3 | 4;
+    return (
+      <Plein
+        key={`s${s.t.id}`}
+        duree={DUREE_SOMMET[rr]}
+        dessin={scene(s.t.id, () => sommet(rr, base, avec(base, l.genre, l.id), etape))}
+        onFin={() => setPhase('montre')}
+        dit="Passer"
+      />
+    );
+  }
+
   return (
     <div
       class={`gacha-voile ${phase}`}
@@ -297,27 +485,14 @@ export function Ouverture({
         </div>
       )}
       {phase === 'capsule' ? (
-        <Capsule key={s.t.id} t={s.t} onOuverte={() => setPhase('montre')} />
+        <Capsule key={s.t.id} t={s.t} onOuverte={() => setPhase(s.t.r >= 3 && !calme() ? 'sommet' : 'montre')} />
       ) : (
         <div class="gacha-montre" key={`m${s.t.id}`}>
           <div class="gacha-rayons" aria-hidden="true" />
           <p class="gacha-rarete">
             <b lang="ja">{r.ja}</b> {r.nom}
           </p>
-          <div class="gacha-portrait">
-            {(l.genre === 'd' || l.genre === 't') && <Decor id={vu.decor} echelle={6} class="gacha-decor" />}
-            <Vitrine
-              pelage={vu.pelage}
-              tenue={tenueDe(vu)}
-              particule={particuleDe(vu)}
-              etape={Math.max(1, etape)}
-              echelle={6}
-              largeur={60}
-              hauteur={42}
-              soir
-              essai={1}
-            />
-          </div>
+          <Portrait l={l} base={base} etape={etape} essai={1} />
           <button class="gacha-nom" onClick={() => void dire(l.lu, 0.85)} aria-label={`Écouter ${l.nom}`}>
             {l.lu !== l.ja && <small lang="ja">{l.lu}</small>}
             <span lang="ja">{l.ja}</span>

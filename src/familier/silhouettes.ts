@@ -152,7 +152,11 @@ export const SILHOUETTES: Record<string, Silhouette> = {
         const b = sin(c.s / 300 + i) * 0.35;
         const [y, z] = [cos(a), sin(a)];
         g.tube(
-          [vers(os.poitrail, 2.4, 1.6 + y * 5, z * 5), vers(os.poitrail, -1.6, 2 + y * 8.8 + b, z * 8.4), vers(os.poitrail, -6.4, 1.4 + y * 10.4 + b, z * 9.4)],
+          [
+            vers(os.poitrail, 2.4, 1.6 + y * 5, z * 5),
+            vers(os.poitrail, -1.6, 2 + y * 8.8 + b, z * 8.4),
+            vers(os.poitrail, -6.4, 1.4 + y * 10.4 + b, z * 9.4),
+          ],
           (u) => (3.1 - u * 2.6) * os.k,
           y < -0.45 ? m.W : i % 2 ? m.D : m.B(18, y * 5, z * 5),
           0.9,
@@ -275,10 +279,15 @@ export const SILHOUETTES: Record<string, Silhouette> = {
       for (let i = 0; i < 9; i++) {
         g.p = 15 + (i % 3);
         const v = (((c.s / 700 + i * 0.37) % 1) + 1) % 1;
-        const a = i < 5 ? vers(t, -3.6 - i * 1.2, 7.4 - i * 2.4, 0) : vers(os.tronc, os.local[8 - (i - 5) * 2][0], os.local[8 - (i - 5) * 2][1] + 5.4, 0);
+        const a =
+          i < 5 ? vers(t, -3.6 - i * 1.2, 7.4 - i * 2.4, 0) : vers(os.tronc, os.local[8 - (i - 5) * 2][0], os.local[8 - (i - 5) * 2][1] + 5.4, 0);
         for (let j = 0; j < 4; j++) {
           const u = j / 3;
-          g.boule([a[0] - (u * 3.6 + v) * k + sin(c.s / 130 + i + j) * 0.7, a[1] + (u * 6.4 + v * 1.8) * k, a[2] + 3 - u * 2], (3.2 - u * 2.4) * k, feu[j]);
+          g.boule(
+            [a[0] - (u * 3.6 + v) * k + sin(c.s / 130 + i + j) * 0.7, a[1] + (u * 6.4 + v * 1.8) * k, a[2] + 3 - u * 2],
+            (3.2 - u * 2.4) * k,
+            feu[j],
+          );
         }
       }
     },
@@ -286,7 +295,13 @@ export const SILHOUETTES: Record<string, Silhouette> = {
   's:karakuri': forme({
     lisse: true,
     oreille: { genre: 'pointe', H: 9.8, L: 4, y: 4.8, z: 5.2, bout: true },
-    queue: { long: 1, gros: 0.8, enroule: 0.5, profil: (u) => (floor(u * 24) % 4 === 3 ? 0.45 : 0.95 - u * 0.3), peau: (u) => (floor(u * 24) % 4 === 3 ? matiere('#5a4a3a') : -1) },
+    queue: {
+      long: 1,
+      gros: 0.8,
+      enroule: 0.5,
+      profil: (u) => (floor(u * 24) % 4 === 3 ? 0.45 : 0.95 - u * 0.3),
+      peau: (u) => (floor(u * 24) % 4 === 3 ? matiere('#5a4a3a') : -1),
+    },
     touffes: false,
     meche: false,
     museau: [0.96, 1.02, 1],
@@ -362,7 +377,8 @@ export const SILHOUETTES: Record<string, Silhouette> = {
         const p = base[1 + i];
         const pts: V3[] = [];
         const long = 9 + sin(c.s / 500 + i * 1.7) * 2;
-        for (let j = 0; j <= 4; j++) pts.push(vers(os.tronc, p[0] - j * 1.1 + sin(c.s / 260 + i + j * 0.8) * j * 0.45, p[1] - 3 - (j / 4) * long, (i % 2 ? 1 : -1) * 1.8));
+        for (let j = 0; j <= 4; j++)
+          pts.push(vers(os.tronc, p[0] - j * 1.1 + sin(c.s / 260 + i + j * 0.8) * j * 0.45, p[1] - 3 - (j / 4) * long, (i % 2 ? 1 : -1) * 1.8));
         g.tube(
           pts,
           (u) => (4.2 - u * 3.7) * k,
@@ -373,23 +389,20 @@ export const SILHOUETTES: Record<string, Silhouette> = {
       // Le triangle blanc au front, et deux âmes qui tournent.
       g.p = 16;
       const f = enfant(os.tete, [7.4, 5.4, 0], tangage(0.3));
-      g.nappe(
-        f,
-        5,
-        4.6,
-        (u, v) => [0.9, v * 4.4 - 1.2, (u - 0.5) * 5 * (1 - v)],
-        lueur('#ffffff'),
-        2,
-      );
+      g.nappe(f, 5, 4.6, (u, v) => [0.9, v * 4.4 - 1.2, (u - 0.5) * 5 * (1 - v)], lueur('#ffffff'), 2);
       for (let i = 0; i < 2; i++) {
         const a = c.s / 900 + i * PI;
         const o: V3 = [(cos(a) * 17 - 5 * (cos(c.cap()) >= 0 ? 1 : -1)) * k, (19 + sin(c.s / 420 + i) * 3) * k, sin(a) * 15];
         g.p = 17;
         g.boule(o, 2.7 * k, lueur('#8fd0ff'));
         g.boule([o[0], o[1], o[2] + 1.6], 1.5 * k, lueur('#f0fbff'));
-        g.tube([o, [o[0] + sin(a) * 3, o[1] + 4 * k, o[2]], [o[0] + sin(a) * 6, o[1] + 6.4 * k, o[2]]], (u) => (2 - u * 1.8) * k, lueur('#5a9cf0'), 0.8);
+        g.tube(
+          [o, [o[0] + sin(a) * 3, o[1] + 4 * k, o[2]], [o[0] + sin(a) * 6, o[1] + 6.4 * k, o[2]]],
+          (u) => (2 - u * 1.8) * k,
+          lueur('#5a9cf0'),
+          0.8,
+        );
       }
     },
   }),
 };
-

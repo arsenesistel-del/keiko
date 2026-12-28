@@ -230,7 +230,8 @@ export function Vitrine({
     s.file = [];
     if (technique && !calmeVoulu) return faire(technique);
     if (entree && DUREE_ENTREE[entree.genre] && !calmeVoulu) {
-      s.entree = { ...entree, debut: s.t, objet: undefined };
+      // Le temps que le cadre s'ouvre.
+      s.entree = { ...entree, debut: s.t + 260, objet: undefined };
       return;
     }
     const p = pelageDe(props.current.pelage);
@@ -274,6 +275,12 @@ export function Vitrine({
     const obs = new IntersectionObserver(([e]) => (visible = e.isIntersecting));
     obs.observe(c);
 
+    /** Dans une petite scène, l'image prend du champ le temps de la technique, pour que tout y tienne. */
+    const recul = (t: number, duree: number) => {
+      const k = Math.min(1, H / 112, L / 158);
+      const u = Math.max(0, Math.min(1, t / 260, (duree - t) / 260));
+      return 1 - (1 - k) * u * u * (3 - 2 * u);
+    };
     /** Seul, il s'occupe : jamais longtemps la même chose. */
     const sOccuper = () => {
       const r = Math.random();
@@ -345,7 +352,14 @@ export function Vitrine({
         ctx.save();
         const q = secousse(tech, t);
         if (q) ctx.translate(Math.round(Math.sin(s.t / 11) * q * 5) / 2, Math.round(Math.cos(s.t / 13) * q * 4) / 2);
-        const b = jouerTechnique(ctx, s.corps, tech, t, { x: L / 2 + (etape > 1 ? 3 : 0), y: SOL, dir: 1, etape, dt }, { pelage: p, tenue, soir: !!soir, fin: true });
+        const b = jouerTechnique(
+          ctx,
+          s.corps,
+          tech,
+          t,
+          { x: L / 2 + (etape > 1 ? 3 : 0), y: SOL, dir: 1, etape, dt, taille: recul(t, TECHNIQUES[tech].duree) },
+          { pelage: p, tenue, soir: !!soir, fin: true },
+        );
         ctx.restore();
         if (coupsEntre(tech, t - dt, t)) sonTechnique(tech);
         if (b) {
@@ -357,7 +371,7 @@ export function Vitrine({
       }
 
       const ent = s.entree;
-      const te = ent ? s.t - ent.debut : 0;
+      const te = ent ? Math.max(0, s.t - ent.debut) : 0;
       if (ent && te > DUREE_ENTREE[ent.genre]!) {
         s.entree = null;
         s.prochaine = s.t + 1500;
@@ -424,7 +438,8 @@ export function Vitrine({
       s.tete = b.tete;
       feux(true);
       if (ombre) return;
-      if (!immobile && particule && (!s.entree || s.entree.genre === 't') && Math.random() < (s.entree ? 0.55 : 0.09) * (dt / 16)) s.grains.push(grainDe(particule, X, SOL - 18));
+      if (!immobile && particule && (!s.entree || s.entree.genre === 't') && Math.random() < (s.entree ? 0.55 : 0.09) * (dt / 16))
+        s.grains.push(grainDe(particule, X, SOL - 18));
       if (sc?.m === 'danse' && Math.random() < dt / 260) s.grains.push(grainDe('notes', X, SOL - 34));
       s.grains = s.grains.filter((g) => vivreGrain(g, dt));
       for (const g of s.grains) dessinerGrain(ctx, g);

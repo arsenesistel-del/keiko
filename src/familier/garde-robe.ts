@@ -919,7 +919,17 @@ export interface Choix {
   /** 技 : la technique qu'il fait quand on la lui demande ; null : aucune. */
   technique: string | null;
 }
-const DEFAUT: Choix = { pelage: 'sumi', nom: '', tenue: {}, trainee: 'auto', decor: 'yoru', forme: null, silhouette: null, aura: null, technique: null };
+const DEFAUT: Choix = {
+  pelage: 'sumi',
+  nom: '',
+  tenue: {},
+  trainee: 'auto',
+  decor: 'yoru',
+  forme: null,
+  silhouette: null,
+  aura: null,
+  technique: null,
+};
 
 export function choix(): Choix {
   try {

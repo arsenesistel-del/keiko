@@ -113,9 +113,22 @@ const trait = (c: Ctx, x0: number, y0: number, x1: number, y1: number, e0: numbe
   }
   c.globalAlpha = 1;
 };
-/** La lumière baisse autour de lui. */
+const VOILES = new Map<string, HTMLCanvasElement>();
+/** La lumière baisse autour de lui (peinte une fois par couleur : elle est large). */
 const voile = (l: Lieu, k: number, col = '#0a0718') => {
-  for (let i = 0; i < 26; i++) disque(l.ctx, l.x, l.y - 24, 94 - i * 2.6, col, 0.038 * k);
+  if (k <= 0.01) return;
+  let e = VOILES.get(col);
+  if (!e) {
+    e = document.createElement('canvas');
+    e.width = e.height = 380;
+    const c = e.getContext('2d')!;
+    c.scale(2, 2);
+    for (let i = 0; i < 26; i++) disque(c, 95, 95, 94 - i * 2.6, col, 0.046);
+    VOILES.set(col, e);
+  }
+  l.ctx.globalAlpha = min(1, k);
+  l.ctx.drawImage(e, l.x - 95, l.y - 24 - 95, 190, 190);
+  l.ctx.globalAlpha = 1;
 };
 const eclair = (c: Ctx, x0: number, y0: number, x1: number, y1: number, g: number, col: string, clair: string, a = 1) => {
   const n = 9;
@@ -151,7 +164,17 @@ const etoile = (c: Ctx, x: number, y: number, r: number, col: string, a = 1) => 
   px(c, x - 0.5, y - r, 1, r * 2, col, a);
   px(c, x - r * 0.4, y - r * 0.4, r * 0.8, r * 0.8, '#ffffff', a);
 };
-const caractere = (c: Ctx, ch: string, taille: number, x: number, y: number, e: number, col: string, a = 1, garde?: (u: number, v: number) => boolean) => {
+const caractere = (
+  c: Ctx,
+  ch: string,
+  taille: number,
+  x: number,
+  y: number,
+  e: number,
+  col: string,
+  a = 1,
+  garde?: (u: number, v: number) => boolean,
+) => {
   if (a <= 0.01) return;
   const m = glyphe(ch, taille);
   c.globalAlpha = min(1, a);
@@ -204,7 +227,15 @@ export const TECHNIQUES: Record<string, Technique> = {
         for (let i = 0; i < 9; i++) {
           const u = (t - 1500) / 1200;
           const a = -PI * (0.1 + (i / 8) * 0.8);
-          px(ctx, x + cos(a) * u * 46 + sin(t / 130 + i) * 3, y - 22 + sin(a) * sin(u * PI * 0.7) * 34 + u * u * 24, 3, 1.5, i % 2 ? '#7fc84a' : '#4f8a30', 1 - u * u);
+          px(
+            ctx,
+            x + cos(a) * u * 46 + sin(t / 130 + i) * 3,
+            y - 22 + sin(a) * sin(u * PI * 0.7) * 34 + u * u * 24,
+            3,
+            1.5,
+            i % 2 ? '#7fc84a' : '#4f8a30',
+            1 - u * u,
+          );
         }
     },
   },
@@ -220,7 +251,14 @@ export const TECHNIQUES: Record<string, Technique> = {
         const a = v * TOUR * 2.6 + i * 2.4 + t / 420;
         if (sin(a) > 0 !== devant) continue;
         const r = (12 + v * 26) * k + monte(t, 2000, 3000) * (24 + h(i) * 40);
-        petale(ctx, x + cos(a) * r, y - 3 - v * 62 + sin(a) * r * 0.28 + monte(t, 2000, 3000) * h(i, 3) * 26, i, t, k * (1 - monte(t, 2500, 3000)) * (v > 0.9 ? (1 - v) * 10 : 1));
+        petale(
+          ctx,
+          x + cos(a) * r,
+          y - 3 - v * 62 + sin(a) * r * 0.28 + monte(t, 2000, 3000) * h(i, 3) * 26,
+          i,
+          t,
+          k * (1 - monte(t, 2500, 3000)) * (v > 0.9 ? (1 - v) * 10 : 1),
+        );
       }
     },
   },
@@ -254,7 +292,16 @@ export const TECHNIQUES: Record<string, Technique> = {
     duree: 3000,
     vue: 1100,
     pose: (t) =>
-      t < 300 ? { m: 'guette' } : t < 1950 ? { m: 'assis', yeux: 'fermes', tourne: pow(monte(t, 300, 1950), 0.9) * TOUR * 7, dx: sin((t - 300) / 260) * 9 * cloche(t, 300, 700, 1500, 1950) } : { m: 'vertige', yeux: 'spirale' },
+      t < 300
+        ? { m: 'guette' }
+        : t < 1950
+          ? {
+              m: 'assis',
+              yeux: 'fermes',
+              tourne: pow(monte(t, 300, 1950), 0.9) * TOUR * 7,
+              dx: sin((t - 300) / 260) * 9 * cloche(t, 300, 700, 1500, 1950),
+            }
+          : { m: 'vertige', yeux: 'spirale' },
     peint: ({ ctx, x, y, t, dir }, devant) => {
       const k = cloche(t, 350, 800, 1500, 2000);
       const X = x + dir * sin((t - 300) / 260) * 9 * k;
@@ -262,12 +309,15 @@ export const TECHNIQUES: Record<string, Technique> = {
         const a = t / 70 + i * 1.05;
         for (let j = 0; j < 9; j++) {
           const b = a - j * 0.16;
-          if (sin(b) > 0 === devant) px(ctx, X + cos(b) * (20 + i * 1.6), y - 3 - i * 7 + sin(b) * 5, 2, 1, i % 2 ? '#ffffff' : '#ffd23e', k * (1 - j / 9) * 0.9);
+          if (sin(b) > 0 === devant)
+            px(ctx, X + cos(b) * (20 + i * 1.6), y - 3 - i * 7 + sin(b) * 5, 2, 1, i % 2 ? '#ffffff' : '#ffd23e', k * (1 - j / 9) * 0.9);
         }
       }
-      if (devant && k > 0.3) for (let i = 0; i < 8; i++) px(ctx, X + cos(i * 2 + t / 90) * 18, y + 1 - mod(t / 60 + i * 3, 8), 1.5, 1.5, '#e8d8b8', k * 0.8);
+      if (devant && k > 0.3)
+        for (let i = 0; i < 8; i++) px(ctx, X + cos(i * 2 + t / 90) * 18, y + 1 - mod(t / 60 + i * 3, 8), 1.5, 1.5, '#e8d8b8', k * 0.8);
       if (devant && t > 2000)
-        for (let i = 0; i < 3; i++) etoile(ctx, x + cos(t / 260 + i * 2.1) * 14, y - 46 + sin(t / 260 + i * 2.1) * 4, 2.5, '#ffd23e', 1 - monte(t, 2700, 3000));
+        for (let i = 0; i < 3; i++)
+          etoile(ctx, x + cos(t / 260 + i * 2.1) * 14, y - 46 + sin(t / 260 + i * 2.1) * 4, 2.5, '#ffd23e', 1 - monte(t, 2700, 3000));
     },
   },
 
@@ -298,7 +348,10 @@ export const TECHNIQUES: Record<string, Technique> = {
     duree: 3800,
     vue: 2050,
     coups: [900, 1450, 2000, 2550],
-    pose: (t) => (t < 500 ? { m: 'joue', yeux: 'heureux' } : { m: 'regarde', yeux: t < 2600 ? 'etoiles' : 'heureux', contre: ['#ffd23e', '#ff7a9a', '#8fe0ff', '#c88aff'][floor(t / 550) % 4] }),
+    pose: (t) =>
+      t < 500
+        ? { m: 'joue', yeux: 'heureux' }
+        : { m: 'regarde', yeux: t < 2600 ? 'etoiles' : 'heureux', contre: ['#ffd23e', '#ff7a9a', '#8fe0ff', '#c88aff'][floor(t / 550) % 4] },
     peint: (l, devant) => {
       const { ctx, x, y, t } = l;
       if (devant) return;
@@ -355,7 +408,15 @@ export const TECHNIQUES: Record<string, Technique> = {
         const large = 3 + u * 17;
         const X = gx + dir * u * 62;
         const Y = gy + (h(i, 1) - 0.5) * large * 1.7 - u * u * 13 + sin(t / 60 + i) * 1.4;
-        flammeche(ctx, X, Y, (1.8 + sin(u * PI * 0.8) * 7) * (0.6 + h(i, 6) * 0.6), min(0.99, u * 0.8 + abs(h(i, 1) - 0.5) * 0.4), FEU, 1 - max(0, u - 0.75) * 3.4);
+        flammeche(
+          ctx,
+          X,
+          Y,
+          (1.8 + sin(u * PI * 0.8) * 7) * (0.6 + h(i, 6) * 0.6),
+          min(0.99, u * 0.8 + abs(h(i, 1) - 0.5) * 0.4),
+          FEU,
+          1 - max(0, u - 0.75) * 3.4,
+        );
       }
       if (f > 0) disque(ctx, gx + dir * 20, gy, 30, '#ffb03a', 0.1 * f);
       // Un petit rond de fumée, content de lui.
@@ -368,7 +429,12 @@ export const TECHNIQUES: Record<string, Technique> = {
     vue: 1500,
     pose: (t) => {
       const k = cloche(t, 300, 900, 2500, 3050);
-      return { m: k > 0.05 ? 'guette' : t < 400 ? 'joue' : 'ebroue', yeux: 'heureux', alt: k * 27 + sin(t / 210) * 2 * k, dx: sin((t - 300) / 520) * 10 * k };
+      return {
+        m: k > 0.05 ? 'guette' : t < 400 ? 'joue' : 'ebroue',
+        yeux: 'heureux',
+        alt: k * 27 + sin(t / 210) * 2 * k,
+        dx: sin((t - 300) / 520) * 10 * k,
+      };
     },
     peint: ({ ctx, x, y, t, dir }, devant) => {
       const k = cloche(t, 250, 900, 2500, 3100);
@@ -397,7 +463,15 @@ export const TECHNIQUES: Record<string, Technique> = {
         for (let i = 0; i < 26; i++) {
           const u = mod(t / 700 + h(i), 1);
           const X = x + dir * (20 + h(i, 1) * 44 - u * 10);
-          px(ctx, X, y - 14 * k - sin(u * PI) * (12 + h(i, 2) * 14), 1 + h(i, 3) * 1.5, 1 + h(i, 3) * 1.5, i % 3 ? '#fff8ea' : '#9fd0f0', k * (1 - u * 0.6));
+          px(
+            ctx,
+            X,
+            y - 14 * k - sin(u * PI) * (12 + h(i, 2) * 14),
+            1 + h(i, 3) * 1.5,
+            1 + h(i, 3) * 1.5,
+            i % 3 ? '#fff8ea' : '#9fd0f0',
+            k * (1 - u * 0.6),
+          );
         }
       }
     },
@@ -424,7 +498,8 @@ export const TECHNIQUES: Record<string, Technique> = {
         if (u < 0 || u > 1) continue;
         const [x0, y0, x1, y1] = [x + dir * place[n], y - 18 - alts[n], x + dir * place[n + 1], y - 18 - alts[n + 1]];
         // Le trait de lumière d'un point à l'autre, et l'éclat à l'arrivée.
-        for (let j = -2; j <= 2; j++) trait(ctx, x0, y0 + j * 5, x1, y1 + j * 5, 0.5, 2 * (1 - u), j ? '#8fdcff' : '#ffffff', (1 - u) * (j ? 0.6 : 1));
+        for (let j = -2; j <= 2; j++)
+          trait(ctx, x0, y0 + j * 5, x1, y1 + j * 5, 0.5, 2 * (1 - u), j ? '#8fdcff' : '#ffffff', (1 - u) * (j ? 0.6 : 1));
         anneau(ctx, x1, y1, 6 + u * 20, 2 * (1 - u), '#bff0ff', 1 - u);
         for (let i = 0; i < 6; i++) etoile(ctx, x1 + cos(i * 1.05) * u * 24, y1 + sin(i * 1.05) * u * 24, 2 * (1 - u) + 0.5, '#bff0ff', 1 - u);
       }
@@ -519,7 +594,16 @@ export const TECHNIQUES: Record<string, Technique> = {
         trait(ctx, x - dir * 64, y - 31, x + dir * 68, y - 15, 0.5, 1.5, '#8fdcff', 1 - u);
       }
       if (t > 1230 && t < 1290) disque(ctx, x, y - 26, 90, '#ffffff', 0.75);
-      if (t > 2050) for (let i = 0; i < 12; i++) petale(ctx, x + (h(i) - 0.5) * 90 + sin(t / 300 + i) * 4, y - 60 + ((t - 2050) / 1200) * 60 * (0.6 + h(i, 3)), i, t, 1 - monte(t, 2900, 3250));
+      if (t > 2050)
+        for (let i = 0; i < 12; i++)
+          petale(
+            ctx,
+            x + (h(i) - 0.5) * 90 + sin(t / 300 + i) * 4,
+            y - 60 + ((t - 2050) / 1200) * 60 * (0.6 + h(i, 3)),
+            i,
+            t,
+            1 - monte(t, 2900, 3250),
+          );
       const v = (t - 2040) / 300;
       if (v > 0 && v < 1) etoile(ctx, x + dir * 38, y - 24, 9 * (1 - v), '#ffffff', 1 - v);
     },
@@ -529,7 +613,11 @@ export const TECHNIQUES: Record<string, Technique> = {
     vue: 1600,
     pose: (t) => {
       const k = cloche(t, 300, 1100, 2100, 2700);
-      return k > 0.03 ? { m: 'vol', yeux: 'heureux', alt: k * 40 + sin(t / 180) * 3, tourne: t / 95, dx: sin(t / 230) * 7 * k } : t < 400 ? { m: 'queue' } : { m: 'vertige', yeux: 'spirale' };
+      return k > 0.03
+        ? { m: 'vol', yeux: 'heureux', alt: k * 40 + sin(t / 180) * 3, tourne: t / 95, dx: sin(t / 230) * 7 * k }
+        : t < 400
+          ? { m: 'queue' }
+          : { m: 'vertige', yeux: 'spirale' };
     },
     peint: ({ ctx, x, y, t, soir }, devant) => {
       const k = cloche(t, 150, 900, 2200, 3000);
@@ -550,7 +638,9 @@ export const TECHNIQUES: Record<string, Technique> = {
       ['#d86a2a', '#7fc84a', '#c8301e', '#5a9ae0', '#e8b840', '#7fc84a'].forEach((c, i) => {
         const v = mod(t / 1700 + i / 6, 1);
         const a = t / 150 + i * 2;
-        if (sin(a) > 0 === devant) (px(ctx, x + cos(a) * (12 + v * 32), y - v * 80, 3.5, 2, c, k), px(ctx, x + cos(a) * (12 + v * 32) + 0.5, y - v * 80, 1.5, 0.5, '#ffffff', k * 0.6));
+        if (sin(a) > 0 === devant)
+          (px(ctx, x + cos(a) * (12 + v * 32), y - v * 80, 3.5, 2, c, k),
+            px(ctx, x + cos(a) * (12 + v * 32) + 0.5, y - v * 80, 1.5, 0.5, '#ffffff', k * 0.6));
       });
     },
   },
@@ -564,7 +654,8 @@ export const TECHNIQUES: Record<string, Technique> = {
       if (!devant) {
         const k = cloche(t, 200, 900, 3000, 3700);
         voile(l, k * 1.2, '#0a0a2a');
-        for (let i = 0; i < 34; i++) px(ctx, x + (h(i) - 0.5) * 150, y - 20 - h(i, 1) * 90, 1, 1, i % 4 ? '#ffffff' : '#ffe8a0', k * (0.4 + 0.6 * abs(sin(t / 300 + i))));
+        for (let i = 0; i < 34; i++)
+          px(ctx, x + (h(i) - 0.5) * 150, y - 20 - h(i, 1) * 90, 1, 1, i % 4 ? '#ffffff' : '#ffe8a0', k * (0.4 + 0.6 * abs(sin(t / 300 + i))));
       }
       for (let i = 0; i < 9; i++) {
         const derriere = i % 3 !== 0;
@@ -574,14 +665,16 @@ export const TECHNIQUES: Record<string, Technique> = {
         const Y1 = y + (derriere ? -4 : 4);
         if (u > 0 && u < 1) {
           const [X, Y] = [X1 + (1 - u) * 60, Y1 - (1 - u) * 104];
-          for (let j = 22; j >= 0; j--) disque(ctx, X + j * 1.05, Y - j * 1.82, 3.8 - j * 0.15, j ? FEU[min(5, 1 + floor(j / 4.5))] : '#ffffff', 1 - j * 0.032);
+          for (let j = 22; j >= 0; j--)
+            disque(ctx, X + j * 1.05, Y - j * 1.82, 3.8 - j * 0.15, j ? FEU[min(5, 1 + floor(j / 4.5))] : '#ffffff', 1 - j * 0.032);
           disque(ctx, X, Y, 2.4, '#ffffff');
         }
         const v = (u - 1) * 0.9;
         if (v > 0 && v < 1) {
           disque(ctx, X1, Y1, 13 * (1 - v), '#fff2c0', (1 - v) * 0.8, 5 * (1 - v));
           anneau(ctx, X1, Y1, 4 + v * 20, 1.5, '#ffb03a', 1 - v, 2 + v * 5);
-          for (let j = 0; j < 8; j++) px(ctx, X1 + cos(j * 0.8 + PI) * v * 20, Y1 - sin((j / 7) * PI) * sin(v * PI) * 16, 1.5, 1.5, FEU[1 + (j % 4)], 1 - v);
+          for (let j = 0; j < 8; j++)
+            px(ctx, X1 + cos(j * 0.8 + PI) * v * 20, Y1 - sin((j / 7) * PI) * sin(v * PI) * 16, 1.5, 1.5, FEU[1 + (j % 4)], 1 - v);
         }
       }
     },
@@ -607,11 +700,14 @@ export const TECHNIQUES: Record<string, Technique> = {
         const u = (t - d) / 460;
         if (u < 0 || u > 1) continue;
         if (!devant) anneau(ctx, x, y + 2, 18 + u * 56, 3 * (1 - u) + 0.5, soir ? '#c8b898' : '#a08a68', 1 - u, 4 + u * 11);
-        else for (let i = 0; i < 10; i++) disque(ctx, x + (i - 4.5) * (8 + u * 6), y + 2 - sin(u * PI) * (3 + h(i) * 9), 1 + h(i, 1) * 2, soir ? '#8f8578' : '#cdbfa8', 1 - u);
+        else
+          for (let i = 0; i < 10; i++)
+            disque(ctx, x + (i - 4.5) * (8 + u * 6), y + 2 - sin(u * PI) * (3 + h(i) * 9), 1 + h(i, 1) * 2, soir ? '#8f8578' : '#cdbfa8', 1 - u);
       }
       // コン, écrit en énorme.
       const v = (t - 2180) / 560;
-      if (devant && v > 0 && v < 1) for (let i = 0; i < 2; i++) caractere(ctx, i ? 'ン' : 'コ', 16, x + 34 + i * 17 + v * 8, y - 72 - i * 6, 1, '#ff5a3a', (1 - v * v) * 1);
+      if (devant && v > 0 && v < 1)
+        for (let i = 0; i < 2; i++) caractere(ctx, i ? 'ン' : 'コ', 16, x + 34 + i * 17 + v * 8, y - 72 - i * 6, 1, '#ff5a3a', (1 - v * v) * 1);
     },
   },
   taisho: {
@@ -620,7 +716,15 @@ export const TECHNIQUES: Record<string, Technique> = {
     coups: [2150],
     pose: (t) => {
       if (t < 350) return { m: 'guette', yeux: 'malins' };
-      if (t < 2100) return { m: 'saut', yeux: 'malins', alt: 16 + sin((t - 350) / 210) * 14, dx: cos((t - 350) / 260) * 30, bascule: ((t - 350) / 1750) * TOUR * 2, elan: cos((t - 350) / 210) };
+      if (t < 2100)
+        return {
+          m: 'saut',
+          yeux: 'malins',
+          alt: 16 + sin((t - 350) / 210) * 14,
+          dx: cos((t - 350) / 260) * 30,
+          bascule: ((t - 350) / 1750) * TOUR * 2,
+          elan: cos((t - 350) / 210),
+        };
       return { m: t < 2900 ? 'assis' : 'salue', yeux: t < 2900 ? 'heureux' : 'fermes' };
     },
     peint: (l, devant) => {
@@ -628,7 +732,16 @@ export const TECHNIQUES: Record<string, Technique> = {
       if (devant) {
         // L'encre qui gicle quand il pose le dernier trait, puis le sceau.
         const v = (t - 2120) / 500;
-        if (v > 0 && v < 1) for (let i = 0; i < 16; i++) disque(ctx, x + cos(i * 0.4) * v * 60, y - 52 + sin(i * 0.4) * v * 44 + v * v * 18, 2.4 * (1 - v) * (0.5 + h(i)), soir ? '#f2ead8' : '#1c1418', 1 - v);
+        if (v > 0 && v < 1)
+          for (let i = 0; i < 16; i++)
+            disque(
+              ctx,
+              x + cos(i * 0.4) * v * 60,
+              y - 52 + sin(i * 0.4) * v * 44 + v * v * 18,
+              2.4 * (1 - v) * (0.5 + h(i)),
+              soir ? '#f2ead8' : '#1c1418',
+              1 - v,
+            );
         return;
       }
       // 狐, écrit en grand derrière lui : l'encre suit son bond, de gauche à droite et de haut en bas.
@@ -692,7 +805,18 @@ export const TECHNIQUES: Record<string, Technique> = {
           trait(ctx, hx + ux * 7, hy + uy * 7, hx + ux * 2 + uy * s * 14, hy + uy * 2 - ux * s * 14 + sin(t / 120) * 2, 1, 0.5, '#fff0b8', a);
         }
         // La crinière, le crâne, le museau aux naseaux blancs, les yeux d'or.
-        for (let i = 0; i < 7; i++) trait(ctx, hx - ux * 2, hy - uy * 2, hx - ux * (9 + (i % 2) * 4) + uy * (i - 3) * 3.4, hy - uy * (9 + (i % 2) * 4) - ux * (i - 3) * 3.4, 3, 0.5, i % 2 ? '#d8fff0' : cs[2], a);
+        for (let i = 0; i < 7; i++)
+          trait(
+            ctx,
+            hx - ux * 2,
+            hy - uy * 2,
+            hx - ux * (9 + (i % 2) * 4) + uy * (i - 3) * 3.4,
+            hy - uy * (9 + (i % 2) * 4) - ux * (i - 3) * 3.4,
+            3,
+            0.5,
+            i % 2 ? '#d8fff0' : cs[2],
+            a,
+          );
         disque(ctx, hx + ux * 2, hy + uy * 2, 8, cs[0], a);
         disque(ctx, hx + ux * 8.5, hy + uy * 8.5, 6, cs[0], a);
         disque(ctx, hx + ux * 2, hy + uy * 2, 7, cs[1], a);
@@ -706,7 +830,15 @@ export const TECHNIQUES: Record<string, Technique> = {
       if (devant)
         for (let i = 0; i < 30; i++) {
           const v = mod(t / 1300 + h(i), 1);
-          px(ctx, x + (h(i, 1) - 0.5) * 80, y + 4 - v * 96, 1, 2 + h(i, 2) * 4, i % 3 ? cs[2] : '#ffffff', cloche(t, 600, 1200, 3600, 4300) * (1 - v));
+          px(
+            ctx,
+            x + (h(i, 1) - 0.5) * 80,
+            y + 4 - v * 96,
+            1,
+            2 + h(i, 2) * 4,
+            i % 3 ? cs[2] : '#ffffff',
+            cloche(t, 600, 1200, 3600, 4300) * (1 - v),
+          );
         }
     },
   },
@@ -734,7 +866,7 @@ export const TECHNIQUES: Record<string, Technique> = {
             const passe = floor(j / 31);
             const u = (j % 31) / 30;
             const a = -PI / 2 + f * 1.32 * (0.5 + 0.5 * u) - dir * 0.16 + sin(t / 260 - u * 3 + q * 1.3) * 0.17 * u;
-            const L = (u * (70 - abs(f) * 12)) * K;
+            const L = u * (70 - abs(f) * 12) * K;
             const [X, Y] = [x - dir * 7 + cos(a) * L, y - 13 + sin(a) * L];
             const r = (1.6 + sin(pow(u, 0.8) * PI) * 6.6) * K;
             if (K <= 0) continue;
@@ -745,15 +877,18 @@ export const TECHNIQUES: Record<string, Technique> = {
         }
         return;
       }
-      if (t < 1000) for (let i = 0; i < 20; i++) {
-        const u = mod(t / 500 + h(i), 1);
-        const a = h(i, 2) * TOUR;
-        flammeche(ctx, x + cos(a) * (1 - u) * 46, y - 18 + sin(a) * (1 - u) * 36, 1 + u * 2, 0.3, FEU, u * monte(t, 100, 500));
-      }
+      if (t < 1000)
+        for (let i = 0; i < 20; i++) {
+          const u = mod(t / 500 + h(i), 1);
+          const a = h(i, 2) * TOUR;
+          flammeche(ctx, x + cos(a) * (1 - u) * 46, y - 18 + sin(a) * (1 - u) * 36, 1 + u * 2, 0.3, FEU, u * monte(t, 100, 500));
+        }
       if (t > 990 && t < 1060) disque(ctx, x, y - 24, 90, '#fff2d0', 0.7);
       for (const d of [1000, 1180]) {
         const u = (t - d) / 620;
-        if (u > 0 && u < 1) (anneau(ctx, x, y - 14, 8 + u * 78, 4 * (1 - u) + 0.5, '#ffb03a', 1 - u), anneau(ctx, x, y + 2, 8 + u * 78, 3 * (1 - u) + 0.5, '#fff2c0', 1 - u, 2 + u * 16));
+        if (u > 0 && u < 1)
+          (anneau(ctx, x, y - 14, 8 + u * 78, 4 * (1 - u) + 0.5, '#ffb03a', 1 - u),
+            anneau(ctx, x, y + 2, 8 + u * 78, 3 * (1 - u) + 0.5, '#fff2c0', 1 - u, 2 + u * 16));
       }
       for (let i = 0; i < 26; i++) {
         const v = mod(t / 1100 + h(i), 1);
@@ -802,11 +937,28 @@ export const TECHNIQUES: Record<string, Technique> = {
           const a = -PI * 0.95 + (i / 160) * PI * 0.9;
           const R = 24 + u * 58;
           const e = sin((i / 160) * PI) * 12 * (1 - u * 0.8);
-          trait(ctx, x + cos(a) * (R - e), y - 20 + sin(a) * (R - e) * 0.9, x + cos(a) * R, y - 20 + sin(a) * R * 0.9, 1.5, 1.5, i % 8 < 5 ? '#ffffff' : '#cfe0ff', 1 - u * u);
+          trait(
+            ctx,
+            x + cos(a) * (R - e),
+            y - 20 + sin(a) * (R - e) * 0.9,
+            x + cos(a) * R,
+            y - 20 + sin(a) * R * 0.9,
+            1.5,
+            1.5,
+            i % 8 < 5 ? '#ffffff' : '#cfe0ff',
+            1 - u * u,
+          );
         }
       for (let i = 0; i < 22; i++) {
         const v = mod(t / 2400 + h(i), 1);
-        etoile(ctx, x + (h(i, 1) - 0.5) * 100, y - 6 - v * 80, 1 + h(i, 2) * 2, i % 2 ? '#cfe0ff' : '#fff6d0', k * sin(v * PI) * (0.4 + 0.6 * abs(sin(t / 180 + i))));
+        etoile(
+          ctx,
+          x + (h(i, 1) - 0.5) * 100,
+          y - 6 - v * 80,
+          1 + h(i, 2) * 2,
+          i % 2 ? '#cfe0ff' : '#fff6d0',
+          k * sin(v * PI) * (0.4 + 0.6 * abs(sin(t / 180 + i))),
+        );
       }
     },
   },

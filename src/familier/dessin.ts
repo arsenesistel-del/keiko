@@ -102,7 +102,8 @@ export function dessinerRenard(ctx: CanvasRenderingContext2D, c: Corps, x: numbe
   if (fin) doubler(2);
   const r: Rendu = rendreRenard(g, c, o);
   if (fin) doubler(0.5);
-  const contre = fin && o.contre && o.contre.force > 0.01 ? { c: paquet(o.contre.c), force: o.contre.force, cote: o.contre.cote ?? (1 as const) } : undefined;
+  const contre =
+    fin && o.contre && o.contre.force > 0.01 ? { c: paquet(o.contre.c), force: o.contre.force, cote: o.contre.cote ?? (1 as const) } : undefined;
   g.resoudre(pixels, o.pelage.id === 'kage' ? 0xffb8309a : undefined, undefined, contre);
   if (o.ombre) {
     const n = parseInt(o.ombre.slice(1), 16);

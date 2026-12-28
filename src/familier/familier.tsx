@@ -14,7 +14,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { ouvrirPenderie } from './habits';
 import { aller } from '../route';
 import { etapeDe, rangDe } from '../rang';
-import { dire as direTexte, sonRenard } from '../sons';
+import { dire as direTexte, sonRenard, sonTechnique } from '../sons';
 import { Corps, type Yeux } from './corps';
 import { copie, dessinerRenard, estLourd, toileFine, type Boite } from './dessin';
 import {
@@ -40,6 +40,8 @@ import { choisirForme, compagnonActif, etapeForcee, formeVue, sortiesActives } f
 import { choix, particuleDe, pelageDe, tenueDe } from './garde-robe';
 import { noterMoment } from './kizuna';
 import { DIT, type Replique } from './repliques';
+import { coupsEntre, jouerTechnique, secousse } from './jouer-technique';
+import { TECHNIQUES } from './techniques';
 import { DUREES, FOULEE, type Mouvement } from './squelette';
 
 export type Signal = 'juste' | 'faux' | 'palier' | 'rang' | 'onglet' | 'ecoute' | 'ecoute-fin' | 'frappe' | 'serie' | 'anneau' | 'reveil' | 'defi';
@@ -143,6 +145,9 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
   const bulle = useRef<HTMLDivElement>(null);
   const [replique, setReplique] = useState<{ r: Replique; fr: boolean; k: number; phrase?: boolean } | null>(null);
   const [actif, setActif] = useState(compagnonActif);
+  /** 技 : ce qu'il sait faire en ce moment, et comment le lui demander. */
+  const [technique, setTechnique] = useState(() => choix().technique);
+  const demander = useRef<() => void>(() => {});
   /** Les deux gestes proposés à côté de lui quand on vient de le toucher : l'habiller, la machine. */
   const gestes = useRef<HTMLDivElement>(null);
   const vivant = useRef({ force, dort, ecran, nouveau, souffle, annonce });
@@ -183,6 +188,7 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
       pelage = pelageDe(choix().pelage);
       tenue = tenueDe(choix());
       particule = particuleDe(choix());
+      setTechnique(choix().technique);
     };
     addEventListener('keiko-familier-choix', surChoix);
 
@@ -288,6 +294,51 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
       boite: null as Boite | null,
       px: 0,
       py: 0,
+      /** La technique en cours, et quand il a envie d'en refaire une tout seul. */
+      tech: null as null | { id: string; debut: number },
+      prochaineTech: 40_000,
+    };
+    /** 技 : il la fait, là où il est. */
+    const faireTechnique = () => {
+      const id = choix().technique;
+      if (immobile || !id || !TECHNIQUES[id] || s.tech || s.porte || s.vol || s.bond || s.mulot || s.etape === 0) return;
+      s.file = [];
+      s.action = s.emote = s.balle = null;
+      s.saut = s.salto = 0;
+      s.eveil = Math.max(s.eveil, 60_000);
+      s.derriere.but = s.derriere.k = 0;
+      s.calme = 0;
+      s.prochaineTech = s.t + 50_000 + Math.random() * 60_000;
+      s.tech = { id, debut: s.t };
+    };
+    demander.current = faireTechnique;
+    /** Un instant de sa technique ; vrai tant qu'elle dure. */
+    const vivreTechnique = (dt: number, x: number, y: number): boolean => {
+      if (!s.tech) return false;
+      const { id, debut } = s.tech;
+      const t = s.t - debut;
+      const q = secousse(id, t);
+      ctx.save();
+      if (q) ctx.translate(Math.round(Math.sin(s.t / 11) * q * 5) / 2, Math.round(Math.cos(s.t / 13) * q * 4) / 2);
+      const b = jouerTechnique(
+        ctx,
+        corps,
+        id,
+        t,
+        { x, y, dir: s.dir, etape: s.etape, dt, taille: Math.max(0.75, corps.taille) },
+        { pelage, tenue, soir: soirActuel(), fin: !estLourd() },
+      );
+      ctx.restore();
+      if (coupsEntre(id, t - dt, t)) sonTechnique(id);
+      if (!b) {
+        s.tech = null;
+        s.pause = 600;
+        return false;
+      }
+      s.boite = b;
+      s.echos = [];
+      c.style.opacity = '1';
+      return true;
     };
 
     const emote = (e: Emote, ms = 1300) => (s.emote = { e, debut: s.t, fin: s.t + ms });
@@ -468,6 +519,7 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
           );
           eclats(34, ['#ffd36a', '#d0452b', '#ffffff'], 1.6);
           dire('anneau');
+          setTimeout(faireTechnique, 7600);
           break;
         case 'reveil':
           s.eveil = 60_000;
@@ -511,6 +563,7 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
     };
     const down = (e: PointerEvent) => {
       e.preventDefault();
+      if (s.tech) return;
       hit.setPointerCapture(e.pointerId);
       s.regard = { x: e.clientX, y: e.clientY, jusqua: s.t + 1500 };
       appui = {
@@ -1084,6 +1137,7 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
         jouer({ m: 'baille' }, { m: 'dort', ms: 15_000, yeux: 'fermes' }, { m: 'etire' });
         return;
       }
+      if (s.t > s.prochaineTech && choix().technique && ecran === 'aujourdhui') return faireTechnique();
       const soir = soirActuel();
       if (LECTURE.has(ecran) && Math.random() < 0.4) {
         jouer({ m: 'lit', ms: 6000 + Math.random() * 6000 });
@@ -1314,7 +1368,13 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
       const saute = s.saut > 0 ? 4 * (1 - s.saut / s.sautMax) * (s.saut / s.sautMax) * s.hautSaut : 0;
       const q = m.projette(pro.X, pro.f, pro.alt + saute - pro.enfoui * 4);
       if (!pro.enfoui) ombreSol(c2, p.vie, pro);
-      const b = dessinerRenard(c2, corps, q.x, q.y, { pelage, tenue: tenueVue(corps.mouvement), soir: soirActuel(), aura: s.flash > 0 ? 0.7 : 0, fin: !estLourd() });
+      const b = dessinerRenard(c2, corps, q.x, q.y, {
+        pelage,
+        tenue: tenueVue(corps.mouvement),
+        soir: soirActuel(),
+        aura: s.flash > 0 ? 0.7 : 0,
+        fin: !estLourd(),
+      });
       poserBoite(p, b);
     }
     /** Ses contours, ramenés sur la couche du dessus (toucher, bulle, émotions). */
@@ -1350,6 +1410,14 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
       }
       const m = p.vie.m;
       p.vie.renard = pro;
+      if (s.tech) {
+        const q = m.projette(pro.X, pro.f, pro.alt);
+        const r = p.cadre.getBoundingClientRect();
+        s.x = r.left + q.x * E;
+        s.y = s.solY = r.top + q.y * E;
+        p.vie.hotes = p.vie.hotes.filter((h) => h !== acteur);
+        if (vivreTechnique(dt, s.x / E, s.y / E)) return dessinerAlentour(dt);
+      }
       // Ce qu'on lui fait faire en le touchant passe avant sa promenade.
       if (s.action && s.t > s.action.fin) s.action = null;
       if (!s.action && s.file.length && !pro.enLair) {
@@ -1422,7 +1490,8 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
       acteur.f = pro.enfoui ? pro.f - 0.004 : pro.f;
       p.vie.hotes = [...p.vie.hotes.filter((h) => h !== acteur), acteur];
       // Le bond entre la carte et le paysage se voit par-dessus tout.
-      if (enBond) s.boite = dessinerRenard(ctx, corps, s.x / E, s.y / E, { pelage, tenue: tenueVue(mv), soir: soirActuel(), aura: 0, fin: !estLourd() });
+      if (enBond)
+        s.boite = dessinerRenard(ctx, corps, s.x / E, s.y / E, { pelage, tenue: tenueVue(mv), soir: soirActuel(), aura: 0, fin: !estLourd() });
       dessinerAlentour(dt);
       const b = s.boite;
       c.style.opacity = '1';
@@ -1612,6 +1681,14 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
           fumee(s.x, solY);
           sauter(420, 7);
         }
+      }
+
+      // 技 : sa technique passe avant tout le reste.
+      if (s.tech && vivreTechnique(dt, s.x / E, solY / E)) {
+        s.y = s.solY = s.py = solY;
+        s.px = s.x;
+        dessinerAlentour(dt);
+        return;
       }
 
       // Ce qu'il fait.
@@ -2130,6 +2207,16 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
         title="Touche-lui le nez, la tête, la queue ou le ventre, caresse-le, lance-le, ou garde le doigt appuyé pour l’habiller"
       />
       <div ref={gestes} class="familier-gestes">
+        {technique && (
+          <button
+            tabIndex={-1}
+            class="geste-technique"
+            onClick={() => (gestes.current?.classList.remove('la'), demander.current())}
+            title="Sa technique"
+          >
+            <span lang="ja">技</span>
+          </button>
+        )}
         <button tabIndex={-1} onClick={() => ouvrirPenderie()} title="L’habiller">
           <span lang="ja">着</span>
         </button>

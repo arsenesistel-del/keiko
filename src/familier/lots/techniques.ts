@@ -11,7 +11,14 @@ export interface TechniqueLot extends EnMachine {
 const l = (rarete: Rarete, id: string, ja: string, lu: string, nom: string, dit: string) => ({ rarete, id, ja, lu, nom, dit });
 
 export const TECHNIQUES_GACHA: TechniqueLot[] = enMachine('w', [
-  l(1, 'kemuri', '煙玉', 'けむりだま', 'Bombe de fumée', 'Une bille, un nuage, et plus de renard. Il revient toujours au même endroit, mais ne le lui dis pas.'),
+  l(
+    1,
+    'kemuri',
+    '煙玉',
+    'けむりだま',
+    'Bombe de fumée',
+    'Une bille, un nuage, et plus de renard. Il revient toujours au même endroit, mais ne le lui dis pas.',
+  ),
   l(1, 'hanafubuki', '花吹雪', 'はなふぶき', 'Tourbillon de pétales', 'Il danse, et tout un cerisier danse avec lui.'),
   l(1, 'shabondama', 'シャボン玉', 'シャボンだま', 'Bulles de savon', 'Il souffle sans se presser. Certaines montent plus haut que lui.'),
   l(1, 'koma', '独楽', 'こま', 'Toupie', 'Sept tours sur lui-même. Le huitième, c’est le monde qui le fait.'),
@@ -26,7 +33,14 @@ export const TECHNIQUES_GACHA: TechniqueLot[] = enMachine('w', [
   l(3, 'ryuusei', '流星群', 'りゅうせいぐん', 'Pluie de météores', 'Il hurle au ciel, et le ciel lui tombe autour.'),
   l(3, 'kyodaika', '巨大化', 'きょだいか', 'Renard géant', 'ドン, ドン. Le sol tremble. Il est très fier.'),
   l(3, 'taisho', '大書', 'たいしょ', 'Le grand kanji', 'Il se sert de sa queue comme d’un pinceau, et signe de son nom : 狐.'),
-  l(4, 'shouryuu', '昇龍', 'しょうりゅう', 'Le dragon qui monte', 'Un dragon de lumière sort de terre, s’enroule trois fois autour de lui et file au ciel.'),
+  l(
+    4,
+    'shouryuu',
+    '昇龍',
+    'しょうりゅう',
+    'Le dragon qui monte',
+    'Un dragon de lumière sort de terre, s’enroule trois fois autour de lui et file au ciel.',
+  ),
   l(4, 'kyuubi', '九尾', 'きゅうび', 'Les neuf queues de feu', 'Ce qu’il sera un jour, le temps de quelques secondes.'),
   l(4, 'getsuei', '月影', 'げつえい', 'L’ombre de la lune', 'La lune se lève pour lui seul. Une ombre, un cri, un croissant de lumière.'),
 ]);

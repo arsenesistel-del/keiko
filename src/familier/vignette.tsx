@@ -59,7 +59,8 @@ export function dessinerVignette(toile: HTMLCanvasElement, genre: Genre, id: str
     const [L, H] = [128, 106];
     const vif = TECHNIQUES[id].vue;
     const c2 = new Corps();
-    const sceneA = (ctx: CanvasRenderingContext2D, t: number) => jouerTechnique(ctx, c2, id, t, { x: L / 2, y: H - 10, dir: 1, etape: Math.max(1, Math.min(2, etape)), dt: 40 }, o);
+    const sceneA = (ctx: CanvasRenderingContext2D, t: number) =>
+      jouerTechnique(ctx, c2, id, t, { x: L / 2, y: H - 10, dir: 1, etape: Math.max(1, Math.min(2, etape)), dt: 40 }, o);
     const brouillon = toileFine(document.createElement('canvas'), L, H);
     for (let t = vif - 280; t < vif; t += 40) sceneA(brouillon, t);
     const ctx = toileFine(toile, L, H);

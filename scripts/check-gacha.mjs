@@ -106,14 +106,26 @@ await Promise.all(
     await page.mouse.down();
     for (let a = 0; a <= 6.2; a += 0.25) await page.mouse.move(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
     await page.mouse.up();
-    await page.waitForSelector('.gacha-capsule', { timeout: 8000 });
+    const calme = nom === 'calme';
+    if (!calme) {
+      // La course dans les torii, qu'un toucher passe.
+      await page.waitForSelector('.gacha-plein', { timeout: 8000 });
+      await page.waitForTimeout(700);
+      await cap('3-course');
+      if (nom === 'telephone') await page.waitForTimeout(3600);
+      else await page.click('.gacha-plein');
+    }
+    await page.waitForSelector('.gacha-capsule', { timeout: calme ? 2500 : 8000 });
+    dit(!(await page.$('.gacha-plein')), calme ? 'pas de course si on préfère le calme' : 'la course se passe d’un toucher ou finit seule');
     await page.waitForTimeout(600);
     await cap('3-capsule');
     for (let i = 0; i < 4 && (await page.$('.gacha-capsule')); i++) {
       await page.click('.gacha-capsule');
       await page.waitForTimeout(950);
     }
+    if (await page.$('.gacha-plein')) await page.click('.gacha-plein');
     await page.waitForSelector('.gacha-montre');
+    await page.waitForTimeout(calme ? 100 : 1900);
     await cap('4-montre');
     const sorti = (await lireDb(page, 'gacha')).at(-1).lot;
     await page.click('.gacha-suite .gacha-bouton:first-child');
@@ -123,6 +135,7 @@ await Promise.all(
     dit((await jetons()) === depart - 1, 'un jeton dépensé');
 
     await page.click('.gacha-tirer.dix');
+    if (!calme) await page.click('.gacha-plein', { timeout: 9000 });
     await page.waitForSelector('.gacha-capsule', { timeout: 9000 });
     await page.click('.gacha-fil button');
     await page.waitForSelector('.gacha-bilan li:nth-child(10)');
@@ -136,6 +149,8 @@ await Promise.all(
     // L'album : un objet qui manque, contre des éclats.
     const eclats = Number(await page.textContent('.gacha-eclats b'));
     await page.click('.gacha-genres button:nth-child(2)');
+    await page.waitForTimeout(700);
+    await cap('6-techniques');
     await page.locator('.gacha-lot.manque').last().click();
     await page.waitForSelector('.gacha-voile.fiche-lot');
     const bouton = page.locator('.fiche-lot .gacha-bouton').first();
@@ -146,6 +161,12 @@ await Promise.all(
     await page.waitForTimeout(400);
     await cap('6-fiche');
     await page.locator('.fiche-lot .gacha-bouton').last().click();
+
+    // 技 : la technique échangée se porte, et il la fait sur l'accueil.
+    dit(
+      (await page.evaluate(() => JSON.parse(localStorage.getItem('keiko.familier')).technique ?? null)) === null,
+      'l’échange ne change rien à sa tenue',
+    );
 
     // Tout reste après un rechargement.
     const avant = await jetons();

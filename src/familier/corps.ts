@@ -509,7 +509,11 @@ export function rendreRenard(g: Tampon, c: Corps, a: Allures): Rendu {
             if (brule && a > 0.86 + dent) return Y;
             if (a > 0.66 + dent) return brule ? O : W;
             if (p >= 0) return p;
-            return vivant ? (pelage.lot ? vivant(u * 26 + i * 5 + (x * tx + y * ty) / l, 3 + i + b, z / e) : vivant(u * 26 + i * 5, 3 + i, i * 3)) : corps;
+            return vivant
+              ? pelage.lot
+                ? vivant(u * 26 + i * 5 + (x * tx + y * ty) / l, 3 + i + b, z / e)
+                : vivant(u * 26 + i * 5, 3 + i, i * 3)
+              : corps;
           };
         }
         if (u > 0.72 && brule) return u > 0.88 ? Y : O;
@@ -570,7 +574,16 @@ export function rendreRenard(g: Tampon, c: Corps, a: Allures): Rendu {
     for (let i = 0; i < 7; i++) {
       const [z, y] = [((i % 4) - 1.5 + (i > 3 ? 0.5 : 0)) * 2.1, i > 3 ? 2.6 : -0.4];
       const v = sin(t / 420 + i * 1.3) * 0.25;
-      g.tube([vers(os.poitrail, 5.4 - abs(z) * 0.3, y, z), vers(os.poitrail, 7.7 - abs(z) * 0.5, y - 2.2, z * 1.15), vers(os.poitrail, 7.4 - abs(z) * 0.5 + v, y - 5, z * 1.2 + v)], (u) => (1.7 - u * 1.35) * e, W, 0.8);
+      g.tube(
+        [
+          vers(os.poitrail, 5.4 - abs(z) * 0.3, y, z),
+          vers(os.poitrail, 7.7 - abs(z) * 0.5, y - 2.2, z * 1.15),
+          vers(os.poitrail, 7.4 - abs(z) * 0.5 + v, y - 5, z * 1.2 + v),
+        ],
+        (u) => (1.7 - u * 1.35) * e,
+        W,
+        0.8,
+      );
     }
   }
 
@@ -640,7 +653,13 @@ export function rendreRenard(g: Tampon, c: Corps, a: Allures): Rendu {
     for (const s of [-1, 1] as const) {
       // Deux têtes de plus : chacune sur son cou, et chacune regarde de son côté.
       const o = enfant(os.poitrail, [-2, 5.4, s * 11.4]);
-      const r = enfant({ o: o.o, m: os.sol.m }, [0, 0, 0], lacet(s * (0.62 + sin(t / 900 + s) * 0.12)), tangage(-0.12 + sin(t / 640 + s * 2) * 0.09), roulis(s * 0.16));
+      const r = enfant(
+        { o: o.o, m: os.sol.m },
+        [0, 0, 0],
+        lacet(s * (0.62 + sin(t / 900 + s) * 0.12)),
+        tangage(-0.12 + sin(t / 640 + s * 2) * 0.09),
+        roulis(s * 0.16),
+      );
       const tete: Repere = { o: r.o, m: r.m.map((v) => v * tailleTete(etape) * 0.8) };
       g.p = 1;
       g.tube([vers(os.poitrail, 0, 2, s * 3), vers(tete, -3, -3, 0)], (u) => (4.6 - u) * e, vivant ? (u) => vivant!(20 + u * 5, 4, 2) : corps);
@@ -692,13 +711,7 @@ function visage(g: Tampon, c: Corps, os: Os, mat: Matieres, coul: Pelage['c'], a
     g.p = s === 1 ? 9 : 10;
     const plie = max(-0.25, min(1.1, p.ob + frisson));
     const [oy, oz, ecart] = [so.y ?? 4.6, so.z ?? 5.3, so.ecart ?? 0];
-    const rep = enfant(
-      th,
-      [-0.9, oy, s * oz],
-      roulis(s * (0.3 + ecart + plie * 0.75)),
-      tangage(0.12 + plie * 0.95),
-      lacet(s * (0.38 + plie * 0.4)),
-    );
+    const rep = enfant(th, [-0.9, oy, s * oz], roulis(s * (0.3 + ecart + plie * 0.75)), tangage(0.12 + plie * 0.95), lacet(s * (0.38 + plie * 0.4)));
     const H = so.H * (etape <= 1 ? 0.906 : 1);
     const L = so.L;
     if (so.genre === 'ronde') {
@@ -708,7 +721,8 @@ function visage(g: Tampon, c: Corps, os: Os, mat: Matieres, coul: Pelage['c'], a
     }
     const pos = (u: number, v: number): V3 => {
       const w = (u - 0.5) * 2;
-      const larg = so.genre === 'longue' ? L * Math.pow(max(0, sin(PI * (0.14 + v * 0.84))), 0.6) : L * Math.pow(1 - v, 0.72) * (1 + 0.18 * sin(v * PI));
+      const larg =
+        so.genre === 'longue' ? L * Math.pow(max(0, sin(PI * (0.14 + v * 0.84))), 0.6) : L * Math.pow(1 - v, 0.72) * (1 + 0.18 * sin(v * PI));
       return [1.9 * w * w * (1 - v) - 0.6 - v * 0.7, v * H, w * larg];
     };
     // Le dos de l'oreille d'abord, un pixel derrière ; puis le creux.
@@ -730,7 +744,12 @@ function visage(g: Tampon, c: Corps, os: Os, mat: Matieres, coul: Pelage['c'], a
     if (g.fin && sil.touffes)
       // Le duvet clair, au creux.
       for (let i = 0; i < 3; i++)
-        g.tube([vers(rep, 0.7, 0.4, (i - 1) * L * 0.42 - s * 0.6), vers(rep, 1, H * (0.3 + (i === 1 ? 0.12 : 0)), (i - 1) * L * 0.2)], (u) => (1.25 - u * 1.05) * os.k, W, 0.8);
+        g.tube(
+          [vers(rep, 0.7, 0.4, (i - 1) * L * 0.42 - s * 0.6), vers(rep, 1, H * (0.3 + (i === 1 ? 0.12 : 0)), (i - 1) * L * 0.2)],
+          (u) => (1.25 - u * 1.05) * os.k,
+          W,
+          0.8,
+        );
   };
   if (so.genre !== 'aucune') {
     oreille(-1, p.ol);
@@ -812,7 +831,7 @@ function visage(g: Tampon, c: Corps, os: Os, mat: Matieres, coul: Pelage['c'], a
     if (sil.boutons && ouvert > 0.3 && !['heureux', 'coeurs', 'etoiles', 'spirale', 'fermes'].includes(style)) {
       // La peluche : deux boutons cousus.
       const [b, f] = [lueur('#33262e'), lueur('#fff3dc')];
-      for (let j = 0; j < 5; j++) for (let i = 0; i < l + (l > 2 ? 1 : 0); i++) if (l < 3 || ((j > 0 && j < 4) || (i > 0 && i < l))) px(i, j, b);
+      for (let j = 0; j < 5; j++) for (let i = 0; i < l + (l > 2 ? 1 : 0); i++) if (l < 3 || (j > 0 && j < 4) || (i > 0 && i < l)) px(i, j, b);
       px(1, 1, f);
       px(l - 1, 3, f);
       if (l > 2) (px(l - 1, 1, f), px(1, 3, f), px(2, 2, f));
@@ -923,7 +942,9 @@ function traitsFins(g: Tampon, c: Corps, os: Os, coul: Pelage['c'], sil: Silhoue
   const sombre = clarte(coul.E) < 0.35;
   const irisC = clarte(coul.E) < 0.2 ? '#8a4a22' : coul.E;
   // L'iris, du plus sombre (en haut, sous la paupière) au plus clair (en bas).
-  const iris = [melange(irisC, encre, 0.5), melange(irisC, encre, 0.2), irisC, melange(irisC, '#fffbe0', 0.35), melange(irisC, '#fffbe0', 0.65)].map((h) => lueur(h));
+  const iris = [melange(irisC, encre, 0.5), melange(irisC, encre, 0.2), irisC, melange(irisC, '#fffbe0', 0.35), melange(irisC, '#fffbe0', 0.65)].map(
+    (h) => lueur(h),
+  );
   const rose = lueur('#ff8fa8');
   const paup = B(3, 3, 5);
   const ouvert = min(p.oeil, c.paupiere);
@@ -982,7 +1003,7 @@ function traitsFins(g: Tampon, c: Corps, os: Os, coul: Pelage['c'], sil: Silhoue
     if (style === 'spirale') {
       if (r > 1) return -1;
       const a = Math.atan2(v, u) / (2 * PI);
-      return ((((r * 2.4 - a - c.s / 700) % 1) + 1) % 1 < 0.42 || r > 0.9) ? noir : blanc;
+      return (((r * 2.4 - a - c.s / 700) % 1) + 1) % 1 < 0.42 || r > 0.9 ? noir : blanc;
     }
     // L'œil ouvert : un ovale un peu plus pointu vers l'extérieur, la paupière qui descend.
     const grand = style === 'ronds' ? 1.1 : 1;

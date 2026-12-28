@@ -54,7 +54,14 @@ export async function faireLaPhoto(donnees: Donnees): Promise<HTMLCanvasElement>
   corps.figer('assis', 700, etape, 1);
   corps.yeux = 'heureux';
   dessinerOmbre(p, L / 2, H - 4, 0, true);
-  dessinerRenard(p, corps, L / 2, H - 4, { pelage, tenue: tenueDe(c), soir: true, aura: etape >= 6 ? 0.5 : 0, fin: true, contre: { c: pelage.c.Y, force: 0.35 } });
+  dessinerRenard(p, corps, L / 2, H - 4, {
+    pelage,
+    tenue: tenueDe(c),
+    soir: true,
+    aura: etape >= 6 ? 0.5 : 0,
+    fin: true,
+    contre: { c: pelage.c.Y, force: 0.35 },
+  });
   const particule = particuleDe(c);
   if (particule)
     for (let i = 0; i < 14; i++) {

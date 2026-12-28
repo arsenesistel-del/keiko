@@ -17,10 +17,33 @@ export interface Place {
   dir: 1 | -1;
   etape: number;
   dt: number;
+  /** Sa taille à l'écran (au loin, dans le paysage, il est plus petit, et l'air autour de lui aussi). */
+  taille?: number;
 }
 
 /** Joue l'instant `t` (ms) de la technique ; null quand elle est finie (ou inconnue). */
 export function jouerTechnique(ctx: CanvasRenderingContext2D, corps: Corps, id: string, t: number, lieu: Place, o: Tableau): Boite | null {
+  const k = lieu.taille ?? corps.taille;
+  if (Math.abs(k - 1) < 0.02) return jouer(ctx, corps, id, t, lieu, o);
+  // Il joue à sa taille normale, et c'est la toile qui rapetisse.
+  const { x, y } = lieu;
+  const garde = corps.taille;
+  const queues = (f: number) => corps.queues.forEach((q) => q.p.forEach((v, i) => (q.p[i] = v * f)));
+  queues(1 / garde);
+  corps.taille = 1;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(k, k);
+  ctx.translate(-x, -y);
+  const b = jouer(ctx, corps, id, t, lieu, o);
+  ctx.restore();
+  corps.taille = garde;
+  queues(garde);
+  if (!b) return null;
+  const vers = (p: { x: number; y: number }) => ({ x: x + (p.x - x) * k, y: y + (p.y - y) * k });
+  return { ...vers(b), w: b.w * k, h: b.h * k, gx: b.gx, gy: b.gy, tete: vers(b.tete), museau: vers(b.museau) };
+}
+function jouer(ctx: CanvasRenderingContext2D, corps: Corps, id: string, t: number, lieu: Place, o: Tableau): Boite | null {
   const q = TECHNIQUES[id];
   if (!q || t >= q.duree) {
     corps.tourne = 0;

@@ -93,6 +93,9 @@ export function avec(c: Choix, genre: Genre, id: string | null, place = id ? acc
     }
   }
 }
+/** Le même, sans cet objet s'il le portait. */
+export const retirer = (c: Choix, l: { genre: Genre; id: string }): Choix =>
+  estPorte(c, l.genre, l.id) ? avec(c, l.genre, null, accessoireDe(l.id)?.place) : c;
 export const portee = (c: Choix, genre: Genre, place?: Place): string | null =>
   genre === 'p'
     ? c.pelage

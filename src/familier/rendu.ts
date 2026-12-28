@@ -249,7 +249,14 @@ export class Tampon {
         const dz = Math.sqrt(d);
         const i = Y * this.l + X;
         if (c[2] + dz > this.prof[i])
-          this.poser(i, X, Y, c[2] + dz, typeof m === 'number' ? m : m(dx, dy, dz), this.ton((dx * LX + dy * LY + dz * LZ) / r, c[0] + dx, c[1] + dy, 0));
+          this.poser(
+            i,
+            X,
+            Y,
+            c[2] + dz,
+            typeof m === 'number' ? m : m(dx, dy, dz),
+            this.ton((dx * LX + dy * LY + dz * LZ) / r, c[0] + dx, c[1] + dy, 0),
+          );
       }
     }
   }

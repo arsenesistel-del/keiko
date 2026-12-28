@@ -31,7 +31,11 @@ function plumes(g: Tampon, c: Corps, os: Os, L: number, m: (rang: number, u: num
         const an = 2.1 + k * 0.75 + rang * 0.05;
         const long = L * (0.52 + 0.36 * sin(k * PI * 0.8 + 0.4)) * (1 - rang * 0.3);
         g.tube(
-          [vers(r, a[0], a[1], s * rang * 0.5), vers(r, a[0] + cos(an) * long * 0.6, a[1] + sin(an) * long * 0.5, s * (rang * 0.5 + 0.6)), vers(r, a[0] + cos(an) * long, a[1] + sin(an) * long * 0.72, s * rang * 0.4)],
+          [
+            vers(r, a[0], a[1], s * rang * 0.5),
+            vers(r, a[0] + cos(an) * long * 0.6, a[1] + sin(an) * long * 0.5, s * (rang * 0.5 + 0.6)),
+            vers(r, a[0] + cos(an) * long, a[1] + sin(an) * long * 0.72, s * rang * 0.4),
+          ],
           (u) => (1.5 * sin(min(1, 0.2 + u) * PI * 0.86) + 0.35) * os.k,
           (u) => m(rang, u, i),
           0.8,
@@ -74,7 +78,12 @@ const criniere =
           a[1] + (j * (0.7 - v * 0.1) - j * j * 0.42 * (1 - v)) * os.k + sin(c.s / (200 - v * 110) - j * 0.8 + i) * 0.5 * j * os.k * 0.5,
           a[2] + (i % 2 ? 1 : -1) * j * 0.8 * os.k,
         ]);
-      g.tube(pts, (u) => (2.3 - u * 1.8) * os.k, (u) => ms[min(ms.length - 1, floor(u * ms.length * 0.99))], 0.8);
+      g.tube(
+        pts,
+        (u) => (2.3 - u * 1.8) * os.k,
+        (u) => ms[min(ms.length - 1, floor(u * ms.length * 0.99))],
+        0.8,
+      );
     }
   };
 
@@ -101,7 +110,12 @@ export const SILHOUETTES_RARES: Record<string, Silhouette> = {
       g.p = 14;
       const v = matiere('#6fb04a');
       const n = matiere('#4a8030');
-      g.tube([vers(os.tete, 8.2, -4.6, 1.4), vers(os.tete, 7, -5.4, 8.4)], () => 0.75 * os.k, (u) => (abs(u - 0.55) < 0.07 ? n : v), 0.6);
+      g.tube(
+        [vers(os.tete, 8.2, -4.6, 1.4), vers(os.tete, 7, -5.4, 8.4)],
+        () => 0.75 * os.k,
+        (u) => (abs(u - 0.55) < 0.07 ? n : v),
+        0.6,
+      );
       for (const s of [-1, 1]) g.oeuf(enfant(os.tete, [7, -5.2 + s * 1.2, 9.4], lacet(-0.3), roulis(s * 0.5)), [0, 0, 0], [0.5, 0.8, 2.1], v);
     },
   }),
@@ -143,7 +157,12 @@ export const SILHOUETTES_RARES: Record<string, Silhouette> = {
           const [y, z] = [cos(an), sin(an)];
           g.p = 12 + ((i * 3 + j + 9) % 7);
           const x = p[0] + (i === 9 ? 1.6 : 0);
-          g.tube([vers(os.tronc, x, p[1] + y * 4.6, z * 4.6), vers(os.tronc, x - h * 0.62, p[1] + y * (4.6 + h), z * (4.6 + h * 0.9))], (u) => (1.5 - u * 1.25) * os.k, (u) => (u > 0.68 ? b : a), 0.8);
+          g.tube(
+            [vers(os.tronc, x, p[1] + y * 4.6, z * 4.6), vers(os.tronc, x - h * 0.62, p[1] + y * (4.6 + h), z * (4.6 + h * 0.9))],
+            (u) => (1.5 - u * 1.25) * os.k,
+            (u) => (u > 0.68 ? b : a),
+            0.8,
+          );
         }
       for (let i = 0; i < 3; i++)
         for (let j = -3; j <= 3; j++) {
@@ -151,13 +170,24 @@ export const SILHOUETTES_RARES: Record<string, Silhouette> = {
           g.p = 12 + ((i * 2 + j + 8) % 7);
           const [y, z] = [cos(an), sin(an)];
           const x = 2.4 - i * 3.4;
-          g.tube([vers(os.tete, x, y * 7, z * 8), vers(os.tete, x - 4.4, y * (8 + h * 0.8), z * (9 + h * 0.6))], (u) => (1.4 - u * 1.15) * os.k, (u) => (u > 0.68 ? b : a), 0.8);
+          g.tube(
+            [vers(os.tete, x, y * 7, z * 8), vers(os.tete, x - 4.4, y * (8 + h * 0.8), z * (9 + h * 0.6))],
+            (u) => (1.4 - u * 1.15) * os.k,
+            (u) => (u > 0.68 ? b : a),
+            0.8,
+          );
         }
     },
   }),
   's:ushi': forme({
     oreille: { genre: 'pointe', H: 7.4, L: 2.8, y: 2.8, z: 7.4, ecart: 1.2 },
-    queue: { long: 0.96, gros: 0.52, enroule: -0.5, profil: (u) => (u < 0.76 ? 0.42 : 0.42 + 1.2 * sin(((u - 0.76) / 0.24) * PI)), peau: (u, m) => (u > 0.76 ? m.D : -1) },
+    queue: {
+      long: 0.96,
+      gros: 0.52,
+      enroule: -0.5,
+      profil: (u) => (u < 0.76 ? 0.42 : 0.42 + 1.2 * sin(((u - 0.76) / 0.24) * PI)),
+      peau: (u, m) => (u > 0.76 ? m.D : -1),
+    },
     crane: [1, 0.98, 1.02],
     joues: 1.04,
     touffes: false,
@@ -172,7 +202,17 @@ export const SILHOUETTES_RARES: Record<string, Silhouette> = {
       const bo = matiere('#8a6a4a');
       deuxCotes((s) => {
         g.p = 14;
-        corne(g, os, [[-0.6, 6.4, s * 4.6], [-0.8, 9.2, s * 7.4], [0.4, 12, s * 7]], 1.9, (u) => (u > 0.72 ? bo : co));
+        corne(
+          g,
+          os,
+          [
+            [-0.6, 6.4, s * 4.6],
+            [-0.8, 9.2, s * 7.4],
+            [0.4, 12, s * 7],
+          ],
+          1.9,
+          (u) => (u > 0.72 ? bo : co),
+        );
         g.p = 8;
         g.oeuf(os.tete, [10.6, -2.4, s * 1.4], [0.6, 0.6, 0.5], matiere('#8a4a48'));
       });
@@ -196,7 +236,8 @@ export const SILHOUETTES_RARES: Record<string, Silhouette> = {
     robe: (x, y, z, m, tete) => {
       const az = abs(z);
       if (tete) {
-        if (x > 0.5 && ((abs(az) < 0.5 && y > 5 && y < 9.6) || (az < 2.4 - abs(y - 7.3) * 0.2 && mod(y - 5, 2.1) < 0.75 && y > 5 && y < 10))) return m.D;
+        if (x > 0.5 && ((abs(az) < 0.5 && y > 5 && y < 9.6) || (az < 2.4 - abs(y - 7.3) * 0.2 && mod(y - 5, 2.1) < 0.75 && y > 5 && y < 10)))
+          return m.D;
         return az > 6 && mod(y + az * 0.5, 3.2) < 1.1 && y < 6 ? m.D : -1;
       }
       const w = mod(x + sin(y * 0.55 + az * 0.4) * 1.3, 4.6);
@@ -219,13 +260,19 @@ export const SILHOUETTES_RARES: Record<string, Silhouette> = {
     tronc: 0.96,
     pattes: 0.8,
     // Les taches du faon, sur le dos seulement.
-    robe: (x, y, z, m, tete) => (!tete && y > 1.6 && hypot(mod(x + floor(abs(z) / 2.6) * 1.9, 3.8) - 1.9, mod(abs(z) + 0.4, 2.6) - 1.3) < 0.85 ? m.W : -1),
+    robe: (x, y, z, m, tete) =>
+      !tete && y > 1.6 && hypot(mod(x + floor(abs(z) / 2.6) * 1.9, 3.8) - 1.9, mod(abs(z) + 0.4, 2.6) - 1.3) < 0.85 ? m.W : -1,
     plus: (g, c, os) => {
       const [b, d] = [matiere('#b08858'), matiere('#7a5634')];
       const f = [matiere('#ff9ab4'), matiere('#ffd0dc')];
       deuxCotes((s) => {
         g.p = 14 + (s > 0 ? 1 : 0);
-        const t: V3[] = [[-1, 6.6, s * 2.8], [-3.4, 11, s * 5.6], [-3, 16, s * 8], [-0.4, 20, s * 8.4]];
+        const t: V3[] = [
+          [-1, 6.6, s * 2.8],
+          [-3.4, 11, s * 5.6],
+          [-3, 16, s * 8],
+          [-0.4, 20, s * 8.4],
+        ];
         corne(g, os, t, 1.7, (u) => (u < 0.1 ? d : b));
         corne(g, os, [t[1], [0.6, 14, s * 6.4], [2, 15.6, s * 6]], 1.15, b);
         corne(g, os, [t[2], [-6, 18, s * 9.4], [-6.6, 20.4, s * 8.8]], 1.05, b);
@@ -267,7 +314,8 @@ export const SILHOUETTES_RARES: Record<string, Silhouette> = {
           const an = 0.95 - i * 0.55;
           const o = sin(c.s / 380 + i * 1.1) * 0.9;
           const pts: V3[] = [];
-          for (let j = 0; j <= 5; j++) pts.push(vers(os.tete, -3 - j * 1.5 + o * j * 0.12, 3.4 - i * 2.4 + sin(an) * j * 2.1, s * (8 + cos(an) * j * 1.4)));
+          for (let j = 0; j <= 5; j++)
+            pts.push(vers(os.tete, -3 - j * 1.5 + o * j * 0.12, 3.4 - i * 2.4 + sin(an) * j * 2.1, s * (8 + cos(an) * j * 1.4)));
           g.p = 13 + i;
           g.tube(pts, (u) => (1.25 - u * 0.7) * os.k, r, 0.8);
           for (let j = 1; j <= 5; j++)
@@ -283,7 +331,12 @@ export const SILHOUETTES_RARES: Record<string, Silhouette> = {
       for (let i = 0; i <= 8; i++) {
         g.p = 17;
         const p = os.local[i];
-        g.tube([vers(os.tronc, p[0], p[1] + 4.4, 0), vers(os.tronc, p[0] - 1, p[1] + 6.4 + sin((1 - i / 8) * PI * 0.5) * 1.8, 0)], (u) => (1.2 - u * 0.7) * os.k, na, 0.8);
+        g.tube(
+          [vers(os.tronc, p[0], p[1] + 4.4, 0), vers(os.tronc, p[0] - 1, p[1] + 6.4 + sin((1 - i / 8) * PI * 0.5) * 1.8, 0)],
+          (u) => (1.2 - u * 0.7) * os.k,
+          na,
+          0.8,
+        );
       }
       q.forEach((t) => {
         for (let i = 0; i < 7; i++) {
@@ -314,19 +367,18 @@ export const SILHOUETTES_RARES: Record<string, Silhouette> = {
       // L'aileron, haut et courbé.
       g.p = 15;
       const p = os.local[5];
-      g.nappe(
-        enfant(os.tronc, [p[0], p[1] + 4.4, 0]),
-        8,
-        13,
-        (u, v) => [(u - 0.5) * 8 * (1 - v * 0.86) - v * v * 5, v * 12.5, 0],
-        d,
-      );
+      g.nappe(enfant(os.tronc, [p[0], p[1] + 4.4, 0]), 8, 13, (u, v) => [(u - 0.5) * 8 * (1 - v * 0.86) - v * v * 5, v * 12.5, 0], d);
       // La nageoire au bout de chaque queue : deux lobes.
       c.queues.forEach((q, i) => {
         g.p = 14 + (i % 3);
         const o: V3 = [q.p[21], q.p[22], q.p[23]];
         for (const s of [-1, 1])
-          g.tube([o, [o[0] - 1.5 * os.k, o[1] + 2.6 * os.k, o[2] + s * 4.6 * os.k], [o[0] + s * 4.8 * os.k, o[1] + 4.4 * os.k, o[2] + s * 5 * os.k]], (u) => (2.1 - u * 1.7) * os.k, d, 0.8);
+          g.tube(
+            [o, [o[0] - 1.5 * os.k, o[1] + 2.6 * os.k, o[2] + s * 4.6 * os.k], [o[0] + s * 4.8 * os.k, o[1] + 4.4 * os.k, o[2] + s * 5 * os.k]],
+            (u) => (2.1 - u * 1.7) * os.k,
+            d,
+            0.8,
+          );
       });
       // Le souffle : un petit jet d'eau, toutes les quatre secondes.
       const v = mod(c.s, 4200) / 900;
@@ -379,7 +431,13 @@ export const SILHOUETTES_RARES: Record<string, Silhouette> = {
   }),
   's:tenma': forme({
     oreille: { genre: 'pointe', H: 8.2, L: 2.7, y: 5.4, z: 4 },
-    queue: { long: 1.24, gros: 0.98, enroule: -0.6, profil: (u) => 0.4 + 0.75 * pow(sin(min(1, u * 1.1) * PI * 0.82), 0.8), peau: (u, m) => (floor(u * 40) % 5 === 0 ? m.W : m.M) },
+    queue: {
+      long: 1.24,
+      gros: 0.98,
+      enroule: -0.6,
+      profil: (u) => 0.4 + 0.75 * pow(sin(min(1, u * 1.1) * PI * 0.82), 0.8),
+      peau: (u, m) => (floor(u * 40) % 5 === 0 ? m.W : m.M),
+    },
     crane: [0.98, 0.98, 0.9],
     joues: 0.88,
     touffes: false,
@@ -425,7 +483,12 @@ export const SILHOUETTES_RARES: Record<string, Silhouette> = {
       for (let i = -1; i <= 1; i++) {
         g.p = 14 + i;
         const o = sin(c.s / 300 + i) * 0.8;
-        g.tube([vers(os.tete, 0, 7, i), vers(os.tete, -3, 12.4 + o * 0.4, i * 2.6), vers(os.tete, -7.4 + o, 15 - abs(i) * 2, i * 4.6)], (u) => (u > 0.78 ? 1.9 * sin(((u - 0.7) / 0.3) * PI) + 0.3 : 0.85 - u * 0.3) * os.k, (u) => (u > 0.9 ? feu[0] : u > 0.78 ? lueur('#5fe0d0') : feu[2]), 0.7);
+        g.tube(
+          [vers(os.tete, 0, 7, i), vers(os.tete, -3, 12.4 + o * 0.4, i * 2.6), vers(os.tete, -7.4 + o, 15 - abs(i) * 2, i * 4.6)],
+          (u) => (u > 0.78 ? 1.9 * sin(((u - 0.7) / 0.3) * PI) + 0.3 : 0.85 - u * 0.3) * os.k,
+          (u) => (u > 0.9 ? feu[0] : u > 0.78 ? lueur('#5fe0d0') : feu[2]),
+          0.7,
+        );
       }
       // L'œil au bout de chaque plume de la queue.
       const oeil = ['#ff8a3a', '#ffd23e', '#5fe0d0', '#2a6af0'].map((h) => lueur(h));
@@ -439,7 +502,11 @@ export const SILHOUETTES_RARES: Record<string, Silhouette> = {
         const v = mod(c.s / 1500 + i / 6, 1);
         const p = os.echine[i + 1];
         g.p = 17;
-        g.boule([p[0] + sin(v * 7 + i * 2) * 4 * os.k, p[1] + (4 + v * 24) * os.k, p[2] + 5], (1.2 - v * 1.1) * os.k, feu[v < 0.4 ? 0 : v < 0.7 ? 1 : 3]);
+        g.boule(
+          [p[0] + sin(v * 7 + i * 2) * 4 * os.k, p[1] + (4 + v * 24) * os.k, p[2] + 5],
+          (1.2 - v * 1.1) * os.k,
+          feu[v < 0.4 ? 0 : v < 0.7 ? 1 : 3],
+        );
       }
     },
   }),
@@ -447,7 +514,13 @@ export const SILHOUETTES_RARES: Record<string, Silhouette> = {
     lisse: true,
     pieds: () => matiere('#d8ccb4', '#8a7c6c'),
     oreille: { genre: 'pointe', H: 10, L: 3.7 },
-    queue: { long: 1.08, gros: 0.62, enroule: 0.35, profil: (u) => (floor(u * 26) % 3 === 2 ? 0.42 : 1.05 - u * 0.6), peau: (u) => (floor(u * 26) % 3 === 2 ? matiere('#2a2238') : matiere('#f4ecd8', '#a89a88')) },
+    queue: {
+      long: 1.08,
+      gros: 0.62,
+      enroule: 0.35,
+      profil: (u) => (floor(u * 26) % 3 === 2 ? 0.42 : 1.05 - u * 0.6),
+      peau: (u) => (floor(u * 26) % 3 === 2 ? matiere('#2a2238') : matiere('#f4ecd8', '#a89a88')),
+    },
     crane: [0.98, 0.98, 0.96],
     joues: 0.94,
     touffes: false,
@@ -457,7 +530,8 @@ export const SILHOUETTES_RARES: Record<string, Silhouette> = {
     tronc: 0.9,
     pattes: 0.76,
     // Le crâne, les orbites ; plus bas, les côtes sur l'ombre.
-    masque: (x, y, z) => (orbite(x, y, z) < 3.1 ? matiere('#1a1326') : abs(z) < 0.4 && y > 4 && sin(y * 3) > -0.4 ? matiere('#a89a88') : matiere('#f4ecd8', '#a89a88')),
+    masque: (x, y, z) =>
+      orbite(x, y, z) < 3.1 ? matiere('#1a1326') : abs(z) < 0.4 && y > 4 && sin(y * 3) > -0.4 ? matiere('#a89a88') : matiere('#f4ecd8', '#a89a88'),
     robe: (x, y, z, _m, tete) => {
       if (tete) return matiere('#e8deca', '#a89a88');
       const os = matiere('#f4ecd8', '#a89a88');
@@ -482,7 +556,13 @@ export const SILHOUETTES_RARES: Record<string, Silhouette> = {
   's:kishin': forme({
     lisse: true,
     oreille: { genre: 'pointe', H: 11.4, L: 3.2, y: 5, z: 5.4, ecart: 0.12, bout: true },
-    queue: { long: 1.06, gros: 0.8, enroule: 0.5, profil: (u) => (floor(u * 21) % 5 === 4 ? 0.5 : 1.05 - u * 0.35), peau: (u) => (floor(u * 21) % 5 === 4 ? lueur('#3ad8ff') : -1) },
+    queue: {
+      long: 1.06,
+      gros: 0.8,
+      enroule: 0.5,
+      profil: (u) => (floor(u * 21) % 5 === 4 ? 0.5 : 1.05 - u * 0.35),
+      peau: (u) => (floor(u * 21) % 5 === 4 ? lueur('#3ad8ff') : -1),
+    },
     crane: [1, 0.98, 1],
     joues: 1.02,
     touffes: false,
@@ -512,7 +592,19 @@ export const SILHOUETTES_RARES: Record<string, Silhouette> = {
       const [or, fer, bl, cl] = [matiere('#f0c040'), matiere('#8a94a8'), lueur('#3ad8ff'), lueur('#e0fbff')];
       // Le V d'or au front, un cristal au milieu.
       g.p = 14;
-      deuxCotes((s) => corne(g, os, [[7, 4.6, s * 0.8], [6.4, 8.4, s * 4.6], [4.8, 12.4, s * 8.4]], 1.5, or));
+      deuxCotes((s) =>
+        corne(
+          g,
+          os,
+          [
+            [7, 4.6, s * 0.8],
+            [6.4, 8.4, s * 4.6],
+            [4.8, 12.4, s * 8.4],
+          ],
+          1.5,
+          or,
+        ),
+      );
       g.oeuf(os.tete, [7.6, 4.8, 0], [1.3, 1.7, 1.3], lueur('#ff4a5a'));
       // Les réacteurs sur les épaules : ils crachent quand il court.
       const v = elan(c);
@@ -520,10 +612,20 @@ export const SILHOUETTES_RARES: Record<string, Silhouette> = {
         g.p = 15;
         const p = os.local[6];
         const r = enfant(os.tronc, [p[0], p[1] + 4.6, s * 4.8], tangage(0.35));
-        g.tube([vers(r, 3, 0, 0), vers(r, -6, 0, 0)], (u) => (2.3 + u * 0.7) * k, (u) => (u > 0.86 ? or : abs(u - 0.35) < 0.06 ? bl : fer), 0.8);
+        g.tube(
+          [vers(r, 3, 0, 0), vers(r, -6, 0, 0)],
+          (u) => (2.3 + u * 0.7) * k,
+          (u) => (u > 0.86 ? or : abs(u - 0.35) < 0.06 ? bl : fer),
+          0.8,
+        );
         const L = (2 + v * 9) * (1 + sin(c.s / 28 + s) * 0.22);
         g.p = 16;
-        g.tube([vers(r, -6.4, 0, 0), vers(r, -6.4 - L, 0, 0)], (u) => (2.2 - u * 2) * k, (u) => (u < 0.4 ? cl : bl), 0.8);
+        g.tube(
+          [vers(r, -6.4, 0, 0), vers(r, -6.4 - L, 0, 0)],
+          (u) => (2.2 - u * 2) * k,
+          (u) => (u < 0.4 ? cl : bl),
+          0.8,
+        );
       });
       // Le cœur, dans le poitrail.
       g.p = 17;
@@ -541,7 +643,13 @@ export const SILHOUETTES_RARES: Record<string, Silhouette> = {
   's:keruberosu': forme({
     tetes: true,
     oreille: { genre: 'pointe', H: 9.4, L: 3.8, y: 5, z: 5, bout: true },
-    queue: { long: 1.12, gros: 0.86, enroule: 0.5, profil: (u) => 1.1 - u * 0.6, peau: (u) => (u > 0.8 ? lueur(u > 0.9 ? '#ffe27a' : '#ff8a2a') : -1) },
+    queue: {
+      long: 1.12,
+      gros: 0.86,
+      enroule: 0.5,
+      profil: (u) => 1.1 - u * 0.6,
+      peau: (u) => (u > 0.8 ? lueur(u > 0.9 ? '#ffe27a' : '#ff8a2a') : -1),
+    },
     crane: [0.98, 0.96, 0.94],
     joues: 1.02,
     meche: false,
