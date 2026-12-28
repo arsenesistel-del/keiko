@@ -1,5 +1,9 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { ACCESSOIRES, AURAS, avancee, debloques, DECORS, estDebloque, PELAGES, SILHOUETTES_LOTS, stats, tenueDe, TRAINEES } from '../familier/garde-robe';
+import { ACCESSOIRES, AURAS, avancee, choix, debloques, DECORS, estDebloque, PELAGES, SILHOUETTES_LOTS, stats, tenueDe, TRAINEES } from '../familier/garde-robe';
+import { AURAS_DESSINS } from '../familier/auras';
+import { SCENES, VIE } from '../familier/decor-gacha';
+import { auHasard, avec, estPorte, portee, RAYONS } from '../familier/habits';
+import { PARURES_GACHA } from '../familier/parures-gacha';
 import { SILHOUETTES } from '../familier/silhouettes';
 import { journeeVide, type Journee } from '../journal';
 import { fusionner } from '../synchro';
@@ -166,5 +170,44 @@ describe('La machine et la garde-robe', () => {
   it('silhouette et aura voyagent dans la tenue', () => {
     expect(tenueDe({ tenue: { tete: 'ribon', dos: 'manto' }, silhouette: 'neko', aura: 'nichirin' })).toEqual(['s:neko', 'o:nichirin', 'manto', 'ribon']);
     expect(tenueDe({ tenue: {}, silhouette: 'inconnue', aura: null })).toEqual([]);
+  });
+});
+
+describe('Chaque lot a son dessin', () => {
+  it('décors, auras, accessoires, silhouettes : rien ne sort vide', () => {
+    for (const l of LOTS) {
+      if (l.genre === 'd') {
+        expect(SCENES[l.id]?.().length, l.id).toBeGreaterThan(10);
+        // Ce qui bouge reste dans des nombres, à tout moment.
+        for (const t of [0, 1234, 9999, 123456]) for (const [x, y, w, h] of VIE[l.id]?.(t) ?? []) expect([x, y, w, h].every(Number.isFinite), l.id).toBe(true);
+      }
+      if (l.genre === 'o') expect(AURAS_DESSINS[l.id], l.id).toBeTypeOf('function');
+      if (l.genre === 'a') expect(PARURES_GACHA[l.id], l.id).toBeTypeOf('function');
+      if (l.genre === 's') expect(SILHOUETTES[l.lot], l.id).toBeTruthy();
+      expect(l.lu, l.id).toMatch(/^[ぁ-ゖァ-ヺー・ ]+$/);
+    }
+  });
+});
+
+describe('S’habiller', () => {
+  it('porter, enlever, remplacer à la même place', () => {
+    const [a, b] = ACCESSOIRES.filter((x) => x.place === 'tete');
+    let c = avec(choix(), 'a', a.id);
+    expect(estPorte(c, 'a', a.id)).toBe(true);
+    c = avec(c, 'a', b.id);
+    expect(estPorte(c, 'a', a.id)).toBe(false);
+    expect(portee(c, 'a', 'tete')).toBe(b.id);
+    expect(portee(avec(c, 'a', null, 'tete'), 'a', 'tete')).toBe(null);
+  });
+  it('au hasard : seulement ce qu’il a', () => {
+    const s = stats({ cartes: {}, journal: {}, riho: [], gacha: [{ id: 'x', le: '2026-12-28T10:00:00Z', lot: 's:neko', r: 2 }] });
+    for (let i = 0; i < 60; i++) {
+      const c = auHasard(choix(), s);
+      for (const r of RAYONS) {
+        const id = portee(c, r.genre, r.place);
+        const o = r.liste.find((x) => x.id === id);
+        if (o) expect(estDebloque(o, s), `${r.id} ${id}`).toBe(true);
+      }
+    }
   });
 });

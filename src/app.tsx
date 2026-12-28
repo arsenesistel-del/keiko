@@ -23,6 +23,9 @@ import { RetourEcran } from './ecrans/retour';
 import { CapsuleEcran } from './ecrans/capsule';
 import { SemaineEcran } from './ecrans/semaine';
 import { FamilierEcran } from './ecrans/familier';
+import { GachaEcran } from './ecrans/gacha';
+import { fusionnerGacha } from './gacha/tirage';
+import { Penderie } from './familier/penderie';
 import { Familier } from './familier/familier';
 import { annonceDuJour, nouveautes, stats } from './familier/garde-robe';
 import { bilanForce, etapeDe, rangDe } from './rang';
@@ -47,7 +50,7 @@ import { iaActive } from './ia';
 import { cleSaut, enregistrer, estCommence, etatKata } from './kata/moteur';
 import { CATALOGUE } from './kata/catalogue';
 import { modePrefere } from './mode';
-import { charger, sauverCarte, sauverFautes, sauverJournee, sauverTout, type Donnees } from './stockage';
+import { charger, sauverCarte, sauverFautes, sauverGacha, sauverJournee, sauverTout, type Donnees } from './stockage';
 import { fusionner, synchroniser } from './synchro';
 import { ambianceA, cleJour, type Ambiance } from './temps';
 import { Coquille } from './ui/navigation';
@@ -80,7 +83,7 @@ export function App() {
   useEffect(() => {
     const id = setInterval(() => setMaintenant(new Date()), 60_000);
     charger().then(setDonnees, () =>
-      setDonnees({ phrases: [], cartes: {}, journal: {}, ecrites: [], fautes: [], riho: [], saga: [], kumite: [], cours: [], redites: [] }),
+      setDonnees({ phrases: [], cartes: {}, journal: {}, ecrites: [], fautes: [], riho: [], saga: [], kumite: [], cours: [], redites: [], gacha: [] }),
     );
     return () => clearInterval(id);
   }, []);
@@ -189,12 +192,13 @@ export function App() {
   // Le familier vit au-dessus de tous les écrans ; il n'a pas de sol sur sa garde-robe et le 段位.
   const dort = route.nom === 'aujourdhui' && !estPratique(donnees.journal[cleJour(maintenant)]);
   // Pendant une leçon ou un outil, le lieu de la voie reste au loin, au bas de l'écran.
-  const horizon = !espaceDe(route) && !['familier', 'rang', 'voie', 'retour', 'capsule', 'kumite', 'jardin'].includes(route.nom);
+  const horizon = !espaceDe(route) && !['familier', 'gacha', 'rang', 'voie', 'retour', 'capsule', 'kumite', 'jardin'].includes(route.nom);
   return (
     <>
       {horizon && <Horizon etape={etape} />}
       {ecran(donnees)}
-      {route.nom !== 'familier' && route.nom !== 'rang' && (
+      <Penderie donnees={donnees} />
+      {route.nom !== 'familier' && route.nom !== 'gacha' && route.nom !== 'rang' && (
         <Familier force={force} dort={dort} ecran={route.nom} nouveau={nouveau} souffle={souffle} annonce={annonce} />
       )}
       {evolution && <Evolution avant={evolution.avant} apres={evolution.apres} onFin={() => setEvolution(null)} />}
@@ -351,6 +355,24 @@ export function App() {
       );
     if (route.nom === 'capsule') return <CapsuleEcran />;
     if (route.nom === 'familier') return <FamilierEcran donnees={donnees} />;
+    if (route.nom === 'gacha')
+      return (
+        <GachaEcran
+          donnees={donnees}
+          onTirages={(ts) =>
+            setDonnees((d) => {
+              if (!d) return d;
+              const gacha = fusionnerGacha(d.gacha ?? [], ts);
+              sauverGacha(gacha);
+              return { ...d, gacha };
+            })
+          }
+          onFin={() => {
+            setTimeout(lancerSynchro, 0);
+            retour();
+          }}
+        />
+      );
 
     if (route.nom === 'saga')
       return (

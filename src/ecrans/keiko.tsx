@@ -38,6 +38,7 @@ import { force as calculerForce, etapeDe, rangDe } from '../rang';
 import { GainForce, Promotion } from '../ui/rang';
 import { ChampAuto } from '../ui/champ';
 import { signaler } from '../familier/familier';
+import { bourse, GAINS, gainsAujourdhui, total as totalGains } from '../gacha/tirage';
 import { FormesItem } from '../ui/formes';
 import { RegleItem } from '../ui/regle';
 import { ReditesItem } from '../ui/redites';
@@ -1555,6 +1556,11 @@ export function LeconFinie({
       <p class="lecon-finie-dit">
         {bilan.exercices} exercice{bilan.exercices > 1 ? 's' : ''} · c’est fait pour aujourd’hui. Ce que tu feras en plus, c’est du bonus.
       </p>
+      {!es && (
+        <p class="lecon-finie-jetons">
+          <i class="jeton" aria-hidden="true" /> +{GAINS.lecon} jetons pour la machine
+        </p>
+      )}
       <button ref={bouton} class="lancer" onClick={onSuite}>
         <span lang="ja">次へ</span>
         <small>Voir le bilan</small>
@@ -1610,6 +1616,8 @@ function Fin({
     if (pret && !promotion && ceremonie === null) setCeremonie(nouveautes(stats(ref.current)));
   }, [pret, promotion]);
   const taux = bilan.exercices ? Math.round((bilan.justes / bilan.exercices) * 100) : 0;
+  const jetons = useMemo(() => bourse(donnees).jetons, [donnees]);
+  const gagnesJour = totalGains(gainsAujourdhui(donnees.journal));
   return (
     <main class="page plein fin">
       {promotion && (
@@ -1687,6 +1695,16 @@ function Fin({
             </li>
           ))}
         </ul>
+      )}
+      {jetons > 0 && (
+        <button class="fin-gacha" onClick={() => aller({ nom: 'gacha' })}>
+          <i class="jeton" aria-hidden="true" />
+          <span>
+            <b>{jetons > 1 ? `${jetons} jetons` : 'Un jeton'} pour la machine</b>
+            <small>{gagnesJour ? `+${gagnesJour} aujourd’hui. ` : ''}Va tirer une capsule pour ton renard.</small>
+          </span>
+          <i aria-hidden="true">›</i>
+        </button>
       )}
       {suggestion && (
         <button class={`pour-finir couleur-${suggestion.couleur}`} onClick={() => aller(suggestion.route)}>

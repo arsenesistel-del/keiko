@@ -101,7 +101,7 @@ for (const [nom, viewport] of [
 
   // Reprendre une ancienne forme.
   await page.goto('http://localhost:4185/?ambiance=soir#/familier', { waitUntil: 'networkidle' });
-  await page.click('.onglets-garde button:first-child');
+  await page.click('.onglets-garde [data-rayon=f]');
   attendu((await page.locator('.vestiaire .objet').count()) === 8, `${nom} : huit formes`);
   attendu((await page.locator('.vestiaire .objet:not(.verrou)').count()) === 1, `${nom} : seules les formes atteintes se reprennent`);
   await ctx.close();
@@ -114,7 +114,7 @@ for (const [nom, viewport] of [
   const page = await ctx.newPage();
   page.on('pageerror', (e) => erreurs.push(`formes : ${e.message}`));
   await page.goto('http://localhost:4185/?forme=4#/familier', { waitUntil: 'networkidle' });
-  await page.click('.onglets-garde button:first-child');
+  await page.click('.onglets-garde [data-rayon=f]');
   await page.click('.vestiaire li:nth-child(2) .objet');
   attendu((await page.evaluate(() => JSON.parse(localStorage.getItem('keiko.familier')).forme)) === 1, 'le choix de la forme est gardé');
   attendu((await page.textContent('.scene-forme')).includes('Kogitsune'), 'la scène montre la forme reprise');

@@ -36,7 +36,7 @@ function p(
 
 export const PELAGES_GACHA: Pelage[] = enMachine('p', [
   // ——— 並 ———
-  p(1, 'shibainu', '柴色', 'しばいろ', 'Shiba', 'Le roux doré d’un shiba qui attend devant la gare.', ['#d99a55', '#8a5426', '#fff6e6', '#b5682c', '#2b1c14', '#1a120c', '#ffb45a', '#ffe6a8']),
+  p(1, 'shibainu', '柴色', 'しばいろ', 'Roux de shiba', 'Le roux doré d’un shiba qui attend devant la gare.', ['#d99a55', '#8a5426', '#fff6e6', '#b5682c', '#2b1c14', '#1a120c', '#ffb45a', '#ffe6a8']),
   p(1, 'mikan', '蜜柑', 'みかん', 'Mikan', 'La mandarine qu’on épluche sous le kotatsu, l’hiver.', ['#f59a2c', '#b85e10', '#fff4dc', '#5f9a3a', '#3a2410', '#3a2410', '#ffb347', '#fff0b0']),
   p(1, 'matcha', '抹茶', 'まっちゃ', 'Matcha', 'Le vert du thé battu, un peu de mousse au bout de la queue.', ['#a9bd6c', '#5e7434', '#f6f5dc', '#4c6328', '#2c3a16', '#2c3a16', '#c8e07a', '#f4ffd0']),
   p(1, 'azuki', '小豆', 'あずき', 'Azuki', 'Rouge sombre comme la pâte de haricots des dorayaki.', ['#7d3038', '#421319', '#f4dfd2', '#c96a6a', '#ffd9a0', '#260a0e', '#e07070', '#ffd9c8']),
