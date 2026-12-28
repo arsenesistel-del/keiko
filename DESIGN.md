@@ -523,6 +523,7 @@ Avis d'Arsène, une fois tous ses tirages finis : la voix est « franchement tr�
 - **Gardés tels quels** : pelages, voix, accessoires de haut niveau, leçons.
 - **Refaire ou ajouter** : l'atelier est dans `scripts/decors` (voir son LISEZMOI). Un décor : sa scène, son rendu, `webp.py`, sa vie. Une planche : sa taille dans `PLANCHES`, son usage dans `PLANCHES_DE`.
 - **Le dosage** (avis d'Arsène, 28/12 au soir) : « l'entre-deux », volumes éclairés mais en pixels cernés, comme le renard. La première 火輪, feu 3D réaliste et trop grand, est l'exemple à ne pas refaire. Alterner 2D et 3D lui plaît.
+- **Refaire une image ou un son déjà en ligne** : le téléphone garde pour toujours ceux de `bruits`, `decors`, `planches` et `voix`. Lancer `npm run versions` : le fichier change d'adresse (`src/versions.json`), et un test refuse l'oubli. Sans cela, la nouvelle 火輪 s'est affichée avec l'ancienne image découpée de travers.
 - **Au lancement** : il n'utilise Keiko que sur son téléphone. Un décor ne s'affiche qu'entier : toutes ses couches sont chargées et décodées (`preparerDecor`), l'ancien reste jusque-là, puis un seul fondu. Au rayon 景, ses autres décors sont rapprochés d'avance.
 
 ## 38. On entre dans le village (28/12, nuit ; revu le 29/12)

@@ -2,6 +2,7 @@
 // ramenés à la grille fine du renard, deux points par pixel du décor. Le dragon, l'oiseau de feu, les démons…
 // Chaque planche est un damier d'images de même taille ; (ox, oy) y est le point qu'on pose sur la scène.
 
+import { adressePublique } from '../versions';
 import { charger, image } from './images';
 
 interface Planche {
@@ -48,7 +49,7 @@ export const PLANCHES = {
   rouage: { l: 110, h: 110, cols: 2, n: 2, ox: 55, oy: 55 },
 } satisfies Record<string, Planche>;
 export type NomPlanche = keyof typeof PLANCHES;
-export const adressePlanche = (n: NomPlanche) => `${import.meta.env.BASE_URL}planches/${n}.webp`;
+export const adressePlanche = (n: NomPlanche) => adressePublique(`planches/${n}.webp`);
 
 /** Ce qu'il faut avoir sous la main avant de jouer une technique ou de porter une aura. */
 export const PLANCHES_DE: Record<string, NomPlanche[]> = {
@@ -113,6 +114,8 @@ export function poser(
   if (!im) return false;
   if (a <= 0.01) return true;
   const { l, h, cols, n, ox, oy } = PLANCHES[nom];
+  // Une planche d'une autre version se découperait de travers : mieux vaut ne rien poser.
+  if (im.naturalWidth !== l * cols) return false;
   const k = Math.max(0, Math.min(n - 1, Math.floor(i)));
   c.save();
   c.globalAlpha *= Math.min(1, a);
