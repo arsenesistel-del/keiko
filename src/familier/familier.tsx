@@ -18,6 +18,7 @@ import { annoncer, nommer } from '../gacha/annonceur';
 import { lotDe } from '../gacha/tirage';
 import { dire as direTexte, sonRenard } from '../sons';
 import { preparerBruits, sonner } from './bruits';
+import { preparerDecor } from './decor';
 import { preparer } from './planches';
 import { Corps, type Yeux } from './corps';
 import { copie, dessinerRenard, estLourd, toileFine, type Boite } from './dessin';
@@ -41,7 +42,7 @@ import { GRAND, Promeneur, type Scene } from '../monde/promeneur';
 import { paysageVif, surTouche, type PaysageVif } from '../monde/vif';
 import type { Touche } from '../monde/vie';
 import { choisirForme, compagnonActif, etapeForcee, formeVue, sortiesActives } from './formes';
-import { choix, particuleDe, pelageDe, tenueDe } from './garde-robe';
+import { choix, decorDe, particuleDe, pelageDe, tenueDe } from './garde-robe';
 import { noterMoment } from './kizuna';
 import { DIT, type Replique } from './repliques';
 import { jouerTechnique, secousse } from './jouer-technique';
@@ -155,6 +156,11 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
   useEffect(() => {
     if (technique) (void preparer(`w:${technique}`), preparerBruits(technique));
   }, [technique]);
+  // Son décor aussi, une fois l'accueil tranquille : la penderie s'ouvre sans attendre.
+  useEffect(() => {
+    const id = setTimeout(() => void preparerDecor(decorDe(choix().decor).id), 2500);
+    return () => clearTimeout(id);
+  }, []);
   const demander = useRef<(criee?: boolean) => void>(() => {});
   /** Les deux gestes proposés à côté de lui quand on vient de le toucher : l'habiller, la machine. */
   const gestes = useRef<HTMLDivElement>(null);

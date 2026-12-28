@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { accessoireDe, particuleDe, tenueDe, type Choix } from '../familier/garde-robe';
 import { avec, porter, retirer } from '../familier/habits';
 import { glyphe } from '../familier/effets';
-import { Decor, DecorDevant } from '../familier/decor';
+import { Decor, DecorDevant, preparerDecor } from '../familier/decor';
 import { Vignette } from '../familier/vignette';
 import { Vitrine } from '../familier/vitrine';
 import { hache } from '../srs';
@@ -398,7 +398,11 @@ export function Ouverture({
   const crie = useRef('');
   useEffect(() => {
     // Leurs images et leurs bruits, pendant qu'il court encore.
-    for (const x of sortis) (void preparer(x.t.lot), preparerBruits(lotDe(x.t.lot)!.id));
+    for (const x of sortis) {
+      const o = lotDe(x.t.lot)!;
+      (void preparer(x.t.lot), preparerBruits(o.id));
+      if (o.genre === 'd') void preparerDecor(o.id);
+    }
     prechauffer(
       sortis.map((x) => lotDe(x.t.lot)!),
       ['shoukaku', 'jou', 'tokujou', 'kiwami', 'mata', 'kekka', 'migoto'],

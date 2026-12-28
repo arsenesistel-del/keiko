@@ -225,15 +225,22 @@ export const AURAS_DESSINS: Record<string, Dessin> = {
     }
   },
   karin(p, devant) {
-    // L'anneau d'or des gardiens, et le feu qui en sort (planche en boucle).
+    // L'anneau d'or des gardiens et ses flammes recourbées, en aplats cernés comme lui : il tient derrière son dos.
     if (devant) return;
     const Y = p.y - 8 * p.k;
-    lueur(p.ctx, p.x, Y, 62 * p.k, '#ff6a1a', 0.5 + 0.08 * sin(p.t / 110));
-    poser(p.ctx, 'karin', floor(p.t / 62) % 16, p.x, Y, { gros: p.k });
-    for (let i = 0; i < 12; i++) {
-      const v = (p.t / 1500 + i * 0.618) % 1;
-      const a = i * 2.4 + v;
-      px(p, p.x + cos(a) * (34 + v * 16) * p.k, Y + sin(a) * 30 * p.k - v * 26, v < 0.5 ? '#ffe27a' : '#ff7a2a', v < 0.6 ? 2 : 1, v < 0.6 ? 2 : 1);
+    lueur(p.ctx, p.x, Y, 40 * p.k, '#ff7a1a', 0.26 + 0.05 * sin(p.t / 160));
+    poser(p.ctx, 'karin', floor(p.t / 90) % 16, p.x, Y, { gros: p.k });
+    for (let i = 0; i < 7; i++) {
+      const v = (p.t / 1900 + i * 0.618) % 1;
+      const a = i * 2.4;
+      px(
+        p,
+        p.x + cos(a) * 30 * p.k + sin(v * 7 + i) * 2,
+        Y + sin(a) * 24 * p.k - v * 18,
+        v < 0.5 ? '#ffd23e' : '#f2581c',
+        v < 0.5 ? 2 : 1,
+        v < 0.5 ? 2 : 1,
+      );
     }
   },
   ryuujin(p, devant) {
