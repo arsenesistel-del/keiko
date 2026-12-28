@@ -164,3 +164,19 @@ export function sonGacha(quoi: 'cran' | 'tombe' | 'secoue' | 'monte' | 'ouvre', 
     [392, 523, 659, 784, 1047, 1319, 1568, 2093, 2637].forEach((f, i) => (note(c, f, 0.42 + i * 0.075, 1.5 - i * 0.08, 0.055, 'triangle'), note(c, f * 1.5, 0.45 + i * 0.075, 0.6, 0.015)));
   }
 }
+
+/** Les coups d'une technique : un choc sourd, et la couleur de chacune. */
+export function sonTechnique(id: string) {
+  const c = audio();
+  vibrer(id === 'kyodaika' ? [40, 30, 60] : 28);
+  if (!c) return;
+  if (id === 'rakurai') [90, 61, 140].forEach((f, i) => note(c, f, i * 0.03, 0.5, 0.12, 'sawtooth'));
+  else if (id === 'iai') (note(c, 3200, 0, 0.5, 0.035, 'triangle'), note(c, 4800, 0.01, 0.7, 0.02, 'sine'));
+  else if (id === 'shunkan') (note(c, 1200, 0, 0.07, 0.04, 'triangle'), note(c, 1900, 0.04, 0.09, 0.035, 'triangle'));
+  else if (id === 'hanabi') (note(c, 70, 0, 0.5, 0.16, 'sine'), [1568, 2093, 2637, 3136].forEach((f, i) => note(c, f, 0.08 + i * 0.05, 0.4, 0.014, 'triangle')));
+  else if (id === 'katon') [110, 147, 98].forEach((f, i) => note(c, f, i * 0.09, 0.6, 0.07, 'sawtooth'));
+  else if (id === 'getsuei' || id === 'taisho') [523, 784, 1175].forEach((f, i) => note(c, f, i * 0.05, 0.9, 0.04, 'triangle'));
+  else if (id === 'shouryuu' || id === 'kyuubi') (note(c, 65, 0, 0.8, 0.18, 'sine'), [196, 294, 392, 587].forEach((f, i) => note(c, f, 0.05 + i * 0.07, 1, 0.04, 'triangle')));
+  else if (id === 'bunshin' || id === 'kemuri') (note(c, 210, 0, 0.12, 0.08, 'triangle'), note(c, 140, 0.05, 0.16, 0.08, 'triangle'));
+  else (note(c, 78, 0, 0.35, 0.18, 'sine'), note(c, 156, 0, 0.12, 0.06, 'triangle'));
+}

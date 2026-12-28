@@ -3,73 +3,15 @@
 // change, ce sont les oreilles, la queue, les joues, le museau, et ce qu'on lui ajoute.
 // Codées dans la tenue (« s:neko ») : tout ce qui dessine le renard les suit sans rien savoir.
 
-import type { Dessin } from './accroches';
-import type { Matieres } from './corps';
-import { enfant, lacet, lueur, matiere, melange, tangage, vers, type Peau, type V3 } from './rendu';
+import { enfant, lacet, lueur, matiere, melange, tangage, vers, type V3 } from './rendu';
+import { fine, forme, moustaches, pleine, pompon, type Silhouette } from './silhouette';
+import { SILHOUETTES_RARES } from './silhouettes-rares';
 
-const { sin, cos, PI, abs, floor, max, min, pow } = Math;
-
-export interface Silhouette {
-  oreille: { genre: 'pointe' | 'ronde' | 'longue' | 'aucune'; H: number; L: number; y?: number; z?: number; ecart?: number; bout?: boolean };
-  /** Longueur, grosseur, enroulement ; `profil` : le rayon le long de la queue (0 à 1) ; `peau` : ses anneaux. */
-  queue: {
-    long: number;
-    gros: number;
-    enroule: number;
-    pointe?: boolean;
-    profil?: (u: number) => number;
-    peau?: (u: number, m: Matieres) => number;
-  };
-  crane: V3;
-  joues: number;
-  touffes?: boolean;
-  meche?: boolean;
-  museau: V3;
-  tronc: number;
-  /** Grosseur des pattes ; 0 : il n'en a pas. */
-  pattes: number;
-  /** Une marque sur le crâne et les joues ; -1 : rien ici. */
-  masque?: (x: number, y: number, z: number, m: Matieres) => number;
-  nez?: (m: Matieres) => Peau;
-  /** Des boutons cousus à la place des yeux. */
-  boutons?: boolean;
-  /** Ce qui s'ajoute : cornes, laine, clé… */
-  plus?: Dessin;
-}
-
-export const RENARD: Silhouette = {
-  oreille: { genre: 'pointe', H: 10.6, L: 4.6, bout: true },
-  queue: { long: 1, gros: 1, enroule: 0, pointe: true },
-  crane: [1, 1, 1],
-  joues: 1,
-  touffes: true,
-  meche: true,
-  museau: [1, 1, 1],
-  tronc: 1,
-  pattes: 1,
-};
-const forme = (s: Partial<Silhouette>): Silhouette => ({ ...RENARD, ...s });
-
-/** Une queue pleine jusqu'au bout, effilée à la base. */
-const pleine = (u: number) => 0.35 + 0.65 * pow(sin(min(1, u * 1.25) * PI * 0.5), 0.9) * (u > 0.86 ? Math.sqrt(max(0, 1 - pow((u - 0.86) / 0.14, 2))) : 1);
-/** Une queue fine, égale. */
-const fine = (u: number) => (u > 0.94 ? 0.8 : 1);
-/** Un pompon. */
-const pompon = (u: number) => 0.45 + 0.55 * sin(min(1, 0.12 + u * 0.88) * PI);
-
-/** Des moustaches, trois de chaque côté, qui partent vers l'arrière. */
-const moustaches: Dessin = (g, c, os) => {
-  g.p = 8;
-  const m = lueur('#a89488');
-  for (const s of [1, -1]) {
-    // Celles de l'autre joue se cachent quand il est de profil.
-    if ((os.tete.m[6] * 0.5 + os.tete.m[8] * s) / os.k < 0.35) continue;
-    for (let i = -1; i <= 1; i++)
-      g.tube([vers(os.tete, 7.4, -3 + i * 0.8, s * 3.4), vers(os.tete, 5.6, -3.2 + i * 2.2 + sin(c.s / 420) * 0.4, s * 14.5)], () => 0.3, m, 0.7);
-  }
-};
+export { RENARD, type Silhouette } from './silhouette';
+const { sin, cos, PI, abs, floor, pow } = Math;
 
 export const SILHOUETTES: Record<string, Silhouette> = {
+  ...SILHOUETTES_RARES,
   's:shiba': forme({
     oreille: { genre: 'pointe', H: 7.6, L: 4.2, y: 5, z: 5 },
     queue: { long: 1.05, gros: 0.92, enroule: 3.3, pointe: true, profil: pleine },
@@ -248,6 +190,7 @@ export const SILHOUETTES: Record<string, Silhouette> = {
     },
   }),
   's:ryuuko': forme({
+    lisse: true,
     oreille: { genre: 'pointe', H: 9.6, L: 3, y: 2.8, z: 7.2, ecart: 0.85 },
     queue: {
       long: 1.3,
@@ -341,6 +284,7 @@ export const SILHOUETTES: Record<string, Silhouette> = {
     },
   }),
   's:karakuri': forme({
+    lisse: true,
     oreille: { genre: 'pointe', H: 9.8, L: 4, y: 4.8, z: 5.2, bout: true },
     queue: { long: 1, gros: 0.8, enroule: 0.5, profil: (u) => (floor(u * 24) % 4 === 3 ? 0.45 : 0.95 - u * 0.3), peau: (u) => (floor(u * 24) % 4 === 3 ? matiere('#5a4a3a') : -1) },
     touffes: false,

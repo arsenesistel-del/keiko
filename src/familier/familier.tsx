@@ -16,7 +16,7 @@ import { aller } from '../route';
 import { etapeDe, rangDe } from '../rang';
 import { dire as direTexte, sonRenard } from '../sons';
 import { Corps, type Yeux } from './corps';
-import { copie, dessinerRenard, type Boite } from './dessin';
+import { copie, dessinerRenard, estLourd, toileFine, type Boite } from './dessin';
 import {
   dessinerBalle,
   dessinerEmote,
@@ -158,7 +158,7 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
   useEffect(() => {
     if (!actif) return;
     const c = toile.current!;
-    const ctx = c.getContext('2d')!;
+    const ctx = toileFine(c, 1, 1);
     const immobile = matchMedia('(prefers-reduced-motion: reduce)').matches;
     let E = echelle();
     let W = 0;
@@ -167,11 +167,10 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
       E = echelle();
       W = Math.ceil(innerWidth / E);
       H = Math.ceil(innerHeight / E);
-      c.width = W;
-      c.height = H;
+      // Deux pixels de toile pour un : son dessin fin s'y pose tel quel, le reste garde son grain.
+      toileFine(c, W, H);
       c.style.width = `${W * E}px`;
       c.style.height = `${H * E}px`;
-      ctx.imageSmoothingEnabled = false;
     };
     taille();
     addEventListener('resize', taille);
@@ -275,7 +274,7 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
       traceSol: 0,
       dernierPas: 0,
       /** Les images rémanentes quand il fonce, saute en salto ou plonge sur la souris. */
-      echos: [] as { c: HTMLCanvasElement; x: number; y: number; ne: number }[],
+      echos: [] as { c: HTMLCanvasElement; x: number; y: number; w: number; h: number; ne: number }[],
       echoVu: 0,
       /** La temari : il la pousse, elle roule, il lui court après. */
       balle: null as null | { x: number; vx: number; angle: number; fin: number },
@@ -1315,7 +1314,7 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
       const saute = s.saut > 0 ? 4 * (1 - s.saut / s.sautMax) * (s.saut / s.sautMax) * s.hautSaut : 0;
       const q = m.projette(pro.X, pro.f, pro.alt + saute - pro.enfoui * 4);
       if (!pro.enfoui) ombreSol(c2, p.vie, pro);
-      const b = dessinerRenard(c2, corps, q.x, q.y, { pelage, tenue: tenueVue(corps.mouvement), soir: soirActuel(), aura: s.flash > 0 ? 0.7 : 0 });
+      const b = dessinerRenard(c2, corps, q.x, q.y, { pelage, tenue: tenueVue(corps.mouvement), soir: soirActuel(), aura: s.flash > 0 ? 0.7 : 0, fin: !estLourd() });
       poserBoite(p, b);
     }
     /** Ses contours, ramenés sur la couche du dessus (toucher, bulle, émotions). */
@@ -1423,7 +1422,7 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
       acteur.f = pro.enfoui ? pro.f - 0.004 : pro.f;
       p.vie.hotes = [...p.vie.hotes.filter((h) => h !== acteur), acteur];
       // Le bond entre la carte et le paysage se voit par-dessus tout.
-      if (enBond) s.boite = dessinerRenard(ctx, corps, s.x / E, s.y / E, { pelage, tenue: tenueVue(mv), soir: soirActuel(), aura: 0 });
+      if (enBond) s.boite = dessinerRenard(ctx, corps, s.x / E, s.y / E, { pelage, tenue: tenueVue(mv), soir: soirActuel(), aura: 0, fin: !estLourd() });
       dessinerAlentour(dt);
       const b = s.boite;
       c.style.opacity = '1';
@@ -2001,13 +2000,13 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
       s.echos = s.echos.filter((e) => s.t - e.ne < 280);
       for (const e of s.echos) {
         ctx.globalAlpha = 0.3 * (1 - (s.t - e.ne) / 280);
-        ctx.drawImage(e.c, e.x, e.y);
+        ctx.drawImage(e.c, e.x, e.y, e.w, e.h);
       }
       ctx.globalAlpha = 1;
       if (s.balle) dessinerBalle(ctx, s.balle.x / E, sy, s.balle.angle, soir);
 
       const aura = immobile ? 0 : (s.etape >= 6 ? 0.4 : 0) + Math.min(0.7, Math.max(0, s.serie - 2) * 0.12) + (s.flash > 0 ? 0.7 : 0);
-      const boite = dessinerRenard(ctx, corps, lx, ly, { pelage, tenue: tenueVue(m), soir, aura });
+      const boite = dessinerRenard(ctx, corps, lx, ly, { pelage, tenue: tenueVue(m), soir, aura, fin: !estLourd() });
       if (cachee && !enLair) {
         // Coupé par le bord : on efface ce qui dépasse sous la ligne, puis ses deux pattes posées dessus.
         ctx.clearRect(boite.x - 2, sy, boite.w + 4, H - sy);
@@ -2017,7 +2016,7 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
       const fonce = !immobile && !cachee && ((galope && (s.feux.length >= 2 || s.etape >= 5)) || s.salto > 0 || s.vol?.fort || plonge);
       if (fonce && s.t - s.echoVu > 55) {
         s.echoVu = s.t;
-        s.echos.push({ c: copie(boite), x: boite.x, y: boite.y, ne: s.t });
+        s.echos.push({ c: copie(boite), x: boite.x, y: boite.y, w: boite.w, h: boite.h, ne: s.t });
       }
       dessinerFeux(true);
       if (galope && Math.random() < 0.18) poussiere(1, s.dir);

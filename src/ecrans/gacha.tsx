@@ -307,7 +307,7 @@ export function GachaEcran({
   );
 }
 
-const GENRES: Genre[] = ['s', 'p', 'a', 'o', 't', 'd'];
+const GENRES: Genre[] = ['s', 'w', 'p', 'a', 'o', 't', 'd'];
 
 /** 図鑑 Tout ce que la machine contient : en ombre ce qui manque, qu'on peut prendre contre des éclats. */
 function Album({ b, c, etape, onFiche }: { b: ReturnType<typeof bourse>; c: ReturnType<typeof choix>; etape: number; onFiche: (l: Lot) => void }) {

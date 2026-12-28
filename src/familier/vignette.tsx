@@ -5,8 +5,10 @@ import { useEffect, useRef } from 'preact/hooks';
 import type { Genre } from './lots/type';
 import { Corps } from './corps';
 import { peindreDecor } from './decor';
-import { dessinerRenard } from './dessin';
+import { dessinerRenard, toileFine } from './dessin';
 import { dessinerGrain, dessinerOmbre, grainDe } from './effets';
+import { jouerTechnique } from './jouer-technique';
+import { TECHNIQUES } from './techniques';
 import { accessoireDe, particuleDe, pelageDe, tenueDe, traineeDe, type Choix } from './garde-robe';
 
 export const VIGNETTE = { l: 70, h: 58 };
@@ -25,7 +27,6 @@ function semer<T>(f: () => T): T {
 
 /** Dessine l'objet `id` porté par le renard de `c`. Les petits objets de la tête se voient de près. */
 export function dessinerVignette(toile: HTMLCanvasElement, genre: Genre, id: string | null, c: Choix, etape: number, soir: boolean, ombre: boolean) {
-  const ctx = toile.getContext('2d')!;
   const { l, h } = VIGNETTE;
   const x: Choix = { ...c };
   if (genre === 'p') x.pelage = id ?? c.pelage;
@@ -37,10 +38,9 @@ export function dessinerVignette(toile: HTMLCanvasElement, genre: Genre, id: str
   if (genre === 'o' && id) tenue = [...tenue, `o:${id}`];
   corps.figer('assis', 700, Math.max(1, Math.min(2, etape)), 1);
   const pelage = pelageDe(x.pelage);
-  const o = { pelage, tenue, soir, ombre: ombre ? (soir ? '#5a4e58' : '#b9aa94') : undefined };
+  const o = { pelage, tenue, soir, ombre: ombre ? (soir ? '#5a4e58' : '#b9aa94') : undefined, fin: true };
   if (genre === 'd') {
-    toile.width = 148;
-    toile.height = 120;
+    const ctx = toileFine(toile, 148, 120);
     if (id && !peindreDecor(ctx, id, -86, 0, 2)) {
       ctx.fillStyle = '#1d1512';
       ctx.fillRect(0, 0, 148, 80);
@@ -54,21 +54,35 @@ export function dessinerVignette(toile: HTMLCanvasElement, genre: Genre, id: str
     }
     return;
   }
+  if (genre === 'w' && id && TECHNIQUES[id]) {
+    // La technique en plein milieu : quelques images avant, pour que ses doubles et son élan y soient.
+    const [L, H] = [128, 106];
+    const vif = TECHNIQUES[id].vue;
+    const c2 = new Corps();
+    const sceneA = (ctx: CanvasRenderingContext2D, t: number) => jouerTechnique(ctx, c2, id, t, { x: L / 2, y: H - 10, dir: 1, etape: Math.max(1, Math.min(2, etape)), dt: 40 }, o);
+    const brouillon = toileFine(document.createElement('canvas'), L, H);
+    for (let t = vif - 280; t < vif; t += 40) sceneA(brouillon, t);
+    const ctx = toileFine(toile, L, H);
+    sceneA(ctx, vif);
+    if (ombre) {
+      ctx.globalCompositeOperation = 'source-atop';
+      ctx.globalAlpha = 0.86;
+      ctx.fillStyle = o.ombre!;
+      ctx.fillRect(0, 0, L, H);
+    }
+    return;
+  }
   const pres = place === 'tete' || place === 'visage' || place === 'cou';
   if (pres) {
     // De près : on dessine en entier à côté, puis on recadre sur sa tête.
     const e = document.createElement('canvas');
-    e.width = 132;
-    e.height = 124;
-    const b = dessinerRenard(e.getContext('2d', { willReadFrequently: true })!, corps, 66, 98, o);
+    const b = dessinerRenard(toileFine(e, 132, 124), corps, 66, 98, o);
     const [L, H] = [46, 38];
-    toile.width = L;
-    toile.height = H;
-    ctx.drawImage(e, -Math.round(b.tete.x - L / 2 - 1), -Math.round(b.tete.y - (place === 'tete' ? 24 : place === 'cou' ? 15 : 20)));
+    const ctx = toileFine(toile, L, H);
+    ctx.drawImage(e, -Math.round(b.tete.x - L / 2 - 1), -Math.round(b.tete.y - (place === 'tete' ? 24 : place === 'cou' ? 15 : 20)), 132, 124);
     return;
   }
-  toile.width = l;
-  toile.height = h;
+  const ctx = toileFine(toile, l, h);
   const X = l / 2 + 1;
   const Y = h - 5;
   if (!ombre) dessinerOmbre(ctx, X, Y, 0, soir);

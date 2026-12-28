@@ -3,7 +3,7 @@
 // perd en passant d'un appareil à l'autre. Seuls les tirages sont gardés, et ils s'ajoutent.
 
 import { defisReleves, lundiDe } from '../bilan';
-import { ACCESSOIRES, AURAS, DECORS, PELAGES, SILHOUETTES_LOTS, TRAINEES } from '../familier/garde-robe';
+import { ACCESSOIRES, AURAS, DECORS, PELAGES, SILHOUETTES_LOTS, TECHNIQUES_LOTS, TRAINEES } from '../familier/garde-robe';
 import type { Genre, Rarete } from '../familier/lots/type';
 import { estPratique, type Journee } from '../journal';
 import { bilanForce, rangDe } from '../rang';
@@ -37,6 +37,7 @@ export interface Lot {
 
 const GENRES: [Genre, { id: string; ja: string; lu?: string; nom: string; dit: string; lot?: string; rarete?: Rarete }[]][] = [
   ['s', SILHOUETTES_LOTS],
+  ['w', TECHNIQUES_LOTS],
   ['p', PELAGES],
   ['a', ACCESSOIRES],
   ['o', AURAS],
@@ -57,6 +58,7 @@ export const RARETES: Record<Rarete, { ja: string; lu: string; nom: string; chan
 };
 export const NOM_GENRE: Record<Genre, { ja: string; nom: string }> = {
   s: { ja: '姿', nom: 'Silhouette' },
+  w: { ja: '技', nom: 'Technique' },
   p: { ja: '毛並', nom: 'Pelage' },
   a: { ja: '装', nom: 'Accessoire' },
   o: { ja: '後光', nom: 'Aura' },

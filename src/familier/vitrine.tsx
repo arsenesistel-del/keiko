@@ -3,12 +3,15 @@
 // Celui du 狐の間 obéit aux tours (芸) qu'on lui dit : il écoute l'événement « keiko-tour ».
 
 import { useEffect, useRef } from 'preact/hooks';
-import { sonRenard } from '../sons';
+import { sonRenard, sonTechnique } from '../sons';
 import { Corps, type Yeux } from './corps';
-import { dessinerRenard } from './dessin';
+import { dessinerRenard, repos, toileFine, type Boite, type Tableau } from './dessin';
 import { dessinerEmote, dessinerFeu, dessinerFumee, dessinerGrain, dessinerOmbre, grainDe, vivreGrain, type Emote, type Grain } from './effets';
 import { pelageDe, PELAGES, type Particule } from './garde-robe';
+import { dessinerEntree, DUREE_ENTREE, extraire, poseEntree, type Entree } from './entrees';
+import { coupsEntre, jouerTechnique, secousse } from './jouer-technique';
 import { DUREES, FOULEE, type Mouvement } from './squelette';
+import { TECHNIQUES } from './techniques';
 
 /** Les couleurs du renard suivent l'ambiance de l'appli, même sur les pages sombres. */
 export const estSoir = () => document.documentElement.dataset.ambiance === 'soir';
@@ -38,6 +41,14 @@ interface Props {
   essai?: number;
   /** Il obéit aux tours. */
   tours?: boolean;
+  /** À chaque essai, l'objet arrive à sa façon, sur celui qu'il était avant. */
+  entree?: Entree;
+  /** Les deux couleurs de cette arrivée. */
+  couleurs?: [string, string];
+  /** La technique qu'il fait à chaque essai, et quand on le touche. */
+  technique?: string | null;
+  /** On le fait tourner du doigt, comme sur un plateau. */
+  tournable?: boolean;
   class?: string;
 }
 
@@ -72,6 +83,10 @@ interface Etat {
   henge: null | { pelage: string; fin: number };
   regard: null | { x: number; y: number; jusqua: number };
   tete: { x: number; y: number };
+  technique: null | { id: string; debut: number };
+  entree: null | (Entree & { debut: number; objet: ReturnType<typeof extraire> | undefined });
+  /** Le plateau : l'angle, son élan, et depuis quand on l'a lâché. */
+  tour3d: { a: number; v: number; tenu: boolean; lache: number };
   /** Tant qu'il y a quelque chose à voir dans une vignette. */
   eveil: number;
 }
@@ -138,6 +153,10 @@ export function Vitrine({
   soir,
   essai,
   tours,
+  entree,
+  couleurs = ['#ffd23e', '#fff0b8'],
+  technique,
+  tournable,
   class: classe,
 }: Props) {
   const toile = useRef<HTMLCanvasElement>(null);
@@ -158,10 +177,13 @@ export function Vitrine({
     henge: null,
     regard: null,
     tete: { x: largeur, y: hauteur },
+    technique: null,
+    entree: null,
+    tour3d: { a: 0, v: 0, tenu: false, lache: -1e9 },
     eveil: 0,
   };
-  const props = useRef({ pelage, tenue, particule, etape, ombre, calme, soir, echelle });
-  props.current = { pelage, tenue, particule, etape, ombre, calme, soir, echelle };
+  const props = useRef({ pelage, tenue, particule, etape, ombre, calme, soir, echelle, couleurs });
+  props.current = { pelage, tenue, particule, etape, ombre, calme, soir, echelle, couleurs };
   // Sa scène, sur sa propre grille : deux fois plus fine que celle du décor.
   const [L, H] = [largeur * 2, hauteur * 2];
   const SOL = H - 4;
@@ -190,8 +212,27 @@ export function Vitrine({
     s.eveil = s.t + 1200 + scenes.reduce((n, x) => n + x.ms, 0);
   };
 
+  /** Il fait sa technique. */
+  const faire = (id: string) => {
+    if (!TECHNIQUES[id]) return;
+    const s = etat.current!;
+    s.scene = s.emote = s.entree = null;
+    s.file = [];
+    s.technique = { id, debut: s.t };
+    s.eveil = s.t + TECHNIQUES[id].duree + 800;
+  };
+
   useEffect(() => {
     if (essai == null || essai === 0) return;
+    const s = etat.current!;
+    const calmeVoulu = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    s.scene = null;
+    s.file = [];
+    if (technique && !calmeVoulu) return faire(technique);
+    if (entree && DUREE_ENTREE[entree.genre] && !calmeVoulu) {
+      s.entree = { ...entree, debut: s.t, objet: undefined };
+      return;
+    }
     const p = pelageDe(props.current.pelage);
     jouer({ m: 'saut', ms: 600, haut: 16, yeux: 'heureux', emote: 'etoile' }, { m: 'fier', ms: 1500, yeux: 'heureux' });
     eclat(18, [p.c.Y, p.c.O, '#ffffff']);
@@ -204,6 +245,7 @@ export function Vitrine({
       const id = (ev as CustomEvent<string>).detail;
       const s = etat.current!;
       const p = pelageDe(props.current.pelage);
+      if (id.startsWith('w:')) return faire(id.slice(2));
       const scenes = TOURS[id] ?? TOURS.perdu;
       jouer(...scenes);
       s.tour = { id, debut: s.t, fin: s.t + scenes.reduce((n, x) => n + x.ms, 0) };
@@ -221,7 +263,7 @@ export function Vitrine({
 
   useEffect(() => {
     const c = toile.current!;
-    const ctx = c.getContext('2d')!;
+    const ctx = toileFine(c, L, H);
     const immobile = matchMedia('(prefers-reduced-motion: reduce)').matches;
     let id = 0;
     let avant = performance.now();
@@ -254,6 +296,7 @@ export function Vitrine({
       const { tenue, etape, ombre, calme, soir, echelle } = props.current;
       // Les petites scènes se contentent de douze images par seconde.
       if (echelle <= 2 && maintenant - avant < 80 && !immobile) return;
+      if (!immobile && maintenant - avant < repos()) return;
       const dt = Math.min(90, maintenant - avant);
       avant = maintenant;
       if (!visible && !immobile) return;
@@ -283,11 +326,49 @@ export function Vitrine({
       }
       if (!s.scene && !calme && !immobile && s.t > s.prochaine) sOccuper();
 
-      const sc = s.scene;
+      // Le plateau : il garde l'élan du doigt, puis revient de face.
+      const p3 = s.tour3d;
+      if (!p3.tenu) {
+        p3.a += p3.v * dt;
+        p3.v *= Math.exp(-dt / 420);
+        if (s.t - p3.lache > 1500) {
+          p3.a = Math.atan2(Math.sin(p3.a), Math.cos(p3.a)) * Math.exp(-dt / 260);
+          p3.v = 0;
+        }
+      }
+
+      // Une technique : tout l'air autour de lui y passe.
+      if (s.technique) {
+        const { id: tech, debut } = s.technique;
+        const t = s.t - debut;
+        ctx.clearRect(0, 0, L, H);
+        ctx.save();
+        const q = secousse(tech, t);
+        if (q) ctx.translate(Math.round(Math.sin(s.t / 11) * q * 5) / 2, Math.round(Math.cos(s.t / 13) * q * 4) / 2);
+        const b = jouerTechnique(ctx, s.corps, tech, t, { x: L / 2 + (etape > 1 ? 3 : 0), y: SOL, dir: 1, etape, dt }, { pelage: p, tenue, soir: !!soir, fin: true });
+        ctx.restore();
+        if (coupsEntre(tech, t - dt, t)) sonTechnique(tech);
+        if (b) {
+          s.tete = b.tete;
+          return;
+        }
+        s.technique = null;
+        s.prochaine = s.t + 2200;
+      }
+
+      const ent = s.entree;
+      const te = ent ? s.t - ent.debut : 0;
+      if (ent && te > DUREE_ENTREE[ent.genre]!) {
+        s.entree = null;
+        s.prochaine = s.t + 1500;
+        s.emote = { e: 'etoile', debut: s.t, fin: s.t + 1200 };
+      }
+      const pe = s.entree ? poseEntree(s.entree.genre, te) : null;
+      const sc: (Scene & { debut: number }) | null = pe ? { m: pe.m, yeux: pe.yeux, ms: 1e9, debut: s.t } : s.scene;
       const k = sc ? Math.min(1, (s.t - sc.debut) / sc.ms) : 0;
       const avantX = s.x;
       const avantY = s.y;
-      s.x = sc?.va ? Math.sin(k * Math.PI) * sc.va : s.x * Math.exp(-dt / 160);
+      s.x = pe?.va !== undefined ? pe.va : sc?.va ? Math.sin(k * Math.PI) * sc.va : s.x * Math.exp(-dt / 160);
       s.y = sc?.haut ? 4 * k * (1 - k) * sc.haut : 0;
       s.foulee += sc?.m === 'galop' ? (dt * 0.07) / FOULEE.galop : 0;
       if (s.regard && s.t > s.regard.jusqua) s.regard = null;
@@ -299,7 +380,7 @@ export function Vitrine({
           {
             mouvement: sc?.m ?? 'debout',
             allure: { foulee: s.foulee, elan: sc?.haut ? 1 - 2 * k : 0 },
-            dir: sc?.va && k > 0.5 ? -1 : (sc?.dir ?? 1),
+            dir: pe?.va !== undefined ? (s.x >= avantX ? 1 : -1) : sc?.va && k > 0.5 ? -1 : (sc?.dir ?? 1),
             regard: s.regard ? { x: s.regard.x - s.tete.x, y: s.tete.y - s.regard.y } : null,
             dx: s.x - avantX,
             dy: s.y - avantY,
@@ -309,6 +390,8 @@ export function Vitrine({
           },
           etape,
         );
+
+      corps.tourne = p3.a;
 
       ctx.clearRect(0, 0, L, H);
       const X = L / 2 + s.x + (etape > 1 ? 3 : 0);
@@ -324,17 +407,24 @@ export function Vitrine({
         }
       };
       feux(false);
-      const b = dessinerRenard(ctx, corps, X, SOL - s.y, {
+      const tableau: Tableau = {
         pelage: p,
         tenue,
         soir: !!soir,
+        fin: true,
         aura: ombre || calme ? 0 : etape >= 6 ? 0.5 : nf ? 0.6 : 0,
         ombre: ombre ? (soir ? '#4a4150' : '#cdbfa8') : undefined,
-      });
+      };
+      let b: Boite;
+      if (s.entree) {
+        const sans: Tableau = { ...tableau, pelage: pelageDe(s.entree.sans.pelage), tenue: s.entree.sans.tenue };
+        if (s.entree.objet === undefined) s.entree.objet = s.entree.genre === 'a' ? extraire(corps, tableau, sans) : null;
+        b = dessinerEntree(ctx, corps, s.entree.genre, te, X, SOL - s.y, tableau, sans, s.entree.objet, props.current.couleurs);
+      } else b = dessinerRenard(ctx, corps, X, SOL - s.y, tableau);
       s.tete = b.tete;
       feux(true);
       if (ombre) return;
-      if (!immobile && particule && Math.random() < 0.09 * (dt / 16)) s.grains.push(grainDe(particule, X, SOL - 18));
+      if (!immobile && particule && (!s.entree || s.entree.genre === 't') && Math.random() < (s.entree ? 0.55 : 0.09) * (dt / 16)) s.grains.push(grainDe(particule, X, SOL - 18));
       if (sc?.m === 'danse' && Math.random() < dt / 260) s.grains.push(grainDe('notes', X, SOL - 34));
       s.grains = s.grains.filter((g) => vivreGrain(g, dt));
       for (const g of s.grains) dessinerGrain(ctx, g);
@@ -369,11 +459,45 @@ export function Vitrine({
     const r = toile.current!.getBoundingClientRect();
     return { x: ((e.clientX - r.left) / r.width) * L, y: ((e.clientY - r.top) / r.height) * H };
   };
+  const plateau = useRef<{ x: number; depart: number; tourne: boolean; t: number } | null>(null);
   const suivre = (e: PointerEvent) => {
+    const d = plateau.current;
+    if (d) {
+      const s = etat.current!;
+      if (Math.abs(e.clientX - d.depart) > 9) d.tourne = true;
+      if (d.tourne) {
+        const da = (e.clientX - d.x) * 0.022;
+        const m = performance.now();
+        s.tour3d.a += da;
+        s.tour3d.v = da / Math.max(8, m - d.t);
+        d.t = m;
+      }
+      d.x = e.clientX;
+      if (d.tourne) return;
+    }
     if (!ombre && !calme) etat.current!.regard = { ...ou(e), jusqua: etat.current!.t + 1000 };
+  };
+  const poser = (e: PointerEvent) => {
+    if (!tournable) return toucher(e);
+    toile.current!.setPointerCapture(e.pointerId);
+    plateau.current = { x: e.clientX, depart: e.clientX, tourne: false, t: performance.now() };
+    etat.current!.tour3d.tenu = true;
+    etat.current!.tour3d.v = 0;
+  };
+  const lacher = (e: PointerEvent) => {
+    const d = plateau.current;
+    if (!d) return;
+    plateau.current = null;
+    const s = etat.current!;
+    s.tour3d.tenu = false;
+    s.tour3d.lache = s.t;
+    s.tour3d.v = Math.max(-0.02, Math.min(0.02, s.tour3d.v));
+    if (!d.tourne && e.type === 'pointerup') toucher(e);
   };
   const toucher = (e: PointerEvent) => {
     if (ombre) return;
+    if (technique && !etat.current!.technique) return faire(technique);
+    if (etat.current!.entree || etat.current!.technique) return;
     const s = etat.current!;
     const o = ou(e);
     suivre(e);
@@ -388,12 +512,14 @@ export function Vitrine({
   return (
     <canvas
       ref={toile}
-      class={`vitrine${classe ? ` ${classe}` : ''}`}
-      width={L}
-      height={H}
+      class={`vitrine${tournable ? ' tournable' : ''}${classe ? ` ${classe}` : ''}`}
+      width={L * 2}
+      height={H * 2}
       style={{ width: `${largeur * echelle}px`, height: `${hauteur * echelle}px` }}
-      onPointerDown={toucher}
+      onPointerDown={poser}
       onPointerMove={suivre}
+      onPointerUp={lacher}
+      onPointerCancel={lacher}
       aria-hidden="true"
     />
   );

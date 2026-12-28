@@ -64,6 +64,7 @@ export function Paysage({ etape, maintenant = new Date(), ambiance, fixe, lent, 
     let ancien: Ancien | null = null;
     let ici: PaysageVif | null = null;
     let E = 1;
+    let finesse = 1;
     let id = 0;
     let vu = true;
     let avant = 0;
@@ -78,8 +79,11 @@ export function Paysage({ etape, maintenant = new Date(), ambiance, fixe, lent, 
       // La barre d'adresse du téléphone qui se replie ne vaut pas de tout repeindre.
       if (monde && monde.k.w === W && Math.abs(monde.k.h - H) < 3) return;
       monde?.oublier();
-      cv.width = W;
-      cv.height = H;
+      // Là où le renard se promène, la toile est deux fois plus fine : lui aussi (voir dessin.ts).
+      finesse = vif ? 2 : 1;
+      cv.width = W * finesse;
+      cv.height = H * finesse;
+      c.scale(finesse, finesse);
       cv.style.width = `${W * E}px`;
       cv.style.height = `${H * E}px`;
       c.imageSmoothingEnabled = false;
@@ -149,7 +153,7 @@ export function Paysage({ etape, maintenant = new Date(), ambiance, fixe, lent, 
       doigt = null;
       if (!d || d.glisse || !vie || Math.hypot(e.clientX - d.x0, e.clientY - d.y0) > 10) return;
       const r = cv.getBoundingClientRect();
-      const k = r.width / cv.width;
+      const k = (r.width / cv.width) * finesse;
       direTouche(vie.toucher((e.clientX - r.left) / k, (e.clientY - r.top) / k));
     };
     const annule = () => (doigt = null);
