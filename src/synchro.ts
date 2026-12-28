@@ -10,6 +10,7 @@ import { fusionnerSaga, type EpisodeSaga } from './saga';
 import { fusionnerKumite, type RoundKumite } from './kumite';
 import { fusionnerCours, type CoursEnregistre } from './cours';
 import { fusionnerRedites, type Redite } from './redites';
+import { fusionnerGacha, type Tirage } from './gacha/tirage';
 import type { EtatCarte } from './srs';
 import { FAUTES_MAX, type Donnees, type Faute } from './stockage';
 
@@ -24,6 +25,7 @@ export interface Sauvegarde {
   kumite?: RoundKumite[];
   cours?: CoursEnregistre[];
   redites?: Redite[];
+  gacha?: Tirage[];
 }
 
 const derniere = (c: EtatCarte) => c.fsrs?.last_review ?? '';
@@ -109,12 +111,24 @@ export function fusionnerFautes(a: Faute[], b: Faute[]): Faute[] {
   return [...vues.values()].sort((x, y) => x.le.localeCompare(y.le)).slice(-FAUTES_MAX);
 }
 
-type Partage = Pick<Donnees, 'cartes' | 'journal' | 'fautes' | 'riho' | 'saga'> & { kumite?: RoundKumite[]; cours?: CoursEnregistre[]; redites?: Redite[] };
+type Partage = Pick<Donnees, 'cartes' | 'journal' | 'fautes' | 'riho' | 'saga'> & {
+  kumite?: RoundKumite[];
+  cours?: CoursEnregistre[];
+  redites?: Redite[];
+  gacha?: Tirage[];
+};
 
 export function fusionner(
   local: Partage,
   distant:
-    | (Omit<Partage, 'riho' | 'saga'> & { riho?: SuiviArticle[]; saga?: EpisodeSaga[]; kumite?: RoundKumite[]; cours?: CoursEnregistre[]; redites?: Redite[] })
+    | (Omit<Partage, 'riho' | 'saga'> & {
+        riho?: SuiviArticle[];
+        saga?: EpisodeSaga[];
+        kumite?: RoundKumite[];
+        cours?: CoursEnregistre[];
+        redites?: Redite[];
+        gacha?: Tirage[];
+      })
     | null,
 ): Partage {
   if (!distant) return local;
@@ -127,6 +141,7 @@ export function fusionner(
     kumite: fusionnerKumite(local.kumite ?? [], distant.kumite ?? []),
     cours: fusionnerCours(local.cours ?? [], distant.cours ?? []),
     redites: fusionnerRedites(local.redites ?? [], distant.redites ?? []),
+    gacha: fusionnerGacha(local.gacha ?? [], distant.gacha ?? []),
   };
 }
 

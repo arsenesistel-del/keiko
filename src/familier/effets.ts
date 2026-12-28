@@ -130,6 +130,112 @@ export function dessinerEmote(ctx: Ctx, x: number, y: number, e: Emote, t: numbe
   ctx.globalAlpha = 1;
 }
 
+/** Un motif et ses couleurs. */
+export interface Image {
+  m: string[];
+  c: Record<string, string>;
+}
+
+/** Un caractère japonais en pixels nets, lu une fois sur une petite toile. */
+const GLYPHES = new Map<string, string[]>();
+export function glyphe(ch: string, taille = 11): string[] {
+  const cle = ch + taille;
+  let m = GLYPHES.get(cle);
+  if (!m) {
+    const e = document.createElement('canvas');
+    e.width = e.height = taille + 2;
+    const x = e.getContext('2d', { willReadFrequently: true })!;
+    x.font = `${taille}px "Noto Sans JP", "Hiragino Sans", "Yu Gothic", sans-serif`;
+    x.textBaseline = 'middle';
+    x.textAlign = 'center';
+    x.fillText(ch, (taille + 2) / 2, (taille + 2) / 2 + 0.5);
+    const d = x.getImageData(0, 0, taille + 2, taille + 2).data;
+    m = Array.from({ length: taille + 2 }, (_, j) => Array.from({ length: taille + 2 }, (_, i) => (d[(j * (taille + 2) + i) * 4 + 3] > 105 ? 'X' : '.')).join(''));
+    GLYPHES.set(cle, m);
+  }
+  return m;
+}
+
+const SUSHIS: Image[] = [
+  { m: ['.rrrrrr.', 'rrwrrwrr', 'rwrrwrrr', 'bbbbbbbb', 'bbgbbbgb', '.bbbbbb.'], c: { r: '#ff7a5a', w: '#ffd0b8', b: '#fffdf4', g: '#d8d2c4' } },
+  { m: ['.jjjjjj.', 'jjjnnjjj', 'jjjnnjjj', 'bbbnnbbb', 'bbgnnbgb', '.bbnnbb.'], c: { j: '#ffd24a', n: '#23302a', b: '#fffdf4', g: '#d8d2c4' } },
+  { m: ['..ooo...', '.oOOoO..', 'nnnnnnn.', 'nbbbbbn.', 'nnnnnnn.', '.nnnnn..'], c: { o: '#ff7a1a', O: '#ffb35a', n: '#23302a', b: '#fffdf4' } },
+];
+const POISSONS: Image[] = [
+  { m: ['.....rrr...', 'r...rrrrrr.', 'rrrrrRrrrkr', 'rrrrrRRrrrr', 'r...rrrrrr.', '.....rr....'], c: { r: '#ff5a3a', R: '#ffb08a', k: '#2b1010' } },
+  { m: ['.....rrr...', '.r..rrrrrr.', '..rrrRrrrkr', '..rrrRRrrrr', '.r..rrrrrr.', '......rr...'], c: { r: '#ff5a3a', R: '#ffb08a', k: '#2b1010' } },
+];
+const papillon = (c: string, d: string): Image[] => [
+  { m: ['cc...cc', 'cdc.cdc', '.cckcc.', '..ckc..', '.dc.cd.'], c: { c, d, k: '#2b2040' } },
+  { m: ['.c...c.', '.dc.cd.', '..ckc..', '..ckc..', '..d.d..'], c: { c, d, k: '#2b2040' } },
+  { m: ['..c.c..', '..d.d..', '..ckc..', '...k...', '..d.d..'], c: { c, d, k: '#2b2040' } },
+];
+const PAPILLONS = [papillon('#6ab8ff', '#e0f4ff'), papillon('#ffb03a', '#fff0b0'), papillon('#d88aff', '#f6e0ff')];
+const PIECE: Image[] = [
+  { m: ['.ooo.', 'ojjjo', 'ojbjo', 'ojbjo', 'ojjjo', '.ooo.'], c: { o: '#b8801a', j: '#ffd34a', b: '#fff6c0' } },
+  { m: ['.oo..', 'ojjo.', 'ojbo.', 'ojbo.', 'ojjo.', '.oo..'], c: { o: '#b8801a', j: '#ffd34a', b: '#fff6c0' } },
+  { m: ['..o..', '..j..', '..j..', '..j..', '..j..', '..o..'], c: { o: '#b8801a', j: '#ffd34a' } },
+];
+const plume = (c: string, d: string): Image[] => [
+  { m: ['.....cc', '...cccc', '..cdcc.', '.cdcc..', 'dccc...', 'd......'], c: { c, d } },
+  { m: ['.......', 'ccccc..', 'cddddcc', '.ccccc.', '......d', '.......'], c: { c, d } },
+];
+const PLUME = plume('#ffffff', '#b8c4dc');
+const PLUME_FEU = [plume('#ff8a2a', '#ffe27a'), plume('#ffd23e', '#ff6a3a'), plume('#f0502a', '#ffd23e')];
+const LANTERNE: Image[] = [
+  { m: ['..kk..', '.roor.', 'roYYor', 'roYYor', 'roYYor', '.roor.', '..kk..'], c: { k: '#3a1c10', r: '#e8602a', o: '#ff9a3a', Y: '#fff0b0' } },
+  { m: ['..kk..', '.roor.', 'rooYor', 'roYYor', 'rooYor', '.roor.', '..kk..'], c: { k: '#3a1c10', r: '#e8602a', o: '#ffa84a', Y: '#fff6c8' } },
+];
+const LYCORIS: Image[] = [
+  { m: ['.......', '...r...', '..rRr..', '...g...', '...g...'], c: { r: '#e0243a', R: '#ff7a7a', g: '#4a8a4a' } },
+  { m: ['.r.r.r.', 'r.rRr.r', '.rRRRr.', 'r..g..r', '...g...'], c: { r: '#e0243a', R: '#ff7a7a', g: '#4a8a4a' } },
+  { m: ['r..r..r', '.r.r.r.', 'r.rRr.r', '.r.g.r.', 'r..g..r'], c: { r: '#f02a42', R: '#ffb0a0', g: '#4a8a4a' } },
+];
+const FOLLET: Image[] = [
+  { m: ['...b...', '..bb...', '..bBb..', '.bBBbb.', '.bBwBb.', '..bBb..'], c: { b: '#3a8af0', B: '#8fd8ff', w: '#ffffff' } },
+  { m: ['....b..', '...bb..', '..bBb..', '.bbBBb.', '.bBwBb.', '..bBb..'], c: { b: '#3a8af0', B: '#8fd8ff', w: '#ffffff' } },
+];
+const KANA = 'あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん';
+const KANJI = '夢道心光花風月空海山狐語声笑力星愛楽旅友';
+
+/** Combien naissent par image, posé et en marche. */
+const FREQUENCES: Record<NonNullable<Particule>, [number, number]> = {
+  neige: [0.05, 0.25],
+  petales: [0.03, 0.2],
+  feuilles: [0.02, 0.15],
+  etoiles: [0.06, 0.06],
+  eclairs: [0.05, 0.05],
+  fumee: [0.16, 0.16],
+  braises: [0.16, 0.16],
+  paillettes: [0.08, 0.08],
+  lucioles: [0.02, 0.02],
+  nuages: [0.012, 0.05],
+  bulles: [0.04, 0.18],
+  lune: [0.05, 0.05],
+  arcenciel: [0.05, 0.7],
+  encre: [0.03, 0.14],
+  rayons: [0.1, 0.1],
+  notes: [0.02, 0.05],
+  coeurs: [0.02, 0.05],
+  confettis: [0.06, 0.24],
+  pixels: [0.06, 0.24],
+  kana: [0.014, 0.05],
+  sushi: [0.01, 0.035],
+  plumes: [0.012, 0.05],
+  papillons: [0.01, 0.022],
+  poissons: [0.01, 0.022],
+  senko: [0.09, 0.2],
+  koban: [0.014, 0.07],
+  lanternes: [0.009, 0.02],
+  kanji: [0.012, 0.03],
+  higanbana: [0.014, 0.045],
+  onibi: [0.014, 0.03],
+  filantes: [0.014, 0.03],
+  plumesfeu: [0.03, 0.09],
+  poussieres: [0.12, 0.45],
+};
+export const frequenceDe = (p: NonNullable<Particule>, marche: boolean) => FREQUENCES[p][marche ? 1 : 0];
+
 export interface Grain {
   x: number;
   y: number;
@@ -152,7 +258,11 @@ export interface Grain {
     | 'rayon'
     | 'note'
     | 'coeur'
-    | 'volute';
+    | 'volute'
+    | 'image'
+    | 'filante';
+  /** Un petit dessin, ou plusieurs qui se suivent (forme « image »). */
+  img?: Image[];
   /** Ce qui le distingue des autres (rotation, balancement). */
   g?: number;
   /** Il retombe (éclats, poussière). */
@@ -276,6 +386,129 @@ export function grainDe(type: NonNullable<Particule>, x: number, y: number): Gra
         c: r() < 0.6 ? '#ff6f91' : '#ffb7c9',
         forme: 'coeur',
       };
+    case 'confettis':
+      return {
+        ...autour(54, 8),
+        y: y - 18 - r() * 10,
+        vx: (r() - 0.5) * 0.02,
+        vy: 0.014 + r() * 0.014,
+        vie: 0,
+        max: 1900,
+        c: ['#ff5a6a', '#ffd23e', '#4ab8ff', '#5fd08a', '#c07aff'][Math.floor(r() * 5)],
+        forme: 'petale',
+      };
+    case 'pixels':
+      return {
+        ...autour(34, 26),
+        vx: (r() - 0.5) * 0.014,
+        vy: -0.012 - r() * 0.018,
+        vie: 0,
+        max: 1000,
+        c: ['#28e0f0', '#ff4fc8', '#8fff7a', '#ffffff'][Math.floor(r() * 4)],
+        forme: r() < 0.7 ? 'gros' : 'point',
+      };
+    case 'kana':
+    case 'kanji': {
+      const or = type === 'kanji';
+      const ch = or ? KANJI : KANA;
+      const m = glyphe(ch[Math.floor(r() * ch.length)], or ? 13 : 10);
+      return {
+        ...autour(58, 14),
+        y: y - 12 - r() * 8,
+        vx: (r() - 0.5) * 0.006,
+        vy: -0.012 - r() * 0.006,
+        vie: 0,
+        max: or ? 2400 : 1900,
+        c: '#ffffff',
+        forme: 'image',
+        img: [{ m, c: { X: or ? '#ffc83a' : ['#ff6a4a', '#5a9bf5', '#5fc09a', '#c07aff'][Math.floor(r() * 4)] } }],
+      };
+    }
+    case 'sushi':
+      return {
+        ...autour(50, 8),
+        y: y - 10,
+        vx: (r() - 0.5) * 0.02,
+        vy: -0.02,
+        vie: 0,
+        max: 1900,
+        c: '#ffffff',
+        forme: 'image',
+        img: [SUSHIS[Math.floor(r() * 3)]],
+        poids: 0.000022,
+      };
+    case 'plumes':
+    case 'plumesfeu': {
+      const feu = type === 'plumesfeu';
+      return {
+        ...autour(58, 10),
+        y: y - 20,
+        vx: (r() - 0.5) * 0.01,
+        vy: 0.011 + r() * 0.005,
+        vie: 0,
+        max: 2600,
+        c: '#ffffff',
+        forme: 'image',
+        img: feu ? PLUME_FEU[Math.floor(r() * 3)] : PLUME,
+      };
+    }
+    case 'papillons':
+      return {
+        ...autour(70, 30),
+        vx: (r() - 0.5) * 0.02,
+        vy: -0.006 - r() * 0.006,
+        vie: 0,
+        max: 3600,
+        c: '#ffffff',
+        forme: 'image',
+        img: PAPILLONS[Math.floor(r() * 3)],
+      };
+    case 'poissons':
+      return { ...autour(20, 26), x: x - 34, vx: 0.014 + r() * 0.01, vy: 0, vie: 0, max: 4200, c: '#ffffff', forme: 'image', img: POISSONS };
+    case 'senko':
+      return {
+        ...autour(4, 4),
+        x: x + (r() - 0.5) * 30,
+        y: y - 6 + (r() - 0.5) * 12,
+        vx: (r() - 0.5) * 0.07,
+        vy: (r() - 0.6) * 0.07,
+        vie: 0,
+        max: 520,
+        c: r() < 0.5 ? '#ffd76a' : '#ff9a3a',
+        forme: r() < 0.5 ? 'plus' : 'point',
+        poids: 0.00006,
+      };
+    case 'koban':
+      return {
+        ...autour(30, 8),
+        y: y - 8,
+        vx: (r() - 0.5) * 0.03,
+        vy: -0.045 - r() * 0.02,
+        vie: 0,
+        max: 1300,
+        c: '#ffffff',
+        forme: 'image',
+        img: PIECE,
+        poids: 0.0001,
+      };
+    case 'lanternes':
+      return { ...autour(72, 14), vx: (r() - 0.5) * 0.005, vy: -0.011 - r() * 0.005, vie: 0, max: 4200, c: '#ffffff', forme: 'image', img: LANTERNE };
+    case 'higanbana':
+      return { ...autour(66, 34), vx: 0, vy: 0.002, vie: 0, max: 1700, c: '#ffffff', forme: 'image', img: LYCORIS };
+    case 'onibi':
+      return { ...autour(72, 26), vx: (r() - 0.5) * 0.01, vy: -0.007, vie: 0, max: 2800, c: '#ffffff', forme: 'image', img: FOLLET };
+    case 'filantes':
+      return { ...autour(60, 14), x: x + 30 - r() * 40, y: y - 26 - r() * 14, vx: -0.09 - r() * 0.03, vy: 0.045, vie: 0, max: 620, c: '#fff6c8', forme: 'filante' };
+    case 'poussieres':
+      return {
+        ...autour(46, 30),
+        vx: (r() - 0.5) * 0.006,
+        vy: -0.008 - r() * 0.006,
+        vie: 0,
+        max: 1600,
+        c: `hsl(${Math.floor(r() * 360)} 95% 78%)`,
+        forme: r() < 0.45 ? 'plus' : r() < 0.6 ? 'gros' : 'point',
+      };
   }
 }
 
@@ -390,6 +623,22 @@ export function dessinerGrain(ctx: Ctx, g: Grain) {
       p(0, 1, 5);
       p(1, 2, 3);
       p(2, 3);
+      break;
+    case 'image': {
+      const is = g.img!;
+      // Certains s'ouvrent une fois (les fleurs), les autres battent, tournent, nagent.
+      const i = is === LYCORIS ? Math.min(2, Math.floor(k * 7)) : Math.floor(g.vie / 150 + n) % is.length;
+      ctx.globalAlpha = Math.min(1, k * 7, (1 - k) * 4);
+      const balance = is === POISSONS || is === LANTERNE ? Math.sin(g.vie / 420 + n) * 2.4 : 0;
+      const vole = PAPILLONS.includes(is) ? Math.sin(g.vie / 210 + n) * 4 : is === PLUME || PLUME_FEU.includes(is) ? Math.sin(g.vie / 380 + n) * 6 : 0;
+      motif(ctx, Math.round(g.x + vole), Math.round(y + balance), is[i].m, is[i].c);
+      break;
+    }
+    case 'filante':
+      for (let i = 0; i < 9; i++) {
+        ctx.globalAlpha = doux * (1 - i / 9);
+        p(i * 2, -i, i < 2 ? 2 : 1, i < 2 ? 2 : 1);
+      }
       break;
     case 'volute': {
       const r = 1 + k * 4;

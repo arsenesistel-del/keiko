@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { comprendre } from './tours';
-import { ACCESSOIRES, dansSaison, PELAGES, SAISONNIERS } from './garde-robe';
+import { ACCESSOIRES, dansSaison, PELAGES, SAISONNIERS, SILHOUETTES_LOTS } from './garde-robe';
 import { Corps, GRILLE, QUEUES, rendreRenard } from './corps';
 import { Tampon } from './rendu';
 import { posture, type Mouvement } from './squelette';
@@ -100,10 +100,13 @@ describe('Le corps du renard', () => {
   });
 });
 
+/** Ce qui tourne autour de lui passe aussi devant : ce n'est pas son museau. */
+const AUTOUR = ['kitsunebi', 'maiken', 'sensu', 'hagoromo'];
+
 describe('Le renard garde sa tête', () => {
   const tout = ['makimono', 'livre', ...ACCESSOIRES.map((a) => a.id), ...SAISONNIERS.map((a) => a.id)];
   // Les masques de tengu et de lion couvrent toute la tête, c'est leur forme ; la lanterne et le livre sont devant lui, pas dans sa gueule.
-  const devant = new Set(['tengu', 'shishi', 'chochin', 'livre']);
+  const devant = new Set(['tengu', 'shishi', 'chochin', 'livre', ...AUTOUR]);
   const poses: Mouvement[] = ['debout', 'marche', 'galop', 'assis', 'couche', 'joue', 'patte', 'ecoute', 'pense', 'fier'];
   it('rien de ce qu’il porte ne rallonge son museau, dans aucune pose', () => {
     for (const m of poses) {
@@ -111,6 +114,24 @@ describe('Le renard garde sa tête', () => {
       const bande = (p: ReturnType<typeof peindre>) => Math.max(...p.px.filter(([, y]) => Math.abs(y + nu.museau[1]) <= 2).map(([x]) => x));
       for (const a of tout.filter((x) => !devant.has(x))) expect(bande(peindre(m, 700, [a])), `${a}, ${m}`).toBeLessThanOrEqual(bande(nu) + 1);
     }
+  });
+  it('aucune silhouette n’allonge le museau du renard', () => {
+    for (const m of poses) {
+      const nu = peindre(m, 700, []);
+      const bande = (p: ReturnType<typeof peindre>) => Math.max(...p.px.filter(([, y]) => Math.abs(y + nu.museau[1]) <= 2).map(([x]) => x));
+      for (const x of SILHOUETTES_LOTS) expect(bande(peindre(m, 700, [x.lot])), `${x.id}, ${m}`).toBeLessThanOrEqual(bande(nu) + 1);
+    }
+  });
+  it('chaque silhouette tient dans la grille, avec toutes ses queues, et garde les pattes au sol', () => {
+    for (const x of SILHOUETTES_LOTS)
+      for (const m of poses)
+        for (const etape of [1, 4, 7]) {
+          const { px } = peindre(m, 700, [x.lot], etape);
+          const ys = px.map(([, y]) => y + GRILLE.cy);
+          expect(Math.min(...ys, ...px.map(([a]) => a + GRILLE.cx)), `${x.id}, ${m}, forme ${etape}`).toBeGreaterThan(0);
+          expect(Math.max(...px.map(([a]) => a + GRILLE.cx)), `${x.id}, ${m}, forme ${etape}`).toBeLessThan(GRILLE.l - 1);
+          expect(Math.max(...px.map(([, y]) => y)), `${x.id}, ${m}, forme ${etape}`).toBeLessThanOrEqual(5);
+        }
   });
   it('posé, rien ne passe sous ses pattes', () => {
     for (const m of poses) for (const a of tout) expect(Math.max(...peindre(m, 700, [a]).px.map(([, y]) => y)), `${a}, ${m}`).toBeLessThanOrEqual(5);

@@ -442,3 +442,17 @@ Arsène trouvait le décor « bien, mais un peu plat » et voulait que le renard
 - **Les formes.** 狐の間, onglet 形 : reprendre une forme déjà atteinte. Le rang et l'évolution ne changent pas, et une évolution ramène toujours à la forme du rang. Une seule ancienne forme, différente chaque jour et jamais celle qu'il porte, vit au loin. Deux réglages coupent les promenades et l'ancienne forme.
 - **Coût.** 30 images par seconde sur l'accueil, 20 derrière les titres, 11 derrière une leçon, rien quand on ne le voit pas. Peinture par tranches de 7 ms. Mesuré : environ 10 ms par image avec un processeur bridé quatre fois. Avec le réglage « réduire les animations », tout est fixe.
 - Vérifs : `npm run check:monde`, `monde.test.ts`. Les autres contrôles coupent les promenades (`lancer({ sorties })`).
+
+## 32. ガチャ et 着替え (28/12)
+
+Demandes d'Arsène : habiller le renard sans aller chercher un menu, et un vrai gacha, bien fourni, alimenté par les leçons. Il lève ainsi l'ancienne règle « pas de monnaie », pour les cosmétiques seulement. La leçon n'est pas touchée.
+
+- **Les règles du jeu.** Rien ne s'achète. Rien de ce qui se gagnait avant (paliers, jours, rang, saisons) n'entre dans la machine, et les formes restent liées au rang. 175 lots nouveaux : 45 pelages, 14 silhouettes (姿 : chat, lapin, kirin…), des accessoires sur sept places dont dos, pattes et queue, 12 auras (後光), 16 traînées, 16 décors animés.
+- **Les jetons** (`src/gacha/tirage.ts`) se recalculent du journal, comme le 力 : leçon 3, Anki 1, bonus 1 ou 2, oral libre 2, vidéo ou texte 1, défi 3, cinq jours dans la semaine 5, rang 3 ; un jeton par jour pratiqué avant le 28/12, et 5 offerts. Seuls les tirages sont gardés (`Donnees.gacha`), et la synchro en fait l'union.
+- **Les chances** : 並 60 %, 上 28 %, 特上 10 %, 極 2 %. Un 特上 au moins toutes les dix capsules, un 極 au plus tard à la cinquantième. Un lot déjà tiré est retiré une seconde fois avant d'être un double. Un double laisse des éclats, échangeables dans l'album contre le lot voulu. Cinq lots en avant chaque semaine, les mêmes sur tous les appareils. Tout est écrit sur l'écran.
+- **La machine** (`src/gacha/machine.tsx`, `ouverture.tsx`, `#/gacha`) : dessinée en pixels, capsules qui se bousculent, manivelle au doigt ou tournée par le renard. Le tirage est enregistré avant l'animation. Une capsule peut changer de couleur quand on la touche. Le nom japonais de l'objet est dit à voix haute.
+- **La penderie** (`src/familier/penderie.tsx`) : une feuille par-dessus l'écran, un toucher et c'est porté. Elle s'ouvre par 着 sur le paysage de l'accueil, en gardant le doigt sur le renard, ou par les boutons qui paraissent près de lui quand on le touche. Le bouton retour la ferme. Tenue au hasard, annuler, douze tenues gardées sur l'appareil.
+- **狐の間** : l'habiller tout de suite sous la scène, « à lui » d'abord ; lui parler, son nom et les réglages dans « Être avec lui ».
+- **Le dessin.** La silhouette et l'aura sont dans la tenue (`s:neko`, `o:nichirin`) : tout ce qui dessine `tenueDe` les suit. Motifs des pelages : `motifs.ts`. Décors et ce qui y bouge : `decor-gacha.ts`. Les vignettes sont des images dessinées une fois, à l'arrivée à l'écran (`vignette.tsx`).
+- **Ajouter un lot** : une ligne dans `src/familier/lots/`, son dessin sous le même identifiant ; un test refuse un lot sans dessin ou sans lecture.
+- Vérifs : `npm run check:gacha`, `tirage.test.ts`, `familier.test.ts`.

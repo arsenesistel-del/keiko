@@ -67,6 +67,8 @@ for (const [nom, taille] of Object.entries({ telephone: { width: 390, height: 84
   await page.waitForSelector('.scene');
   await page.waitForTimeout(800);
   await cap('1-scene');
+  await page.click('.coins button:last-child');
+  await page.waitForSelector('.gei-tape');
   await page.fill('.gei-tape input', 'おすわり');
   await page.click('.gei-tape button');
   await page.waitForTimeout(500);
@@ -96,10 +98,12 @@ for (const [nom, taille] of Object.entries({ telephone: { width: 390, height: 84
   const { writeFile } = await import('node:fs/promises');
   await writeFile(`captures/familier/${nom}-photo.png`, Buffer.from(png));
   await page.click('.photo .discret:last-child');
-  await page.click('.onglets-garde button:nth-child(2)');
+  await page.click('.coins button:first-child');
+  await page.click('.onglets-garde [data-rayon=tete]');
+  await page.click('.filtre-garde button:last-child');
   await page.waitForTimeout(400);
   await cap('6-accessoires', true);
-  await page.click('.onglets-garde button:nth-child(4)');
+  await page.click('.onglets-garde [data-rayon=d]');
   await page.waitForTimeout(400);
   await cap('7-decors', true);
   for (const d of ['dojo', 'chikurin', 'yozakura', 'fuji', 'yukimi']) {
@@ -112,7 +116,7 @@ for (const [nom, taille] of Object.entries({ telephone: { width: 390, height: 84
     await page.waitForTimeout(500);
     await page.locator('.scene').screenshot({ path: `captures/familier/${nom}-decor-${d}.png` });
   }
-  await page.click('.onglets-garde button:nth-child(3)');
+  await page.click('.onglets-garde [data-rayon=t]');
   await page.waitForTimeout(400);
   await cap('8-trainees', true);
   await page.goto(`${base}?ambiance=jour&forme=${forme}`, { waitUntil: 'networkidle' });

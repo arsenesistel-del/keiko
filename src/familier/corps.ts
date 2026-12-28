@@ -3,8 +3,10 @@
 // le regard, les paupières. `rendreRenard` le pose sur une grille, prêt à dessiner.
 
 import type { Pelage } from './garde-robe';
+import { MOTIFS } from './motifs';
 import { habiller } from './parure';
 import { clarte, enfant, lacet, lueur, matiere, melange, roulis, Tampon, tangage, teinte, vers, type Peau, type Repere, type V3 } from './rendu';
+import { RENARD, SILHOUETTES, type Silhouette } from './silhouettes';
 import { CLES, posture, TRANSITION, type Allure, type Mouvement, type Posture } from './squelette';
 
 export type Yeux = 'ouverts' | 'fermes' | 'heureux' | 'ronds' | 'etoiles' | 'coeurs' | 'tristes' | 'spirale' | 'malins';
@@ -66,7 +68,19 @@ export class Corps {
   taille = 1;
   /** La neige qui s'est posée sur lui (0 à 1). */
   neige = 0;
+  /** Sa silhouette (姿) : le renard, ou une autre gagnée au ガチャ. */
+  silhouette: Silhouette = RENARD;
   private neuf = true;
+
+  /** Change de silhouette ; ses queues se replacent si elles n'ont plus la même forme. */
+  prendre(s: Silhouette) {
+    if (s === this.silhouette) return;
+    const q = this.silhouette.queue;
+    this.silhouette = s;
+    if (q.long === s.queue.long && q.enroule === s.queue.enroule) return;
+    this.neuf = true;
+    this.balancer(0, 0, 0);
+  }
 
   /** Le place net dans une posture, sans transition (vignettes, photo, essais). */
   figer(m: Mouvement, t: number, etape: number, dir: 1 | -1 = 1, allure?: Allure) {
@@ -161,7 +175,7 @@ export class Corps {
         q.v.fill(0);
         return;
       }
-      const seg = (longueurQueue(this.etape) * this.taille) / (N - 1);
+      const seg = (longueurQueue(this.etape) * this.silhouette.queue.long * this.taille) / (N - 1);
       const pas = max(1, Math.ceil(dt / 12));
       const h = dt / pas / 1000;
       for (let e = 0; e < pas; e++)
@@ -211,6 +225,8 @@ interface Os {
   tete: Repere;
   cou: V3;
   k: number;
+  /** Ses quatre pattes, une fois posées : le bout, le genou, le repère du sol. */
+  pattes: { bout: V3; genou: V3; rep: Repere; arriere: boolean; cote: 1 | -1; piece: number }[];
 }
 
 const HC = 13;
@@ -248,7 +264,7 @@ export function squelette(c: Corps): Os {
   const kt = tailleTete(c.etape);
   const tete = enfant(droit, [p.tx, p.ty * p.ecrase, p.tz], lacet(p.tl), tangage(p.tt), roulis(p.tr));
   tete.m = tete.m.map((v) => v * kt);
-  return { sol, tronc, echine, local, bassin, poitrail, tete, cou: vers(tete, -2.5, -4, 0), k };
+  return { sol, tronc, echine, local, bassin, poitrail, tete, cou: vers(tete, -2.5, -4, 0), k, pattes: [] };
 }
 
 /** La place des nœuds de la queue `i` quand rien ne bouge. */
@@ -260,7 +276,7 @@ function reposQueue(c: Corps, os: Os, i: number, n: number): Float32Array {
   const roue = n >= 3 && c.mouvement !== 'dort' ? min(1, (n - 1) / 4) : 0;
   const auSol = p.qh < 0.3 && p.qe > 0.4;
   const ouvre = n > 1 ? min(1.25, 0.34 + n * 0.11) : 0;
-  const seg = (longueurQueue(c.etape) * c.taille) / (N - 1) / os.k;
+  const seg = (longueurQueue(c.etape) * c.silhouette.queue.long * c.taille) / (N - 1) / os.k;
   let [x, y, z] = [os.local[0][0] - 4.2 * cos(p.tang), os.local[0][1] + 0.6 - 4.2 * sin(p.tang) * 0.6, 0];
   const bat = sin(c.s * 0.0045 * p.qv + i * 0.7);
   for (let k = 0; k < N; k++) {
@@ -271,7 +287,7 @@ function reposQueue(c: Corps, os: Os, i: number, n: number): Float32Array {
     const u = k / (N - 1);
     const haut =
       p.qh +
-      p.qc * u * u * 1.6 * (1 - roue * 0.55) +
+      (p.qc * u * u * 1.6 + c.silhouette.queue.enroule * u) * (1 - roue * 0.55) +
       (auSol ? roue * 1.05 : roue * 0.3) +
       (n > 1 ? f * (0.26 + roue * 0.6) : 0) +
       sin(c.s / 700 + i) * 0.05 * u;
@@ -395,7 +411,7 @@ function poil(p: Pelage, c: Pelage['c'], t: number): Peau | null {
       return (x, y, z) => (sin(x * 0.36 + t / 1400) + sin(y * 0.6 + z * 0.4 + x * 0.12) > 1.25 ? v : B);
     }
   }
-  return null;
+  return MOTIFS[p.id]?.(c, t, B) ?? null;
 }
 
 /** Le renard tel qu'on doit le dessiner, plus les points utiles autour de lui (à l'écran, sans la grille). */
@@ -407,6 +423,8 @@ export interface Rendu {
   hauteur: number;
 }
 
+const EN_L_AIR = new Set<Mouvement>(['saut', 'vol', 'porte', 'accroche', 'plonge', 'epie']);
+
 /** Pose tout le renard dans la grille. */
 export function rendreRenard(g: Tampon, c: Corps, a: Allures): Rendu {
   const { pelage, soir } = a;
@@ -415,6 +433,8 @@ export function rendreRenard(g: Tampon, c: Corps, a: Allures): Rendu {
   const p = c.p;
   const t = c.s;
   if (etape === 0) return flamme(g, c, a, coul);
+  const sil = SILHOUETTES[a.tenue.find((x) => x.startsWith('s:')) ?? ''] ?? RENARD;
+  c.prendre(sil);
   const os = squelette(c);
   const e = os.k;
 
@@ -429,9 +449,15 @@ export function rendreRenard(g: Tampon, c: Corps, a: Allures): Rendu {
   const B: Peau = vivant ?? (() => corps);
   const mat: Matieres = { B, corps, D, W, M, N: NZ, O, Y, iris: coul.E, vivant: !!vivant };
 
+  // Posé, rien de ce qu'on lui ajoute ne passe sous le sol.
+  const pose = !EN_L_AIR.has(c.mouvement) && abs(c.bascule) < 0.05 && abs(p.roule) < 0.7;
+  const coupe = g.coupe;
+  const auSol = pose ? min(coupe, g.cy + 5) : coupe;
+  if (sil !== RENARD) g.coupe = auSol;
   // ——— Les queues, du fond vers nous ———
   const n = c.queues.length;
-  const maxi = (n === 1 ? 6.4 : n <= 3 ? 5.6 : n <= 5 ? 4.8 : 4.2) * e;
+  const sq = sil.queue;
+  const maxi = (n === 1 ? 6.4 : n <= 3 ? 5.6 : n <= 5 ? 4.8 : 4.2) * e * sq.gros;
   const fil: V3[] = Array.from({ length: N }, () => [0, 0, 0]);
   c.queues.forEach((q, i) => {
     g.p = 20 + i;
@@ -442,13 +468,26 @@ export function rendreRenard(g: Tampon, c: Corps, a: Allures): Rendu {
     g.tube(
       fil.map((v) => [...v] as V3),
       (u) => {
+        if (sq.profil) return sq.profil(u) * maxi;
         const r =
           u < 0.62
             ? 1.7 * e + (maxi - 1.7 * e) * Math.pow(sin((u / 0.62) * PI * 0.5), 0.85)
             : maxi * Math.pow(max(0, 1 - (u - 0.62) / 0.38), 0.62) + 0.35;
         return brule && u > 0.8 ? r * (1 + ondule * 0.12) : r;
       },
-      (u) => (u > 0.72 ? (brule ? (u > 0.88 ? Y : O) : W) : vivant ? vivant(u * 26 + i * 5, 3 + i, i * 3) : corps),
+      (u) => {
+        if (u > 0.72 && brule) return u > 0.88 ? Y : O;
+        const p = sq.peau?.(u, mat) ?? -1;
+        if (p >= 0) return p;
+        if (u > 0.72 && sq.pointe) return W;
+        if (!vivant) return corps;
+        if (!pelage.lot) return vivant(u * 26 + i * 5, 3 + i, i * 3);
+        // Un motif : chaque point connaît sa place le long et en travers de la queue.
+        const k = min(N - 2, Math.floor(u * (N - 1)));
+        const [tx, ty] = [fil[k + 1][0] - fil[k][0], fil[k + 1][1] - fil[k][1]];
+        const l = (Math.hypot(tx, ty) || 1) * e;
+        return (x, y, z) => vivant(u * 26 + i * 5 + (x * tx + y * ty) / l, 3 + i + (x * ty - y * tx) / l, z / e);
+      },
       1,
     );
     if (brule) {
@@ -464,7 +503,8 @@ export function rendreRenard(g: Tampon, c: Corps, a: Allures): Rendu {
 
   // ——— Le tronc ———
   g.p = 1;
-  const [r0, r1, r2] = [6.1 * e, 5.5 * e, 6.3 * e];
+  const kt = sil.tronc;
+  const [r0, r1, r2] = [6.1 * e * kt, 5.5 * e * kt, 6.3 * e * kt];
   // Chaque anneau de l'échine : un œuf, pour que la peau connaisse son endroit.
   for (let i = 0; i <= 16; i++) {
     const u = i / 16;
@@ -497,6 +537,7 @@ export function rendreRenard(g: Tampon, c: Corps, a: Allures): Rendu {
   const gros = abs(p.roule + c.roule) > 0.7;
   const poser = (x: number, y: number, z: number): V3 => (gros ? vers(os.tronc, x, y - p.by, z) : vers(os.sol, x, y - HC, z));
   const pres = cos(c.cap()) >= 0 ? 1 : -1;
+  const kp = sil.pattes;
   const membre = (arriere: boolean, cote: 1 | -1, fx: number, fy: number, fz: number, piece: number) => {
     g.p = piece;
     // Celles du fond sont dans l'ombre, sauf de face.
@@ -521,33 +562,39 @@ export function rendreRenard(g: Tampon, c: Corps, a: Allures): Rendu {
     const g1: V3 = [h[0] + d[0] * k + (ax[0] / na) * pli, h[1] + d[1] * k + (ax[1] / na) * pli, h[2] + d[2] * k + (ax[2] / na) * pli];
     const chair = vivant ? (u: number) => vivant(u * 8 + piece * 4, 0, cote * 5) : () => corps;
     if (arriere) {
-      g.tube([h, g1], (u) => (4.7 - u * 1.7) * e, chair);
+      g.tube([h, g1], (u) => (4.7 - u * 1.7) * e * kp, chair);
       g.tube(
         [g1, f],
-        (u) => (2.9 - u * 0.75) * e,
+        (u) => (2.9 - u * 0.75) * e * kp,
         (u) => (u > 0.42 ? D : chair(0.5 + u)),
       );
     } else {
-      g.tube([h, g1], (u) => (3.7 - u * 0.95) * e, chair);
+      g.tube([h, g1], (u) => (3.7 - u * 0.95) * e * kp, chair);
       g.tube(
         [g1, f],
-        (u) => (2.7 - u * 0.45) * e,
+        (u) => (2.7 - u * 0.45) * e * kp,
         (u) => (u > 0.3 ? D : chair(0.5 + u)),
       );
     }
     // Le bout de la patte, un peu plus large, avec deux doigts.
     const rep: Repere = { o: f, m: (gros ? os.tronc : os.sol).m };
-    g.oeuf(rep, [1.1, -0.1, 0], [3, 1.9, 2.5], D);
+    g.oeuf(rep, [1.1, -0.1, 0], [3 * kp, 1.9, 2.5 * kp], D);
+    os.pattes.push({ bout: f, genou: g1, rep, arriere, cote, piece });
     g.assombrit = 0;
   };
-  membre(true, -1, p.arlx, p.arly, p.arlz, 3);
-  membre(false, -1, p.avlx, p.avly, p.avlz, 4);
-  membre(true, 1, p.arpx, p.arpy, p.arpz, 5);
-  membre(false, 1, p.avpx, p.avpy, p.avpz, 6);
+  if (kp > 0) {
+    membre(true, -1, p.arlx, p.arly, p.arlz, 3);
+    membre(false, -1, p.avlx, p.avly, p.avlz, 4);
+    membre(true, 1, p.arpx, p.arpy, p.arpz, 5);
+    membre(false, 1, p.avpx, p.avpy, p.avpz, 6);
+  }
 
-  visage(g, c, os, mat, coul, pelage, a);
+  visage(g, c, os, mat, coul, a, sil);
+  g.coupe = auSol;
+  sil.plus?.(g, c, os, a, mat);
   if (c.neige > 0.15) neige(g, c, os);
   habiller(g, c, os, a, mat);
+  g.coupe = coupe;
 
   const tete: V3 = [...th.o];
   return { tampon: g, tete, museau: vers(th, 11.4, -2, 0), dos: os.echine[4], hauteur: g.cy - g.y0 };
@@ -569,10 +616,11 @@ function neige(g: Tampon, c: Corps, os: Os) {
 }
 
 /** La tête : crâne, joues, museau court, oreilles, et le visage au pixel. */
-function visage(g: Tampon, c: Corps, os: Os, mat: Matieres, coul: Pelage['c'], pelage: Pelage, a: Allures) {
+function visage(g: Tampon, c: Corps, os: Os, mat: Matieres, coul: Pelage['c'], a: Allures, sil: Silhouette) {
   const th = os.tete;
   const p = c.p;
-  const { B, W, M, D } = mat;
+  const { W, M, D } = mat;
+  const B: Peau = (x, y, z) => mat.B(x, y, z, true);
   const etape = c.etape;
   const porte = new Set(a.tenue);
   const nu = matiere('#7a1f22');
@@ -580,17 +628,32 @@ function visage(g: Tampon, c: Corps, os: Os, mat: Matieres, coul: Pelage['c'], p
 
   // Les oreilles : un cornet creux, ourlé de sombre au bout.
   const creux = matiere(clarte(coul.B) < 0.3 ? melange(coul.W, coul.M, 0.42) : melange(coul.D, '#ffb0a0', 0.42), melange(coul.D, '#40101c', 0.3));
+  const so = sil.oreille;
   const oreille = (s: 1 | -1, frisson: number) => {
     g.p = s === 1 ? 9 : 10;
     const plie = max(-0.25, min(1.1, p.ob + frisson));
-    const rep = enfant(th, [-0.9, 4.6, s * 5.3], roulis(s * (0.3 + plie * 0.75)), tangage(0.12 + plie * 0.95), lacet(s * (0.38 + plie * 0.4)));
-    const [H, L] = [etape <= 1 ? 9.6 : 10.6, 4.6];
+    const [oy, oz, ecart] = [so.y ?? 4.6, so.z ?? 5.3, so.ecart ?? 0];
+    const rep = enfant(
+      th,
+      [-0.9, oy, s * oz],
+      roulis(s * (0.3 + ecart + plie * 0.75)),
+      tangage(0.12 + plie * 0.95),
+      lacet(s * (0.38 + plie * 0.4)),
+    );
+    const H = so.H * (etape <= 1 ? 0.906 : 1);
+    const L = so.L;
+    if (so.genre === 'ronde') {
+      g.oeuf(rep, [-0.5, H * 0.45, 0], [1.9, H * 0.55, L], so.bout ? D : (_x, y) => B(0, 6 + y * 0.5, s * 6));
+      g.oeuf(rep, [0.7, H * 0.42, 0], [1.2, H * 0.36, L * 0.64], creux);
+      return;
+    }
     const pos = (u: number, v: number): V3 => {
       const w = (u - 0.5) * 2;
-      const larg = L * Math.pow(1 - v, 0.72) * (1 + 0.18 * sin(v * PI));
+      const larg = so.genre === 'longue' ? L * Math.pow(max(0, sin(PI * (0.14 + v * 0.84))), 0.6) : L * Math.pow(1 - v, 0.72) * (1 + 0.18 * sin(v * PI));
       return [1.9 * w * w * (1 - v) - 0.6 - v * 0.7, v * H, w * larg];
     };
     // Le dos de l'oreille d'abord, un pixel derrière ; puis le creux.
+    const bout = so.bout ? 0.66 : 2;
     g.nappe(
       rep,
       L * 2,
@@ -599,22 +662,26 @@ function visage(g: Tampon, c: Corps, os: Os, mat: Matieres, coul: Pelage['c'], p
         const q = pos(u, v);
         return [q[0] - 1.5 * (1 - v) - 0.35, q[1], q[2]];
       },
-      (_u, v) => (v > 0.66 ? D : B(0, 6 + v * 5, s * 6)),
+      (_u, v) => (v > bout ? D : B(0, 6 + v * 5, s * 6)),
     );
     g.nappe(rep, L * 2, H, pos, (u, v) => {
       const w = abs(u - 0.5) * 2;
-      return v > 0.72 ? D : w < 0.66 && v < 0.62 ? creux : B(1, 6 + v * 5, s * 6);
+      return v > bout + 0.06 ? D : w < 0.66 && v < (so.genre === 'longue' ? 0.9 : 0.62) ? creux : B(1, 6 + v * 5, s * 6);
     });
   };
-  oreille(-1, p.ol);
-  oreille(1, p.op);
+  if (so.genre !== 'aucune') {
+    oreille(-1, p.ol);
+    oreille(1, p.op);
+  }
 
   g.p = 8;
   // Le masque : le blanc monte sur les joues, le roux descend sur l'arête du nez.
   const bandeau = porte.has('hachimaki') ? matiere('#c4391f') : -1;
   const peau: Peau = (x, y, z) => {
     const az = abs(z);
+    const m = sil.masque?.(x, y, z, mat) ?? -1;
     if (bandeau >= 0 && y - x * 0.05 > 2.7 && y - x * 0.05 < 5.1) return bandeau;
+    if (m >= 0) return m;
     const bord = az < 1.7 ? -5.5 : -4.5 + az * 0.56;
     if (y < bord && x > -4.2 + az * 0.2) return W;
     if (etape >= 2 && x > 1) {
@@ -623,19 +690,17 @@ function visage(g: Tampon, c: Corps, os: Os, mat: Matieres, coul: Pelage['c'], p
     }
     return B(x, y + 2, z);
   };
-  g.oeuf(th, [0, 0, 0], [8.7, 7.9, 9.2], peau);
+  const [kx, ky, kz] = sil.crane;
+  g.oeuf(th, [0, 0, 0], [8.7 * kx, 7.9 * ky, 9.2 * kz], peau);
   // Les joues, avec leurs touffes.
   for (const s of [1, -1] as const) {
-    g.oeuf(th, [2, -3.1, s * 4.6], [5, 4.1, 4.6], peau);
+    g.oeuf(th, [2, -3.1, s * 4.6], [5, 4.1 * sil.joues, 4.6 * sil.joues], peau);
+    if (!sil.touffes) continue;
     g.tube([vers(th, -0.5, -2.8, s * 7), vers(th, -2.4, -4.9, s * 11.2)], (u) => (2.7 - u * 2.3) * os.k, W);
     g.tube([vers(th, -0.8, -0.2, s * 7.6), vers(th, -3, -0.6, s * 11)], (u) => (2.2 - u * 1.9) * os.k, B(0, 2, 6));
   }
   // La mèche du front.
-  g.tube(
-    [vers(th, 2, 7, 0), vers(th, 0.6, 10, 0.8), vers(th, 3, 10.6, 0.4)],
-    (u) => (1.6 - u * 1.25) * os.k,
-    etape >= 2 && !porte.has('hachimaki') ? B(2, 9, 0) : B(2, 9, 0),
-  );
+  if (sil.meche) g.tube([vers(th, 2, 7, 0), vers(th, 0.6, 10, 0.8), vers(th, 3, 10.6, 0.4)], (u) => (1.6 - u * 1.25) * os.k, B(2, 9, 0));
 
   // Le museau : court, jamais un bec.
   const bas = p.gueule * 2.6;
@@ -646,13 +711,13 @@ function visage(g: Tampon, c: Corps, os: Os, mat: Matieres, coul: Pelage['c'], p
     if (p.langue > 0.2) g.oeuf(th, [8.4, -4 - bas * 0.75, 0], [2.6 * p.langue + 0.6, 0.9, 1.6], lueur('#ff8f9a'));
   } else if (p.langue > 0.35) g.oeuf(th, [9.6, -4.6, 0], [2, 1.2 * p.langue, 1.3], lueur('#ff8f9a'));
   const nez: Peau = (x, y, z) => (y > -1.9 - max(0, x - 8) * 0.14 + abs(z) * -0.1 && abs(z) < 2.5 ? B(x, y, z) : W);
-  g.oeuf(th, [7.2, -2.9, 0], [4, 2.8, 3.7], nez);
+  const [mx, my, mz] = sil.museau;
+  g.oeuf(th, [7.2, -2.9, 0], [4 * mx, 2.8 * my, 3.7 * mz], sil.nez?.(mat) ?? nez);
   g.p = 11;
-  g.oeuf(th, [10.7, -1.5, 0], [1.3, 1.15, 1.45], mat.N);
+  g.oeuf(th, [6.7 + 4 * mx, -1.5 - (1 - my), 0], [1.3, 1.15 * min(1, my), 1.45 * min(1, mz)], mat.N);
 
   // ——— Le visage, au pixel : yeux, bouche ———
   g.p = 8;
-  if (porte.has('kitsunemen-face')) return;
   const encre = clarte(coul.B) < 0.22 ? '#07060a' : '#1c1014';
   const noir = lueur(encre);
   const cil = clarte(coul.B) < 0.3 ? lueur(melange(coul.W, coul.B, 0.12)) : noir;
@@ -680,7 +745,14 @@ function visage(g: Tampon, c: Corps, os: Os, mat: Matieres, coul: Pelage['c'], p
     // Le coin de l'œil vers l'extérieur de la tête, à l'écran.
     const dehors = th.m[2] * s > 0 ? 1 : -1;
     const ext = dehors > 0 ? l : -1;
-    if (style === 'fermes' || ouvert < 0.22) {
+    if (sil.boutons && ouvert > 0.3 && !['heureux', 'coeurs', 'etoiles', 'spirale', 'fermes'].includes(style)) {
+      // La peluche : deux boutons cousus.
+      const [b, f] = [lueur('#33262e'), lueur('#fff3dc')];
+      for (let j = 0; j < 5; j++) for (let i = 0; i < l + (l > 2 ? 1 : 0); i++) if (l < 3 || ((j > 0 && j < 4) || (i > 0 && i < l))) px(i, j, b);
+      px(1, 1, f);
+      px(l - 1, 3, f);
+      if (l > 2) (px(l - 1, 1, f), px(1, 3, f), px(2, 2, f));
+    } else if (style === 'fermes' || ouvert < 0.22) {
       for (let i = 0; i < l; i++) px(i, i === 0 || i === l - 1 ? 2 : 3, cil);
       if (l > 2) px(ext, 1, cil);
     } else if (style === 'heureux') {
@@ -750,7 +822,7 @@ function visage(g: Tampon, c: Corps, os: Os, mat: Matieres, coul: Pelage['c'], p
   }
   // La bouche : un trait sous la truffe, un sourire s'il est content.
   if (p.gueule <= 0.12) {
-    const v = vers(th, 10.9, -3.6, 0);
+    const v = vers(th, 6.9 + 4 * mx, -3.6, 0);
     const nz = th.m[6] / (os.k * tailleTete(etape));
     if (nz > -0.35) {
       const lev = lueur(melange(coul.W, '#2b1414', 0.62));
@@ -768,8 +840,6 @@ function visage(g: Tampon, c: Corps, os: Os, mat: Matieres, coul: Pelage['c'], p
       }
     }
   }
-  void pelage;
-  void D;
 }
 
 /** 狐火, la première forme : une flamme qui vit, avec deux yeux. */

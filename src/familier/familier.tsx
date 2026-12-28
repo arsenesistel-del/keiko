@@ -11,6 +11,7 @@
 // Son corps : corps.ts (volumes), squelette.ts (mouvements). Ici : ce qu'il décide de faire.
 
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { ouvrirPenderie } from './habits';
 import { aller } from '../route';
 import { etapeDe, rangDe } from '../rang';
 import { dire as direTexte, sonRenard } from '../sons';
@@ -25,6 +26,7 @@ import {
   dessinerGrain,
   dessinerOmbre,
   dessinerTrace,
+  frequenceDe,
   grainDe,
   vivreGrain,
   type Emote,
@@ -141,6 +143,8 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
   const bulle = useRef<HTMLDivElement>(null);
   const [replique, setReplique] = useState<{ r: Replique; fr: boolean; k: number; phrase?: boolean } | null>(null);
   const [actif, setActif] = useState(compagnonActif);
+  /** Les deux gestes proposés à côté de lui quand on vient de le toucher : l'habiller, la machine. */
+  const gestes = useRef<HTMLDivElement>(null);
   const vivant = useRef({ force, dort, ecran, nouveau, souffle, annonce });
   vivant.current = { force, dort, ecran, nouveau, souffle, annonce };
   const parler = useRef<(r: Replique, ms?: number, phrase?: boolean) => void>(() => {});
@@ -500,6 +504,12 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
       const k = Math.cos(corps.cap()) >= 0 ? 1 : -1;
       return (x - s.x / E) * k < -11 ? 'queue' : 'ventre';
     };
+    let finGestes: ReturnType<typeof setTimeout> | undefined;
+    const montrerGestes = () => {
+      clearTimeout(finGestes);
+      gestes.current?.classList.add('la');
+      finGestes = setTimeout(() => gestes.current?.classList.remove('la'), 4200);
+    };
     const down = (e: PointerEvent) => {
       e.preventDefault();
       hit.setPointerCapture(e.pointerId);
@@ -514,7 +524,7 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
           if (appui && appui.bouge < 30) {
             appui = null;
             emote('coeur', 900);
-            aller({ nom: 'familier' });
+            ouvrirPenderie();
           }
         }, 650),
       };
@@ -648,6 +658,7 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
       const court = performance.now() - appui.debut < 400 && appui.bouge < 30;
       appui = null;
       if (!court) return;
+      if (!vivant.current.ecran.startsWith('keiko')) montrerGestes();
       s.calme = 0;
       const { dort } = vivant.current;
       if (s.dehors && corps.mouvement === 'dort') {
@@ -1319,7 +1330,10 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
         ? ['makimono', ...tenue.filter((a) => a !== 'katana' && a !== 'dango' && a !== 'tanzaku' && a !== 'koinobori')]
         : m === 'lit'
           ? [...tenue, 'livre']
-          : tenue;
+          : m === 'epie'
+            ? // Il ne montre que le bout du nez : son aura se cache avec lui.
+              tenue.filter((a) => !a.startsWith('o:'))
+            : tenue;
 
     /** Un instant de sa vie là-bas. */
     function vivreDehors(dt: number) {
@@ -1427,6 +1441,14 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
       hit.style.width = `${l}px`;
       hit.style.height = `${h}px`;
       poserBulle(b.tete.x * E, haut);
+    }
+    /** Les gestes, du côté où il y a de la place, à hauteur de ses pattes. */
+    function poserGestes(gauche: number, droite: number, bas: number) {
+      const g = gestes.current;
+      if (!g?.classList.contains('la')) return;
+      const l = g.offsetWidth;
+      const x = droite + l + 10 < innerWidth ? droite + 6 : Math.max(6, gauche - l - 6);
+      g.style.transform = `translate(${x}px, ${Math.max(8, bas - g.offsetHeight)}px)`;
     }
     /** La bulle au-dessus de sa tête, sans sortir de l'écran. */
     function poserBulle(tx: number, haut: number) {
@@ -1860,26 +1882,7 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
 
       // Les particules du pelage.
       if (!immobile && particule && !cachee) {
-        const freq = {
-          neige: marche ? 0.25 : 0.05,
-          petales: marche ? 0.2 : 0.03,
-          feuilles: marche ? 0.15 : 0.02,
-          etoiles: 0.06,
-          eclairs: 0.05,
-          fumee: 0.16,
-          braises: 0.16,
-          paillettes: 0.08,
-          lucioles: 0.02,
-          nuages: marche ? 0.05 : 0.012,
-          bulles: marche ? 0.18 : 0.04,
-          lune: 0.05,
-          arcenciel: marche ? 0.7 : 0.05,
-          encre: marche ? 0.14 : 0.03,
-          rayons: 0.1,
-          notes: marche ? 0.05 : 0.02,
-          coeurs: marche ? 0.05 : 0.02,
-        }[particule];
-        if (Math.random() < freq * (dt / 16)) s.grains.push(grainDe(particule, lx, ly - 18));
+        if (Math.random() < frequenceDe(particule, marche) * (dt / 16)) s.grains.push(grainDe(particule, lx, ly - 18));
       }
       // La saison tombe autour de lui ; l'hiver, la neige se pose sur lui, et il finit par s'ébrouer.
       if (!immobile && saison && saison !== particule && Math.random() < 0.05 * (dt / 16)) {
@@ -2082,6 +2085,7 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
       hit.style.width = `${Math.max(12, boite.w - 6) * E}px`;
       hit.style.height = `${Math.max(12, bas - boite.y - 4) * E}px`;
       poserBulle(boite.tete.x * E, Math.min(haut, boite.y));
+      poserGestes(boite.x * E, (boite.x + boite.w) * E, bas * E);
     }
     id = requestAnimationFrame(pas);
     const visibilite = () => {
@@ -2108,6 +2112,7 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
       hit.removeEventListener('pointerup', up);
       hit.removeEventListener('pointercancel', annule);
       clearTimeout(minuterieBulle);
+      clearTimeout(finGestes);
     };
   }, [actif]);
 
@@ -2123,8 +2128,16 @@ export function Familier({ force, dort, ecran, nouveau = false, souffle = [], an
       <div
         ref={touche}
         class="familier-touche"
-        title="Touche-lui le nez, la tête, la queue ou le ventre, caresse-le, lance-le, ou garde le doigt appuyé pour sa garde-robe"
+        title="Touche-lui le nez, la tête, la queue ou le ventre, caresse-le, lance-le, ou garde le doigt appuyé pour l’habiller"
       />
+      <div ref={gestes} class="familier-gestes">
+        <button tabIndex={-1} onClick={() => ouvrirPenderie()} title="L’habiller">
+          <span lang="ja">着</span>
+        </button>
+        <button tabIndex={-1} onClick={() => aller({ nom: 'gacha' })} title="La machine à capsules">
+          <i class="jeton" />
+        </button>
+      </div>
       {replique && (
         <div
           ref={bulle}

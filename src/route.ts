@@ -38,6 +38,8 @@ export type Route =
   | { nom: 'jardin' }
   | { nom: 'capsule' }
   | { nom: 'familier' }
+  /** ガチャ La machine à capsules du renard. */
+  | { nom: 'gacha' }
   | { nom: 'kumite'; riho?: boolean }
   | { nom: 'cours' }
   /** 4・3・2 : raconter trois fois, de plus en plus vite. */
@@ -71,6 +73,7 @@ export function lire(hash: string): Route {
     case 'jardin':
     case 'capsule':
     case 'familier':
+    case 'gacha':
     case 'cours':
     case 'recit':
       return { nom: a };
@@ -236,6 +239,7 @@ export const espaceDe = (r: Route): Espace | null =>
           r.nom === 'jardin' ||
           r.nom === 'capsule' ||
           r.nom === 'familier' ||
+          r.nom === 'gacha' ||
           r.nom === 'kumite' ||
           r.nom === 'cours' ||
           r.nom === 'recit'

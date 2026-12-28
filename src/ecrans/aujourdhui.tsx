@@ -2,6 +2,8 @@
 
 import { anneau, OBJECTIF_SEMAINE, semaine, type Journee } from '../journal';
 import { signaler } from '../familier/familier';
+import { ouvrirPenderie } from '../familier/habits';
+import { bourse, neufs } from '../gacha/tirage';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { videosSuivies } from '../video';
 import { defiDeLaSemaine, defiReleve, lundiDe } from '../bilan';
@@ -251,6 +253,15 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
     return () => clearTimeout(id);
   }, [releve]);
 
+  // Le renard : ce qu'il n'a pas encore essayé, et les jetons de la machine.
+  const jetons = useMemo(() => bourse(donnees, maintenant).jetons, [donnees, maintenant]);
+  const [aEssayer, setAEssayer] = useState(() => neufs().length);
+  useEffect(() => {
+    const f = () => setTimeout(() => setAEssayer(neufs().length), 0);
+    addEventListener('keiko-penderie', f);
+    return () => removeEventListener('keiko-penderie', f);
+  }, []);
+
   const etape = etapeVoie(donnees);
   const [passage, setPassage] = useState(() => etapeAAnnoncer(etape));
   const faite = leconFaite(j, jour);
@@ -293,6 +304,16 @@ export function Aujourdhui({ donnees, maintenant, changerJournee }: Props) {
           </small>
         </span>
       </button>
+      <div class="vue-gestes">
+        <button onClick={() => ouvrirPenderie()} aria-label="Habiller le renard">
+          <span lang="ja">着</span>
+          {aEssayer > 0 && <i>{aEssayer}</i>}
+        </button>
+        <button class="vue-gacha" onClick={() => aller({ nom: 'gacha' })} aria-label={`La machine à capsules, ${jetons} jetons`}>
+          <span class="jeton" />
+          {jetons > 0 && <i>{jetons}</i>}
+        </button>
+      </div>
       {passage && <PassageVoie etape={passage} maintenant={maintenant} onFin={() => setPassage(null)} />}
       <header class="entete-app">
         <div>

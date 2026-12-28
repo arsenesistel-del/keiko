@@ -1,6 +1,7 @@
 // Du corps à l'écran : une seule grille de travail, partagée par le renard qui se promène, les
 // vitrines et la photo. Autour de lui : l'aura, le halo du 天狐, ses feux follets, sa lanterne.
 
+import { AURAS_DESSINS } from './auras';
 import { GRILLE, rendreRenard, type Corps, type Rendu } from './corps';
 import { dessinerFeu } from './effets';
 import type { Pelage } from './garde-robe';
@@ -69,6 +70,10 @@ export function dessinerRenard(ctx: CanvasRenderingContext2D, c: Corps, x: numbe
   const t = c.s;
 
   const autour = !o.ombre && c.etape > 0;
+  // 後光 : son aura, le fond d'abord, puis ce qui passe devant lui.
+  const cercle = autour ? AURAS_DESSINS[o.tenue.find((x) => x.startsWith('o:'))?.slice(2) ?? ''] : undefined;
+  const place = { ctx, x: X, y: Y - 20 * c.taille, sol: Y, k: Math.min(1.05, (0.82 + c.etape * 0.03) * c.taille), t, soir: o.soir };
+  cercle?.(place, false);
   if (autour && o.pelage.id === 'tenko') halo(ctx, X, Y - 20 * k, 40 + Math.sin(t / 700) * 3, 'rgba(255,240,180,0.34)');
   if (autour && o.tenue.includes('chochin'))
     halo(ctx, X + (Math.cos(c.cap()) >= 0 ? 24 : -24) * k, Y - 16 * k, 24 + Math.sin(t / 130), 'rgba(255,170,80,0.34)');
@@ -93,6 +98,7 @@ export function dessinerRenard(ctx: CanvasRenderingContext2D, c: Corps, x: numbe
   if (n) feu(false);
   ctx.drawImage(toile, gx, gy);
   if (n) feu(true);
+  cercle?.(place, true);
   return {
     gx,
     gy,

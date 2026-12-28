@@ -7,6 +7,10 @@ import { anneau, estPratique, totaux } from '../journal';
 import { kizuna } from './kizuna';
 import { bilanForce, rangDe } from '../rang';
 import type { Donnees } from '../stockage';
+import { ACCESSOIRES_GACHA } from './lots/accessoires';
+import { AURAS_GACHA, DECORS_GACHA, SILHOUETTES_GACHA, TRAINEES_GACHA } from './lots/divers';
+import { PELAGES_GACHA } from './lots/pelages';
+import type { EnMachine } from './lots/type';
 
 export interface Stats {
   jours: number;
@@ -35,9 +39,11 @@ export interface Stats {
   kizuna: number;
   /** Les objets de saison gagnés (un jour de pratique dans leur période, n'importe quelle année). */
   saisons: string[];
+  /** Ce que la machine à capsules lui a donné (« p:goma », « s:neko »…). */
+  tires: string[];
 }
 
-export type CleStat = Exclude<keyof Stats, 'saisons'>;
+export type CleStat = Exclude<keyof Stats, 'saisons' | 'tires'>;
 
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 function jourMois(mmjj: string) {
@@ -69,7 +75,7 @@ export function noterSerie(n: number) {
   if (n > serieMax()) localStorage.setItem(CLE_SERIE, String(n));
 }
 
-export function stats(d: Pick<Donnees, 'cartes' | 'journal' | 'riho'>): Stats {
+export function stats(d: Pick<Donnees, 'cartes' | 'journal' | 'riho'> & Partial<Pick<Donnees, 'gacha'>>): Stats {
   const pratiques = Object.entries(d.journal)
     .filter(([, j]) => estPratique(j))
     .map(([k]) => k);
@@ -96,6 +102,7 @@ export function stats(d: Pick<Donnees, 'cartes' | 'journal' | 'riho'>): Stats {
     spontanes: Object.keys(d.cartes).filter((k) => k.startsWith('spontane:')).length,
     kizuna: kizuna(d.journal).niveau.n,
     saisons: [...SAISONNIERS, ...DECORS].filter((o) => o.saison && pratiques.some((k) => dansSaison(k, o.saison!))).map((o) => o.id),
+    tires: [...new Set((d.gacha ?? []).map((t) => t.lot))],
   };
 }
 
@@ -117,9 +124,25 @@ export type Particule =
   | 'rayons'
   | 'notes'
   | 'coeurs'
+  | 'confettis'
+  | 'pixels'
+  | 'kana'
+  | 'sushi'
+  | 'plumes'
+  | 'papillons'
+  | 'poissons'
+  | 'senko'
+  | 'koban'
+  | 'lanternes'
+  | 'kanji'
+  | 'higanbana'
+  | 'onibi'
+  | 'filantes'
+  | 'plumesfeu'
+  | 'poussieres'
   | null;
 
-export interface Pelage {
+export interface Pelage extends Partial<Pick<EnMachine, 'rarete' | 'lot' | 'lu'>> {
   id: string;
   ja: string;
   nom: string;
@@ -412,12 +435,15 @@ PELAGES.push(
   },
 );
 
-export type Place = 'tete' | 'visage' | 'cou' | 'objet';
+export type Place = 'tete' | 'visage' | 'cou' | 'objet' | 'dos' | 'pattes' | 'queue';
 export const PLACES: { id: Place; ja: string; nom: string }[] = [
   { id: 'tete', ja: '頭', nom: 'Tête' },
   { id: 'visage', ja: '顔', nom: 'Visage' },
   { id: 'cou', ja: '首', nom: 'Cou' },
   { id: 'objet', ja: '物', nom: 'Objet' },
+  { id: 'dos', ja: '背', nom: 'Dos' },
+  { id: 'pattes', ja: '足', nom: 'Pattes' },
+  { id: 'queue', ja: '尾', nom: 'Queue' },
 ];
 
 /** Une période de l'année (« MM-JJ »), qui peut passer le Nouvel An. */
@@ -427,7 +453,7 @@ export interface Saison {
   fete: string;
 }
 
-export interface Accessoire {
+export interface Accessoire extends Partial<Pick<EnMachine, 'rarete' | 'lot' | 'lu'>> {
   id: string;
   ja: string;
   nom: string;
@@ -697,7 +723,7 @@ export const SAISONNIERS: Accessoire[] = (
 ACCESSOIRES.push(...SAISONNIERS);
 
 // ——— Les traînées (気) : ce qui flotte derrière lui, choisi à part du pelage ———
-export interface Trainee {
+export interface Trainee extends Partial<Pick<EnMachine, 'rarete' | 'lot' | 'lu'>> {
   id: string;
   ja: string;
   nom: string;
@@ -779,7 +805,7 @@ for (const p of PELAGES) {
 }
 
 // ——— Les décors (景) de son coin, derrière lui dans le 狐の間 et sur les photos ———
-export interface Decor {
+export interface Decor extends Partial<Pick<EnMachine, 'rarete' | 'lot' | 'lu'>> {
   id: string;
   ja: string;
   nom: string;
@@ -850,11 +876,23 @@ export const DECORS: Decor[] = [
 for (const d of DECORS)
   if (d.saison) d.condition = `${d.saison.fete} : un jour de pratique entre le ${jourMois(d.saison.du)} et le ${jourMois(d.saison.au)}`;
 
-type Gagnable = { id: string; cle: CleStat; seuil: number; saison?: Saison; pelage?: string };
+// ——— 姿 et 後光 : la silhouette et l'aura, seulement dans la machine à capsules ———
+export type SilhouetteLot = EnMachine & { id: string; ja: string; nom: string; dit: string };
+export type Aura = SilhouetteLot;
+export const SILHOUETTES_LOTS: SilhouetteLot[] = SILHOUETTES_GACHA;
+export const AURAS: Aura[] = AURAS_GACHA;
+
+// Ce qui sort de la machine rejoint les mêmes listes, après ce qui se gagne par l'effort.
+PELAGES.push(...PELAGES_GACHA);
+ACCESSOIRES.push(...ACCESSOIRES_GACHA);
+TRAINEES.push(...TRAINEES_GACHA);
+DECORS.push(...DECORS_GACHA);
+
+type Gagnable = { id: string; cle: CleStat; seuil: number; saison?: Saison; pelage?: string; lot?: string };
 export const estDebloque = (x: Gagnable, s: Stats): boolean =>
-  x.saison ? s.saisons.includes(x.id) : x.pelage ? estDebloque(pelageDe(x.pelage), s) : s[x.cle] >= x.seuil;
+  x.lot ? s.tires.includes(x.lot) : x.saison ? s.saisons.includes(x.id) : x.pelage ? estDebloque(pelageDe(x.pelage), s) : s[x.cle] >= x.seuil;
 export const avancee = (x: Gagnable, s: Stats) =>
-  x.saison || x.pelage ? (estDebloque(x, s) ? 1 : 0) : x.seuil ? Math.min(1, s[x.cle] / x.seuil) : 1;
+  x.lot || x.saison || x.pelage ? (estDebloque(x, s) ? 1 : 0) : x.seuil ? Math.min(1, s[x.cle] / x.seuil) : 1;
 
 // ——— Le choix, gardé sur l'appareil ———
 const CLE = 'keiko.familier';
@@ -869,8 +907,12 @@ export interface Choix {
   decor: string;
   /** Une ancienne forme reprise par choix ; null : celle du rang. */
   forme: number | null;
+  /** 姿 : une autre silhouette que le renard ; null : le renard. */
+  silhouette: string | null;
+  /** 後光 : ce qui tourne ou brille derrière lui ; null : rien. */
+  aura: string | null;
 }
-const DEFAUT: Choix = { pelage: 'sumi', nom: '', tenue: {}, trainee: 'auto', decor: 'yoru', forme: null };
+const DEFAUT: Choix = { pelage: 'sumi', nom: '', tenue: {}, trainee: 'auto', decor: 'yoru', forme: null, silhouette: null, aura: null };
 
 export function choix(): Choix {
   try {
@@ -886,12 +928,18 @@ export function choix(): Choix {
     return { ...DEFAUT };
   }
 }
-/** Ce qu'il porte, dans l'ordre où on le dessine (l'objet derrière, la tête par-dessus). */
-export const tenueDe = (c: Pick<Choix, 'tenue'>): string[] =>
-  PLACES.map((p) => c.tenue[p.id])
+/**
+ * Ce qu'il porte, dans l'ordre où on le dessine (l'objet derrière, la tête par-dessus). La silhouette
+ * (« s:neko ») et l'aura (« o:nichirin ») en font partie : tout ce qui le dessine les suit.
+ */
+export const tenueDe = (c: Pick<Choix, 'tenue'> & Partial<Pick<Choix, 'silhouette' | 'aura'>>): string[] => [
+  ...(c.silhouette && SILHOUETTES_LOTS.some((x) => x.id === c.silhouette) ? [`s:${c.silhouette}`] : []),
+  ...(c.aura && AURAS.some((x) => x.id === c.aura) ? [`o:${c.aura}`] : []),
+  ...PLACES.map((p) => c.tenue[p.id])
     .filter((x): x is string => !!x && !!ACCESSOIRES.find((a) => a.id === x))
-    .sort((a, b) => ORDRE.indexOf(accessoireDe(a)!.place) - ORDRE.indexOf(accessoireDe(b)!.place));
-const ORDRE: Place[] = ['objet', 'cou', 'visage', 'tete'];
+    .sort((a, b) => ORDRE.indexOf(accessoireDe(a)!.place) - ORDRE.indexOf(accessoireDe(b)!.place)),
+];
+const ORDRE: Place[] = ['objet', 'dos', 'queue', 'pattes', 'cou', 'visage', 'tete'];
 /** Porte ou retire un accessoire (un seul par place). */
 export function basculer(id: string) {
   const a = accessoireDe(id);
@@ -931,13 +979,16 @@ const marquerVusSilencieux = (ids: string[]) => {
 };
 export const marquerVus = (ids: string[]) => localStorage.setItem(CLE_VUS, JSON.stringify([...new Set([...vus(), ...ids])]));
 
-/** Tout ce qui est débloqué, sous forme d'identifiants (« p:yuki », « a:suzu », « t:notes », « d:dojo »). */
+/**
+ * Tout ce qui est débloqué par l'effort, sous forme d'identifiants (« p:yuki », « a:suzu », « t:notes », « d:dojo »).
+ * Ce qui sort de la machine a déjà eu sa scène.
+ */
 export const debloques = (s: Stats) => [
-  ...PELAGES.filter((p) => estDebloque(p, s)).map((p) => `p:${p.id}`),
-  ...ACCESSOIRES.filter((a) => estDebloque(a, s)).map((a) => `a:${a.id}`),
+  ...PELAGES.filter((p) => !p.lot && estDebloque(p, s)).map((p) => `p:${p.id}`),
+  ...ACCESSOIRES.filter((a) => !a.lot && estDebloque(a, s)).map((a) => `a:${a.id}`),
   // Les traînées venues d'un pelage s'annoncent avec lui.
-  ...TRAINEES.filter((t) => !t.pelage && estDebloque(t, s)).map((t) => `t:${t.id}`),
-  ...DECORS.filter((d) => estDebloque(d, s)).map((d) => `d:${d.id}`),
+  ...TRAINEES.filter((t) => !t.lot && !t.pelage && estDebloque(t, s)).map((t) => `t:${t.id}`),
+  ...DECORS.filter((d) => !d.lot && estDebloque(d, s)).map((d) => `d:${d.id}`),
 ];
 
 /** Les nouveautés pas encore annoncées (le pelage et l'accessoire de départ ne s'annoncent pas). */
@@ -961,7 +1012,7 @@ export function annonceDuJour(s: Stats, d = new Date()): [string, string] | null
     ];
   }
   const proche = [...PELAGES, ...ACCESSOIRES, ...DECORS]
-    .filter((o) => !('saison' in o && o.saison) && !estDebloque(o, s) && avancee(o, s) >= 0.8)
+    .filter((o) => !o.lot && !('saison' in o && o.saison) && !estDebloque(o, s) && avancee(o, s) >= 0.8)
     .sort((a, b) => avancee(b, s) - avancee(a, s))[0];
   if (proche)
     return ['もうすぐ新しい姿！', `Bientôt ${proche.nom} : ${proche.condition.toLowerCase()} (${Math.floor(s[proche.cle])}/${proche.seuil}).`];
