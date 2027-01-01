@@ -385,6 +385,31 @@
   font-size: 0.82rem;
   color: var(--encre-douce);
 }
+/* Au bilan, la carte est déjà un cadre : rien de plus dedans. */
+.jardin-bilan .jardin-plan {
+  margin-top: 0.5rem;
+}
+.jardin-bilan .jardin-blocs {
+  justify-content: flex-start;
+}
+.jardin-bilan .jardin-blocs li {
+  border-left-width: 2px;
+  box-shadow: none;
+}
+.jardin-bilan .jardin-plan li::before,
+.jardin-bilan .jardin-plan li::after {
+  display: none;
+}
+.jardin-bilan .jardin-regle {
+  padding: 0;
+  background: none;
+}
+.jardin-bilan .jardin-regle li {
+  padding: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+}
 .jardin-regle {
   list-style: none;
   display: grid;

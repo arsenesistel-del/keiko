@@ -19,9 +19,21 @@ export function Etapes({ pas }: { pas: string[] }) {
 
 /**
  * `aide` : 1, les mots et la place de ce qui manque ; 2, les particules et la règle, avec un verbe
- * jumeau ; 3, tout est montré. `regle` : non quand la correction vient de la donner.
+ * jumeau ; 3, tout est montré. `ecart` : au bilan, seulement les règles de ce qui manquait. `regle` : non quand la correction vient de la donner.
  */
-export function Plan({ blocs, etats, aide, regle = true }: { blocs: Bloc[]; etats: (0 | 1 | 2)[]; aide: number; regle?: boolean }) {
+export function Plan({
+  blocs,
+  etats,
+  aide,
+  regle = true,
+  ecart = false,
+}: {
+  blocs: Bloc[];
+  etats: (0 | 1 | 2)[];
+  aide: number;
+  regle?: boolean;
+  ecart?: boolean;
+}) {
   const devine = blocs.some((b) => b.genre === 'hazu');
   return (
     <div class="jardin-plan">
@@ -49,12 +61,12 @@ export function Plan({ blocs, etats, aide, regle = true }: { blocs: Bloc[]; etat
           );
         })}
       </ol>
-      {aide >= 2 && regle && blocs.some((b, i) => b.regle && (aide >= 3 || etats[i] < 2)) && (
+      {aide >= 2 && regle && blocs.some((b, i) => b.regle && ((aide >= 3 && !ecart) || etats[i] < 2)) && (
         <ul class="jardin-regle">
           {blocs.map(
             (b, i) =>
               b.regle &&
-              (aide >= 3 || etats[i] < 2) && (
+              ((aide >= 3 && !ecart) || etats[i] < 2) && (
                 <li key={i}>
                   <span>{b.regle}</span>
                   {b.genre === 'verbe' && b.etapes.length > 1 && (aide >= 3 || !b.jumeau ? <Etapes pas={b.etapes} /> : <Etapes pas={b.jumeau} />)}

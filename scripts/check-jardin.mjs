@@ -164,6 +164,12 @@ for (const [nom, viewport, amb] of vues) {
   while (!(await page.$('.jardin-bilan'))) {
     await avancer('.est-dis');
     if (!(await page.$('.jardin-blocs'))) await page.click('text=Aide-moi');
+    // La première fois, il a d'abord essayé : le bilan dira l'écart.
+    if (!montre) {
+      await dire('りんごが食べた');
+      await page.click('.jardin-boutons .principal');
+      await avancer('.est-dis .jardin-message');
+    }
     await page.click('text=Montre-moi');
     await page.waitForSelector('.jardin-montre .jardin-phrase');
     if (!montre) await cap('21-montre', true);
@@ -173,6 +179,7 @@ for (const [nom, viewport, amb] of vues) {
   }
   await page.waitForTimeout(200);
   await cap('8-bilan', true);
+  attendu((await page.$$('.jardin-bilan .jardin-blocs')).length === 3, `${nom} : le bilan montre comment se fabriquait chaque phrase manquée`);
   await page.click('.jardin-bilan > .principal');
   await page.waitForSelector('.jardin-chapitres');
   const garde = await page.evaluate(async () => {

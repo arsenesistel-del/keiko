@@ -341,7 +341,7 @@ export type Verdict =
   /** Le monde a fait exactement ça. */
   | { issue: 'gagne'; phrase: Phrase; suite: Suite; note?: string }
   /** Le sens y est, pas encore la forme travaillée. */
-  | { issue: 'presque'; phrase: Phrase; suite: Suite; ja: string; fr: string }
+  | { issue: 'presque'; phrase: Phrase; suite: Suite; ja: string; fr: string; regle?: string }
   /** Compris, mais c'est une autre scène : elle se joue. */
   | { issue: 'autre'; phrase: Phrase; suite: Suite; fr: string }
   /** `evs` : il a essayé, et on le voit ne pas y arriver. */
@@ -397,9 +397,18 @@ export const quiParle = (evs: Ev[], ja: string): Id => {
 const PAS_POT = (neg: boolean) =>
   neg ? 'Là, tu dis qu’il ne le fait pas. Il aimerait bien, mais il n’y arrive pas : quelle forme ?' : `Là, tu dis qu’il le fait. ${FORME_DITE.pot}`;
 
+const PAS_SI = 'Tu as les deux idées, mais racontées l’une après l’autre (～て). Ici, c’est « si… alors… » : le premier verbe finit en ～ば.';
+
 export function juger(x: Defi, dit: string, lire?: (s: string) => string): Verdict {
   const c = comprendre(dit, lire);
   const but = rever(x);
+  // 電気をつけて本が読める : les deux idées y sont, racontées l'une après l'autre au lieu de « si ».
+  if (but.phrase.cond && !(c.ok && c.phrase.cond)) {
+    const dits = morceaux(dit, lire).flatMap((j) => (j.k === 'verbe' ? [j] : []));
+    const fin = but.phrase.actes[but.phrase.actes.length - 1];
+    if (dits.length > 1 && dits[dits.length - 1].v.id === fin.v && !dits.some((v) => v.si))
+      return { issue: 'presque', phrase: but.phrase, suite: { monde: x.monde, evs: [] }, ja: 'もし……？', fr: PAS_SI, regle: 'ba' };
+  }
   // 読めない tout seul, 本が読まない : il tient déjà une moitié, on le lui dit.
   if (x.exige === 'pot' && (!c.ok || c.phrase.genre === 'acte')) {
     const vise = but.phrase.actes[but.phrase.actes.length - 1];
@@ -709,6 +718,8 @@ export interface ResultatDefi {
   modele: string;
   regle?: string;
   pourquoi?: string;
+  /** Son premier essai, même quand ce n'est pas une faute de langue : pour le bilan seulement. */
+  essai?: { dit: string; fr: string };
 }
 
 export function noterJardin(cartes: Record<string, EtatCarte>, rs: ResultatDefi[], maintenant: Date): Record<string, EtatCarte> {

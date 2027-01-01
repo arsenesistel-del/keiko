@@ -445,6 +445,12 @@ describe('ne jamais rester bloqué', () => {
     expect(consigne(x('pot.5')).fais).toMatch(/Décris/);
     expect(consigne(x('te.1')).fais).toMatch(/Demande/);
   });
+  it.each([
+    ['pot.6', 'キツネは電気をつけて本を読める'],
+    ['ba.2', '夜は鳴って明かりがつきます'],
+  ])('%s raconté avec て : on lui dit que c’est « si »', (id, s) => {
+    expect(juger(x(id), s, lire)).toMatchObject({ issue: 'presque', ja: 'もし……？' });
+  });
   it('les petits noms marchent', () => {
     for (const s of ['トラ、来て', 'ポチちゃん、踊って', 'ミミ、来て']) expect(comprendre(s, lire).ok).toBe(true);
   });

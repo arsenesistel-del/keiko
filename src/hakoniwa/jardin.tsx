@@ -90,7 +90,7 @@ export function JardinItem({
   // L'écoute garde sa fonction pendant qu'il demande de l'aide : elle lit l'aide d'ici.
   const aidee = useRef(0);
   aidee.current = aide;
-  const rate = useRef<Pick<ResultatDefi, 'dit' | 'regle' | 'pourquoi'>>({});
+  const rate = useRef<Pick<ResultatDefi, 'dit' | 'regle' | 'pourquoi' | 'essai'>>({});
   const occupe = useRef(false);
   const attente = useRef(0);
   const actuel = useRef('');
@@ -224,11 +224,13 @@ export function JardinItem({
       return;
     }
     essais.current++;
+    const dire = v.issue === 'souci' ? (['inconnu', 'vide'].includes(v.souci.type) ? '' : v.souci.fr) : v.fr;
+    if (dire) rate.current.essai ??= { dit, fr: dire };
     // Chaque essai manqué ouvre l'aide d'un cran ; la réponse, elle, ne vient que s'il la demande.
     setAide((n) => Math.max(n, Math.min(2, essais.current)));
     if (v.issue === 'souci') {
       sonFaux();
-      if (vraieFaute(v.souci) && !rate.current.dit) rate.current = { dit, regle: regleDuSouci(v.souci), pourquoi: v.souci.fr };
+      if (vraieFaute(v.souci) && !rate.current.dit) rate.current = { ...rate.current, dit, regle: regleDuSouci(v.souci), pourquoi: v.souci.fr };
       // La question d'abord ; la forme juste seulement s'il bute encore.
       setMessage({ ton: 'souci', dit, piste, fr: v.souci.fr, juste: essais.current > 1 ? v.souci.juste : undefined });
       if (v.evs?.length) {
@@ -242,12 +244,13 @@ export function JardinItem({
       return ecouter();
     }
     if (v.issue === 'presque') {
+      if (v.regle && !rate.current.dit) rate.current = { ...rate.current, dit, regle: v.regle, pourquoi: v.fr };
       p.bulles.demander('kitsune', v.ja);
       setMessage({ ton: 'presque', dit, fr: v.fr });
       return ecouter();
     }
     // Une autre scène : elle arrive pour de bon, puis on rembobine.
-    if (!rate.current.dit) rate.current = { dit, pourquoi: `Tu as dit : ${redire(v.phrase)}.` };
+    if (!rate.current.dit) rate.current = { ...rate.current, dit, pourquoi: `Ce que ça raconte : ${redire(v.phrase)}.` };
     setPhase('joue');
     setMessage({ ton: 'autre', dit, piste: piste ?? consigne(x).vers, fr: v.fr });
     const fini = await p.jardin.jouer(v.suite.evs);
@@ -573,23 +576,37 @@ function Bilan({
         </p>
       )}
       <ul class="rafale-liste">
-        {resultats.map((r, i) => (
-          <li key={i} class={r.juste ? 'v-juste' : 'v-presque'}>
-            <p class="rafale-dit">
-              <TexteJa texte={r.modele} mode="oui" />
-              <button class="jardin-ecouter" aria-label="Écouter" onClick={() => parler(r.modele, 'ami')}>
-                ♪
-              </button>
-            </p>
-            {r.dit && (
-              <p class="rafale-fr">
-                <s lang="ja">{r.dit}</s>
-                <br />
-                {r.pourquoi}
+        {resultats.map((r, i) => {
+          const x = r.juste ? undefined : DEFIS.get(r.id);
+          const plan = x && planDe(x);
+          const dit = r.dit ?? r.essai?.dit;
+          return (
+            <li key={i} class={r.juste ? 'v-juste' : 'v-presque'}>
+              <p class="rafale-dit">
+                <TexteJa texte={r.modele} mode="oui" />
+                <button class="jardin-ecouter" aria-label="Écouter" onClick={() => parler(r.modele, 'ami')}>
+                  ♪
+                </button>
               </p>
-            )}
-          </li>
-        ))}
+              {dit && (
+                <p class="rafale-fr">
+                  Toi : <span lang="ja">{dit}</span>
+                  <br />
+                  {r.pourquoi ?? r.essai?.fr}
+                </p>
+              )}
+              {plan && (
+                <Plan
+                  blocs={plan}
+                  etats={dit ? acquis(plan, dit, lecteur() ?? undefined) : plan.map(() => 0 as const)}
+                  aide={3}
+                  ecart
+                  regle={!!dit}
+                />
+              )}
+            </li>
+          );
+        })}
       </ul>
       <button class="principal plein-large" autoFocus onClick={onFin}>
         {suite}
