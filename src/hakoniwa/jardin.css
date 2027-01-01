@@ -257,6 +257,26 @@
   font-size: 1.15rem;
   font-weight: 700;
 }
+.avec-aide .jardin-message.ton-autre p {
+  font-size: 1rem;
+  line-height: 1.35;
+}
+.avec-aide .jardin-message {
+  padding-block: 0.5rem;
+}
+/* L'aide peut dépasser l'écran : ce qu'il dit et les deux boutons restent sous le pouce. */
+.avec-aide .jardin-entendu:not(.vide) {
+  position: sticky;
+  bottom: 3.9rem;
+  z-index: 2;
+  border-radius: var(--r-s);
+  background: var(--papier);
+}
+.avec-aide .jardin-boutons {
+  position: sticky;
+  bottom: 0.6rem;
+  z-index: 2;
+}
 .jardin-message .jardin-juste {
   margin-top: 0.3rem;
   font: 700 1.25rem var(--serif);
@@ -298,17 +318,26 @@
   flex: none !important;
 }
 
-.jardin-aides {
-  display: grid;
-  gap: 0.45rem;
-}
-.jardin-aides p {
+/* Ce que la scène raconte : on sait quoi dire, reste à trouver comment. */
+.jardin-sens {
   margin: 0;
   text-align: center;
-  line-height: 1.45;
-  text-wrap: pretty;
+  font-size: 1.08rem;
+  font-weight: 650;
+  line-height: 1.4;
+  text-wrap: balance;
 }
-.jardin-aides ul {
+.jardin-sens b {
+  display: block;
+  font-size: 0.95rem;
+  color: var(--sceau);
+}
+.jardin-plan {
+  display: grid;
+  gap: 0.5rem;
+  animation: jardin-pop 0.3s;
+}
+.jardin-blocs {
   list-style: none;
   display: flex;
   flex-wrap: wrap;
@@ -317,20 +346,112 @@
   margin: 0;
   padding: 0;
 }
-.jardin-aides li {
+.jardin-blocs li {
   display: grid;
   justify-items: center;
+  align-content: end;
   padding: 0.3rem 0.7rem 0.4rem;
+  border: 2px solid var(--trait);
   border-radius: var(--r-s);
-  background: var(--papier-2);
+  background: var(--papier);
+  transition:
+    border-color 0.25s,
+    background 0.25s;
 }
-.jardin-aides b {
-  font: 700 1.1rem var(--serif);
+.jardin-blocs li.entame {
+  border-color: #d99a2b;
 }
-.jardin-aides small {
-  font-size: 0.78rem;
+.jardin-blocs li.juste {
+  border-color: var(--matcha);
+  background: color-mix(in srgb, var(--matcha) 16%, var(--papier));
+}
+.jardin-blocs b {
+  font: 700 1.2rem/1.7 var(--serif);
+}
+.jardin-blocs em {
+  margin-left: 0.2rem;
+  font-style: normal;
+  color: var(--sceau);
+}
+.jardin-blocs .juste em {
+  color: var(--matcha);
+}
+.jardin-blocs em.vide {
+  padding: 0 0.3rem;
+  border-bottom: 2px dashed currentColor;
+  font-size: 1rem;
+}
+.jardin-blocs small {
+  font-size: 0.82rem;
   color: var(--encre-douce);
 }
+.jardin-regle {
+  list-style: none;
+  display: grid;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0.6rem 0.85rem;
+  border-radius: var(--r-s);
+  background: var(--papier);
+  font-size: 0.92rem;
+  line-height: 1.4;
+}
+.jardin-etapes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.35rem;
+  font: 700 1.1rem/1.8 var(--serif);
+}
+.jardin-etapes i {
+  margin-right: 0.35rem;
+  font-style: normal;
+  color: var(--sceau);
+}
+.jardin-pret .jardin-exemple {
+  display: grid;
+  justify-items: center;
+  font-size: 0.92rem;
+}
+.jardin-exemple .jardin-etapes {
+  justify-content: center;
+  color: var(--encre);
+}
+.jardin-montre .jardin-regle {
+  text-align: left;
+}
+.jardin-vers {
+  display: block;
+  margin-top: 0.2rem;
+}
+.jardin-nom {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  padding: 0.05rem 0.4rem 0.1rem;
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--papier) 90%, transparent);
+  color: var(--encre);
+  white-space: nowrap;
+}
+.jardin-nom b {
+  font: 700 0.86rem/1.35 var(--serif);
+}
+.jardin-nom rt {
+  font-size: 0.56rem;
+}
+.jardin-nom small {
+  font-size: 0.66rem;
+  color: var(--encre-douce);
+}
+/* Quand l'aide s'ouvre, la scène lui laisse de la place. */
+.avec-aide .jardin-cadre {
+  height: min(30svh, 62vw, 520px);
+}
+
 .jardin-modele {
   margin: 0;
   text-align: center;
@@ -360,6 +481,9 @@
 .jardin-bas .petites-actions {
   margin: 0;
   justify-content: center;
+}
+.jardin-bas .petites-actions button {
+  white-space: nowrap;
 }
 .jardin-bilan .jardin-ecouter {
   flex: none;

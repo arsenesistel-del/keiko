@@ -9,6 +9,7 @@ import {
   devoiler,
   fautesJardin,
   inventer,
+  consigne,
   juger,
   MONDE_LIBRE,
   motsUtiles,
@@ -21,6 +22,9 @@ import {
 } from './defis';
 import { DECOUVERTES } from './decouvertes';
 import { HISTOIRE, HISTOIRES, situationDe } from './histoires';
+import { acquis, planDe, tropLong } from './plan';
+import { normaliser } from '../kana';
+import { sansLecture } from '../katsuyo';
 import { VERBES_MONDE } from './lexique';
 import { decrire, jouer, redire } from './monde';
 import { comprendre } from './phrase';
@@ -400,5 +404,48 @@ describe('ce qu’il ne peut pas faire se voit', () => {
     const c = comprendre('雨が降る');
     if (!c.ok) throw new Error(c.souci.fr);
     expect(jouer({ ...MONDE_LIBRE, neige: true }, c.phrase).monde).toMatchObject({ pluie: true, neige: false });
+  });
+});
+
+describe('ne jamais rester bloqué', () => {
+  const x = (id: string) => DEFIS.get(id)!;
+  it('le plan de chaque scène se recolle en la phrase, et se dit acquis', () => {
+    for (const d of DEFIS.values()) {
+      const plan = planDe(d);
+      expect(normaliser(plan.map((b) => b.dit).join(''))).toBe(normaliser(d.modele));
+      expect([d.modele, acquis(plan, d.modele)]).toEqual([d.modele, plan.map(() => 2)]);
+      for (const b of plan) if (b.genre === 'verbe') expect(sansLecture(b.etapes[b.etapes.length - 1])).toBe(b.dit);
+    }
+  });
+  it('un verbe jumeau montre la règle sans donner la réponse', () => {
+    const v = planDe(x('pot.5')).find((b) => b.genre === 'verbe')!;
+    expect(v.etapes.map(sansLecture)).toEqual(['読む', '読める', '読めない']);
+    expect(v.jumeau!.map(sansLecture)).toHaveLength(3);
+    expect(v.jumeau).not.toContain(v.etapes[2]);
+  });
+  it('ce qui est déjà juste s’allume', () => {
+    expect(acquis(planDe(x('pot.5')), '本が読まない', lire)).toEqual([2, 1]);
+    expect(acquis(planDe(x('pot.5')), 'うに', lire)).toEqual([0, 0]);
+    expect(acquis(planDe(x('pot.4')), '家に入れません', lire)).toEqual([2, 2]);
+  });
+  it.each(['暗くて本が読めない', '僕は本が読めない', 'コンは本が読めない', '夜は本が読めない', '夜だから本が読めない', '鍵がないから、本が読めない'])(
+    '%s est accepté',
+    (s) => {
+      expect(juger(x('pot.5'), s, lire).issue).toBe('gagne');
+    },
+  );
+  it('une moitié juste est dite juste', () => {
+    expect(juger(x('pot.5'), '読めない', lire)).toMatchObject({ issue: 'presque', ja: '何を？' });
+    expect(juger(x('pot.5'), '本が読まない', lire)).toMatchObject({ issue: 'presque' });
+  });
+  it('une phrase trop longue se joue, et on dit ce qui est attendu', () => {
+    const s = 'キツネは本が読めるように本を取って電気をつけて家に入る';
+    expect(juger(x('pot.5'), s, lire).issue).toBe('autre');
+    expect(tropLong(x('pot.5'), s, lire)).toBe(true);
+    expect(consigne(x('pot.5')).fais).toMatch(/Décris/);
+    expect(consigne(x('te.1')).fais).toMatch(/Demande/);
+  });
+  it('les petits noms marchent', () => {
+    for (const s of ['トラ、来て', 'ポチちゃん、踊って', 'ミミ、来て']) expect(comprendre(s, lire).ok).toBe(true);
   });
 });

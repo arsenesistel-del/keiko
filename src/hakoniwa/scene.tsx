@@ -5,7 +5,7 @@ import type { RefObject } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { choix, pelageDe } from '../familier/garde-robe';
 import { bruit, taireBruits } from './bruits';
-import type { Id } from './lexique';
+import { LECTURES, PETITS_NOMS, type Etre, type Id } from './lexique';
 import type { Jardin } from './monde3d/scene';
 import type { Pousse } from './pousses';
 
@@ -15,12 +15,14 @@ export type EtatScene = 'charge' | 'prete' | 'impossible';
 class Bulles {
   private vives = new Map<HTMLElement, Id | null>();
   private question: HTMLElement | null = null;
+  private noms = new Map<Id, HTMLElement>();
   constructor(
     private couche: HTMLElement,
     private ancre: (id: Id | null) => { x: number; y: number } | null,
   ) {}
   suivre() {
     const l = this.couche.clientWidth;
+    this.placerNoms(l);
     for (const [e, id] of this.vives) {
       const p = this.ancre(id);
       if (!p) continue;
@@ -29,6 +31,71 @@ class Bulles {
       e.style.transform = `translate(${x}px, ${Math.max(e.offsetHeight + 12, p.y)}px) translate(-50%, -100%)`;
       // La pointe reste au-dessus de la tête, même quand la bulle est repoussée du bord.
       e.style.setProperty('--pointe', `${p.x - x}px`);
+    }
+  }
+  /** Le nom de ceux qui sont là, au-dessus de leur tête : 猫, トラ. */
+  nommer(ids: Id[]) {
+    for (const [id, e] of this.noms)
+      if (!ids.includes(id)) {
+        e.remove();
+        this.noms.delete(id);
+      }
+    for (const id of ids) if (!this.noms.has(id)) this.noms.set(id, this.etiquette(id));
+    this.suivre();
+  }
+  /** Touché, il dit son nom un moment. */
+  presenter(id: Id) {
+    if (this.noms.has(id) || !LECTURES[id]) return;
+    const e = this.etiquette(id);
+    this.noms.set(id, e);
+    this.suivre();
+    setTimeout(() => {
+      if (this.noms.get(id) !== e) return;
+      this.noms.delete(id);
+      e.remove();
+    }, 2600);
+  }
+  private etiquette(id: Id) {
+    const e = document.createElement('span');
+    e.className = 'jardin-nom';
+    e.lang = 'ja';
+    const [, ja, lu, fin] = /^([^[]*)(?:\[(.*)\](.*))?$/.exec(LECTURES[id] ?? '') ?? [];
+    const b = document.createElement('b');
+    if (lu) {
+      // お茶 : la lecture ne porte que sur le kanji.
+      const tete = ja.replace(/[一-鿿]+$/, '');
+      const ruby = document.createElement('ruby');
+      ruby.append(ja.slice(tete.length), Object.assign(document.createElement('rt'), { textContent: lu }));
+      b.append(tete, ruby, fin ?? '');
+    } else b.append(ja ?? '');
+    e.append(b);
+    const petit = PETITS_NOMS[id as Etre];
+    if (petit) e.append(Object.assign(document.createElement('small'), { textContent: petit }));
+    this.couche.prepend(e);
+    return e;
+  }
+  private placerNoms(l: number) {
+    const poses: { x: number; y: number; w: number; h: number }[] = [];
+    // Un nom coupé par la bulle ne se lit pas : il attend.
+    const q = this.noms.size ? this.question?.getBoundingClientRect() : undefined;
+    const c = q && this.couche.getBoundingClientRect();
+    const occupes = new Set(this.vives.values());
+    const rangs = [...this.noms].map(([id, e]) => ({ id, e, p: this.ancre(id) })).sort((a, b) => (b.p?.y ?? 0) - (a.p?.y ?? 0));
+    for (const { id, e, p } of rangs) {
+      // Quand il parle, sa bulle prend la place.
+      e.style.visibility = !p || occupes.has(id) ? 'hidden' : '';
+      if (!p || occupes.has(id)) continue;
+      const w = e.offsetWidth;
+      const h = e.offsetHeight;
+      const x = Math.max(w / 2 + 3, Math.min(l - w / 2 - 3, p.x));
+      let y = Math.max(h + 2, p.y - 3);
+      for (const a of poses) if (Math.abs(a.x - x) < (a.w + w) / 2 + 2 && Math.abs(a.y - y) < (a.h + h) / 2 + 1) y = a.y - a.h - 2;
+      if (q && c && x + w / 2 > q.left - c.left && x - w / 2 < q.right - c.left && y > q.top - c.top && y - h < q.bottom - c.top) {
+        e.style.visibility = 'hidden';
+        continue;
+      }
+      poses.push({ x, y, w, h });
+      e.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
     }
   }
   signe(id: Id, texte: string, fort = false) {
@@ -187,7 +254,9 @@ export function Toile({
           if (!seul || g.bouge || !p) return;
           const r = (e.target as HTMLElement).getBoundingClientRect();
           const id = p.jardin.toucher(e.clientX - r.left, e.clientY - r.top);
-          if (id) p.jardin.sursaut(id);
+          if (!id) return;
+          p.jardin.sursaut(id);
+          p.bulles.presenter(id);
         }}
         onPointerCancel={(e) => lacher(e.pointerId)}
         onWheel={(e) => {

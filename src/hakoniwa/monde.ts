@@ -800,6 +800,9 @@ const INFINITIF: Record<string, string> = {
   pleure: 'pleurer',
 };
 
+/** « se cache dans la boîte » → « se cacher dans la boîte ». */
+export const infinitif = (il: string) => il.replace(/^(se )?(\S+)/, (tout, se = '', mot) => (INFINITIF[mot] ? se + INFINITIF[mot] : tout));
+
 export function decrire(a: Acte): string {
   const v = VERBE_MONDE.get(a.v)!;
   const s = a.qui ? NOM.get(a.qui)! : { fr: 'il' };
@@ -813,10 +816,9 @@ export function decrire(a: Acte): string {
     .trim();
   const dit = v.il.includes('{l}') || !ou || ['kaeru', 'wataru', 'oyogu'].includes(a.v) ? il : `${il} ${ou}`;
   if (a.pot) {
-    const infinitif = dit.replace(/^(se )?(\S+)/, (tout, se = '', mot) => (INFINITIF[mot] ? se + INFINITIF[mot] : tout));
     return a.v === 'miru' && !a.neg
       ? `${s.fr} peut voir ${lui(a.quoi!)}`
-      : `${s.fr} ${a.neg ? 'ne peut pas' : 'peut'} ${a.v === 'miru' ? `voir ${lui(a.quoi!)}` : infinitif}`;
+      : `${s.fr} ${a.neg ? 'ne peut pas' : 'peut'} ${a.v === 'miru' ? `voir ${lui(a.quoi!)}` : infinitif(dit)}`;
   }
   if (a.v === 'agaru' && !a.neg) return 'le feu d’artifice éclate dans le ciel';
   if (a.qui === 'kaminari' && !a.neg) return 'le tonnerre gronde';

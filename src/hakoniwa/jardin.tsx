@@ -7,6 +7,7 @@ import { signaler } from '../familier/familier';
 import { chargerLecteur, lecteur } from '../lecture';
 import { attendreMots, micro } from '../micro';
 import { sonFaux, sonJuste, vibrer } from '../sons';
+import { NOM, type Id } from './lexique';
 import type { Canal, EtatCarte } from '../srs';
 import { Ja } from '../ui/ja';
 import { TexteJa } from '../ui/furigana';
@@ -15,7 +16,9 @@ import {
   atteint,
   betise,
   chapitreDe,
+  DEFIS,
   chapitreFini,
+  consigne,
   jardinPousse,
   juger,
   noterJardin,
@@ -30,20 +33,28 @@ import {
 } from './defis';
 import { taireBruits } from './bruits';
 import { redire } from './monde';
+import { acquis, planDe, tropLong } from './plan';
+import { Etapes, Plan } from './plan-vue';
 import { POUSSES } from './pousses';
 import { Toile, useJardin } from './scene';
 import './jardin.css';
 
-type Phase = 'pret' | 'reve' | 'dis' | 'joue' | 'gagne' | 'bilan';
+type Phase = 'pret' | 'reve' | 'dis' | 'joue' | 'gagne' | 'montre' | 'bilan';
 
 interface Message {
   ton: 'autre' | 'presque' | 'souci' | 'bien';
   fr: string;
+  /** Ce qu'on a entendu. */
+  dit?: string;
+  /** Vers quoi aller. */
+  piste?: string;
   juste?: string;
 }
 
 /** Une phrase juste ne part pas au milieu d'un mot : on attend qu'elle ne bouge plus. */
 const STABLE = 480;
+/** Sans un mot pendant ce temps, le plan de la phrase vient de lui-même. */
+const MURET = 12000;
 
 export function JardinItem({
   defis,
@@ -71,7 +82,7 @@ export function JardinItem({
   const [k, setK] = useState(0);
   const [texte, setTexte] = useState('');
   const [message, setMessage] = useState<Message | null>(null);
-  /** 0 rien, 1 les mots, 2 le sens, 3 la phrase. */
+  /** 0 rien, 1 le plan de la phrase, 2 la règle, 3 la phrase a été montrée. */
   const [aide, setAide] = useState(0);
   const [resultats, setResultats] = useState<ResultatDefi[]>([]);
   const [tour, setTour] = useState(0);
@@ -86,6 +97,9 @@ export function JardinItem({
   const champ = useRef<HTMLInputElement>(null);
   const x = defis[k];
   const hazu = x.exige === 'hazu';
+  const plan = useMemo(() => planDe(x), [x]);
+  /** Les blocs déjà dits juste, au mieux depuis le début de la scène. */
+  const [blocs, setBlocs] = useState<(0 | 1 | 2)[]>([]);
   const chapitre = chapitreDe(x.id);
   const forme = chapitre?.forme ?? FORMES_LIBRES[x.id.split('.')[1]] ?? '';
 
@@ -133,6 +147,23 @@ export function JardinItem({
     setTour((n) => n + 1);
   }
 
+  // Il cherche ses mots : on n'attend pas qu'il demande.
+  useEffect(() => {
+    if (phase !== 'dis' || aide > 0 || texte) return;
+    const id = setTimeout(() => setAide((n) => Math.max(1, n)), MURET);
+    return () => clearTimeout(id);
+  }, [phase, tour, texte, aide]);
+
+  // Le nom de chacun, tant que c'est à lui de parler.
+  useEffect(() => {
+    const b = prise.current?.bulles;
+    if (!b) return;
+    const ids = Object.keys(x.monde.la) as Id[];
+    const ceux = phase === 'pret' || phase === 'dis' || phase === 'montre' ? ids.filter((i) => aide > 0 || NOM.get(i)?.genre === 'etre') : [];
+    // Dans はず, ce qui est caché ne se nomme pas.
+    b.nommer(hazu ? ceux.filter((i) => !cache(x, i)) : ceux);
+  }, [phase, k, etat, aide > 0]);
+
   // Pendant que le micro écoute, le jardin se tait.
   useEffect(() => {
     taireBruits(oral && phase === 'dis');
@@ -174,7 +205,11 @@ export function JardinItem({
     clearTimeout(attente.current);
     if (oral) micro.couper();
     setTexte(dit);
-    const v = juger(x, dit, lecteur() ?? undefined);
+    const lire = lecteur() ?? undefined;
+    const v = juger(x, dit, lire);
+    const a = acquis(plan, dit, lire);
+    setBlocs(a);
+    const piste = tropLong(x, dit, lire) ? 'Tu en dis plus que la scène. Décris juste ce que tu vois, en une seule idée.' : undefined;
     p.bulles.demander(null, null);
     if (v.issue === 'gagne') {
       const juste = aidee.current < 3;
@@ -189,11 +224,13 @@ export function JardinItem({
       return;
     }
     essais.current++;
+    // Chaque essai manqué ouvre l'aide d'un cran ; la réponse, elle, ne vient que s'il la demande.
+    setAide((n) => Math.max(n, Math.min(2, essais.current)));
     if (v.issue === 'souci') {
       sonFaux();
       if (vraieFaute(v.souci) && !rate.current.dit) rate.current = { dit, regle: regleDuSouci(v.souci), pourquoi: v.souci.fr };
       // La question d'abord ; la forme juste seulement s'il bute encore.
-      setMessage({ ton: 'souci', fr: v.souci.fr, juste: essais.current > 1 ? v.souci.juste : undefined });
+      setMessage({ ton: 'souci', dit, piste, fr: v.souci.fr, juste: essais.current > 1 ? v.souci.juste : undefined });
       if (v.evs?.length) {
         // Il a essayé pour de vrai : on le voit ne pas y arriver, puis tout revient.
         setPhase('joue');
@@ -206,23 +243,45 @@ export function JardinItem({
     }
     if (v.issue === 'presque') {
       p.bulles.demander('kitsune', v.ja);
-      setMessage({ ton: 'presque', fr: v.fr });
+      setMessage({ ton: 'presque', dit, fr: v.fr });
       return ecouter();
     }
     // Une autre scène : elle arrive pour de bon, puis on rembobine.
     if (!rate.current.dit) rate.current = { dit, pourquoi: `Tu as dit : ${redire(v.phrase)}.` };
     setPhase('joue');
-    setMessage({ ton: 'autre', fr: v.fr });
+    setMessage({ ton: 'autre', dit, piste: piste ?? consigne(x).vers, fr: v.fr });
     const fini = await p.jardin.jouer(v.suite.evs);
     if (!fini || prise.current !== p) return;
     p.jardin.poser(x.monde, hazu);
     ecouter();
   }
 
-  function aider() {
-    const n = Math.min(3, aide + 1);
-    setAide(n);
-    if (n === 3) parler(x.modele, 'ami').catch(() => {});
+  const aider = () => setAide(Math.min(2, aide + 1));
+
+  /** Il donne sa langue au chat : la phrase, comment elle se fabrique, et la scène en vrai. */
+  async function montrer() {
+    const p = prise.current;
+    if (!p) return;
+    micro.couper();
+    occupe.current = true;
+    clearTimeout(attente.current);
+    p.bulles.demander(null, null);
+    setMessage(null);
+    setTexte('');
+    setAide(3);
+    setPhase('montre');
+    p.jardin.poser(x.monde, hazu);
+    parler(x.modele, 'ami').catch(() => {});
+    const r = hazu ? null : rever(x);
+    if (r && (await p.jardin.jouer(r.suite.evs)) && prise.current === p) p.jardin.poser(x.monde);
+  }
+  /** Il la redit, la phrase sous les yeux. */
+  function redireLa() {
+    const p = prise.current;
+    taire();
+    p?.jardin.couper();
+    p?.jardin.poser(x.monde, hazu);
+    ecouter();
   }
 
   function suivante(rs = resultats) {
@@ -232,7 +291,9 @@ export function JardinItem({
     taire();
     setMessage(null);
     setTexte('');
-    setAide(0);
+    // Un chapitre qui commence au milieu de la série arrive avec son plan.
+    setAide(defis[k + 1] && chapitreDe(defis[k + 1].id) !== chapitre ? 1 : 0);
+    setBlocs([]);
     essais.current = 0;
     rate.current = {};
     occupe.current = false;
@@ -282,8 +343,10 @@ export function JardinItem({
   if (phase === 'bilan') return <Bilan resultats={resultats} cartes={cartes} suite={suite} onFin={() => onFait(resultats)} />;
 
   const dernier = k + 1 >= defis.length;
+  // Pendant qu'il parle, les cases s'allument ; entre deux essais, elles gardent ce qui était juste.
+  const allumes = texte ? acquis(plan, texte, lecteur() ?? undefined) : plan.map((_, i) => blocs[i] ?? 0);
   return (
-    <section class={`jardin est-${phase}`}>
+    <section class={`jardin est-${phase}${(phase === 'dis' && aide > 0) || phase === 'montre' ? ' avec-aide' : ''}`}>
       <ol class="rafale-points" aria-label={`Scène ${k + 1} sur ${defis.length}`}>
         {defis.map((d, n) => (
           <li key={d.id + n} class={n < k ? `fait${resultats[n]?.juste === false ? ' rate' : ''}` : n === k ? 'ici' : ''} />
@@ -296,9 +359,18 @@ export function JardinItem({
             <h2>{chapitre?.nom ?? 'Ton jardin'}</h2>
             <p>
               {k === 0 && chapitre?.id === 'te'
-                ? 'Ce petit monde fait ce que tu dis en japonais, au mot près. Il te montre une scène, tu la dis, elle arrive.'
-                : (chapitre?.dit ?? 'Le jardin te montre une scène. Dis-la, et elle arrive.')}
+                ? 'Regarde la scène, puis dis-la en japonais : le jardin fait ce que tu dis, au mot près. Si tu cherches, l’aide vient d’elle-même.'
+                : (chapitre?.dit ?? 'Regarde la scène, puis décris-la en japonais.')}
             </p>
+            {plan.map(
+              (b, i) =>
+                b.jumeau && (
+                  <p key={i} class="jardin-exemple">
+                    <span>{b.regle}</span>
+                    <Etapes pas={b.jumeau} />
+                  </p>
+                ),
+            )}
             <button class="principal plein-large" autoFocus disabled={etat !== 'prete'} onClick={reve}>
               {oral && <IconeMicro />} C’est parti
             </button>
@@ -316,16 +388,37 @@ export function JardinItem({
                       : 'Le jardin rêve cette scène'
                   : phase === 'joue'
                     ? 'Voilà ce que tu as dit'
-                    : phase === 'gagne'
+                    : phase === 'gagne' || phase === 'montre'
                       ? ''
-                      : hazu
-                        ? 'Devine'
-                        : x.exige === 'interdit'
-                          ? 'Empêche-le'
-                          : 'À toi, fais-la arriver'}
+                      : ''}
               </span>
             </p>
-            {phase === 'gagne' ? (
+            {phase === 'dis' && (
+              <p class="jardin-sens">
+                <b>{consigne(x).fais}</b>
+                {hazu
+                  ? x.indice
+                  : x.exige === 'interdit'
+                    ? `${maj(sens(x).replace(/^tu empêches ça : /, ''))} : empêche ça.`
+                    : `${intro(x)}${maj(sens(x), !intro(x))}.`}
+              </p>
+            )}
+            {phase === 'montre' ? (
+              <div class="jardin-gagne jardin-montre" role="status">
+                <p class="jardin-phrase">
+                  <TexteJa texte={x.modele} mode="oui" />
+                </p>
+                <p class="doux">{maj(sens(x))}.</p>
+                <Plan blocs={plan} etats={plan.map(() => 0)} aide={3} />
+                <button class="principal plein-large" autoFocus onClick={redireLa}>
+                  {oral && <IconeMicro />} À moi de la dire
+                </button>
+                <p class="petites-actions">
+                  <button onClick={() => parler(x.modele, 'ami')}>♪ Réécouter</button>
+                  <button onClick={passer}>{dernier ? 'Voir le bilan' : 'Scène suivante'}</button>
+                </p>
+              </div>
+            ) : phase === 'gagne' ? (
               <div class="jardin-gagne" role="status">
                 <p class="jardin-phrase">
                   <TexteJa texte={x.modele} mode="oui" />
@@ -342,8 +435,9 @@ export function JardinItem({
               <>
                 {message && (
                   <div class={`jardin-message ton-${message.ton}`} role="status">
-                    {message.ton === 'autre' && <small>Tu as dit</small>}
-                    <p>{message.ton === 'autre' ? message.fr.replace(/^./, (c) => c.toUpperCase()) : message.fr}</p>
+                    {message.dit && <small lang="ja">{message.dit}</small>}
+                    <p>{message.ton === 'autre' ? maj(message.fr) : message.fr}</p>
+                    {message.piste && <small class="jardin-vers">{message.piste}</small>}
                     {/* La phrase entière est déjà juste en dessous quand elle est dévoilée. */}
                     {message.juste && aide < 3 && (
                       <p class="jardin-juste">
@@ -352,7 +446,15 @@ export function JardinItem({
                     )}
                   </div>
                 )}
-                {phase === 'dis' && aide > 0 && <Aides defi={x} aide={aide} />}
+                {phase === 'dis' &&
+                  (aide >= 3 ? (
+                    <p class="jardin-modele">
+                      <TexteJa texte={x.modele} mode="oui" />
+                      <small>Dis-la sans la lire, si tu peux.</small>
+                    </p>
+                  ) : (
+                    aide > 0 && <Plan blocs={plan} etats={allumes} aide={aide} regle={!message?.juste} />
+                  ))}
                 {phase === 'dis' &&
                   (oral ? (
                     <>
@@ -396,9 +498,9 @@ export function JardinItem({
                   ))}
                 {phase === 'dis' && (
                   <p class="petites-actions">
-                    <button onClick={reve}>{hazu ? 'Réécouter' : 'Revoir la scène'}</button>
-                    {aide < 3 && <button onClick={aider}>{['Un indice', 'Le sens', 'La phrase'][aide]}</button>}
-                    <button onClick={passer}>Passer</button>
+                    <button onClick={reve}>{hazu ? 'Réécouter' : 'Revoir'}</button>
+                    {aide < 2 && <button onClick={aider}>{['Aide-moi', 'La règle'][aide]}</button>}
+                    {aide < 3 ? <button onClick={montrer}>Montre-moi</button> : <button onClick={passer}>Scène suivante</button>}
                   </p>
                 )}
               </>
@@ -410,6 +512,14 @@ export function JardinItem({
   );
 }
 
+const maj = (s: string, oui = true) => (oui ? s.replace(/^./, (c) => c.toUpperCase()) : s);
+/** « Il fait trop sombre : », quand la scène a une raison qui ne se voit pas bien. */
+const intro = (x: Defi) => {
+  const i = x.exige === 'hazu' ? undefined : (DEFIS.get(x.id)?.indice ?? x.indice);
+  return i ? `${i} : ` : '';
+};
+const cache = (x: Defi, id: Id) => x.monde.la[id] === 'ie' || x.monde.la[id] === 'hako' || x.monde.cache?.includes(id);
+
 const FORMES_LIBRES: Record<string, string> = {
   hoshii: '～に～てほしい',
   ba: '～ば',
@@ -419,32 +529,6 @@ const FORMES_LIBRES: Record<string, string> = {
   suite: '～て、～て',
   pot: '～える・～られる',
 };
-
-function Aides({ defi, aide }: { defi: Defi; aide: number }) {
-  if (aide >= 3)
-    return (
-      <p class="jardin-modele">
-        <TexteJa texte={defi.modele} mode="oui" />
-        <small>Redis-la avec tes mots à toi, sans la lire si tu peux.</small>
-      </p>
-    );
-  return (
-    <div class="jardin-aides">
-      {defi.exige === 'hazu' && <p>{defi.indice}</p>}
-      <ul>
-        {motsUtiles(defi).map((m) => (
-          <li key={m.ja}>
-            <b lang="ja">
-              <TexteJa texte={m.ja} mode="oui" />
-            </b>
-            <small>{m.fr}</small>
-          </li>
-        ))}
-      </ul>
-      {aide >= 2 && <p>{sens(defi).replace(/^./, (c) => c.toUpperCase())}.</p>}
-    </div>
-  );
-}
 
 function Bilan({
   resultats,
