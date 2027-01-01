@@ -238,7 +238,8 @@ function Libre({ cartes, onTrouve }: { cartes: Record<string, EtatCarte>; onTrou
     chargerLecteur().catch(() => {});
   }, []);
   useEffect(() => {
-    if (etat === 'prete') prise.current!.jardin.poser(monde.current);
+    if (etat !== 'prete') return;
+    prise.current!.jardin.poser(monde.current);
   }, [etat]);
 
   async function faire(dit: string) {
@@ -314,7 +315,7 @@ function Libre({ cartes, onTrouve }: { cartes: Record<string, EtatCarte>; onTrou
           }}
           onDit={faire}
         />
-        {!note && libre && regles.length === 0 && (
+        {note?.ton !== 'bien' && libre && regles.length === 0 && (
           <p class="doux jardin-idees">
             Par exemple
             {idees.map((i) => (

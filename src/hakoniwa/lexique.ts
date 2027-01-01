@@ -30,7 +30,29 @@ const n = (id: Nom['id'], genre: Nom['genre'], ja: string, fr: string, ...formes
 ];
 
 export const NOMS: [Nom, string[]][] = [
-  n('kitsune', 'etre', 'キツネ', 'le renard', '狐', 'キツネさん', '狐さん', 'きつねちゃん', 'コン', 'コンちゃん', 'あなた', '君', 'きみ'),
+  n(
+    'kitsune',
+    'etre',
+    'キツネ',
+    'le renard',
+    '狐',
+    'キツネさん',
+    '狐さん',
+    'きつねちゃん',
+    'コン',
+    'コンちゃん',
+    'あなた',
+    '君',
+    'きみ',
+    '僕',
+    'ぼく',
+    '私',
+    'わたし',
+    '俺',
+    'おれ',
+    '彼',
+    'かれ',
+  ),
   n('neko', 'etre', '猫', 'le chat', 'ねこ', '猫ちゃん', '猫さん', 'ねこちゃん', 'ねこさん'),
   n('inu', 'etre', '犬', 'le chien', 'いぬ', '犬さん', '犬ちゃん', 'いぬさん', 'ワンちゃん'),
   n('tanuki', 'etre', 'タヌキ', 'le tanuki', '狸', 'タヌキさん', '狸さん'),
@@ -73,6 +95,49 @@ export const NOMS: [Nom, string[]][] = [
   n('l-torii', 'lieu', '鳥居', 'le portique', 'とりい'),
   n('l-ciel', 'lieu', '空', 'le ciel', 'そら'),
 ];
+
+/** Les noms montrés au-dessus de chacun, avec leur lecture. */
+export const LECTURES: Partial<Record<Id, string>> = {
+  kitsune: 'キツネ',
+  neko: '猫[ねこ]',
+  inu: '犬[いぬ]',
+  tanuki: 'タヌキ',
+  tori: '鳥[とり]',
+  usagi: 'ウサギ',
+  kame: '亀[かめ]',
+  sakana: '魚[さかな]',
+  ringo: 'りんご',
+  onigiri: 'おにぎり',
+  kasa: '傘[かさ]',
+  boru: 'ボール',
+  taiko: '太鼓[たいこ]',
+  ocha: 'お茶[ちゃ]',
+  hon: '本[ほん]',
+  yukidaruma: '雪[ゆき]だるま',
+  doa: 'ドア',
+  akari: '明[あ]かり',
+  hana: '花[はな]',
+  ame: '雨[あめ]',
+  yuki: '雪[ゆき]',
+  kaze: '風[かぜ]',
+  yoru: '夜[よる]',
+  asa: '朝[あさ]',
+};
+/** Leurs petits noms : on peut les appeler ainsi aussi. */
+export const PETITS_NOMS: Record<Etre, string> = {
+  kitsune: 'コン',
+  neko: 'トラ',
+  inu: 'ポチ',
+  tanuki: 'ポンタ',
+  tori: 'ピッピ',
+  usagi: 'ミミ',
+  kame: 'カメ吉',
+};
+const AUSSI_ECRITS: Partial<Record<Etre, string[]>> = { neko: ['虎'], kame: ['亀吉', 'かめきち'], tanuki: ['ぽん太'] };
+for (const [x, formes] of NOMS)
+  if (x.genre === 'etre')
+    for (const s of [PETITS_NOMS[x.id as Etre], ...(AUSSI_ECRITS[x.id as Etre] ?? [])])
+      formes.push(s, `${s}ちゃん`, `${s}くん`, `${s}君`, `${s}さん`);
 
 export const NOM = new Map(NOMS.map(([x]) => [x.id, x]));
 
@@ -482,8 +547,8 @@ export const longueurMax = () => plusLong;
 
 for (const [nom, formes] of NOMS) for (const f of formes) mettre(f, { k: 'nom', nom });
 for (const [rel, formes] of RELATIONS) for (const f of formes) mettre(f, { k: 'rel', rel });
-for (const p of ['が', 'を', 'に', 'へ', 'で', 'は', 'も', 'と', 'から', 'まで', 'の', 'には', 'では', 'にも', 'とは'])
-  mettre(p, { k: 'part', p: p.length === 2 && /[はも]$/.test(p) ? p[0] : p });
+for (const p of ['が', 'を', 'に', 'へ', 'で', 'は', 'も', 'と', 'から', 'ので', 'ように', 'まで', 'の', 'には', 'では', 'にも', 'とは'])
+  mettre(p, { k: 'part', p: p === 'ので' || p === 'ように' ? 'から' : p.length === 2 && /[はも]$/.test(p) ? p[0] : p });
 for (const a of ADJECTIFS) for (const f of a.formes) mettre(f, { k: 'adj', id: a.id, genre: a.genre });
 for (const f of ['はず', '筈']) mettre(f, { k: 'hazu' });
 mettre('な', { k: 'na' });
@@ -571,6 +636,18 @@ for (const f of [
   '大きい',
   'きれいな',
   'そう',
+  '暗くて',
+  'くらくて',
+  '真っ暗で',
+  'まっくらで',
+  '真っ暗だから',
+  '明るくて',
+  '寒くて',
+  '怖くて',
+  'こわくて',
+  '高くて',
+  'だから',
+  'なので',
 ])
   mettre(f, { k: 'mot' });
 

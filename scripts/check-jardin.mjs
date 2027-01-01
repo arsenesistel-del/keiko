@@ -151,21 +151,35 @@ for (const [nom, viewport, amb] of vues) {
   await dire('家に入て');
   await page.click('.jardin-boutons .principal');
   await page.waitForSelector('.jardin-juste');
-  // Les aides, une à une.
-  for (let i = 0; i < 3; i++) await page.click('.jardin-bas .petites-actions button:nth-child(2)');
-  await page.waitForSelector('.jardin-modele');
+  // L'aide s'est ouverte toute seule : les blocs, avec ce qui est déjà juste, jamais la réponse.
+  await page.waitForSelector('.jardin-blocs li.juste');
+  attendu(!(await page.textContent('.jardin-plan')).includes('入って'), `${nom} : le plan ne donne pas la réponse`);
+  attendu((await page.$$('.jardin-nom')).length >= 2, `${nom} : les noms des animaux`);
   await page.waitForTimeout(200);
   await cap('7-aides', true);
   await dire('家に入ってください');
   await page.waitForSelector('.est-gagne');
   await page.click('.jardin-gagne .principal');
+  let montre = false;
   while (!(await page.$('.jardin-bilan'))) {
     await avancer('.est-dis');
-    await page.click('text=Passer');
+    if (!(await page.$('.jardin-blocs'))) await page.click('text=Aide-moi');
+    // La première fois, il a d'abord essayé : le bilan dira l'écart.
+    if (!montre) {
+      await dire('りんごが食べた');
+      await page.click('.jardin-boutons .principal');
+      await avancer('.est-dis .jardin-message');
+    }
+    await page.click('text=Montre-moi');
+    await page.waitForSelector('.jardin-montre .jardin-phrase');
+    if (!montre) await cap('21-montre', true);
+    montre = true;
+    await page.click('.jardin-montre .petites-actions button:last-child');
     await page.waitForTimeout(50);
   }
   await page.waitForTimeout(200);
   await cap('8-bilan', true);
+  attendu((await page.$$('.jardin-bilan .jardin-blocs')).length === 3, `${nom} : le bilan montre comment se fabriquait chaque phrase manquée`);
   await page.click('.jardin-bilan > .principal');
   await page.waitForSelector('.jardin-chapitres');
   const garde = await page.evaluate(async () => {
@@ -176,7 +190,7 @@ for (const [nom, viewport, amb] of vues) {
   });
   attendu(garde.te1?.nets?.length === 1, `${nom} : 来て est gardé (${JSON.stringify(garde.te1)})`);
   attendu(
-    garde.journal.some((j) => j.scenes === 5 && j.scenesJustes === 1),
+    garde.journal.some((j) => j.scenes === 5 && j.scenesJustes === 2),
     `${nom} : le journal ${JSON.stringify(garde.journal)}`,
   );
 
@@ -196,7 +210,9 @@ for (const [nom, viewport, amb] of vues) {
   await faire(900);
   await cap('15-ne-peut-pas');
   await ecoute();
-  for (let i = 0; i < 3; i++) await page.click('.jardin-bas .petites-actions button:nth-child(2)');
+  // L'essai manqué a déjà ouvert un premier cran.
+  attendu(await page.$('.jardin-replique .doux'), `${nom} : dans l’histoire, l’aide vient toute seule`);
+  for (let i = 0; i < 2; i++) await page.click('.jardin-bas .petites-actions button:nth-child(2)');
   await page.waitForSelector('.jardin-modele');
   await cap('16-histoire-aides', true);
   await dire('犬、家に入って');
@@ -270,6 +286,14 @@ for (const [nom, viewport, amb] of vues) {
         revele: '犬、家を出て',
         monde: { ...vide, lampe: true, la: { kitsune: 'niwa', neko: 'iwa', tanuki: 'ki', inu: 'ie', boru: 'ie-devant' } },
       },
+      {
+        id: 'pot.5',
+        modele: '本が読めない',
+        exige: 'pot',
+        particules: true,
+        regle: 'pot',
+        monde: { ...vide, nuit: true, la: { kitsune: 'niwa', hon: 'ie-devant', neko: 'iwa' } },
+      },
     ];
     localStorage.setItem(
       'keiko.seance',
@@ -322,11 +346,33 @@ for (const [nom, viewport, amb] of vues) {
   await avancer('.est-dis');
   await page.waitForTimeout(400);
   await cap('11-hazu');
+  attendu(!(await page.textContent('.jardin-blocs')).includes('犬'), `${nom} : le plan ne dit pas qui est caché`);
   await dire('犬がいるはず');
   await page.waitForSelector('.est-gagne');
   await faire(1800);
   await cap('12-revele');
   attendu((await deborde()) <= 0, `${nom} : la leçon déborde`);
+  await page.click('.jardin-gagne .principal');
+  // La scène où il est resté devant un mur : on lui dit de décrire, et sa phrase trop longue ne le bloque plus.
+  await avancer('.est-dis');
+  attendu((await page.textContent('.jardin-sens')).includes('Décris ce que tu as vu'), `${nom} : ce qu’on attend de lui`);
+  await page.waitForTimeout(400);
+  await cap('22-decris');
+  await dire('キツネは本が読めるように本を取って電気をつけて家に入る');
+  await page.click('.jardin-boutons .principal');
+  await page.waitForSelector('.ton-autre .jardin-vers');
+  await avancer('.est-dis .jardin-plan');
+  await page.click('text=La règle');
+  await page.waitForSelector('.jardin-regle .jardin-etapes');
+  attendu(!/読めない/.test(await page.textContent('.jardin-bas')), `${nom} : l’aide ne donne pas la réponse`);
+  await page.waitForTimeout(400);
+  await cap('23-trop-long', true);
+  await page.click('text=Montre-moi');
+  await page.waitForSelector('.jardin-montre .jardin-etapes');
+  await page.click('.jardin-montre .principal');
+  await avancer('.est-dis');
+  await dire('本が読めない');
+  await page.waitForSelector('.est-gagne');
   await page.click('.jardin-gagne .principal');
   await page.click('.jardin-bilan > .principal');
   await page.waitForSelector('.jardin', { state: 'detached' });

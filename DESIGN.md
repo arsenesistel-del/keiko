@@ -536,3 +536,17 @@ Idée d'Arsène, après la section 36 : l'accueil est un village et « Commencer
 - **Un lieu de plus** demande : un portail dans `places`, `entree` posé dessus, une rue et ses habitants. Un test vérifie que le portail est au milieu, plus haut que les yeux, et le passage libre.
 - **Anki et la Saga** : un petit cadre sous la corde de la semaine, deux cases qui se remplissent d'une touche (`.cadre-jour`).
 - **Le bouton** : 47 px de haut, à sa largeur, au centre. Sous lui, garder la hauteur du renard debout, sinon il se cache derrière la barre.
+
+## 39. Ne jamais rester devant un mur (1/01)
+
+Arsène est resté bloqué sur une scène du potentiel. Deux causes : « À toi, fais-la arriver » laissait croire qu'il fallait aider le renard, et « Passer » ne montrait jamais la réponse.
+
+- **Dire ce qu'on attend.** Au-dessus de chaque scène, un mot de consigne (`consigne`, defis.ts) : décris, demande, dis ce que tu aimerais, devine, empêche, pose la règle. Dessous, le sens en français : la difficulté est de construire la phrase, pas de deviner la scène.
+- **Le plan (plan.ts, plan-vue.tsx).** La phrase en blocs : le mot du dictionnaire, son sens, la place de ce qui manque. Un bloc dit juste s'allume, pendant qu'il parle et après un essai manqué. Cran suivant : les particules et la règle, montrée sur un verbe jumeau (飲む, 飲める, 飲めない) et jamais sur le verbe cherché. Dans はず, ce qui est caché reste un point d'interrogation.
+- **L'aide vient seule.** Après douze secondes de silence, à chaque essai manqué, et dès l'entrée dans un chapitre nouveau au milieu d'une série. Elle n'empêche pas une scène d'être juste ; seule la phrase montrée compte comme manquée.
+- **« Montre-moi » remplace « Passer ».** La scène se rejoue, la phrase est dite, avec sa construction, puis il la redit ou continue. La scène reviendra dans un prochain jardin.
+- **Comprendre plus large.** 暗くて…, 僕は…, だから, ように ne bloquent plus. Une phrase plus longue que la scène se joue, et le jardin dit de n'en garder qu'une idée.
+- **Les noms.** Chaque animal porte son nom japonais et un petit nom (コン, トラ, ポチ, ポンタ, ピッピ, ミミ, カメ吉), qui marchent aussi à l'oral. Les objets se nomment avec l'aide, ou quand on les touche.
+- Les séances gardées ne changent pas de forme : tout se calcule depuis la scène.
+- **« Si » et non « puis ».** Sur une scène en ～ば, il a raconté avec ～て (1/01) : les deux idées y étaient. Le jardin le lui dit, et nomme le « si », au lieu de jouer une autre scène.
+- **Le bilan explique.** Sous une scène manquée : ce qu'il a dit, ce que ça raconte, les blocs avec ce qui était déjà juste, et la règle de ce qui manquait. Plus rien de barré.

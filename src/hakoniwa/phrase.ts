@@ -95,6 +95,8 @@ function voisins(a: Jeton | null, b: Jeton): number {
 interface Chemin {
   cout: number;
   jetons: Jeton[];
+  /** Ce que chaque morceau couvre dans la phrase. */
+  bouts: string[];
 }
 
 /** Le meilleur découpage de la phrase, et ce qu'il coûte. */
@@ -103,7 +105,7 @@ export function decouper(texte: string): Chemin {
   const max = longueurMax();
   // Un meilleur chemin par position et par nature du dernier morceau.
   const pos: Map<string, Chemin>[] = Array.from({ length: s.length + 1 }, () => new Map());
-  pos[0].set('', { cout: 0, jetons: [] });
+  pos[0].set('', { cout: 0, jetons: [], bouts: [] });
   const garder = (i: number, c: Chemin) => {
     const d = c.jetons[c.jetons.length - 1];
     const cle = d ? d.k + (d.k === 'part' ? d.p : '') : '';
@@ -114,19 +116,26 @@ export function decouper(texte: string): Chemin {
     for (const c of pos[i].values()) {
       const dernier = c.jetons[c.jetons.length - 1] ?? null;
       for (let l = 1; l <= Math.min(max, s.length - i); l++)
-        for (const j of TABLE.get(s.slice(i, i + l)) ?? []) garder(i + l, { cout: c.cout + 1 + voisins(dernier, j), jetons: [...c.jetons, j] });
+        for (const j of TABLE.get(s.slice(i, i + l)) ?? [])
+          garder(i + l, { cout: c.cout + 1 + voisins(dernier, j), jetons: [...c.jetons, j], bouts: [...c.bouts, s.slice(i, i + l)] });
       if (dernier?.k === 'inconnu')
-        garder(i + 1, { cout: c.cout + 2, jetons: [...c.jetons.slice(0, -1), { k: 'inconnu', texte: dernier.texte + s[i] }] });
-      else garder(i + 1, { cout: c.cout + COUT_INCONNU, jetons: [...c.jetons, { k: 'inconnu', texte: s[i] }] });
+        garder(i + 1, {
+          cout: c.cout + 2,
+          jetons: [...c.jetons.slice(0, -1), { k: 'inconnu', texte: dernier.texte + s[i] }],
+          bouts: [...c.bouts.slice(0, -1), dernier.texte + s[i]],
+        });
+      else garder(i + 1, { cout: c.cout + COUT_INCONNU, jetons: [...c.jetons, { k: 'inconnu', texte: s[i] }], bouts: [...c.bouts, s[i]] });
     }
   }
-  return [...pos[s.length].values()].reduce((a, b) => (b.cout < a.cout ? b : a), { cout: Infinity, jetons: [] });
+  return [...pos[s.length].values()].reduce((a, b) => (b.cout < a.cout ? b : a), { cout: Infinity, jetons: [], bouts: [] });
 }
 
 /** 暗くなる, 明るくなる : même chose que la nuit et le matin qui viennent. */
 const PAREIL: [RegExp, string][] = [
   [/(?:外が|庭が|空が|そとが|にわが)?(?:暗く|くらく)な/g, '夜にな'],
   [/(?:外が|庭が|空が|そとが|にわが)?(?:明るく|あかるく)な/g, '朝にな'],
+  [/(?:外が|庭が|もっと)?明るければ/g, '朝になれば'],
+  [/(?:外が|庭が)?暗ければ/g, '夜になれば'],
   [/(?:持|も)って(?:、|。|\s)+(?=[来行きい])/g, '持って'],
   [/の(?:後|うしろ|後ろ|あと)(?=に)/g, 'の下'],
 ];
@@ -195,6 +204,15 @@ function trancher(gs: Groupe[], d: VerbeDit, ctx: Contexte): VerbeDit {
   return d;
 }
 
+/** Dans une liste de morceaux, 家に入れない est bien 入る au potentiel. */
+export function trancherPot(jetons: Jeton[], d: VerbeDit): VerbeDit {
+  const avant = jetons.slice(0, jetons.indexOf(d));
+  const chose =
+    avant.some((j, i) => j.k === 'part' && j.p === 'を' && avant[i - 1]?.k === 'nom') || avant.some((j) => j.k === 'nom' && j.nom.genre === 'chose');
+  if (d.v.id === 'ireru' && !d.pot && d.mode === 'dit' && !d.duree && !chose) return { ...d, v: VERBE_MONDE.get('hairu')!, pot: true };
+  return d;
+}
+
 /** Ce qu'on peut faire à quoi : on ne boit pas un livre. */
 const CONVIENT: Record<string, Id[]> = {
   akeru: ['doa', 'hakofuta', 'kasa'],
@@ -231,8 +249,12 @@ function resoudre(gs: Groupe[], brut: VerbeDit, ctx: Contexte): Resolu | Souci {
     else if (g.p === 'に' || g.p === 'へ' || g.p === 'まで') vers.push(g);
     else if (g.p === 'で') la.push(g);
     else if (g.p === 'から') source = g;
+    // 夜だから… : dit quand, rien de plus.
+    else if ((g.nom.id === 'yoru' || g.nom.id === 'asa') && gs.length > 1 && !v.seul) continue;
     else nus.push(g);
   }
+  // 夜は本が読めない : la nuit dit quand, pas qui.
+  if (topique && gs.length > 1 && (topique.nom.id === 'yoru' || topique.nom.id === 'asa') && !v.seul) topique = undefined;
   if (topique) {
     // 魚は食べないで : は peut mettre l'objet en avant.
     if (v.o && !objet && topique.nom.genre !== 'etre' && !(v.seul && enObjet(topique))) objet = topique;
@@ -547,7 +569,9 @@ function propositions(jetons: Jeton[], libre = false): Compris {
       no = false;
     } else if (j.k === 'part') {
       const d = props[props.length - 1];
-      if (j.p === 'の') no = !!dernier;
+      // ドアが閉まってるから、… 本が読めるように、… : la raison est comprise, c'est la suite qui arrive.
+      if (j.p === 'から' && !gs.length && d && jetons[i - 1]?.k === 'verbe' && d.d.mode === 'dit') props.pop();
+      else if (j.p === 'の') no = !!dernier;
       else if ((j.p === 'と' || j.p === 'なら') && !gs.length && d && jetons[i - 1]?.k === 'verbe') d.si = j.p === 'と' ? 'to' : 'nara';
       else if (j.p === 'なら' && dernier && (dernier.nom.id === 'yoru' || dernier.nom.id === 'asa')) {
         props.push({ gs: [{ ...dernier, p: 'に' }], d: { k: 'verbe', v: VERBE_MONDE.get('naru')!, mode: 'dit' }, si: 'nara' });
@@ -639,13 +663,34 @@ function analyser(jetons: Jeton[]): Compris {
   if (perdu?.k === 'inconnu' && (!res.ok || perdu.texte.length > 2 || /[一-鿿]/.test(perdu.texte)))
     return {
       ok: false,
-      souci: souci('inconnu', `「${perdu.texte}」？`, `Ce petit monde ne connaît pas « ${perdu.texte} ». Essaie avec ce que tu vois.`),
+      souci: souci('inconnu', `「${perdu.texte}」？`, `Le jardin a entendu « ${perdu.texte} » et ne connaît pas ce mot. Le micro a pu se tromper.`),
     };
   return res;
 }
 
+/** 鍵がないから家に入れない : la raison peut contenir n'importe quoi, seule la suite compte. */
+const RAISON = /^.*(?:[いだるたんう](?:から|ので)|[くし]て)[、,\s]*/;
+
+/** Les morceaux les mieux reconnus, tels qu'écrits ou tels que lus. */
+export function morceaux(texte: string, lire?: (s: string) => string): Jeton[] {
+  const pareil = (s: string) => PAREIL.reduce((t, [r, x]) => t.replace(r, x), s);
+  const inconnus = (c: Chemin) => c.jetons.filter((j) => j.k === 'inconnu').length;
+  const brut = decouper(pareil(texte));
+  if (!lire || !inconnus(brut)) return brut.jetons;
+  const lu = decouper(pareil(lire(texte)));
+  return inconnus(lu) < inconnus(brut) ? lu.jetons : brut.jetons;
+}
+
 /** Comprendre ce qu'il a dit. `lire` donne la lecture en kana quand le micro a choisi d'autres kanji. */
 export function comprendre(texte: string, lire?: (s: string) => string): Compris {
+  const r = entendre(texte, lire);
+  if (r.ok || r.souci.type !== 'inconnu') return r;
+  const suite = texte.replace(RAISON, '');
+  if (!suite || suite === texte) return r;
+  const s = entendre(suite, lire);
+  return s.ok ? s : r;
+}
+function entendre(texte: string, lire?: (s: string) => string): Compris {
   const pareil = (s: string) => PAREIL.reduce((t, [r, x]) => t.replace(r, x), s);
   if (!normaliser(texte)) return { ok: false, souci: souci('vide', 'え？', 'Le monde n’a rien entendu.') };
   const brut = decouper(pareil(texte));

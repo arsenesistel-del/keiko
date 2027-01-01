@@ -9,13 +9,14 @@ import { Ja } from '../ui/ja';
 import { parler, taire } from '../voix';
 import { jardinPousse, quiParle, rate } from './defis';
 import { situationDe, type Histoire } from './histoires';
-import { NOM } from './lexique';
+import { NOM, type Id } from './lexique';
 import { jouer, redire, type Monde } from './monde';
 import { Parole } from './parole';
 import { comprendre } from './phrase';
 import { Toile, useJardin } from './scene';
 import './jardin.css';
 
+const ETRES_DE = (m: Monde) => (Object.keys(m.la) as Id[]).filter((i) => NOM.get(i)?.genre === 'etre');
 const nu = (s: string) => s.replace(/\[[^\]]*\]/g, '');
 
 export function HistoireItem({
@@ -69,6 +70,7 @@ export function HistoireItem({
     p.bulles.demander(x.qui, nu(x.ja));
     if (oral) await parler(nu(x.ja), 'ami').catch(() => {});
     if (prise.current !== p) return;
+    p.bulles.nommer(ETRES_DE(monde.current));
     setPret(true);
     setAuto((n) => n + 1);
   }
@@ -79,6 +81,7 @@ export function HistoireItem({
     setPret(false);
     taire();
     p.bulles.demander(null, null);
+    p.bulles.nommer([]);
     const c = comprendre(dit, lecteur() ?? undefined);
     const r = c.ok ? jouer(monde.current, c.phrase) : null;
     const souci = c.ok ? r!.souci : c.souci;
@@ -91,6 +94,8 @@ export function HistoireItem({
         if (prise.current !== p) return;
         p.jardin.accorder(monde.current);
       }
+      // Chaque essai manqué ouvre l'aide d'un cran.
+      setAide((n) => Math.min(3, n + 1));
       p.bulles.demander(quiParle(evs, souci!.ja), souci!.ja);
       setPret(true);
       setAuto((n) => n + 1);

@@ -5,7 +5,7 @@ import { cleJour } from '../temps';
 import type { EtatCarte } from '../srs';
 import type { Donnees, Faute } from '../stockage';
 import { ADJECTIFS, NOM, type Chose, type Etre, type FormeSi, type Id, type Lieu } from './lexique';
-import { comprendre, decouper, type Phrase, type Souci, type Supposition } from './phrase';
+import { comprendre, decouper, morceaux, trancherPot, type Phrase, type Souci, type Supposition } from './phrase';
 import { poussesDe } from './pousses';
 import { empreinte, jouer, MONDE_VIDE, redire, saitFaire, type Ev, type Monde, type Suite } from './monde';
 
@@ -23,6 +23,7 @@ export interface Defi {
   particules?: boolean;
   /** はず : la question du monde, et ce qui se découvre à la fin. */
   question?: string;
+  /** はず : ce qui met sur la voie. Ailleurs : ce qui explique la scène, dit dès le début. */
   indice?: string;
   revele?: string;
   /** Règle de base visée (kihon.ts). */
@@ -85,14 +86,19 @@ export const CHAPITRES: Chapitre[] = [
     ja: '泳げる',
     nom: 'Qui peut, qui ne peut pas',
     forme: '～える・～られる',
-    dit: 'Chacun essaie. Dis s’il y arrive, ou pas.',
+    dit: 'Chacun essaie quelque chose. Tu n’as pas à l’aider : décris ce que tu vois, il y arrive ou non.',
     defis: tous({ exige: 'pot', regle: 'pot' }, [
       d('pot.1', '鳥は飛べる', { kitsune: 'ki', tori: 'niwa', inu: 'ike-bord' }),
       d('pot.2', '猫は泳げない', { kitsune: 'ki', neko: 'ike-bord', inu: 'iwa' }),
       d('pot.3', '犬は木に登れない', { kitsune: 'ie-devant', inu: 'niwa', neko: 'iwa' }),
-      d('pot.4', '家に入れない', { kitsune: 'niwa', neko: 'iwa' }, { m: { porte: false } }),
-      d('pot.5', '本が読めない', { kitsune: 'niwa', hon: 'ie-devant', neko: 'iwa' }, { m: { nuit: true } }),
-      d('pot.6', '明かりがつけば、本が読める', { kitsune: 'ie-devant', hon: 'ie-devant', neko: 'iwa' }, { m: { nuit: true } }),
+      d('pot.4', '家に入れない', { kitsune: 'niwa', neko: 'iwa' }, { indice: 'La porte est fermée', m: { porte: false } }),
+      d('pot.5', '本が読めない', { kitsune: 'niwa', hon: 'ie-devant', neko: 'iwa' }, { indice: 'Il fait trop sombre', m: { nuit: true } }),
+      d(
+        'pot.6',
+        '明かりがつけば、本が読める',
+        { kitsune: 'ie-devant', hon: 'ie-devant', neko: 'iwa' },
+        { aussi: ['明かりをつければ、本が読める', '朝になれば、本が読める'], m: { nuit: true } },
+      ),
     ]),
   },
   {
@@ -335,7 +341,7 @@ export type Verdict =
   /** Le monde a fait exactement ça. */
   | { issue: 'gagne'; phrase: Phrase; suite: Suite; note?: string }
   /** Le sens y est, pas encore la forme travaillée. */
-  | { issue: 'presque'; phrase: Phrase; suite: Suite; ja: string; fr: string }
+  | { issue: 'presque'; phrase: Phrase; suite: Suite; ja: string; fr: string; regle?: string }
   /** Compris, mais c'est une autre scène : elle se joue. */
   | { issue: 'autre'; phrase: Phrase; suite: Suite; fr: string }
   /** `evs` : il a essayé, et on le voit ne pas y arriver. */
@@ -388,11 +394,42 @@ export const quiParle = (evs: Ev[], ja: string): Id => {
   return e?.t === 'essai' ? e.qui : 'kitsune';
 };
 
+const PAS_POT = (neg: boolean) =>
+  neg ? 'Là, tu dis qu’il ne le fait pas. Il aimerait bien, mais il n’y arrive pas : quelle forme ?' : `Là, tu dis qu’il le fait. ${FORME_DITE.pot}`;
+
+const PAS_SI = 'Tu as les deux idées, mais racontées l’une après l’autre (～て). Ici, c’est « si… alors… » : le premier verbe finit en ～ば.';
+
 export function juger(x: Defi, dit: string, lire?: (s: string) => string): Verdict {
   const c = comprendre(dit, lire);
+  const but = rever(x);
+  // 電気をつけて本が読める : les deux idées y sont, racontées l'une après l'autre au lieu de « si ».
+  if (but.phrase.cond && !(c.ok && c.phrase.cond)) {
+    const dits = morceaux(dit, lire).flatMap((j) => (j.k === 'verbe' ? [j] : []));
+    const fin = but.phrase.actes[but.phrase.actes.length - 1];
+    if (dits.length > 1 && dits[dits.length - 1].v.id === fin.v && !dits.some((v) => v.si))
+      return { issue: 'presque', phrase: but.phrase, suite: { monde: x.monde, evs: [] }, ja: 'もし……？', fr: PAS_SI, regle: 'ba' };
+  }
+  // 読めない tout seul, 本が読まない : il tient déjà une moitié, on le lui dit.
+  if (x.exige === 'pot' && (!c.ok || c.phrase.genre === 'acte')) {
+    const vise = but.phrase.actes[but.phrase.actes.length - 1];
+    const js = morceaux(dit, lire);
+    const brut = js.filter((j) => j.k === 'verbe').pop();
+    const v = brut?.k === 'verbe' ? trancherPot(js, brut) : undefined;
+    const vide: Suite = { monde: x.monde, evs: [] };
+    if (!c.ok && v?.v.id === vise.v && !!v.neg === !!vise.neg) {
+      if (v.pot && (c.souci.type === 'ou' || c.souci.type === 'quoi'))
+        return {
+          issue: 'presque',
+          phrase: but.phrase,
+          suite: vide,
+          ja: c.souci.ja,
+          fr: `Le verbe est juste. Il manque le début : ${c.souci.type === 'ou' ? 'où' : 'quoi'} ?`,
+        };
+      if (!v.pot) return { issue: 'presque', phrase: but.phrase, suite: vide, ja: vise.neg ? 'できない……' : 'できる！', fr: PAS_POT(!!vise.neg) };
+    }
+  }
   if (!c.ok) return { issue: 'souci', souci: c.souci };
   const p = c.phrase;
-  const but = rever(x);
   if (x.exige === 'hazu') {
     if (p.genre !== 'hazu') {
       const h = but.phrase.hazu!;
@@ -414,9 +451,7 @@ export function juger(x: Defi, dit: string, lire?: (s: string) => string): Verdi
       phrase: p,
       suite: { monde: x.monde, evs: [] },
       ja: vise.neg ? 'できない……' : 'できる！',
-      fr: vise.neg
-        ? 'Là, tu dis qu’il ne le fait pas. Il aimerait bien, mais il n’y arrive pas : quelle forme ?'
-        : `Là, tu dis qu’il le fait. ${FORME_DITE.pot}`,
+      fr: PAS_POT(!!vise.neg),
     };
   const suite = jouer(x.monde, p);
   if (suite.souci) return { issue: 'souci', souci: suite.souci, evs: rate(suite) };
@@ -433,6 +468,9 @@ export function juger(x: Defi, dit: string, lire?: (s: string) => string): Verdi
       };
     return { issue: 'gagne', phrase: p, suite, note: p.note ?? (p.avale ? `Avec sa particule : ${p.avale}.` : undefined) };
   }
+  // Une leçon gardée peut dater d'avant ces autres façons de le dire : on relit le défi d'aujourd'hui.
+  const autres = (DEFIS.get(x.id)?.aussi ?? x.aussi ?? []).map((s) => comprendre(s));
+  if (autres.some((a) => a.ok && empreinte(jouer(x.monde, a.phrase), a.phrase) === empreinte(suite, p))) return { issue: 'gagne', phrase: p, suite };
   return { issue: 'autre', phrase: p, suite, fr: redire(p) };
 }
 
@@ -458,6 +496,16 @@ export function motsUtiles(x: Defi): Mot[] {
     }
   }
   return r.filter((m, i) => r.findIndex((n) => n.ja === m.ja) === i);
+}
+/** Ce qu'on attend de lui, sans détour : décrire, demander, souhaiter… Le même geste selon la phrase. */
+export function consigne(x: Defi): { fais: string; vers: string } {
+  const { genre, mode } = rever(x).phrase;
+  if (genre === 'hazu') return { fais: 'Devine', vers: 'Ici, tu devines : dis ce qui doit être vrai.' };
+  if (genre === 'interdit') return { fais: 'Empêche-le', vers: 'Ici, tu l’empêches de le faire.' };
+  if (genre === 'regle') return { fais: 'Pose la règle : si… alors…', vers: 'Ici, tu poses une règle : si ceci arrive, alors cela.' };
+  if (mode === 'souhait') return { fais: 'Dis ce que tu aimerais', vers: 'Ici, tu dis ce que tu aimerais qu’il arrive.' };
+  if (mode === 'demande') return { fais: 'Demande-le', vers: 'Ici, tu demandes à quelqu’un de le faire.' };
+  return { fais: 'Décris ce que tu as vu', vers: 'Ici, tu décris la scène, tu n’as pas à l’aider.' };
 }
 export const sens = (x: Defi) => redire(rever(x).phrase);
 
@@ -670,6 +718,8 @@ export interface ResultatDefi {
   modele: string;
   regle?: string;
   pourquoi?: string;
+  /** Son premier essai, même quand ce n'est pas une faute de langue : pour le bilan seulement. */
+  essai?: { dit: string; fr: string };
 }
 
 export function noterJardin(cartes: Record<string, EtatCarte>, rs: ResultatDefi[], maintenant: Date): Record<string, EtatCarte> {
